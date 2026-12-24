@@ -19,7 +19,14 @@ complementary give partially defined valuations.
 
 A relation that keeps literals and has partners for all steps gives every number of rounds (`IsDirected.rounds`).  If
 the steps from each state with a given label are finitely many, the formulas are carried only by such relations
-(`isDirected_carries`).
+(`isDirected_carries`).  With a complement for each literal, two states of such a system satisfy the same formulas iff
+they are bisimilar relative to having the same literals (`bisimilar_iff_holds_iff`).
+
+Without literals `Cascade.Dynamics.Bisimulation.PositiveModal.bisimilar_iff_holds_iff` is the theorem of Hennessy and
+Milner, *Algebraic laws for nondeterminism and concurrency* (1985), as reported by Kupke and Rot, *Expressive logics for
+coinductive predicates* (SRC-0330, arXiv 2006.12465v4, p. 1).  They also give the form for coalgebras of a functor on
+sets (Proposition 3.8, p. 17), where instead of finitely many steps the one-step semantics of the logic is assumed
+injective.
 -/
 
 set_option autoImplicit false
@@ -232,6 +239,19 @@ theorem isDirected_carries (hT : ImageFinite T) (hT' : ImageFinite T') :
     choose φ h1 h2 using fun x : {x | T.step a s x} => hn x x.2
     obtain ⟨x, hx⟩ := holds_any.1 (h (box a (any φ)) (fun t ht => holds_any.2 ⟨⟨t, ht⟩, h1 ⟨t, ht⟩⟩) t' ht')
     exact h2 x hx
+
+theorem bisimilar_iff_holds_iff (hT : ImageFinite T) {c : Λ → Λ} (hc : ∀ l, v (c l) = (v l)ᶜ) {x y : S} :
+    Bisimilar T (Setoid.ker fun s => {l | s ∈ v l}) x y ↔ ∀ φ : Formula Λ A, φ.Holds T v x ↔ φ.Holds T v y := by
+  have iff_of_imp {s s'} (h : ∀ φ : Formula Λ A, φ.Holds T v s → φ.Holds T v s') (φ : Formula Λ A) :
+      φ.Holds T v s ↔ φ.Holds T v s' :=
+    ⟨h φ, fun h' => by_contra fun hn => (holds_dual hc φ s').1 (h _ ((holds_dual hc φ s).2 hn)) h'⟩
+  constructor
+  · rintro ⟨R, ⟨hR, hp⟩, h⟩
+    have hd : IsDirected T v T v R := fun s s' hs => ⟨fun l => (Set.ext_iff.1 (hp s s' hs) l).1, hR s s' hs⟩
+    exact iff_of_imp fun φ => (hd.rounds h φ.depth).holds (over_univ φ) le_rfl
+  · intro h
+    have hd := isDirected_carries (v := v) (v' := v) hT hT
+    exact ⟨_, ⟨fun s s' hs => (hd s s' hs).2, fun s s' hs => Set.ext fun l => iff_of_imp hs (lit l)⟩, fun φ => (h φ).1⟩
 
 /-! ## Types of bounded depth -/
 

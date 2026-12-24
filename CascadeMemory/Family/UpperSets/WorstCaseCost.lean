@@ -6,9 +6,8 @@ import CascadeMemory.Family.UpperSets.SymmetricChains
 # The worst case of identifying an upper set
 
 On the subsets of an `n`-set, `choose n (n/2) + choose n (n/2+1)` comparisons identify an unknown upper set, and fewer
-do not (`settleable_upperSets_iff`; Korobkov 1965 for the lower bound, Hansel 1966 for the upper).  This is the largest
-number of comparisons that a single upper set needs (`SpernerBoundary.exists_determining_le`,
-`SpernerBoundary.middle_threshold_teaching`).
+do not (`settleable_upperSets_iff`).  This is the largest number of comparisons that a single upper set needs
+(`SpernerBoundary.exists_determining_le`, `SpernerBoundary.middle_threshold_teaching`).
 
 * Lower bound: at the middle threshold every member of the boundary can be flipped alone (`isUpperSet_diff_minimal`,
   `isUpperSet_insert_maximal`), so all of it has to be asked.
@@ -17,11 +16,16 @@ number of comparisons that a single upper set needs (`SpernerBoundary.exists_det
   chain are asked.
 
 There are at least `2 ^ choose n (n/2)` upper sets, one for each family of `n/2`-sets (`two_pow_choose_le_ncard`).  The
-upper bound `3 ^ choose n (n/2)` on their number (Hansel 1966) is stated without proof (`ncard_upperSets_le`).
+upper bound `3 ^ choose n (n/2)` on their number is stated without proof (`ncard_upperSets_le`).
 
 On a single `U` the cost can exceed the size of its boundary: in a finite bounded order with at least two elements,
 every strategy spends at least two comparisons on some upper set whose boundary has one member
 (`exists_boundary_lt_cost`).
+
+`Cascade.Family.UpperSets.settleable_upperSets_iff` is the theorem of Korobkov 1965 (SRC-0131) for the lower bound and
+of Hansel 1966 (SRC-0129) for the upper, whole, as reported by SRC-0135 (arXiv 2411.19833v2, p. 2) and by SRC-0154
+(arXiv 2611.13062v1, section 5.1, pp. 87-88).
+`Cascade.Family.UpperSets.ncard_upperSets_le` is attributed to Hansel (SRC-0129), which is not read here.
 -/
 
 set_option autoImplicit false

@@ -11,6 +11,11 @@ on regions `Set W`: `contact Rc U V :↔ ∃ u ∈ U, ∃ v ∈ V, Rc u v`.  Ref
 
 * For reflexive symmetric `Rc` the contact is symmetric, relates only nonempty regions, is monotone and
   additive in each argument, and is implied by overlap.
+* The contact interpolates iff `Rc` is transitive (`contact_interpolates_iff`).  Every region other than `∅` and `univ`
+  is in contact with its complement iff a path of `Rc` leads from each cell to each other (`contact_compl_iff`), and in
+  contact with it in one order or the other iff any two cells are joined once directions are ignored
+  (`contact_compl_or_iff`).  The latter does not give a directed path one way or the other between any two cells
+  (`exists_contact_compl_or_not_path`).
 * If the contact relation is invariant under every permutation of `W`, and `Rc` is reflexive, then
   `contact Rc` is overlap (`Rc = Eq`) or "both nonempty" (`Rc = ⊤`); symmetry of `Rc` is not needed
   (`contact_eq_overlap_or_bothNonempty`).  The two differ exactly when `W` has two distinct cells
@@ -18,6 +23,11 @@ on regions `Set W`: `contact Rc U V :↔ ∃ u ∈ U, ∃ v ∈ V, Rc u v`.  Ref
   whether `u = v` (`adjInvariant_iff_eqDetermined`).
 * On the family of reflexive symmetric adjacencies over `W`, the parthood observation, which is constant
   in `Rc`, does not resolve contact of `{a}`, `{b}` once `a ≠ b` (`parthood_not_resolves`).
+
+`contact_interpolates_iff` is part (c) of Proposition 2.5 of SRC-0179 (Dimov and Vakarelov, arXiv 1508.02220v4, p. 7).
+Part (d) there equates contact with the complement in one order or the other with a directed path one way or the other
+between any two cells; `exists_contact_compl_or_not_path` refutes it, and `contact_compl_or_iff` has the condition that
+is equivalent.
 -/
 
 namespace Cascade.Contact.Relations
@@ -62,6 +72,46 @@ theorem contact_empty_left {Rc : W → W → Prop} {V : Set W} : ¬ contact Rc �
 @[simp] theorem contact_singleton {Rc : W → W → Prop} {a b : W} :
     contact Rc {a} {b} ↔ Rc a b := by
   simp [contact, _root_.Organization.Lift.Ex]
+
+theorem contact_interpolates_iff {Rc : W → W → Prop} :
+    (∀ U V, ¬ contact Rc U V → ∃ X, ¬ contact Rc U Xᶜ ∧ ¬ contact Rc X V) ↔ IsTrans W Rc := by
+  refine ⟨fun h => ⟨fun a b c hab hbc => by_contra fun hac => ?_⟩, fun h U V hUV => ?_⟩
+  · obtain ⟨X, h1, h2⟩ := h {a} {c} (mt contact_singleton.1 hac)
+    exact h2 ⟨b, by_contra fun hb => h1 ⟨a, rfl, b, hb, hab⟩, c, rfl, hbc⟩
+  · exact ⟨{x | ∃ u ∈ U, Rc u x}, fun ⟨u, hu, x, hx, r⟩ => hx ⟨u, hu, r⟩,
+      fun ⟨x, ⟨u, hu, r⟩, v, hv, r'⟩ => hUV ⟨u, hu, v, hv, h.trans _ _ _ r r'⟩⟩
+
+theorem contact_compl_iff {Rc : W → W → Prop} :
+    (∀ U : Set W, U.Nonempty → Uᶜ.Nonempty → contact Rc U Uᶜ) ↔ ∀ a b, Relation.ReflTransGen Rc a b := by
+  refine ⟨fun h a b => by_contra fun hab => ?_, fun h U ⟨a, ha⟩ ⟨b, hb⟩ => ?_⟩
+  · obtain ⟨u, hu, v, hv, r⟩ := h {x | Relation.ReflTransGen Rc a x} ⟨a, .refl⟩ ⟨b, hab⟩
+    exact hv (hu.tail r)
+  · obtain ⟨u, v, r, hu, hv⟩ : ∃ u v, Rc u v ∧ u ∈ U ∧ v ∈ Uᶜ := by
+      induction h a b with
+      | refl => exact absurd ha hb
+      | @tail c d _ r ih => exact (em (c ∈ U)).elim (fun hc => ⟨c, d, r, hc, hb⟩) ih
+    exact ⟨u, hu, v, hv, r⟩
+
+theorem contact_compl_or_iff {Rc : W → W → Prop} :
+    (∀ U : Set W, U.Nonempty → Uᶜ.Nonempty → contact Rc U Uᶜ ∨ contact Rc Uᶜ U) ↔ ∀ a b, Relation.EqvGen Rc a b := by
+  have h (U : Set W) : contact Rc U Uᶜ ∨ contact Rc Uᶜ U ↔ contact (Relation.SymmGen Rc) U Uᶜ :=
+    ⟨fun h => h.elim (fun ⟨u, hu, v, hv, r⟩ => ⟨u, hu, v, hv, .inl r⟩) fun ⟨u, hu, v, hv, r⟩ => ⟨v, hv, u, hu, .inr r⟩,
+      fun ⟨u, hu, v, hv, r⟩ => r.imp (fun r => ⟨u, hu, v, hv, r⟩) fun r => ⟨v, hv, u, hu, r⟩⟩
+  simp only [h, contact_compl_iff, Relation.EqvGen.reflTransGen_symmGen]
+
+theorem exists_contact_compl_or_not_path : ∃ R : Fin 3 → Fin 3 → Prop,
+    (∀ U : Set (Fin 3), U.Nonempty → Uᶜ.Nonempty → contact R U Uᶜ ∨ contact R Uᶜ U) ∧
+      ∃ a b, ¬ Relation.ReflTransGen R a b ∧ ¬ Relation.ReflTransGen R b a := by
+  let R : Fin 3 → Fin 3 → Prop := fun a b => a ≠ 2 ∧ b = 2
+  have e (a : Fin 3) : Relation.EqvGen R a 2 := by
+    by_cases h : a = 2
+    · exact h ▸ .refl _
+    · exact .rel _ _ ⟨h, rfl⟩
+  have no {a b : Fin 3} (hab : a ≠ b) (hb : b ≠ 2) : ¬ Relation.ReflTransGen R a b := fun h => by
+    obtain h | ⟨c, -, hc⟩ := h.cases_tail
+    exacts [hab h.symm, hb hc.2]
+  exact ⟨R, contact_compl_or_iff.2 fun a b => (e a).trans _ _ _ (e b).symm, 0, 1, no (by decide) (by decide),
+    no (by decide) (by decide)⟩
 
 /-! ## Permutation-invariant contacts -/
 

@@ -5,9 +5,9 @@ import Mathlib.Data.Fintype.Prod
 /-!
 # Harel configurations as conditions of one bearer
 
-**Source fragment.**  Harel 1987 (*Statecharts*, Sci. Comput. Program. 8), §3, Figs. 19–20, pp. 242–243, as stated in
-the text: `Y` is the orthogonal product of `A` (states `B`, `C`) and `D` (states `E`, `F`, `G`); entering `Y` by
-default is entering `(B, F)`; `α` at `(B, F)` gives `(C, G)` (both components move); `μ` at `(B, F)` gives `(B, E)`
+**Source fragment.**  Harel 1987 (*Statecharts*, Sci. Comput. Program. 8; SRC-0038), §3, Figs. 19–20, pp. 242–243, as
+stated in the text: `Y` is the orthogonal product of `A` (states `B`, `C`) and `D` (states `E`, `F`, `G`); entering `Y`
+by default is entering `(B, F)`; `α` at `(B, F)` gives `(C, G)` (both components move); `μ` at `(B, F)` gives `(B, E)`
 (only `D` moves); the `β`-transition from `C` to `B` carries the condition "in G".  Fig. 20 is the six-state AND-free
 equivalent, with the condition explicit.  Only the transitions named in the text are used.
 

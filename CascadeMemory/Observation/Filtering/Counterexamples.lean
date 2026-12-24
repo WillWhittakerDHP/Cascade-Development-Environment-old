@@ -23,9 +23,10 @@ open _root_.Organization.Incidence (exImg)
    by a zigzag of shared-inside and shared-outside links (`iface_converse_iff_zigzag`).  `Amalg` gives such a zigzag
    (`amalg_zigzag`), and is not necessary: on the three-point family `ell` the implication holds and `Amalg` fails
    (`ell_converse_without_amalg`).
-3. PRR (2022), Definition 3.  For `ẋ = 0`, `y = x²`, `g = x`, Eq. 18 holds on a neighbourhood of every `x₀ ≠ 0`;
-   local functional observability holds when the competing state is restricted to the neighbourhood, and fails when it
-   is not (`prr_local_vs_literal`).
+3. Definition 3 of Montanari, Freitas, Proverbio and Gonçalves, *Functional observability and subspace reconstruction in
+   nonlinear systems*, Phys. Rev. Research (2022) (read in SRC-0337, arXiv 2301.04108v1, p. 4; Eq. 18, p. 5).  For
+   `ẋ = 0`, `y = x²`, `g = x`, Eq. 18 holds on a neighbourhood of every `x₀ ≠ 0`; local functional observability holds
+   when the competing state is restricted to the neighbourhood, and fails when it is not (`prr_local_vs_literal`).
 -/
 
 namespace Cascade.Observation.Filtering.Counterexamples
@@ -220,7 +221,7 @@ theorem ell_converse_without_amalg :
       ¬ Amalg ellS :=
   ⟨fun q h => iface_of_resolves_zigzag ellS ell_zigzag q h, ell_not_amalg⟩
 
-/-! ## 3. PRR (2022) Definition 3: the competing state must be restricted to the neighbourhood
+/-! ## 3. Local functional observability: the competing state must be restricted to the neighbourhood
 
 `ẋ = 0`, so the flow is the identity and the output trajectory from `x` is the constant `x²`. -/
 

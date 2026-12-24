@@ -10,9 +10,9 @@ some obstruction, so the maximal insufficient supplies are the complements in `B
 
 `next_boundary_supply_quasipolynomial` (`Wanted`) states that the minimal sufficient and the maximal insufficient
 supplies can be listed together in incremental quasi-polynomial time from explicit tables.  It is an instance of the
-joint generation of the minimal true and the maximal false points of a monotone function (M. L. Fredman and
-L. Khachiyan, *On the complexity of dualization of monotone disjunctive normal forms*, J. Algorithms 21 (1996),
-618-628).
+joint generation of the minimal true and the maximal false points of a monotone function, for which see V. Gurvich and
+L. Khachiyan (SRC-0255) and M. L. Fredman and L. Khachiyan, *On the complexity of dualization of monotone disjunctive
+normal forms*, J. Algorithms 21 (1996), 618-628; neither is read here.
 -/
 
 set_option autoImplicit false

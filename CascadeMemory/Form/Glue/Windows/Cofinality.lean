@@ -11,7 +11,15 @@ that countably many windows cover (`extend_over`), and over all windows when the
 Then every pairwise compatible family, locally attainable or not, is realized in the full product by its canonical
 candidate (`realized_canon_of_cofinal`), and gluing is the join dependency (`glue_iff_jd_of_cofinal`).  The finite
 windows of a countable type are countably cofinal (`cofinal_finite_windows`).
-The corresponding result for general inverse systems is Henkin's.
+
+**Inverse systems.**  Take a directed index and maps that are all onto.  If the index has a countable cofinal set,
+every element of every stage lies on a section (`exists_section_of_cofinal`).  Sections exist for all such systems of
+nonempty stages iff the index has a countable cofinal set (`sections_nonempty_iff_cofinal`): the windows are the sets
+of indices below a given one, and the labels are the system without a section when there is no such set.
+`Cascade.Form.Glue.Windows.Cofinality.sections_nonempty_iff_cofinal` is the main theorem of L. Henkin, *A problem on
+inverse mapping systems* (Proc. Amer. Math. Soc. 1, 1950, pp. 224-225), not read, as reported by E. Rijcken, *Local
+Moufang sets* (SRC-0343, arXiv 1706.04858v1, p. 15, Theorem 1.1.26).  It is also the equivalence of (1) and (2) in
+Theorem 1 of R. M. Dimitric, *A note on surjective inverse systems* (SRC-0335, arXiv 0708.2570v1, p. 351).
 -/
 
 set_option autoImplicit false
@@ -220,5 +228,75 @@ theorem universal_free_iff [Nonempty ι] (hd : Directed (· ⊆ ·) U)
     rw [← hG j]
     exact ⟨g, hg, rfl⟩
   · exact fun h _ => free_of_cofinal hd hv h _
+
+/-! ## Inverse systems -/
+
+section Systems
+
+open CategoryTheory Opposite
+
+variable {I : Type} [Preorder I] [IsDirectedOrder I]
+
+theorem exists_section_of_cofinal {s : Set I} (hs : s.Countable) (hc : IsCofinal s) (F : Iᵒᵖ ⥤ Type)
+    (hF : ∀ ⦃i j⦄ (f : i ⟶ j), Function.Surjective (F.map f)) {i : Iᵒᵖ} (x : F.obj i) :
+    ∃ g ∈ F.sections, g i = x := by
+  -- the window of a stage is everything below it, and its readings are the images of the members of the stage
+  let read (i : I) (x : F.obj (op i)) : ∀ j : Set.Iic i, F.obj (op j.1) := fun j => F.map (homOfLE j.2).op x
+  have hread {i j k : I} (hij : i ≤ j) (hk : k ≤ i) (x : F.obj (op j)) :
+      read i (F.map (homOfLE hij).op x) ⟨k, hk⟩ = read j x ⟨k, hk.trans hij⟩ :=
+    (ConcreteCategory.congr_hom (F.map_comp (homOfLE hij).op (homOfLE hk).op) x).symm
+  have hcof : CountablyCofinal (Set.Iic : I → Set I) := by
+    obtain ⟨c, rfl⟩ := hs.exists_eq_range (let ⟨a, ha, _⟩ := hc i.unop; ⟨a, ha⟩)
+    refine ⟨c, fun j => ?_⟩
+    obtain ⟨_, ⟨n, rfl⟩, h⟩ := hc j
+    exact ⟨n, Set.Iic_subset_Iic.2 h⟩
+  have lift (i j : I) (x : F.obj (op i)) :
+      ∃ y, ∀ p (hi : p ∈ Set.Iic i) (hj : p ∈ Set.Iic j), read j y ⟨p, hj⟩ = read i x ⟨p, hi⟩ := by
+    obtain ⟨k, hi, hj⟩ := exists_ge_ge i j
+    obtain ⟨z, rfl⟩ := hF (homOfLE hi).op x
+    exact ⟨F.map (homOfLE hj).op z, fun p hp hp' => (hread hj hp' z).trans (hread hi hp z).symm⟩
+  have hcomp : PairwiseCompatible (V := fun j => F.obj (op j)) Set.Iic fun i => Set.range (read i) := by
+    refine fun i j => Set.Subset.antisymm ?_ ?_ <;> rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+    · obtain ⟨y, hy⟩ := lift i j x
+      exact ⟨_, ⟨y, rfl⟩, funext fun p => hy p p.2.1 p.2.2⟩
+    · obtain ⟨y, hy⟩ := lift j i x
+      exact ⟨_, ⟨y, rfl⟩, funext fun p => hy p p.2.2 p.2.1⟩
+  obtain ⟨g, hg, hgx⟩ := extend monotone_Iic.directed_le (fun p => ⟨p, le_rfl⟩) hcof hcomp i.unop
+    (z := read i.unop x) ⟨x, rfl⟩
+  refine ⟨fun j => g j.unop, fun {j k} f => ?_, ?_⟩
+  · obtain ⟨y, hy⟩ := hg j.unop
+    have h {l} (hl : l ≤ j.unop) : g l = F.map (homOfLE hl).op y := (congrFun hy ⟨l, hl⟩).symm
+    show F.map f (g j.unop) = g k.unop
+    rw [h le_rfl, h f.unop.le]
+    exact (ConcreteCategory.congr_hom (F.map_comp (homOfLE le_rfl).op f) y).symm
+  · exact (congrFun hgx ⟨i.unop, le_rfl⟩).trans (ConcreteCategory.congr_hom (F.map_id i) x)
+
+theorem sections_nonempty_iff_cofinal :
+    (∀ F : Iᵒᵖ ⥤ Type, (∀ i, Nonempty (F.obj i)) → (∀ ⦃i j⦄ (f : i ⟶ j), Function.Surjective (F.map f)) →
+      F.sections.Nonempty) ↔ ∃ s : Set I, s.Countable ∧ IsCofinal s := by
+  rcases isEmpty_or_nonempty I with _ | ⟨⟨i₀⟩⟩
+  · exact iff_of_true (fun F _ _ => ⟨fun i => isEmptyElim i.unop, fun {i} => isEmptyElim i.unop⟩)
+      ⟨∅, Set.countable_empty, fun i => isEmptyElim i⟩
+  have : Nonempty I := ⟨i₀⟩
+  refine ⟨fun h => ?_, fun ⟨s, hs, hc⟩ F hne hF => ?_⟩
+  · -- the labels of the windows below the stages
+    let U : I → Set I := Set.Iic
+    have image {i j : I} (h : j ≤ i) := labels_image U i (Set.Iic_subset_Iic.2 h)
+    let F : Iᵒᵖ ⥤ Type :=
+      { obj := fun i => labels U (U i.unop)
+        map := fun f => ↾fun x => ⟨_, (image f.unop.le).subset ⟨x.1, x.2, rfl⟩⟩ }
+    obtain ⟨g, hg⟩ := h F (fun i => (labels_nonempty U i.unop).to_subtype) fun i j f y => by
+      obtain ⟨x, hx, e⟩ := (image f.unop.le).superset y.2
+      exact ⟨⟨x, hx⟩, Subtype.ext e⟩
+    obtain ⟨c, hc⟩ := cofinal_of_labels (U := U) monotone_Iic.directed_le (fun p => ⟨p, le_rfl⟩)
+      (g := fun p => (g (op p)).1 ⟨p, le_rfl⟩) fun i => by
+        convert (g (op i)).2 using 1
+        exact funext fun p => (congrFun (congrArg Subtype.val (hg (homOfLE p.2).op)) ⟨p.1, le_rfl⟩).symm
+    exact ⟨Set.range c, Set.countable_range c, fun i => let ⟨n, hn⟩ := hc i; ⟨_, ⟨n, rfl⟩, hn le_rfl⟩⟩
+  · obtain ⟨x⟩ := hne (op i₀)
+    obtain ⟨g, hg, -⟩ := exists_section_of_cofinal hs hc F hF x
+    exact ⟨g, hg⟩
+
+end Systems
 
 end Cascade.Form.Glue.Windows.Cofinality

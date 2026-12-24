@@ -35,8 +35,9 @@ def supp (t : X → Finset F) : Finset (Finset F) := univ.image t
 def mult (t : X → Finset F) (T : Finset F) : ℕ := (univ.filter fun x => t x = T).card
 
 /-- The down-closure (lower closure under `⊆`) of a family of patterns.  The nonempty members of `down (supp t)` are
-the simplices of the Dowker complex, on the properties, of the incidence `f ∈ t x`; `∅ ∈ down (supp t)` says that there
-is a constituent. -/
+the simplices of the Dowker complex, on the properties, of the incidence `f ∈ t x` (Dowker, SRC-0102, as reported by
+SRC-0332, arXiv 2303.16032v1, p. 1; the notion only, not the duality); `∅ ∈ down (supp t)` says that there is a
+constituent. -/
 def down (S : Finset (Finset F)) : Finset (Finset F) := univ.filter fun T => ∃ U ∈ S, T ⊆ U
 
 /-- The `⊆`-maximal members of a family of patterns. -/

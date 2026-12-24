@@ -13,6 +13,11 @@ For an upper set `U` of `Finset α` with `|α| = n`:
 * `middle_threshold_eq`: equality in the bound for `r = n/2 + 1`.
 * `exists_determining_le`, `middle_threshold_teaching`: every upper set is determined among upper sets by at most
   `choose n (n/2) + choose n (n/2+1)` labelled sets, and the middle threshold needs that many.
+
+For the positive threshold functions that depend on all their variables,
+`Cascade.Family.UpperSets.SpernerBoundary.card_minimal_add_card_maximal_le` is the bound on the number of extremal
+points stated in SRC-0149 (arXiv 1706.01747v1, p. 2) and credited there to Anthony, Brightwell and Shawe-Taylor
+(1995). Here it is proved for every upper set.
 -/
 
 namespace Cascade.Family.UpperSets.SpernerBoundary

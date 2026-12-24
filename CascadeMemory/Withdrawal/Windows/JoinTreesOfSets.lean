@@ -1,3 +1,4 @@
+import CascadeMemory.Form.Glue.Windows.AcyclicWindows
 import CascadeMemory.Withdrawal.Windows.JointField
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Combinatorics.SimpleGraph.Metric
@@ -12,6 +13,12 @@ agree on its schema with a member of the full join (`survives_iff`).
 Let every window `i` read only the schema of one node `b i`, and let the relation of a node be all tuples that its
 enforced windows allow.  The pass then leaves at any node the tuples that agree on its schema with a member of `J(D)`,
 for every set `D` of withdrawn windows (`survives_iff_mem_J`).
+
+Finitely many schemas, at least one, are carried by such a tree iff they can be ordered so that each shares with the
+earlier ones only what a single earlier one has (`exists_tree_iff_exists_order`).
+`Cascade.Withdrawal.Windows.JoinTreesOfSets.exists_tree_iff_exists_order` is the equivalence of (c) and (d) in Theorem
+1 of SRC-0176 (arXiv 2012.12126v1, pp. 10-11), there cited from Beeri, Fagin, Maier and Yannakakis (1983), Theorem 3.4;
+the schemas here may be infinite.
 
 A node can be deleted by joining its other neighbours to one of them, `m` (`rehang`).  This keeps running intersection
 iff `m` has every coordinate that two of the others share (`running_rehang_iff`).  Deleting a node can leave schemas
@@ -113,6 +120,97 @@ theorem survives_iff_mem_J [Finite N] (hG : G.IsTree) (hS : Running G S) {ι W :
   rw [survives_iff hG hS fun n x y h hx i hi e => hπ i x y (e ▸ h) ▸ hx i hi e]
   simp only [J, Set.mem_ofPred_eq, Set.mem_univ, true_and]
   exact exists_congr fun u => and_congr_left' ⟨fun h i hi => h _ i hi rfl, fun h _ i hi _ => h i hi⟩
+
+open Form.Glue.Windows JoinDependency in
+theorem exists_tree_iff_exists_order [Finite N] [Nonempty N] :
+    (∃ G : SimpleGraph N, G.IsTree ∧ Running G S) ↔
+      ∃ (n : ℕ) (σ : Fin n ≃ N), RunningIntersection fun k => S (σ k) := by
+  classical
+  constructor
+  · rintro ⟨G, hG, hS⟩
+    -- compatible local sets survive every pass, so they are realized
+    refine (AcyclicWindows.glue_univ_iff (V := fun _ => Bool)).1 fun e _ hc => ?_
+    let R : N → Set (K → Bool) := fun n => {x | res (S n) x ∈ e n}
+    have surv p {b} (hb : ∀ c, G.dist p c ≤ b) : ∀ m a, b ≤ G.dist p a + m → ∀ t ∈ R a, Survives G S R p a t := by
+      have next a (t) (ht : t ∈ R a) c : ∃ f ∈ R c, ∀ k ∈ S a, k ∈ S c → f k = t k := by
+        obtain ⟨y, hy, hyt⟩ := FiniteLocalSets.exists_agree hc c a ht
+        refine ⟨fun k => if h : k ∈ S c then y ⟨k, h⟩ else false, ?_, fun k ha hc => ?_⟩
+        · have : res (V := fun _ => Bool) (S c) (fun k => if h : k ∈ S c then y ⟨k, h⟩ else false) = y :=
+            funext fun k => dite_eq_left k.2
+          exact (congrArg (· ∈ e c) this).mpr hy
+        · exact (dite_eq_left hc).trans (hyt k hc ha)
+      intro m
+      induction m with
+      | zero =>
+        exact fun a ha t ht =>
+          ⟨fun _ => t, ht, fun c _ h => absurd (hb c) (by omega), fun c _ h => absurd (hb c) (by omega)⟩
+      | succ m ih =>
+        intro a ha t ht
+        choose f hf hft using next a t ht
+        exact ⟨f, ht, fun c _ h => ih c (by omega) _ (hf c), fun c _ _ => hft c⟩
+    refine ⟨{u | ∀ n, u ∈ R n}, Set.subset_univ _, fun p => Set.Subset.antisymm ?_ fun x hx => ?_⟩
+    · rintro _ ⟨u, hu, rfl⟩
+      exact hu p
+    · let t : K → Bool := fun k => if h : k ∈ S p then x ⟨k, h⟩ else false
+      have ht : res (S p) t = x := funext fun k => dite_eq_left k.2
+      obtain ⟨b, hb⟩ := (Set.finite_range (G.dist p)).bddAbove
+      obtain ⟨u, hu, hut⟩ := (survives_iff hG hS (R := R)
+        (fun n x y h (hx : res (S n) x ∈ e n) => (res_eq_iff.2 h ▸ hx : res (S n) y ∈ e n))).1
+        (surv p (fun c => hb ⟨c, rfl⟩) b p (by omega) t (show res (S p) t ∈ e p from ht ▸ hx))
+      exact ⟨u, hu, (res_eq_iff.2 hut).trans ht⟩
+  · rintro ⟨n, σ, hσ⟩
+    -- join every node after the first to the earlier one that has all it shares with earlier ones
+    let r i := (σ.symm i).val
+    have hr {i j} (h : r i = r j) : i = j := σ.symm.injective (Fin.ext h)
+    have next i : ∃ m, 0 < r i → r m < r i ∧ ∀ k ∈ S i, (∃ j, r j < r i ∧ k ∈ S j) → k ∈ S m := by
+      by_cases h : 0 < r i
+      · obtain ⟨m, hm, h'⟩ := hσ (σ.symm i) h
+        refine ⟨σ m, fun _ => ⟨by simpa [r] using hm, fun k hk ⟨j, hj, hjk⟩ => ?_⟩⟩
+        exact h' k (by simpa using hk) ⟨σ.symm j, hj, by simpa using hjk⟩
+      · exact ⟨i, fun h' => absurd h' h⟩
+    choose par hpar using next
+    let G : SimpleGraph N := .fromRel fun i m => 0 < r i ∧ m = par i
+    have adj {i} (h : 0 < r i) : G.Adj i (par i) := by
+      refine (SimpleGraph.fromRel_adj _ _ _).2 ⟨fun e => ?_, .inl ⟨h, rfl⟩⟩
+      have := (hpar i h).1
+      rw [← e] at this
+      exact this.false
+    have h0 : 0 < n := Fin.pos (σ.symm (Classical.arbitrary N))
+    let o : N := σ ⟨0, h0⟩
+    have hor : r o = 0 := by simp [r, o]
+    have joined (A : Set N) (hA : ∀ i ∈ A, ∀ j ∈ A, r j < r i → par i ∈ A) : (G.induce A).Preconnected := by
+      rcases A.eq_empty_or_nonempty with rfl | hne
+      · exact fun i => i.2.elim
+      obtain ⟨a, ha, hmin⟩ := A.exists_min_image r A.toFinite hne
+      suffices h : ∀ m, ∀ i : A, r i = m → (G.induce A).Reachable i ⟨a, ha⟩ from
+        fun i j => (h _ i rfl).trans (h _ j rfl).symm
+      intro m
+      induction m using Nat.strong_induction_on with
+      | _ m ih =>
+        rintro ⟨i, hi⟩ rfl
+        rcases (hmin i hi).eq_or_lt with e | h
+        · obtain rfl := hr e
+          rfl
+        · have h1 : 0 < r i := Nat.zero_lt_of_lt h
+          have e : (G.induce A).Adj ⟨i, hi⟩ ⟨par i, hA i hi a ha h⟩ := adj h1
+          exact e.reachable.trans (ih _ (hpar i h1).1 _ rfl)
+    have hconn : G.Connected :=
+      (connected_iff _).2
+        ⟨(induceUnivIso G).preconnected_iff.1 (joined Set.univ fun _ _ _ _ _ => trivial), inferInstance⟩
+    refine ⟨G, isTree_iff_connected_and_card.2 ⟨hconn, le_antisymm ?_ hconn.card_vert_le_card_edgeSet_add_one⟩,
+      fun k => joined _ fun i hi j hj h => (hpar i (Nat.zero_lt_of_lt h)).2 k hi ⟨j, h, hj⟩⟩
+    have hsub : G.edgeSet ⊆ (fun i => s(i, par i)) '' {o}ᶜ := by
+      intro x
+      induction x with
+      | _ i j =>
+        intro h
+        rcases ((fromRel_adj _ _ _).1 (G.mem_edgeSet.1 h)).2 with ⟨h, e⟩ | ⟨h, e⟩
+        exacts [⟨i, fun e => h.ne' (e ▸ hor), e ▸ rfl⟩, ⟨j, fun e => h.ne' (e ▸ hor), e ▸ Sym2.eq_swap⟩]
+    have h1 := (Set.ncard_le_ncard hsub (Set.toFinite _)).trans (Set.ncard_image_le (Set.toFinite _))
+    have h2 := Set.ncard_add_ncard_compl ({o} : Set N)
+    rw [Set.ncard_singleton] at h2
+    rw [Nat.card_coe_set_eq]
+    omega
 
 /-- The graph on the nodes other than `n` in which the other neighbours of `n` are joined to `m`. -/
 def rehang (G : SimpleGraph N) (n m : N) : SimpleGraph {v // v ≠ n} :=

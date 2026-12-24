@@ -14,11 +14,13 @@ one; if it is computable in polynomial time, some such record has at most `3 * 2
 (`polytimeRecord_of_nearRecord`).  Given Kleitman's theorem, the minimal grounds take `1 + o(1)` times the bits of the
 bound when `h` differs from `d / 2` by `o(√d)` (`tendsto_minimals_bits_of_antichain_bits`).
 
-Wanted: `antichain_bits`, Kleitman's theorem on the number of antichains; `nearRecord_polytime`, that `nearRecord` is
-computable in polynomial time; `minimals_polytime`, that some function computable in polynomial time gives two lists of
-grounds the same word iff they have the same minimal grounds; `polytime_record_near_bound`, that some record computable
-in polynomial time is within a constant factor of the bound; and `cover_of_exact_polytimeRecord`, that one with at most
-`2 ^ d.choose (d / 2)` words would decide set cover in polynomial time.
+Wanted: `antichain_bits`, Kleitman's theorem on the number of antichains (SRC-0323), whole, as reported by SRC-0333,
+arXiv 1602.05870v4, Theorem 7.1 (p. 18), where `Cascade.Withdrawal.Grounds.antichain_bits` takes logarithms;
+`nearRecord_polytime`, that `nearRecord` is computable in polynomial time; `minimals_polytime`, that some function
+computable in polynomial time gives two lists of grounds the same word iff they have the same minimal grounds;
+`polytime_record_near_bound`, that some record computable in polynomial time is within a constant factor of the bound;
+and `cover_of_exact_polytimeRecord`, that one with at most `2 ^ d.choose (d / 2)` words would decide set cover in
+polynomial time.
 -/
 
 set_option autoImplicit false

@@ -7,6 +7,8 @@ import CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement
   (`IsBisim` of a setoid).
 * `langDet_beh`: in the automaton of languages the behaviour of each state is that state; so bisimilar languages are
   equal (`lang_coinduction`; Rutten 1998, §4).
+
+Paige and Tarjan's paper is SRC-0022 and Rutten's is SRC-0006; neither is read here.
 -/
 
 namespace Cascade.Dynamics.Bisimulation.PaigeTarjan
