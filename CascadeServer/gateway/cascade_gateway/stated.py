@@ -1,5 +1,5 @@
 """Whether a text names something there is: the one rule for a hypothesis, a name or a reference that somebody files
-and somebody else reads (reviews, first readings, the case bank, the Library).
+and somebody else reads (reviews, first readings, the case bank).
 
     declaration   a declaration of the served corpus, under its present name or one recorded for it earlier
     reference     a declaration, a commission number, a full commit, or a path of the repository's main branch
@@ -8,26 +8,19 @@ and somebody else reads (reviews, first readings, the case bank, the Library).
 
 Each is looked up in the mathematics, never judged by its wording. The rule is asked when a text is written and again
 when it is read, so a stored text that names nothing now is withheld; a hypothesis is of the statement judged, so one
-that was looked up when it was filed keeps the `mark` of that. What a card says of its source, a case of its
-situation or a claim of its meaning is not of these kinds: whether such a text is faithful is a reader's judgment.
+that was looked up when it was filed keeps the `mark` of that. What a case says of its situation or a
+claim of its meaning is not of these kinds: whether such a text is faithful is a reader's judgment.
 """
 from __future__ import annotations
 
-import functools
 import hashlib
 import json
 import re
 
 from . import core as C, edition as ED, research as R
 
-COMMIT, REVISION = re.compile(r"[0-9a-f]{40}"), re.compile(r"[0-9a-f]{7,40}")
+COMMIT = re.compile(r"[0-9a-f]{40}")
 WORD = r"[\w.'!?✝]"                                       # what a Lean name is made of
-PART = r"[\w'!?✝]+"
-NAME = rf"{PART}(?:\.{PART})*"
-STEP = re.compile(rf"(?<!{WORD})(?:(?P<open>namespace|section)(?:[ \t]+(?P<scope>{NAME}))?|(?P<mutual>mutual)|(?P<end>end)(?:[ \t]+(?P<closed>{NAME}))?"
-                  rf"|(?<!deriving )(?:class\s+(?:inductive|abbrev)|theorem|lemma|def|abbrev|structure|class|inductive|instance(?:\s*\(priority[^)]*\))?|opaque|axiom)"
-                  rf"\s+(?P<name>{NAME}))(?!{PART})")
-NOT_CODE = re.compile(r'"(?:\\.|[^"\\])*"|--[^\n]*|/-|-/', re.S)
 _OLD: dict = {}
 
 
@@ -96,64 +89,3 @@ def hypothesis(v, f, texts):
         return False
     piece = re.compile((rf"(?<!{WORD})" if re.match(WORD, v[0]) else "") + re.escape(v) + (rf"(?!{WORD})" if re.match(WORD, v[-1]) else ""))
     return any(piece.search(" ".join(t.split())) for t in texts)
-
-
-def bare(source):
-    """Lean without its comments and strings."""
-    out, depth, at = [], 0, 0
-    while m := NOT_CODE.search(source, at):
-        if not depth:
-            out.append(source[at:m.start()] + " ")
-        if m[0] in ("/-", "-/"):
-            depth, at = max(0, depth + (1 if m[0] == "/-" else -1)), m.end()
-        else:
-            at = m.start() + 1 if depth else m.end()      # inside a comment a quote or a dash opens nothing
-    return "".join(out) + ("" if depth else source[at:])
-
-
-@functools.lru_cache(maxsize=256)
-def _code(file, commit):
-    text = _mirror("show", f"{commit}:{file}")
-    if not text:
-        raise LookupError(file)                           # not kept: a commit may still be pushed
-    return bare(text)
-
-
-def code(lean):
-    """The Lean file a record gives as its own, {path, revision}, at that commit or on main; None when it is not there."""
-    at = str(lean.get("revision") or "") or _mirror("rev-parse", "refs/heads/main").strip()
-    try:
-        return _code(lean["path"], at) if REVISION.fullmatch(at) else None
-    except (LookupError, C.GatewayError):
-        return None
-
-
-@functools.lru_cache(maxsize=256)
-def _names(text):
-    """The full names this Lean text declares, and the namespaces it opens."""
-    scopes, names, spaces = [], set(), set()
-    for m in STEP.finditer(text):
-        if m["name"]:
-            here = [] if m["name"].startswith("_root_.") else [x for x in scopes if x]
-            names.add(".".join([*here, m["name"].removeprefix("_root_.")]))
-        elif m["end"]:
-            del scopes[max(0, len(scopes) - len((m["closed"] or "-").split("."))):]
-        else:
-            for part in (m["scope"] or "-").split("."):
-                scopes.append(part if m["open"] == "namespace" and m["scope"] else None)
-                spaces.add(".".join(x for x in scopes if x))
-    return names, spaces
-
-
-def _among(name, full):
-    return isinstance(name, str) and name != "" and any(n == name or n.endswith("." + name) for n in full)
-
-
-def declared(name, text):
-    """Does this Lean text declare the name, given whole or from one of its components on?"""
-    return bool(text) and _among(name, _names(text)[0])
-
-
-def namespace(name, text):
-    """Does this Lean text open the namespace?"""
-    return bool(text) and _among(name, _names(text)[1])

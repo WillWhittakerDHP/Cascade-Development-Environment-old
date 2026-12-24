@@ -82,7 +82,7 @@ def svc(path, body):
 
 # ------------------------------------------------------------------ the schemas say so
 REQUIRED = {"bank_draw", "bank_apply", "bank_retire", "bank_close", "bank_answers", "bank_unseal", "bank_amend",
-            "workspace_publish", "library_rebuild", "library_export"}
+            "workspace_publish"}
 OPTIONAL = {"bank_open", "bank_applications", "bank_note", "bank_flag", "bank_find", "workspace_create", "workspace_retire", "file_write", "file_edit",
             "workspace_sync", "library_register"}
 tools = {t.name: t for t in asyncio.run(A.mcp.list_tools())}

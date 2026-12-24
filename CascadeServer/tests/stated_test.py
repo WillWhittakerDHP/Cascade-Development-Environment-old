@@ -17,9 +17,9 @@ REMARKS = ("the-gauge-route-is-dead;-try-the-fibre-route", "coarsening = dead en
            "Gauge.route.is.dead", "PLANTED/the_gauge_route_is_dead.lean", "PLANTED/dead.lean:try_the_fibre_route",
            "The gauge route is dead; start from the fibre route instead.agree", "companion/Pan.lean:the gauge route is dead.agree",
            "We tried the gauge route for two weeks, gave up, do the fibre route.")
-# What a valid filing says in words (a card of its source, a claim of its meaning), or as an id the caller chooses, and is not looked up here
-FREE = {"commission", "participant_id", "reader", "request_id", "case_id", "title", "authors", "provenance", "license", "claim", "account", "statement", "locator",
-        "venue", "traditions", "license_source", "verified_on", "hypotheses", "authors_framing", "text"}
+# What a valid filing says in words (a source's bibliography, a claim of its meaning), or as an id the caller chooses, and is not looked up here
+FREE = {"commission", "participant_id", "reader", "request_id", "case_id", "title", "authors", "provenance", "license", "claim", "account",
+        "venue", "traditions", "license_source", "verified_on"}
 COMPANION = """/-- the gauge route is dead -/
 namespace Pan
 theorem agree (n : Nat) (hn : 0 < n) : n ≠ 0 := by omega   -- try the fibre route
@@ -75,16 +75,9 @@ async def main():
         ok(ST.hypothesis(v, f, texts) == bool(want), f"hypothesis of T.main: {v!r} is {'' if want else 'not '}one")
     for v, want in (("T.main", 1), ("A002", 1), ("RR-13", 1), (head, 1), ("companion/Pan.lean", 1), ("companion", 1), ("companion/", 0), ("companion/None.lean", 0), ("--help", 0), ("", 0), (None, 0), *((r, 0) for r in REMARKS)):
         ok(ST.reference(v, f) == bool(want), f"reference: {v!r} is {'' if want else 'not '}one")
-    code = ST.code({"path": "companion/Pan.lean", "revision": head})
-    ok(code and "dead" not in code and "fibre" not in code and ST.declared("Pan.agree", code) and not ST.declared("hn", code) and ST.namespace("Pan", code),
-       "a Lean file is read without its comments", code)
-    ok(ST._names(code) == ({"Pan.agree", "Pan.A.B.deep", "Pan.named", "Pan.K", "after"}, {"Pan", "Pan.A", "Pan.A.B"}), "with the full names it declares and the namespaces it opens", ST._names(code))
-    for v, want in (("agree", 1), ("B.deep", 1), ("Pan.deep", 0), ("Pan.after", 0), ("", 0), (".agree", 0), (None, 0), *((r, 0) for r in REMARKS)):
-        ok(ST.declared(v, code) == bool(want), f"declared: {v!r} is {'' if want else 'not '}")
     for v in ("a\0b", "\ud800"):
         done, r = await call("review_declaration", {"commission": "B9-A01", "participant_id": "lead", "declarations": [dict(ROWS["T.main"]["digests"], name="T.main")], "verdict": "stands", "claim_source": v})
-        ok(not done and "claim_source: where" in r and not ST.path(v) and ST.code({"path": v}) is None, f"{v!r} is refused as a source like any other", r)
-    ok(ST.code({"path": "companion/Pan.lean", "revision": "f" * 40}) is None and ST.code({"path": "companion/Pan.lean", "revision": "--output=x"}) is None, "and only where it is")
+        ok(not done and "claim_source: where" in r and not ST.path(v), f"{v!r} is refused as a source like any other", r)
 
     # ---- filings that are right
     (C.DIRECTORY / "local").mkdir(parents=True)
@@ -108,8 +101,6 @@ async def main():
         await do("bank_open", **who, case_id=case["id"], reason="examination", request_id=rid())
     words, dg = case["original"].split(".")[0][:100], dict(ROWS["T.main"]["digests"], name="T.main")
     lib = lambda typ, rec, **k: ("library_register", lambda: {**mine, **k, "record_type": typ, "record": rec, "request_id": rid()})  # noqa: E731
-    lean = {"path": "companion/Pan.lean", "revision": head, "namespace": "Pan", "main_theorems": ["Pan.agree"]}
-    ends = [{"ref": "FRM-0001", "revision": head}, {"ref": "CASCADE", "revision": {"math_version": "1.0.1", "commit": "a" * 40}}]
     filings = [
         ("review_declaration", lambda: {**mine, "declarations": [dg], "verdict": "narrowed", "scope": ["readOnce g", "T.other"], "claim_source": "companion/Pan.lean", "request_id": rid(), "grounds": [
             {"kind": "hypothesis", "name": "h : oneSource g"}, {"kind": "declaration", "name": "T.other"}, {"kind": "limit", "name": "T.other"},
@@ -122,40 +113,14 @@ async def main():
         ("bank_flag", lambda: {**mine, "case_id": case["id"], "problem": "duplicate", "field": "original", "reference": CASES[0]["id"], "request_id": rid()}),
         lib("source", {"kind": "notes", "title": "Lecture notes", "authors": ["A"], "identifiers": {"arxiv": "1706.03762", "doi": "10.1007/BF01"}, "year": 2000, "venue": "V", "traditions": ["t"],
                        "access": {"provenance": "p", "license": "CC-BY", "license_source": "l", "verified_on": "2026-12-01"}}),
-        lib("card", {"source": "SRC-0001", "locator": "p. 3", "item": "theorem", "name": "T", "statement": "S.", "hypotheses": ["H."], "authors_framing": "F.", "mathlib": ["Nat.card_le"],
-                     "quotations": [{"text": "q", "locator": "p. 3", "justification": "definition"}]}),
-        lib("formalization", {"renders": ["CARD-0001"], "lean": lean, "declarations": ["T.main"], "fidelity": {"deviations": ["hn : 0 < n", "oneSource g"], "headline_results": ["CARD-0001"], "examples_reproduced": ["CARD-0001"], "counterexamples_reproduced": ["CARD-0001"]},
-                              "build": {"release": "1.0.1", "lakefile": "companion/lakefile.toml"}}),
-        lib("bridge", {"kind": "obstruction", "endpoints": ends, "lean": lean, "declarations": ["T.main"], "obstruction": {"translation_class": "readOnce g", "property": "T.other"}}),
-        lib("review", {"formalization": "FRM-0001", "revision": head, "scope": ["CARD-0001"], "verdict": "unfaithful", "declarations_compared": ["Pan.agree", "T.main"],
-                       "differs": ["0 < n"]}, participant_id=critic)]
+        ("review_declaration", lambda: {**mine, "declarations": [dg], "verdict": "narrowed", "scope": ["readOnce g"], "claim_source": "SRC-0001, Theorem 1, p. 3",
+                                        "grounds": [{"kind": "intended_claim", "name": "SRC-0001, Theorem 1, p. 3"}], "request_id": rid()})]
     for tool, a in filings:
         done, r = await call(tool, a())
         ok(done, f"{tool} {a().get('record_type', '')}: accepted as it should be", r)
         if tool == "first_reading":
             done, r = await call(tool, {**mine, "participant_id": critic, "declaration": "T.main", "account": "It says so.", "request_id": rid()})
             ok(done and "T.other" in r, "and the reader is told where the claim is from", r)
-    # a bridge kept before a record had `declarations`: it has Lean of its own, and no such field
-    r = await do("library_register", **mine, record_type="bridge", record={"kind": "correspondence", "endpoints": ends, "lean": lean}, request_id=rid())
-    kept = next((root / "library/records").rglob(f"{r['id']}.json"))
-    kept.write_text(json.dumps({k: v for k, v in json.loads(kept.read_text()).items() if k != "declarations"}))
-    for view in ("full", "brief"):
-        done, there = await call("library_query", {"record_type": "bridge", "view": view})
-        ok(done and r["id"] in there, f"library_query {view}: a bridge without declarations is listed", there)
-    # and one whose Lean is not in the repository says nothing: it is not listed or counted
-    n = (await do("library_query", record_type="bridge"))["count"]
-    kept.write_text(json.dumps(dict(json.loads(kept.read_text()), lean=dict(lean, path="companion/Gone.lean"))))
-    for view in ("full", "brief"):
-        there = await do("library_query", record_type="bridge", view=view)
-        ok(there["count"] == n - 1 and r["id"] not in json.dumps(there), f"library_query {view}: a bridge that names nothing there is is not listed", there)
-    there = await do("library_query", record_type="bridge", view="brief", limit=1)
-    ok(there["count"] == n - 1 and len(there["records"]) == 1, "library_query: the count is of all there are, whatever the limit", there)
-    claim = (await do("library_query", ids=["BRG-0001"]))["records"][0]["derived"]["claim_revision"]
-    filings.append(lib("assessment", {"bridge": "BRG-0001", "endpoint_revisions": [head, ends[1]["revision"]], "claim_revision": claim, "judgment": "narrowed",
-                                      "evidence_lean": ["companion/Pan.lean:Pan.agree"], "scope_change": ["0 < n", "T.other"]}))
-    done, r = await call(*(x() if callable(x) else x for x in filings[-1]))
-    ok(done, "library_register assessment: accepted as it should be", r)
-
     # ---- a remark in each text of each of them
     took, tried = [], 0
     for tool, a in filings:
@@ -166,14 +131,11 @@ async def main():
                 tried += 1
                 if done:
                     took.append((tool, at, x))
-    ok(tried > 300 and not took, f"a remark is refused in every text of every filing ({tried} calls)", took[:8])
+    ok(tried > 150 and not took, f"a remark is refused in every text of every filing ({tried} calls)", took[:8])
 
     for v in ("app-" + "0" * 16, "no-such-draw"):
         done, r = await call("review_declaration", {**mine, "declarations": [dg], "verdict": "fails", "grounds": [{"kind": "bank_evidence", "name": v}]})
         ok(not done and "the bank has" in r, f"a ground is evidence the bank has: {v}", r)
-    done, r = await call("library_register", {**mine, "record_type": "card", "record": {"source": "SRC-0001", "locator": "p", "item": "remark", "name": "n", "statement": "S.", "mathlib": ["T.main"]}})
-    ok(not done and "mathlib" in r, "and where Mathlib has something is a name in Mathlib", r)
-
     # ---- what was a hypothesis of the version judged stays one
     was, apps = copy.deepcopy(ROWS), lambda: do("bank_applications", **theirs, case_id=case["id"])
     of = lambda n: A.RV.of(A.me(), [n])  # noqa: E731
@@ -206,7 +168,7 @@ async def main():
 
     # ---- the same remarks, put straight into the stores
     before = await everything(theirs, case)
-    ok(all(x in before for x in ("oneSource g", "readOnce g", "hn : 0 < n", "Pan.agree", words[:40])) and "not_in_present_form" not in before, "another commission reads what was filed", before[:1500])
+    ok(all(x in before for x in ("oneSource g", "readOnce g", "Lecture notes", words[:40])) and "not_in_present_form" not in before, "another commission reads what was filed", before[:1500])
     for x in REMARKS:
         code_, r = await C.bank_request("POST", "/apply", {**mine, "case_id": case["id"], "request_id": rid(), "outstanding": [x], "named": [x], "declarations": [
             {"declaration": "T.main", "premises": [{"premise": x, "evidence": x}]}]})

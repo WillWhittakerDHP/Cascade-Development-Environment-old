@@ -34,21 +34,10 @@ log "recipients: $n ($([ "$n" -ge 2 ] && echo "server + Owner recovery" || echo 
 # are current and read back. Cut short, it finishes when the step is run again. When it has run, all below can go.
 B=${CASCADE_BACKUP_ROOT:-/var/lib/cascade-backup}; MARK=$B/before-present-going; gone=()
 for p in "$B/repo/before-present" "$B"/repo.git.pre-238-*; do [ ! -e "$p" ] || gone+=("$p"); done
-reads_back() {  # reads_back KIND: the newest archive is under 30 hours old, decrypts, and holds what a restore needs
-  local d=$t/$1 f; f=$(ls -1t "$B/repo/$1"/*.age 2>/dev/null | head -1)
-  [ -n "$f" ] && [ -n "$(find "$f" -mmin -1800)" ] && mkdir "$d" \
-    && /usr/local/bin/age -d -i $S/backup-age-key "$f" | zstd -dq | tar -C "$d" -xf - || return 1
-  case $1 in
-    lab) tar -tf "$d/gateway-state.tar" gateway >/dev/null && tar -tf "$d/etc-cascade.tar" cascade >/dev/null ;;
-    library) tar -tf "$d/library.tar" --wildcards './records/*.json' >/dev/null ;;
-    commissions) git init -q --bare "$d/r.git" && git -C "$d/r.git" fetch -q "$d/records.bundle" '+refs/*:refs/*' \
-      && git -C "$d/r.git" cat-file -e "$(cat "$d/HEAD")^{commit}" ;;
-  esac
-}
 if [ ${#gone[@]} -gt 0 ]; then
   t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
   for k in lab library commissions; do
-    reads_back $k 2>/dev/null || die "the newest $k archive is missing, over 30 hours old or does not read back: nothing was deleted"; done
+    reads_back $k "$t" 2>/dev/null || die "the newest $k archive is missing, over 30 hours old or does not read back: nothing was deleted"; done
   log "the newest lab, library and commissions archives are current and read back"
   touch "$MARK"
   for p in "${gone[@]}"; do log "deleting $p ($(du -sh "$p" | cut -f1))"; rm -rf --one-file-system "$p"; done

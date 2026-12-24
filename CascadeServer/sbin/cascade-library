@@ -8,8 +8,8 @@
 #   cascade-library get SRC-####                the source record
 # These calls act as the Owner. Holding and delivering are separate decisions: ingesting never widens delivery.
 set -euo pipefail
-[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
-SOCK=/run/cascade-library/library.sock; ROOT=/srv/cascade-library
+[ "$(id -u)" = 0 ] || [ -n "${CASCADE_LIBRARY_SOCKET:-}" ] || exec sudo "$0" "$@"
+SOCK="${CASCADE_LIBRARY_SOCKET:-/run/cascade-library/library.sock}"; ROOT="${CASCADE_LIBRARY_ROOT:-/srv/cascade-library}"
 who="admin:${SUDO_USER:-root}"
 call() {  # call METHOD PATH JSON
   python3 -I - "$1" "$2" "$3" "$who" "$SOCK" <<'PY'
@@ -35,7 +35,7 @@ case "${1:-status}" in
   withdraw) [ $# -eq 3 ] || { echo "withdraw SRC-#### REASON" >&2; exit 2; }; call POST /withdraw "$(j source "$2" reason "$3")" ;;
   delivery)
     [ $# -eq 5 ] || { echo 'delivery SRC-#### PASSAGES SNIPPETS "BASIS"' >&2; exit 2; }
-    call POST /register "$(python3 -I -c 'import json,sys; print(json.dumps({"record_type":"delivery","participant_id":"owner","record":{"source":sys.argv[1],"passages":sys.argv[2],"snippets":sys.argv[3],"basis":sys.argv[4]}}))' "$2" "$3" "$4" "$5")" ;;
+    call POST /register "$(python3 -I -c 'import json,sys; print(json.dumps({"record_type":"delivery","participant_id":"owner","_binding":{"commission":None,"role":"informal"},"record":{"source":sys.argv[1],"passages":sys.argv[2],"snippets":sys.argv[3],"basis":sys.argv[4]}}))' "$2" "$3" "$4" "$5")" ;;
   get) call POST /query "$(python3 -I -c 'import json,sys; print(json.dumps({"ids":[sys.argv[1]]}))' "$2")" ;;
   *) sed -n 2,9p "$0"; exit 2 ;;
 esac

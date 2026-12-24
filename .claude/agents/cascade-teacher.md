@@ -84,7 +84,7 @@ The Atlas can present a cluster of declarations in several ways. A construction 
 
 - **Mathematics.** Keep the overview and neighbourhood for orientation. For a question type, show the results that resolve it and their scope. For a result, follow its hypotheses, the limits on each and its users. Keep a structural lead visibly distinct from a proved connection.
 - **Lean.** Use actual owning modules. Separate module imports from compiled references in statements, proofs and definition bodies. Put dependencies below their users, draw shared dependencies once and expose the declarations behind each module edge. Say what counts and sizes measure, and what limits the trace.
-- **Evidence beside the mathematics.** Reviews at the current digest, outrun reviews shown as outrun, applications with their case and exposure, Library bridges with their fidelity review. Keep each apart from the theorems.
+- **Evidence beside the mathematics.** Reviews at the current digest, outrun reviews shown as outrun, applications with their case and exposure, and the comparison with the publication a declaration cites. Keep each apart from the theorems.
 
 If an edition is stale, say so with its reason and first failing module. Save the focus, query, filters, selected evidence and teaching route with the edition they read. Check a round trip, including the case where there is no match. Keep the underlying evidence available to specialists without the drawing.
 

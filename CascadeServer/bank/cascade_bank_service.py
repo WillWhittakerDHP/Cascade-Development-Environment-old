@@ -213,7 +213,7 @@ def validate_draw(b):
 # ----------------------------------------------------------------- what is kept, and what a reader is shown
 #
 # The bank keeps situations, observations, the hypotheses they satisfy, and who has seen what. It keeps nobody's
-# opinion of them: a reason is one of a fixed list, a reference is a case, a Library record or a commit, an observation is
+# opinion of them: a reason is one of a fixed list, a reference is a case, a source in the Library or a commit, an observation is
 # quoted from the case. Whether a premise is a hypothesis of its declaration, or another word names anything, the gateway
 # looks up in the mathematics (stated.py), when it is written and when it is read. What an older ledger holds beyond that stays in it, untouched (it is hash-chained), and no answer shows it;
 # the exposure it records counts exactly as before.
@@ -225,7 +225,7 @@ WITHDRAWN = ("wording", "fact", "source", "units", "duplicate", "answer-in-text"
 FIELDS = ("original", "source_ref", "source_channel", "domains", "scale", "complexity", "difficulty", "setting", "family")
 CASE_KEYS = ("original", "family", "corrects", "split_of", "domains", "scale", "complexity", "difficulty",
              "source_channel", "source_ref", "shares_with", "setting")
-RECORD_RE = re.compile(r"(SRC|CARD)-\d{4,6}|[0-9a-f]{40}")            # a Library record, a full commit
+RECORD_RE = re.compile(r"SRC-\d{4,6}|[0-9a-f]{40}")            # a source in the Library, a full commit
 ENGINEERING = "engineering"
 
 
@@ -245,7 +245,7 @@ def is_reference(v):
 def reference(b):
     v = b.get("reference")
     if v is not None and not is_reference(v):
-        raise Bad("reference: a case's id, a Library record's (SRC-…, CARD-…) or a full commit")
+        raise Bad("reference: a case's id, a source's in the Library (SRC-…) or a full commit")
     return v
 
 
@@ -504,7 +504,7 @@ def apply_(body):
         for p in d.get("premises") or [] if isinstance(d.get("premises") or [], list) else []:
             if isinstance(p, dict) and p.get("evidence") is not None and p["evidence"] not in named and not is_quoted(p["evidence"], original):
                 raise Bad("evidence: the observation, in the case's own words (quoted from its text), or what supplies it: a "
-                          "declaration, a Library record, or a path or commit of the repository")
+                          "declaration, a source in the Library, or a path or commit of the repository")
     params = {k: body[k] for k in ("declarations", "relation", "outstanding", "evidence", "replaces")
               if body.get(k) is not None} | {"case_id": cid, "commission": com, "participant_id": part}
     if body.get("concludes"):       # the ledger's form of it: the first declaration, at the hypotheses listed

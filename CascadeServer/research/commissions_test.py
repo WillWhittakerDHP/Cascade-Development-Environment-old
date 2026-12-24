@@ -87,7 +87,7 @@ for what, k, says in (("without a commission", {}, "commission: required"), ("wi
                       ("as the owner, from another connection", {"commission": A, "participant_id": "owner"}, "Owner's own connection")):
     r = chk("bank_draw", **k); ok(not r["ok"] and says in r["error"], f"a draw {what} is refused", r)
 ok(chk("bank_draw", commission=A, participant_id="owner", owner=True)["role"] == "owner", "the Owner's own connection writes as owner")
-ok(not any(chk(x)["ok"] for x in ("review", "library_register:review", "workspace_publish", "bank_seal"))
+ok(not any(chk(x)["ok"] for x in ("review", "library_register:delivery", "workspace_publish", "bank_seal"))
    and all(chk(x)["ok"] for x in ("bank_open", "library_register:source", "file_write", "file_edit")), "evidence and publishing need a commission; opening, sources and files do not")
 r = chk("file_write", participant_id="critic-1"); ok(not r["ok"] and "belongs to a commission" in r["error"], "a participant without its commission is refused", r)
 

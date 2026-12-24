@@ -192,6 +192,24 @@ class Tree(unittest.TestCase):
     def test_unknown_tool(self):
         self.refused("Call `bank_borrow(x)`.", "bank_borrow")
 
+    def test_the_library_holds_publications(self):
+        self.put(G.LIBRARY, 'WRITES = {"source": f, "delivery": g}\n')
+        self.assertEqual(self.problems("The Library holds sources; a bridge between two theories is a theorem."), [])
+        self.put(G.LIBRARY, 'WRITES = {"source": f, "delivery": g, "extract": h}\n')
+        self.assertIn("it registers delivery, extract, source", " ".join(G.check(self.root)[1]))
+        self.put(G.LIBRARY, "WRITES = table()\n")
+        self.assertIn("nothing that can be read", " ".join(G.check(self.root)[1]))
+        self.setUp()
+        for text in ("CARD-0001", "an extraction card", "a Library bridge", "a `bridge` record", "the Library's cards", 'record_type="formalization"', "`library_rebuild`", "library_register:review", "FRM-0001"):
+            with self.subTest(text=text):
+                self.assertTrue(self.problems(f"See {text}."))
+                self.setUp()
+        for place in ("bank/x.py", "sandbox/x.py", "library/x.py", "gateway/cascade_gateway/x.py"):
+            with self.subTest(place=place):
+                self.put(f"CascadeServer/{place}", 'RE = r"(SRC|CARD)-[0-9]+"\n')
+                self.assertIn("is no record, tool or route of the Library", " ".join(G.check(self.root)[1]))
+                self.setUp()
+
     def test_unknown_argument(self):
         self.assertEqual(self.problems("Call `bank_draw(families=2, casebook=…, commission=…)`."), [])
         self.refused("Call `bank_draw(families=2, population=…)`.", "population")

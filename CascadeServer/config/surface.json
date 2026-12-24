@@ -58,13 +58,11 @@
   "lean_verify": {"reads": "a workspace", "writes": "what the run writes in its workspace, and a job record", "free_text": false, "read_back": "file_read, job polling", "parameters": ["commission", "files", "paranoid", "participant_id", "workspace"]},
   "lesson_feedback": {"reads": "readers' answers and comments", "writes": "nothing", "free_text": false, "read_back": "nobody", "parameters": ["history", "lesson", "limit", "reader", "station", "version"]},
   "lesson_invite": {"reads": "lesson readers", "writes": "an invitation", "free_text": "its label", "read_back": "lesson_invite", "parameters": ["action", "code", "id", "label", "scope"], "keeps": ["label"]},
-  "library_export": {"reads": "the Library's public records", "writes": "Markdown files in a workspace", "free_text": false, "read_back": "file_read", "parameters": ["commission", "participant_id", "workspace"]},
   "library_guide": {"reads": "the Library's records, and texts by their delivery setting", "writes": "nothing", "free_text": false, "read_back": "nobody", "parameters": []},
-  "library_query": {"reads": "the Library's records, and texts by their delivery setting", "writes": "nothing", "free_text": false, "read_back": "nobody", "parameters": ["ids", "kind", "lacking_review", "limit", "record_type", "source", "status", "touches", "tradition", "unassessed", "view"]},
+  "library_query": {"reads": "the Library's records, and texts by their delivery setting", "writes": "nothing", "free_text": false, "read_back": "nobody", "parameters": ["ids", "kind", "limit", "tradition", "view"]},
   "library_read": {"reads": "the Library's records, and texts by their delivery setting", "writes": "nothing", "free_text": false, "read_back": "nobody", "parameters": ["first_page", "last_page", "source"]},
-  "library_rebuild": {"reads": "a workspace and a Library record", "writes": "a build event on a Library record", "free_text": false, "read_back": "library_read, library_query", "parameters": ["commission", "lakefile", "mode", "participant_id", "record", "workspace"]},
-  "library_register": {"reads": "the Library", "writes": "a source, card, formalization, bridge, assessment or review", "free_text": "what an outside source says, and its bibliography", "read_back": "library_query, library_search, library_read", "parameters": ["commission", "id", "participant_id", "record", "record_type", "request_id"], "keeps": ["record"]},
-  "library_search": {"reads": "the Library's records, and texts by their delivery setting", "writes": "nothing", "free_text": false, "read_back": "nobody", "parameters": ["include_texts", "limit", "query", "record_type"]},
+  "library_register": {"reads": "the Library", "writes": "a source, or who receives its text", "free_text": "its bibliography", "read_back": "library_query, library_search, library_read", "parameters": ["commission", "id", "participant_id", "record", "record_type", "request_id"], "keeps": ["record"]},
+  "library_search": {"reads": "the Library's records, and texts by their delivery setting", "writes": "nothing", "free_text": false, "read_back": "nobody", "parameters": ["include_texts", "limit", "query"]},
   "library_status": {"reads": "the Library's records, and texts by their delivery setting", "writes": "nothing", "free_text": false, "read_back": "nobody", "parameters": []},
   "migrate": {"reads": "a workspace and the served corpus edition", "writes": "the workspace's files, and its migration record", "free_text": false, "read_back": "file_read, migrate", "parameters": ["action", "apply", "commission", "label", "modules", "names", "namespaces", "participant_id", "targets", "workspace"]},
   "opening_leads": {"reads": "the served corpus edition's leads", "writes": "which leads a participant has been given", "free_text": false, "read_back": "opening_leads, to give only what is new", "parameters": ["commission", "kind", "offset", "participant_id", "scope"]},
@@ -146,7 +144,7 @@
   "/oauth/token": {"reads": "an authorization", "writes": "tokens, as digests", "free_text": false, "read_back": "every call's authentication"},
   "/ops": {"reads": "as the ops_ tools", "writes": "nothing", "free_text": false, "read_back": "nobody"},
   "/status/alerts": {"reads": "the server's current alerts", "writes": "nothing", "free_text": false, "read_back": "nobody"},
-  "/status/cited": {"reads": "names of declarations that reviews, the bank or the Library cite: names alone", "writes": "nothing", "free_text": false, "read_back": "nobody"}
+  "/status/cited": {"reads": "names of declarations that reviews or the bank cite: names alone", "writes": "nothing", "free_text": false, "read_back": "nobody"}
  },
  "services": {
   "research": {
@@ -196,15 +194,13 @@
    "/unseal": {"as": "bank_unseal"}
   },
   "library": {
-   "/cites": {"reads": "names of declarations cited", "writes": "nothing", "free_text": false, "read_back": "nobody"},
-   "/export": {"as": "library_export"},
    "/ingest": {"reads": "a file the Owner gives", "writes": "a held text", "free_text": "the text", "read_back": "library_read, by its delivery setting"},
    "/query": {"as": "library_query"},
    "/read": {"as": "library_read"},
-   "/record_build": {"as": "library_rebuild"},
    "/register": {"as": "library_register"},
    "/search": {"as": "library_search"},
    "/status": {"as": "library_status"},
+   "/texts": {"reads": "whether each source named is served, whether its text is held, and that text's digest", "writes": "nothing", "free_text": false, "read_back": "nobody"},
    "/withdraw": {"reads": "a held text", "writes": "that it is withdrawn", "free_text": false, "read_back": "library_read"}
   },
   "lessons": {

@@ -1,7 +1,7 @@
 """Which declarations the server's records cite, for the integration check.
 
-A pull request that makes a declaration vanish has to know whether a review, a Library record or an application of
-the bank stands on it.  `POST /status/cited {"names": […]}` answers for at most 500 names with those that are cited,
+A pull request that makes a declaration vanish has to know whether a review or an application of the bank
+stands on it.  `POST /status/cited {"names": […]}` answers for at most 500 names with those that are cited,
 and with nothing about what cites them: not the store, the record, a case or how many.  It needs no token, because a
 pull request's check has none.  A sealed claim is not reported at all, even here.
 
@@ -18,7 +18,7 @@ import time
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import core as C, edition as ED, library as LIB, research as R, stated as ST
+from . import core as C, edition as ED, research as R, stated as ST
 
 MOST, KEEP = 500, 60
 BODY = 400_000
@@ -28,12 +28,12 @@ _LOCK = asyncio.Lock()
 
 
 async def _stores():
-    """Every name the three stores cite, read at most once a minute."""
+    """Every name the two stores cite, read at most once a minute."""
     async with _LOCK:
         if "at" in _CITES and _CITES["at"] > time.monotonic() - KEEP:     # never "fresh" before a first read
             return _CITES["names"]
         out = set()
-        for what, ask in (("reviews", R._request), ("library", LIB.request), ("bank", C.bank_request)):
+        for what, ask in (("reviews", R._request), ("bank", C.bank_request)):
             code, res = await ask("POST", "/decl/cites" if what == "reviews" else "/cites", {})
             if code != 200 or not isinstance(res.get("names"), list):
                 raise C.GatewayError(f"the {what} store did not answer")

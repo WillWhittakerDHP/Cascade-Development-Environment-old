@@ -31,7 +31,7 @@ The server is **`https://api.cascadelab.dev/mcp`**, a standard remote MCP endpoi
 | `lean` | workspaces, files, Lean elaboration, Lean Beam, publishing branches |
 | `bank` | the living case bank |
 | `memory` | commissions, participants, reviews and first readings |
-| `library` | CascadeLibrary: search and read held texts (as each source's delivery setting allows), register sources, extractions, formalizations, bridges, reviews and assessments |
+| `library` | CascadeLibrary: search and read held texts (as each source's delivery setting allows), register publications |
 | `release` | publish a release candidate branch |
 | `ops` | server operations; issued only by `cascade-admin`, never offered on the approval page |
 | `admin` | administration (server-side only; never granted through OAuth) |
@@ -53,7 +53,7 @@ A token can hold any combination; `research` is shorthand for the first four (it
 | CascadeLab | `lab` (any instrument), `experiment_with_histories`, `python_script` |
 | Release workspaces and probes | `release_workspace_create` (`probe=true` for a probe), `release_check`, `release_publish` (needs `release`; never for a probe) |
 | Case bank | ◦`bank_catalogue`, `bank_find`, `bank_open`, `bank_draw`, `bank_add`, `bank_casebook`, `bank_survey`, `bank_note`, `bank_apply`, `bank_applications`, `bank_flag`, `bank_retire`, ◦`bank_exposure`, ◦`bank_status`, ◦`retrieve_draw`, ◦`inspect_sampling_provenance`, `bank_close`, `bank_seal`, `bank_answers`, `bank_unseal`, `bank_amend` |
-| CascadeLibrary | ◦`library_status`, ◦`library_search`, ◦`library_read`, ◦`library_query`, ◦`library_guide`, `library_register`, `library_rebuild`, `library_export` |
+| CascadeLibrary | ◦`library_status`, ◦`library_search`, ◦`library_read`, ◦`library_query`, ◦`library_guide`, `library_register` |
 | Atlas (every module of the corpus on one map, open to anyone) | ◦`atlas_info`, `atlas_accept` |
 
 The ordinary session:
@@ -105,13 +105,13 @@ A match is something to read, never evidence that two statements are equivalent 
 
 Ordinary intellectual work needs no commission: writing Lean in a workspace, registering a library source, reading the bank's reference shelf, creating and editing workspaces. Leave `commission` and `participant_id` out, and the write is stamped with your authenticated connection and the time. A workspace made that way opens only by the name and key `workspace_create` returned.
 
-Work whose integrity rests on independence belongs to a commission and needs both: every bank draw, seal, answer, unsealing and closing, `bank_retire`, `review_declaration`, `first_reading`, conclusions, library formalizations, bridges, reviews and assessments, `library_rebuild` and `library_export`, and `workspace_publish`. Each tool's description ends with one line saying which class it is in. The commission must be open, and the participant must be `lead` or an id the lead issued in it.
+Work whose integrity rests on independence belongs to a commission and needs both: every bank draw, seal, answer, unsealing and closing, `bank_retire`, `review_declaration`, `first_reading`, conclusions, and `workspace_publish`. Each tool's description ends with one line saying which class it is in. The commission must be open, and the participant must be `lead` or an id the lead issued in it.
 
 - **Numbers.** `A001`, `B001`, `C001` by phase, and `CE-01` for engineering. `commission_status("list")` gives the open commissions and the next free numbers.
 - **The brief.** `commission_open(commission, title, text)` registers it. `commission_status(ID)` gives it while the commission is open. After that the server keeps it unserved. `commission_amend(commission, text, participant_id="owner")` replaces it, for whoever commissioned the work: not its lead or a specialist, except that an engineering commission's lead restates its own. `revisions`, on either call, lists the full commits of `main` the commission may read beside the corpus; a commit in the text opens nothing.
 - **Stopping.** The lead stops its commission on finishing (`commission_stop`). A stopped commission refuses its lead; specialists who were at work have a day to finish, with the reads and writes that takes, and none is added. Stopped is the ordinary final state, and nothing more is owed. `commission_close` makes an immutable record for exceptional cases (`reopen=true`, with the same `participant_id`, reopens one, and answers with its brief; one stopped before the registry was renewed has none here and needs `text=`).
 
-**Roles the server enforces.** Specialists review; the lead settles what a revision is to hold. A librarian can't register an `assessment` of a bridge. A fidelity review is refused from anyone who created or updated the formalization. What is the Owner's alone needs an Owner connection, issued on the server. Within a commission, participant ids are labels the caller states, so these rules catch mistakes, not impersonation; only a review from another commission is independent by construction.
+**Roles the server enforces.** Specialists review; the lead settles what a revision is to hold. What is the Owner's alone needs an Owner connection, issued on the server. Within a commission, participant ids are labels the caller states, so these rules catch mistakes, not impersonation; only a review from another commission is independent by construction.
 
 ### Workspaces and checks
 
@@ -149,7 +149,7 @@ The bank is a living collection, independent of Cascade versions ([ledger guide]
 
 ### CascadeLibrary
 
-Literature, external theories formalized in Lean, and the proven relationships between them and native Cascade. `library_guide` gives the registry's own rules. Holding a text is separate from delivering it. Texts enter only on the server, and who may receive passages and snippets is an Owner-only setting for each source, enforced by `library_read` and `library_search`. New sources default to owner-only passages and no snippets. `library_rebuild` records what compiled against exactly which revisions. Fidelity reviews are scoped to named records at a named revision, come from a critic other than the author, and are void once the revision moves. `library_export` writes the registry (never source text) into a workspace for `workspace_publish`.
+The publications Cascade reads: a record of each, and for some the text. `library_guide` gives a record's fields, and says how a publication is cited in Lean and compared with a declaration (`review_declaration`). Holding a text is separate from delivering it. Texts enter only on the server, and who may receive passages and snippets is an Owner-only setting for each source, enforced by `library_read` and `library_search`. New sources default to owner-only passages and no snippets. `library_search` ranks what has any of the words, the rarest counting most.
 
 ### Release workspaces and probes
 

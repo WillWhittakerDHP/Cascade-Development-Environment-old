@@ -141,8 +141,6 @@ async def accepted(head):
     case = next(c for c in cases if c["family"] not in drawn["provenance"]["families"])
     await do("bank_open", **me, case_id=case["id"], reason="examination", request_id=rid())
     words, dg = case["original"].split(".")[0][:100], dict(ROWS["T.main"]["digests"], name="T.main")
-    lean = {"path": "companion/Pan.lean", "revision": head, "namespace": "Pan", "main_theorems": ["Pan.agree"]}
-    ends = [{"ref": "FRM-0001", "revision": head}, {"ref": "CASCADE", "revision": {"math_version": "1.0.0", "commit": "a" * 40}}]
     numbers, open_draws = iter(range(10 ** 6)), []
 
     def plain(who=None, fixed=None, **args):
@@ -281,17 +279,8 @@ async def accepted(head):
 
     src = {"kind": "notes", "title": "Lecture notes", "authors": ["A"], "identifiers": {"arxiv": "1706.03762"}, "year": 2000, "venue": "V", "traditions": ["t"],
            "access": {"provenance": "p", "license": "CC-BY", "license_source": "l", "verified_on": "2026-12-01"}}
-    records = [record("source", src),
-               record("card", {"source": "SRC-0001", "locator": "p. 3", "item": "theorem", "name": "T", "statement": "S.", "hypotheses": ["H."], "authors_framing": "F.", "mathlib": ["Nat.card_le"],
-                               "quotations": [{"text": "q", "locator": "p. 3", "justification": "definition"}]}),
-               record("formalization", {"renders": ["CARD-0001"], "lean": lean, "declarations": ["T.main"], "fidelity": {"deviations": ["oneSource g"]}}),
-               record("bridge", {"kind": "obstruction", "endpoints": ends, "lean": lean, "declarations": ["T.main"], "obstruction": {"translation_class": "readOnce g", "property": "T.other"}}),
-               record("review", {"formalization": "FRM-0001", "revision": head, "scope": ["CARD-0001"], "verdict": "unfaithful", "declarations_compared": ["Pan.agree"], "differs": ["0 < n"]}, critic)]
-    for x in records:                                      # each cites the ones before it
-        await do("library_register", **await x())
-    claim = (await do("library_query", ids=["BRG-0001"]))["records"][0]["derived"]["claim_revision"]
-    records.append(record("assessment", {"bridge": "BRG-0001", "endpoint_revisions": [head, ends[1]["revision"]], "claim_revision": claim, "judgment": "narrowed",
-                                         "evidence_lean": ["companion/Pan.lean:Pan.agree"], "scope_change": ["0 < n"]}))
+    records = [record("source", src)]
+    await do("library_register", **await records[0]())
     commit = "e53e24c"
     return {
         "atlas_accept": [page], "job_cancel": [bare(job="j")], "lesson_invite": [bare(action="create", label="Ken")],
@@ -310,7 +299,7 @@ async def accepted(head):
         "question_answer": [question], "opening_leads": [plain(architect, True)], "first_reading": [reading, account],
         "review_declaration": [plain(declarations=[dg], verdict="narrowed", scope=["readOnce g"], claim_source="T.other", grounds=[{"kind": "declaration", "name": "T.other"}])],
         "file_write": [inside(path=own, content="theorem own : True := trivial\n")], "file_edit": [inside(path=own, edits=[{"old_text": "theorem own", "new_text": "theorem own"}])],
-        "library_register": records, "library_rebuild": [inside(record="FRM-0001")], "library_export": [plain(ws, True)],
+        "library_register": records, 
         "workspace_create": [plain(ws, True)], "workspace_publish": [plain(ws, True)], "workspace_sync": [plain(ws, True)], "workspace_retire": [page],
         "release_workspace_create": [probe], "release_check": [plain(fixed=True, workspace=checked["workspace"])], "release_publish": [release],
         "ops_backup_drill": [bare()], "ops_connect_code": [bare(note="Ken")], "ops_deploy": [bare(commit=commit, steps=["60"])], "ops_e2e": [bare(steps=["auth"])], "ops_native_check": [bare(build="1.0.1+lean4.36.0")],

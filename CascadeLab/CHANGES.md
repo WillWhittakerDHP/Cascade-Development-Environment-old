@@ -1,5 +1,10 @@
 # CascadeLab changes
 
+## 1.24.1 — A reference in the bank is a case, a source or a commit (2026-12-24)
+
+- **`bank note` and `bank flag`: `--reference`** is a case's id, a source's in the Library (`SRC-…`) or a full commit, as the
+  bank takes it.
+
 ## 1.24.0 — A local setup holds the foundation's Lean, as a server job does (2026-12-24)
 
 - **`setup` and `up`** check every file inside the archive against the native manifest, then extract `NATIVE/LEAN` and the

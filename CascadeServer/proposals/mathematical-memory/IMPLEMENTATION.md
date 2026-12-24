@@ -190,7 +190,7 @@ Publishing a workspace to `lab/*` is not integration. Such work is examined at s
 
 - the existing corpus checks: build, transitive `sorry`, non-standard axioms, duplicate homes, commission labels, final-name disjointness;
 - a caller in `main` that no longer elaborates;
-- a declaration cited by external evidence (bank, review, Library, receipt) that disappears or changes name with no ledger entry and no recorded removal;
+- a declaration cited by external evidence (bank, review, receipt) that disappears or changes name with no ledger entry and no recorded removal;
 - a comparison that is unresolved for the change itself;
 - until activation, any M2 or M3 change to a declaration of the adopted release outside a candidate.
 

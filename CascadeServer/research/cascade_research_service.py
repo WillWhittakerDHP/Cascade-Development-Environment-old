@@ -297,7 +297,7 @@ def chain(cid):
 
 
 # ---------------------------------------------------------------- reviews of declarations
-# Evidence about the mathematics, kept beside the commissions that produced it and not with the cards: one file per
+# Evidence about the mathematics, kept beside the commissions that produced it: one file per
 # review, never edited. A review names each declaration it judged with the digests it was read at: its statement, the
 # closure of definitions the statement unfolds through, and the glosses of its primitives. The service stores and
 # returns them; whether a review still speaks of today's mathematics is for the reader of the current facts to say
@@ -462,6 +462,12 @@ def decl_review(b):
     checked = b.get("checked")                              # the gateway's mark that it looked grounds and scope up
     if checked is not None and not (isinstance(checked, str) and re.fullmatch(r"[0-9a-f]{64}", checked)):
         raise Bad("checked: a digest")
+    text = b.get("source_text")                             # the digest of the publication's text it was compared with, if the Library holds it
+    if text is not None and not (isinstance(text, str) and re.fullmatch(r"[0-9a-f]{64}", text)):
+        raise Bad("source_text: a digest")
+    record = b.get("source_record")                         # the digest of what the Library's record said the publication is
+    if record is not None and not (isinstance(record, str) and re.fullmatch(r"[0-9a-f]{64}", record)):
+        raise Bad("source_record: a digest")
     app = b.get("application")
     if app is not None and not (isinstance(app, str) and APPLICATION_RE.match(app)):
         raise Bad("application: the id of an application in the case bank (app-…)")
@@ -497,7 +503,7 @@ def decl_review(b):
                     and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
         meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "grounds": grounds, "checked": checked, "commission": bound["commission"],
                 "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
-                "claim_source": _text(b, "claim_source", 300, required=False), "answers": answers,
+                "claim_source": _text(b, "claim_source", 300, required=False), "source_text": text, "source_record": record, "answers": answers,
                 "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),
                 **({"older_scope": True} if b.get("older_scope") else {})}
         return {"review_id": name, "verdict": verdict, "declarations": decls, **({"application": app} if app else {}),
@@ -654,11 +660,10 @@ def _participant(c, b, k="participant_id"):
 
 
 # Writes that need no commission: they are stamped with the authenticated connection, the time and an optional one-line
-# context. Writes whose integrity depends on independence (bank evidence, reviews, conclusions, library reviews and
-# assessments, publishing) need one.
+# context. Writes whose integrity depends on independence (bank evidence, reviews, conclusions, publishing) need one.
 INFORMAL_OPS = {"workspace_create", "file_write", "file_edit", "workspace_sync", "workspace_retire",
                 "bank_open", "bank_find", "bank_applications", "bank_note", "bank_add", "bank_flag", "bank_casebook", "bank_survey",
-                "library_register:source", "library_register:card", "library_register:question"}
+                "library_register:source"}
 
 
 def bind(b, op):

@@ -24,7 +24,7 @@ KEEPS = """bank_draw bank_add bank_open bank_note bank_flag bank_retire bank_app
  bank_casebook bank_survey library_register review_declaration first_reading""".split()
 IN_A_WORKSPACE = """workspace_create ws_create workspace_retire ws_retire workspace_publish publish workspace_sync sync file_write file_edit
  lean_check lean_verify lean_snippet lab python_script python lake beam beam_tools migrate evaluate_expression inspect_proof_goals
- experiment_with_histories library_rebuild library_export atlas_accept inspect_experimental job_cancel""".split()     # its commission's: present_gate_test, workspace tests
+ experiment_with_histories atlas_accept inspect_experimental job_cancel""".split()     # its commission's: present_gate_test, workspace tests
 READS = """lab_status status lab_usage workspace_list ws_list workspace_status file_read file_list search_theorems decl_lookup existing sweep_candidates
  bank_find bank_exposure bank_status bank_catalogue bank_applications get_active_foundation inspect_definition landscape development
  compare_unfolded trace_dependencies find_related_mathlib_results compare_versions source_list source_read search fetch retrieve_draw
@@ -48,9 +48,7 @@ KEPT_FOR_ITS_OWNER = {("bank_draw", "claim"), ("bank_draw", "questions"), ("bank
 # Words that describe a situation or an outside source, which is what the record is for; anyone may read them.
 DESCRIBES = {("bank_add", "case"): {"original", "source_ref"}, ("bank_casebook", "title"): None, ("bank_casebook", "description"): None,
              ("bank_casebook", "sketches"): None,
-             ("library_register", "record"): {"title", "authors", "venue", "statement", "authors_framing", "hypotheses", "text", "name",
-                                              "locator", "item", "provenance", "license", "license_source", "traditions",
-                                              "content", "note", "basis"}}
+             ("library_register", "record"): {"title", "authors", "venue", "provenance", "license", "license_source", "traditions"}}
 
 
 def leaves(v, at=()):
@@ -267,17 +265,8 @@ async def main():
         "library_register": lambda: dict(mine, record_type="source", record={"kind": "paper", "title": "T2", "authors": ["A"], "identifiers": {"arxiv": "1706.03762"}, "access": {"provenance": "p", "license": "CC-BY"}}),
     }
     ok(set(valid) == set(KEEPS), "each of them has a valid call here", set(valid) ^ set(KEEPS))
-    records = {
-        "card": {"source": src["id"], "locator": {"page": 1}, "item": "definition", "name": "D", "statement": "S.", "hypotheses": []},
-        "bridge": {"kind": "correspondence", "endpoints": [{"ref": "cascade:T.main", "revision": "1.0.0"}, {"ref": "cascade:T.other", "revision": "1.0.0"}],
-                   "declarations": ["T.main"]},
-        "formalization": {"renders": [], "declarations": ["T.main"], "fidelity": {"deviations": ["C = Type"], "conventions": []}},
-        "review": {"formalization": "FRM-0001", "revision": "x", "scope": [], "verdict": "unfaithful", "declarations_compared": ["T.main"], "differs": ["C = Type"]},
-        "assessment": {"bridge": "BRG-0001", "endpoint_revisions": {}, "claim_revision": "x", "judgment": "narrowed", "evidence_lean": ["a.lean:x"], "scope_change": ["n = 0"]},
-    }
-    calls = [(t, f) for t, f in valid.items()] + [("library_register", lambda k=k, v=v: dict(mine, record_type=k, record=copy.deepcopy(v))) for k, v in records.items()]
     good, tried = [], 0
-    for tool, fresh in calls:
+    for tool, fresh in valid.items():
         params = list((tools[tool].input_schema if hasattr(tools[tool], "input_schema") else tools[tool].inputSchema)["properties"])
         done, r = await call(tool, fresh())
         if done:
@@ -295,18 +284,16 @@ async def main():
     (root / "gw/sweep").mkdir()
     (root / "gw/sweep/ledger.json").write_text(json.dumps({"fp1": {"state": "examined", "marks": [{"state": "examined", "by": "x", "at": "t", "note": MARK}]}}))
     LB = root / "library/records"
-    (LB / "question").mkdir(exist_ok=True)
-    (LB / "question/OQ-0001.json").write_text(json.dumps({"id": "OQ-0001", "type": "question", "question": MARK, "status": "open", "concerns": []}))
     doc = json.loads((LB / f"source/{src['id']}.json").read_text()); (LB / f"source/{src['id']}.json").write_text(json.dumps(dict(doc, notes=MARK, stance=MARK)))
     ok(any(MARK in p.read_text(errors="ignore") for p in (root / "bank/wd").rglob("*") if p.is_file()), "control: the bank does hold the first commission's claim, questions and answers")
 
     # ---- another commission, every tool, everything it can name
     theirs = [None, "B9-A02"]
     LBIDS = [p.stem for p in LB.rglob("*.json")]
-    ids = {"case_id": [case["id"]], "ids": [[case["id"], case["family"]], LBIDS, ["OQ-0001"]], "request_id": drawn_ids, "batch_or_request_id": drawn_ids, "batch": drawn_ids,
+    ids = {"case_id": [case["id"]], "ids": [[case["id"], case["family"]], LBIDS], "request_id": drawn_ids, "batch_or_request_id": drawn_ids, "batch": drawn_ids,
            "declaration": ["T.main"], "name": ["T.main"], "a": ["T.main"], "b": ["T.other"], "query": ["PLANTED", "gauge"], "topic": ["PLANTED gauge"],
            "workspace": ["theirs"], "path": ["", "RESEARCH", "COMMISSIONS/B9-A01/RETURN.md"], "source": ["exp:" + "1" * 40, src["id"]], "id": ["decl:T.main", "src:RESEARCH/README.md"],
-           "module_or_path": ["T"], "key": ["Q-" + "0" * 16], "population": ["workspace:theirs", "revision:" + "1" * 40], "state": ["all"], "record_type": ["source", "question", "bridge"],
+           "module_or_path": ["T"], "key": ["Q-" + "0" * 16], "population": ["workspace:theirs", "revision:" + "1" * 40], "state": ["all"],
            "view": ["full"], "full": [True], "read": [True], "report": [True], "survey": ["sv-0"], "purpose": [""], "sources": [["exp:" + "1" * 40]], "files": [["A.lean"]],
            "pattern": ["PLANTED"], "seed": ["T.main"], "lesson": ["l"], "days": [30]}
     told, leaked, reached = 0, [], set()
@@ -346,7 +333,7 @@ async def main():
 
     # ---- where the sentence lies on disk: the places that keep it for its owner, and what was put there as old data
     held = [f for f in strings(root) if not f.startswith(("bank/wd/", "bank/requests/", "bank/packets/"))]
-    planted_here = {"gw/workspaces/theirs.json", "gw/sweep/ledger.json", "library/records/question/OQ-0001.json", f"library/records/source/{src['id']}.json"}
+    planted_here = {"gw/workspaces/theirs.json", "gw/sweep/ledger.json", f"library/records/source/{src['id']}.json"}
     ok(not (stray := [f for f in held if f not in planted_here and "/requests/" not in f]), "no other store, log or cache holds it", stray)
     ok(critic, "setup")
 

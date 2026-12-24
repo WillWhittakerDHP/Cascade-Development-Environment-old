@@ -4,11 +4,11 @@
     present_stores.py gateway [--apply]             as cascade-gw, the gateway stopped: its records and logs, and
                                                     the foundation's books in the workspaces' homes
     present_stores.py workspaces [--apply]          as cascade-gw: each live workspace's checkout and Git store
-    present_stores.py library --root DIR [--apply]  as cascade-library: sources, cards and question records
+    present_stores.py library --root DIR [--apply]  as cascade-library: the sources
 
 Without --apply it only counts, at any time, and exits 1 if there is something to take out: step 76 decides by that whether to
-run. For workspaces it names each whose Git store cannot be read, and exits 1 for those, which is worth knowing before a deploy. It prints counts and never a text. What it does not touch is withheld when it is read: the bank's ledger (hash-chained), bridges,
-formalizations and assessments (an assessment is pinned to a digest of what it judged) and the commissions' store.
+run. For workspaces it names each whose Git store cannot be read, and exits 1 for those, which is worth knowing before a deploy. It prints counts and never a text. What it does not touch is withheld when it is read: the bank's ledger (hash-chained) and the
+commissions' store.
 Running it again changes nothing.
 """
 import argparse
@@ -18,7 +18,7 @@ import shutil
 import sys
 from pathlib import Path
 
-LIBRARY = {"source": ("stance", "bears_on", "rivals", "notes"), "card": ("our_reading", "cascade_relevance")}
+LIBRARY = ("stance", "bears_on", "rivals", "notes")          # of a source
 
 
 def read(p):
@@ -150,23 +150,15 @@ def workspaces(apply):
 
 
 def library(root, apply):
-    done = {}
-    for typ, keys in LIBRARY.items():
-        n = 0
-        for p in sorted((root / "records" / typ).glob("*.json")):
-            r = read(p)
-            if r is None or not any(k in r for k in keys):
-                continue
-            n += 1
-            if apply:
-                replace(p, json.dumps({k: v for k, v in r.items() if k not in keys}, indent=1, ensure_ascii=False))
-        done[f"{typ} records with remarks"] = n
-    q = sorted((root / "records/question").glob("*.json"))
-    done["question records"] = len(q)
-    if apply:
-        for p in q:
-            p.unlink()
-    return done
+    n = 0
+    for p in sorted((root / "records/source").glob("*.json")):
+        r = read(p)
+        if r is None or not any(k in r for k in LIBRARY):
+            continue
+        n += 1
+        if apply:
+            replace(p, json.dumps({k: v for k, v in r.items() if k not in LIBRARY}, indent=1, ensure_ascii=False))
+    return {"source records with remarks": n}
 
 
 def main():

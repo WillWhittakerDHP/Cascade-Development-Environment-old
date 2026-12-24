@@ -39,7 +39,7 @@ SCOPE_DESCRIPTIONS = {
     "experiment": "run CascadeLab instruments and Python experiments in sandboxed workspaces",
     "lean": "create workspaces, write files, elaborate Lean, use Lean Beam, publish branches",
     "bank": "draw from, open, add to and annotate the living case bank",
-    "library": "search, read and register in CascadeLibrary: sources, extraction cards, formalizations, bridges",
+    "library": "search, read and register publications in CascadeLibrary",
     "memory": "commissions and their participants, reviews of declarations and first readings",
     "lessons": "issue and revoke lesson invitations and read readers' feedback (the Owner's)",
     "ops": "server operations: deploy merged commits, run e2e, health, the deploy log (issued only by "

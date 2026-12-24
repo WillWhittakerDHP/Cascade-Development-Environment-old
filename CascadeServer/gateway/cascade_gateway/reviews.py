@@ -4,13 +4,19 @@ The commission registry keeps them (`declaration-reviews/`, `first-readings/` be
 what they mean today, by comparing the digests each was read at with the facts of the served edition:
 
     current   the closure and the gloss of every declaration it judged are what they were
-    outrun    one of them changed; the review is kept and shown as outrun, with its verdict, never carried forward
+    outrun    one of them changed; the review is kept and shown as outrun, with its verdict, never carried forward, at
+              the declaration that now bears a later name of it
     gone      no declaration here has that name or that closure
 
 A review follows a rename by itself: the closure digest does not contain names, so a statement whose definitions only
 moved or were renamed is found again and still judged. Filing is atomic against the digests the reviewer read: if the
 statement changed since, the review is refused, or kept for exactly the older version when the reviewer says so.
 Its hypotheses are looked up in the version it judged, once, when it is filed (stated.mark).
+
+A review may compare with a publication: `claim_source` is then a source of the Library and a place in it. It keeps the
+digest of the source's record (which work and edition it is) and of the text the Library held, and is outrun as well when
+either changes, unless it is an objection. It says who made it. It is independent only if the reader did not write the statement, and nothing here
+checks that.
 
 A first reading is an account of a statement given before anything but the statement is seen. While one is open for a
 participant, every other tool that could show a comment, gloss, claim, lead or earlier judgment is refused to calls
@@ -22,13 +28,21 @@ import asyncio
 import hashlib
 import re
 
-from . import core as C, edition as ED, facts as F, research as R, stated as ST
+from . import cited as CI, core as C, edition as ED, facts as F, library as L, research as R, stated as ST
 
 VERDICTS = ("stands", "narrowed", "fails")
 DURING_READING = {"first_reading", "lab_status"}         # what a participant may call with a first reading open
 CLOSURE_SHOWN = 60
 GROUNDS = ("hypothesis", "declaration", "limit", "bank_evidence", "intended_claim")
 SOURCE = "where the claim is from: a declaration, a path of the repository, a full commit or a commission's number"
+# A place in a publication: what it is called and its number, so that nothing else is said there.
+PLACE = re.compile(r"(SRC-\d{4,6}), ([\w§().,:;'′*– -]{1,120})")
+PLACES = set("""main theorem théorème satz thm lemma lem proposition prop corollary corollaries cor definition def example
+counterexample remark conjecture claim fact axiom postulate property properties condition assumption hypothesis hypotheses
+principle scholium notation question result entry construction algorithm equation eqn figure fig table diagram exercise
+problem item case step section subsection sect sec chapter appendix part paragraph book volume vol page line column footnote
+note observation proof abstract introduction preface pdf and the p pp eq eqs ex rem ch of""".split())
+ROMAN = re.compile(r"[ivxlc]+|[IVXLC]+")
 APPLICATION = re.compile(r"app-[0-9a-f]{16}")
 _HAS: set = set()                                        # the draws and applications the bank has said it has
 DIGESTS = ("statement", "closure", "gloss")
@@ -58,6 +72,14 @@ def as_read(d, f):
     return None
 
 
+def recorded(which):
+    """`which`, the later names (ST.old) or the earlier ones (CI.earlier), or none where the edition's record cannot be read."""
+    try:
+        return which()
+    except OSError:
+        return {}
+
+
 def standing(review, f):
     """How a review stands against the facts now: its state, and each declaration's own."""
     rows, state = [], "current"
@@ -72,8 +94,11 @@ def standing(review, f):
         elif same:
             here, name = f.get(sorted(same)[0]), sorted(same)[0]
         else:
-            rows.append({**({"name": d["name"]} if ST.declaration(d["name"], f) else {}), "state": "outrun" if now else "gone",
-                         **({"changed": ["statement or a definition under it"]} if now else {})})
+            later = {x[1] for x in recorded(ST.old).get(d["name"], ())} if now is None else set()
+            to = later.pop() if len(later) == 1 else None      # the one declaration that bears a later name of it
+            here = now or f.get(to)
+            rows.append({**({"name": to, "read_as": d["name"]} if here and not now else {"name": d["name"]} if ST.declaration(d["name"], f) else {}),
+                         "state": "outrun" if here else "gone", **({"changed": ["statement or a definition under it"]} if here else {})})
             state = "outrun"
             continue
         if here["digests"].get("gloss") != d.get("gloss"):
@@ -84,13 +109,21 @@ def standing(review, f):
     return {"state": state, "declarations": rows}
 
 
+def publication(v):
+    """The source a claim is compared with, when it is a place in a publication; else None."""
+    m = PLACE.fullmatch(v) if isinstance(v, str) else None
+    words = [w for w in re.findall(r"[^\W\d_]{2,}", m[2]) if not ROMAN.fullmatch(w)] if m else ()
+    placed = m and re.search(r"\d|\b(?:[A-Z]|[IVXLC]+)\b|(?i:abstract|introduction|preface|main theorem)", m[2])
+    return m[1] if placed and all({w.lower(), w.lower().removesuffix("s")} & PLACES for w in words) else None
+
+
 def ground(kind, v, f, texts, bank):
     """Whether a ground of this kind names what it says it does (stated.py), against the statements judged; None when
     only the bank could say and it did not answer. `bank`: what `ask_bank` heard."""
     if not isinstance(v, str):
         return False
     return {"hypothesis": lambda: ST.hypothesis(v, f, texts), "bank_evidence": lambda: bank.get(v, False),
-            "intended_claim": lambda: ST.reference(v, f)}.get(kind, lambda: ST.declaration(v, f))()
+            "intended_claim": lambda: ST.reference(v, f) or bool(publication(v))}.get(kind, lambda: ST.declaration(v, f))()
 
 
 async def ask_bank(grounds):
@@ -135,9 +168,49 @@ def _mark(r):
     return ST.mark([[d.get(k) for k in ("name", *DIGESTS)] for d in r["declarations"]], r.get("grounds") or [], r.get("scope") or [])
 
 
-async def _shown(r, f, named=True):
-    """`named`: whether the caller may be given participant ids; otherwise the reviewer is shown by role."""
+async def texts_of(reviews):
+    """What the Library has now of the publications these reviews compared with; None when it does not answer."""
+    ids = {x for r in reviews if (x := publication(r.get("claim_source")))}
+    return await L.texts(ids) if ids else {}
+
+
+async def looked_up(claim_source, f):
+    """What the Library has of the publication this names; None where it names something else there is. Refused otherwise."""
+    if source := publication(claim_source):
+        if (held := await L.texts({source})) is None:
+            raise C.GatewayError("claim_source: the Library did not answer, so the source could not be looked up; nothing was filed, try again")
+        if source not in held:
+            raise C.GatewayError(f"claim_source: the Library has no source {source} (library_search finds sources)")
+        return held[source]
+    if claim_source is not None and not ST.reference(claim_source, f):
+        raise C.GatewayError(f"claim_source: {SOURCE}; or a publication in the Library and the place in it, \"SRC-0176, Theorem 1, p. 10\"")
+    return None
+
+
+def comparison(r, held):
+    """What a comparison with a publication says of itself now, and whether it is outrun: the source or the text it read
+    has changed. An objection is not: it stands until somebody answers it or the statement changes."""
+    if not (source := publication(r.get("claim_source"))):
+        return None, False
+    now, was, pinned = (held or {}).get(source), r.get("source_text"), r.get("source_record")
+    other = bool(now and pinned) and now["record"] != pinned
+    text = bool(now) and was is not None and now["sha256"] != was
+    if held is None:
+        return {"text": "the Library did not answer, so whether the source or its text changed is not known"}, False
+    if now is None:
+        return {"source": "the Library does not serve this source now"}, r["verdict"] == "stands"
+    return {**({"source": "its record in the Library says another work or edition, or says it otherwise"} if other else {} if pinned else {"source": "which record of it was read is not recorded"}),
+            **({"text": "changed"} if text else {})}, (other or text) and r["verdict"] == "stands"
+
+
+async def _shown(r, f, named=True, library=None):
+    """`named`: whether the caller may be given participant ids; otherwise the reviewer is shown by role. `library`: texts_of."""
     st = standing(r, f)
+    compared, changed = comparison(r, library)
+    if changed:
+        st["state"] = "outrun"
+    build = ED.stamp().get("foundation_build")
+    other = {"read_on_foundation": r["foundation_build"]} if r.get("foundation_build") and r["foundation_build"] != build else {}
     grounds, scope = r.get("grounds") or [], r.get("scope") or []
     given = len(grounds) + (len(scope) if isinstance(scope, list) else 1)
     if r.get("checked") != _mark(r):
@@ -152,14 +225,14 @@ async def _shown(r, f, named=True):
         # one was made; what it found has to be found again: a verdict against a statement names what it rests on, and
         # a narrowed one all that it stands at
         return {"id": r["id"], "needs_fresh_reading": True, "by": by,
-                "filed_at": str(r.get("filed_at")), "state": st["state"], "declarations": st["declarations"],
+                "filed_at": str(r.get("filed_at")), "state": st["state"], "declarations": st["declarations"], **other,
                 **({"answered_by": r["answered_by"]} if r.get("answered_by") else {})}
     open_ = r["verdict"] != "stands" and not r.get("answered_by") and st["state"] == "current"
     return {k: v for k, v in {
         "id": r["id"], "verdict": r["verdict"], "scope": scope, "grounds": grounds, "not_in_present_form": held or None, "by": by,
         "filed_at": str(r.get("filed_at")), "state": st["state"], "declarations": st["declarations"],
         "unanswered_objection": open_ or None, "answers": r.get("answers"), "answered_by": r.get("answered_by"),
-        "claim_source": r["claim_source"] if ST.reference(r.get("claim_source"), f) else None, "first_readings": r.get("first_readings"),
+        "claim_source": r["claim_source"] if publication(r.get("claim_source")) or ST.reference(r.get("claim_source"), f) else None, "comparison": compared, **other, "first_readings": r.get("first_readings"),
         "revision": r.get("revision")}.items() if v not in (None, [], "")}
 
 
@@ -170,14 +243,19 @@ async def of(principal, names):
     if f is None or not C.has(principal, R.SCOPE):
         return None
     rows = [r for r in (f.get(n) for n in names) if r]
+    before = {o for n in names for o in recorded(CI.earlier).get(n, ())} - set(names)
     try:
         res = await R.call(principal, "/decl/reviews", {
-            "names": list(names), "closures": [r["digests"]["closure"] for r in rows],
+            "names": [*names, *sorted(before)], "closures": [r["digests"]["closure"] for r in rows],
             "viewer": (C.CALL.get() or (None, None, None))[2]})
     except Exception:  # noqa: BLE001
         return None
-    named = await R.known(principal)
-    out = [await _shown(r, f, named) for r in res["reviews"]]
+    closures = {r["digests"]["closure"] for r in rows}
+    # another declaration may bear an earlier name of these now: a review that stands there is of that one
+    reviews = [r for r in res["reviews"] if any(d["name"] in names or d["closure"] in closures
+               or d["name"] in before and d["name"] not in f.closures.get(d["closure"], ()) for d in r["declarations"])]
+    named, held = await R.known(principal), await texts_of(reviews)
+    out = [await _shown(r, f, named, held) for r in reviews]
     out.sort(key=lambda r: (not r.get("unanswered_objection"), r["state"] != "current", r["id"]))
     return out
 
@@ -225,13 +303,16 @@ async def file(principal, declarations, verdict, grounds, commission, participan
     if scope is not None and not (isinstance(scope, list) and len(scope) <= 20 and all(ST.hypothesis(x, f, texts) for x in scope)):
         raise C.GatewayError("scope: a list of hypotheses as the statement writes them, or declarations; a condition the "
                              f"statement does not have is stated by a declaration of its own{why}")
-    if claim_source is not None and not ST.reference(claim_source, f):
-        raise C.GatewayError(f"claim_source: {SOURCE}")
+    if any(g["kind"] == "intended_claim" and publication(g["name"]) and g["name"] != claim_source for g in grounds or ()):
+        raise C.GatewayError("grounds: a publication as the intended claim is the one `claim_source` names")
+    source = await looked_up(claim_source, f)
     stamp = ED.stamp()
     res = await R.call(principal, "/decl/review", {
         "declarations": want, "verdict": verdict, "grounds": grounds or None, "scope": scope,
         "checked": _mark({"declarations": want, "grounds": grounds, "scope": scope}),
         "claim_source": claim_source, "answers": answers, "older_scope": older_scope or None,
+        "source_text": source["sha256"] if source and source["held"] else None,
+        "source_record": source["record"] if source else None,
         "revision": stamp.get("revision"), "foundation_build": stamp.get("foundation_build"), "application": application,
         "commission": commission, "participant_id": participant_id, "request_id": request_id}, write=True)
     return res
@@ -239,7 +320,7 @@ async def file(principal, declarations, verdict, grounds, commission, participan
 
 # ---------------------------------------------------------------- applications and what is concluded from them
 
-RECORD = re.compile(r"(SRC|CARD)-\d{4,6}")
+RECORD = re.compile(r"SRC-\d{4,6}")
 
 
 def _premise(d, f, name=None):
@@ -247,7 +328,7 @@ def _premise(d, f, name=None):
 
 
 def _supplies(v, f):
-    """What satisfies a premise in place of the case's own words: something there is, or a record of the Library."""
+    """What satisfies a premise in place of the case's own words: something there is, or a source in the Library."""
     return ST.reference(v, f) or isinstance(v, str) and bool(RECORD.fullmatch(v))
 
 
@@ -309,8 +390,8 @@ async def of_applications(principal, apps):
             "viewer": (C.CALL.get() or (None, None, None))[2]})
     except Exception:  # noqa: BLE001
         return None
-    named = await R.known(principal)
-    return {k: {"line": v["line"], "reviews": [dict(await _shown(r, f, named), independent=r["independent"]) for r in v["reviews"]]}
+    named, held = await R.known(principal), await texts_of([r for v in res["applications"].values() for r in v["reviews"]])
+    return {k: {"line": v["line"], "reviews": [dict(await _shown(r, f, named, held), independent=r["independent"]) for r in v["reviews"]]}
             for k, v in res["applications"].items()}
 
 
@@ -415,8 +496,7 @@ async def gate(tool, args):
 async def first_reading(principal, declaration, commission, participant_id, reader=None, account=None, claim=None,
                         claim_source=None, request_id=None):
     f = F.served()
-    if claim_source is not None and not ST.reference(claim_source, f):
-        raise C.GatewayError(f"claim_source: {SOURCE}")
+    await looked_up(claim_source, f)
     who = reader or participant_id
     key = (R.canonical(commission) if R.is_commission_number(commission) else commission, who)
     if account is None:
@@ -455,7 +535,7 @@ async def first_reading(principal, declaration, commission, participant_id, read
     return {"recorded": res["reading"], "declaration": res["digests"], "account": account,
             **({"changed_since": "the statement, a definition or a gloss changed after you opened it; your account is of "
                                  "the version named"} if changed else {}),
-            "intended_claim": res.get("claim"), "claim_source": res["claim_source"] if ST.reference(res.get("claim_source"), f) else None, "glosses": glosses,
+            "intended_claim": res.get("claim"), "claim_source": res["claim_source"] if publication(res.get("claim_source")) or ST.reference(res.get("claim_source"), f) else None, "glosses": glosses,
             "reviews": await of(principal, [declaration]) or [],
             "next": "compare your account with the claim and the glosses; review_declaration files a judgment, with the "
                     "digests in `declaration`"}
