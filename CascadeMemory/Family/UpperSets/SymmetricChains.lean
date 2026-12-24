@@ -14,8 +14,8 @@ However the subsets are split into such chains, `choose n p` of the chains have 
 `p ≤ n/2` (`card_symmetricChains`): each of them has exactly one member of size `p`.  So `choose n p - choose n (p-1)`
 chains have the `n - 2p + 1` members of sizes `p` to `n - p`, and there are `choose n (n/2)` in all.
 
-`exists_symmetricChains`, with this count, is the Lemma of Hansel 1966 (SRC-0129), as reported by Ersek Uyanık
-(SRC-0154, arXiv 2611.13062v1, section 5.2, p. 89).
+`Cascade.Family.UpperSets.exists_symmetricChains`, with the count of `Cascade.Family.UpperSets.card_symmetricChains`, is
+the Lemma of Hansel 1966 (SRC-0129), as reported by Ersek Uyanık (SRC-0154, arXiv 2611.13062v1, section 5.2, pp. 89-92).
 -/
 
 set_option autoImplicit false

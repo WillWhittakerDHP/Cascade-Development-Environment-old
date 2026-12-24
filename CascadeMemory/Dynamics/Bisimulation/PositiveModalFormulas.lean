@@ -20,7 +20,12 @@ complementary give partially defined valuations.
 A relation that keeps literals and has partners for all steps gives every number of rounds (`IsDirected.rounds`).  If
 the steps from each state with a given label are finitely many, the formulas are carried only by such relations
 (`isDirected_carries`).  With a complement for each literal, two states of such a system satisfy the same formulas iff
-they are bisimilar relative to having the same literals (`bisimilar_iff_holds_iff`), the theorem of Hennessy and Milner.
+they are bisimilar relative to having the same literals (`bisimilar_iff_holds_iff`).
+
+Without literals `Cascade.Dynamics.Bisimulation.PositiveModal.bisimilar_iff_holds_iff` is the theorem of Hennessy and
+Milner, *Algebraic laws for nondeterminism and concurrency* (1985), as reported by Kupke and Rot, *Expressive logics for
+coinductive predicates* (arXiv 2006.12465v4, p. 1).  They also give the form for coalgebras of a functor on sets
+(Proposition 3.8, p. 17), where instead of finitely many steps the one-step semantics of the logic is assumed injective.
 -/
 
 set_option autoImplicit false

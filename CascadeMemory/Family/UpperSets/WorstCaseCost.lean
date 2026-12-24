@@ -6,9 +6,11 @@ import CascadeMemory.Family.UpperSets.SymmetricChains
 # The worst case of identifying an upper set
 
 On the subsets of an `n`-set, `choose n (n/2) + choose n (n/2+1)` comparisons identify an unknown upper set, and fewer
-do not (`settleable_upperSets_iff`; Korobkov 1965 for the lower bound, Hansel 1966 for the upper).  This is the largest
-number of comparisons that a single upper set needs (`SpernerBoundary.exists_determining_le`,
-`SpernerBoundary.middle_threshold_teaching`).
+do not (`settleable_upperSets_iff`).  This is the largest number of comparisons that a single upper set needs
+(`SpernerBoundary.exists_determining_le`, `SpernerBoundary.middle_threshold_teaching`).
+`Cascade.Family.UpperSets.settleable_upperSets_iff` is the theorem of Korobkov 1965 (SRC-0131) for the lower bound and
+of Hansel 1966 (SRC-0129) for the upper, as reported by Ersek Uyanık (SRC-0154, arXiv 2611.13062v1, section 5.1,
+pp. 87-88).
 
 * Lower bound: at the middle threshold every member of the boundary can be flipped alone (`isUpperSet_diff_minimal`,
   `isUpperSet_insert_maximal`), so all of it has to be asked.

@@ -16,17 +16,26 @@ as the string whose `1` is at place `k` of half `b`, the question which half hol
 reading and no block-sensitivity certificate at allowance `1`, yet needs `m` readings (`halves`).  The value of a
 function of all strings is settled within the product of the sizes that suffice for certificates of its two values
 (`settleable_mul_of_certificates`), and, for finitely many bits, within `b ^ 3` readings if no case has `b + 1` disjoint
-sensitive blocks (`settleable_cube_of_blockCert`).  In the other direction, a function whose value is settled within
-`n` readings has at every string a certificate of size at most `n` (`exists_certificate_of_settleable`).
+sensitive blocks (`settleable_cube_of_blockCert`).  In the other direction, a strategy that gives the value at a string
+within `n` readings has a certificate of size at most `n` there
+(`Cascade.Settling.FreeAccess.certificate_of_settlesAt_card`).
 
 A certificate contains every place at which changing the string alone changes the value (`Certifies.mem_of_ne`).  For a
 monotone function the certificates at a minimal string of value `true` are the sets that contain its ones
 (`certifies_iff_of_minimal`), and at a maximal string of value `false` those that contain its zeros
-(`certifies_iff_of_maximal`).  So the least size that suffices for certificates of the value `true` is the largest
-number of ones of a minimal such string (`forall_exists_certificate_iff_minimal`), and for `false` the largest number
-of zeros of a maximal one (`forall_exists_certificate_iff_maximal`).  The number of readings that settle the value is
-at least each of the two sizes and at most their product.  For certificate complexity see the survey of
-Buhrman and de Wolf, *Complexity measures and decision tree complexity* (SRC-0109; the text was not read).
+(`certifies_iff_of_maximal`).  So, for finitely many bits, the least size that suffices for certificates of the value
+`true` is the largest number of ones of a minimal such string (`forall_exists_certificate_iff_minimal`), and for `false`
+the largest number of zeros of a maximal one (`forall_exists_certificate_iff_maximal`).  The number of readings that
+settle the value is then at least each of the two sizes and at most their product.  The least size that suffices for
+certificates of both values is the largest number of disjoint sensitive blocks at a string, and also the largest number
+of places at a string each of which alone changes the value (`certificate_tfae_of_monotone`).
+
+`Cascade.Settling.Obstructions.exists_certificate_card_le_sq` is the second inequality of Lemma 5.2 of Beals, Buhrman,
+Cleve, Mosca and de Wolf, *Quantum lower bounds by polynomials* (arXiv quant-ph/9802049v3, PDF p. 7), attributed there
+to Nisan, and `Cascade.Settling.Obstructions.settleable_cube_of_blockCert` is the bound `D(f) ≤ bs(f)^3` that they draw
+from it (PDF p. 8).  That certificate size and block sensitivity agree for monotone functions, a part of
+`Cascade.Settling.Obstructions.certificate_tfae_of_monotone`, is reported there (PDF p. 8) from Nisan, *CREW PRAMs and
+decision trees*, Proposition 2.2.
 -/
 
 set_option autoImplicit false
@@ -181,18 +190,6 @@ theorem settleable_mul_of_certificates {f : (ι → O) → Bool} {a b : ℕ}
     obtain ⟨T, hT, hc⟩ := hb x hf
     exact ⟨T, by simpa using hT, hc⟩
 
-theorem exists_certificate_of_settleable {f : (ι → O) → Bool} {n : ℕ}
-    (h : Settleable (fun x y => f x = y) (fun i (x : ι → O) => x i) A n Set.univ) (x : ι → O) :
-    ∃ T : Finset ι, ↑T ⊆ A ∧ T.card ≤ n ∧ Certifies f T x := by
-  classical
-  obtain ⟨σ, hw, hs⟩ := h
-  obtain ⟨hl, hA⟩ := branch_within (fun i (x : ι → O) => x i) A σ n x hw
-  refine ⟨(branch _ σ x).toFinset, fun i hi => hA i (by simpa using hi), (List.toFinset_card_le _).trans hl,
-    fun z hz => ?_⟩
-  have hr := (settles_iff_run _ _ σ _).1 hs
-  exact (hr z trivial).trans
-    ((leaf_eq_of_agree _ σ x z fun i hi => hz i (by simpa using hi)).2.trans (hr x trivial).symm)
-
 theorem Certifies.mem_of_ne {f : (ι → O) → Bool} {T : Finset ι} {x z : ι → O} {i : ι} (hT : Certifies f T x)
     (hz : ∀ j ≠ i, z j = x j) (h : f z ≠ f x) : i ∈ T :=
   by_contra fun hi => h (hT z fun j hj => hz j (ne_of_mem_of_not_mem hj hi))
@@ -254,6 +251,42 @@ theorem forall_exists_certificate_iff_maximal (hf : Monotone f) {b : ℕ} :
   · obtain ⟨m, hxm, hm⟩ := (Set.toFinite {x | f x = false}).exists_le_maximal hx
     exact ⟨({i | m i = false} : Set ι).toFinset, by simpa [Set.ncard_eq_toFinset_card'] using h m hm,
       certifies_of_monotone hf hm.1 fun i hi => ⟨Bool.eq_false_of_le_false (hi ▸ hxm i), by simpa using hi⟩⟩
+
+theorem certificate_tfae_of_monotone (hf : Monotone f) {b : ℕ} : List.TFAE [
+    ∀ x, ∃ T : Finset ι, T.card ≤ b ∧ Certifies f T x,
+    ∀ x B xs, ¬ BlockCert (fun x y => f x = y) (fun i (x : ι → Bool) => x i) Set.univ b Set.univ x B xs,
+    ∀ x, {i | ∃ z, (∀ j ≠ i, z j = x j) ∧ f z ≠ f x}.ncard ≤ b] := by
+  classical
+  tfae_have 1 → 2 := fun h x B xs hc => by
+    obtain ⟨T, hT, hx⟩ := h x
+    obtain ⟨j, hj⟩ := exists_block_avoiding B hc.disjoint T.toList (by simpa using hT)
+    exact hc.separated j _ ⟨rfl, hx _ fun i hi => hc.agree j i ⟨trivial, hj i (by simpa using hi)⟩⟩
+  tfae_have 2 → 3 := fun h x => by
+    by_contra! hc
+    have := Fintype.ofFinite ι
+    rw [Set.ncard_eq_toFinset_card'] at hc
+    obtain ⟨e⟩ : Nonempty (Fin (b + 1) ↪ {i | ∃ z, (∀ j ≠ i, z j = x j) ∧ f z ≠ f x}.toFinset) :=
+      Function.Embedding.nonempty_of_card_le (by rwa [Fintype.card_fin, Fintype.card_coe])
+    choose z hz hne using fun j => Set.mem_toFinset.1 (e j).2
+    exact h x (fun j => {(e j : ι)}) z ⟨trivial, fun j k hjk => Set.disjoint_singleton.2 fun h =>
+      hjk (e.injective (Subtype.ext h)), fun _ => trivial, fun j i hi => hz j i hi.2, fun j y hy =>
+      hne j (hy.2.trans hy.1.symm)⟩
+  tfae_have 3 → 1 := fun h => by
+    have sub {x : ι → Bool} {v : Bool} (hx : ∀ T, Certifies f T x ↔ ∀ i, x i = v → i ∈ T) :
+        {i | x i = v}.ncard ≤ b := by
+      refine (Set.ncard_le_ncard fun i hi => ?_).trans (h x)
+      by_contra hn
+      have := Fintype.ofFinite ι
+      refine Finset.notMem_erase i Finset.univ ((hx (Finset.univ.erase i)).1 (fun z hz => ?_) i hi)
+      by_contra hne
+      exact hn ⟨z, fun j hj => hz j (by simp [hj]), hne⟩
+    intro x
+    cases hx : f x with
+    | true =>
+      exact (forall_exists_certificate_iff_minimal hf).2 (fun _ hm => sub fun _ => certifies_iff_of_minimal hf hm) x hx
+    | false =>
+      exact (forall_exists_certificate_iff_maximal hf).2 (fun _ hm => sub fun _ => certifies_iff_of_maximal hf hm) x hx
+  tfae_finish
 
 end Monotone
 

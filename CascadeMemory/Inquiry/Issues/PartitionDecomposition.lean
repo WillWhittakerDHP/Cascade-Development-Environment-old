@@ -21,10 +21,15 @@ import CascadeMemory.Inquiry.Issues.FiniteResponseSets
   accept infinitely many responses (`pairwiseWitnessed_mentionSome_iff_gilmore`); so for finitely many situations, and
   for any number if each accepts finitely many responses.  This finiteness is needed from right to left
   (`ltRel_gilmore_not_pairwiseWitnessed`); over any `M` the condition gives the finite states
-  (`finPairwiseWitnessed_of_gilmore`).  For hypergraphs with every vertex in finitely many edges the criterion is in
-  Berge, *Hypergraphs* (SRC-0103, p. 31), as reported by arXiv 2002.06895, Proposition 2.7.  The situations are the
-  vertices and the fibres of the responses the edges; if every vertex is in an edge, conformality is
-  `PairwiseWitnessed (mentionSome R)`.
+  (`finPairwiseWitnessed_of_gilmore`).
+
+`Cascade.Inquiry.Issues.PartitionDecomposition.pairwiseWitnessed_mentionSome_iff_gilmore` contains Gilmore's criterion
+for conformal hypergraphs with every vertex in finitely many edges, in Berge, *Hypergraphs* (SRC-0103, p. 31), as
+reported by Chalopin, Chepoi, Genevois, Hirai and Osajda, *Helly groups* (arXiv 2002.06895v3, Proposition 2.7, p. 14).
+The situations are the vertices and the fibres of the responses the edges; if every vertex is in an edge, conformality
+is `PairwiseWitnessed (mentionSome R)`.  Read on the responses, with the sets `wholesOf R m` as edges, the same
+condition is the Helly property of the dual hypergraph, so that a hypergraph is conformal iff its dual has the Helly
+property (Berge, p. 30, as reported there, Proposition 2.6, p. 14).
 -/
 
 namespace Cascade.Inquiry.Issues.PartitionDecomposition
