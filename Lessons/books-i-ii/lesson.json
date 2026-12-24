@@ -1,7 +1,7 @@
 {
  "id": "books-i-ii",
  "title": "Cascade Books I and II: an interactive lesson",
- "path": "/",
+ "path": "/slides/",
  "teaches": {
   "foundation": "1.0.1",
   "label": "Cascade 1.0.1",
