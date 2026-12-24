@@ -82,8 +82,9 @@ def Sound (r : Θ → D → Ω) (F : Set Θ) (q : Θ → Ans) (T : Tree D Ω (Op
 theorem Sound.eventually_eq {q : Θ → Ans} {T : Tree D Ω (Option Ans)} (hA : UsesOnly A T) (hT : Sound r F q T)
     {θ : F} {a : Ans} (h : run r T θ = some a) :
     let t : TopologicalSpace F := observational r F A
-    ∀ᶠ θ' in 𝓝 θ, q θ' = q θ := by
+    ∀ᶠ θ' : F in 𝓝 θ, q θ' = q θ := by
   classical
+  intro t
   refine eventually_observational_iff.2 ⟨(path r T θ).toFinset,
     fun d hd => path_subset (r := r) hA θ d (List.mem_toFinset.1 (Finset.mem_coe.1 hd)),
     fun θ' h' => ?_⟩
@@ -107,7 +108,7 @@ theorem sound_search (r : Θ → D → Ω) (F : Set Θ) (q : Θ → Ans) (a : �
 
 theorem search_eq_some_iff {q : Θ → Ans} {a : ℕ → D} {θ : F} :
     let t : TopologicalSpace F := observational r F (Set.range a)
-    (∃ N, ∀ n ≥ N, run r (search r F q a n) θ = some (q θ)) ↔ ∀ᶠ θ' in 𝓝 θ, q θ' = q θ := by
+    (∃ N, ∀ n ≥ N, run r (search r F q a n) θ = some (q θ)) ↔ ∀ᶠ θ' : F in 𝓝 θ, q θ' = q θ := by
   intro t
   constructor
   · rintro ⟨N, h⟩
@@ -132,9 +133,9 @@ open BoundedDisturbance.Tree
 
 theorem eventually_U_eq_iff {A : Set ℝ} (hA : A ⊆ gentle) (h0 : ∀ ε > 0, ∃ i ∈ A, i < ε) (θ : admitted) :
     let t : TopologicalSpace admitted := observational V admitted A
-    (∀ᶠ θ' in 𝓝 θ, U θ' = U θ) ↔ 0 < (θ : ℝ) := by
+    (∀ᶠ θ' : admitted in 𝓝 θ, U θ' = U θ) ↔ 0 < (θ : ℝ) := by
   intro t
-  rw [eventually_observational_iff]
+  refine eventually_observational_iff.trans ?_
   constructor
   · rintro ⟨S, hS, h⟩
     refine θ.2.1.lt_of_ne fun hθ => ?_
