@@ -119,6 +119,20 @@ def register(mcp, me, RO):
         return await op_native_check(build, include_nanoda)
 
     @mcp.tool(annotations=RO)
+    async def ops_scheduler_status() -> dict:
+        """Read the Scheduler release SHA, pending upgrade and delivery key readiness (ops)."""
+        C.require(me(), SCOPE)
+        return await _ops("scheduler-status", timeout=30)
+
+    @mcp.tool()
+    async def ops_scheduler_deploy(commit: str) -> dict:
+        """Upgrade scheduler.cascadelab.dev to the full Scheduler integration tip SHA (ops).
+        Follow ops_status(op), confirm ops_scheduler_status(), then verify Admin and Wizard."""
+        p = me()
+        C.require(p, SCOPE)
+        return await _ops("scheduler-deploy", _by(p), commit, timeout=90)
+
+    @mcp.tool(annotations=RO)
     async def ops_health() -> dict:
         """Server health (ops): services, disk, memory, load, foundation builds, bank head and commission registry, as
         `cascade-admin health` reports them; any cascade unit in the failed state; and the backup and restore-drill
@@ -168,7 +182,9 @@ def register(mcp, me, RO):
         ops_health shows the last result."""
         return await op_backup_drill()
 
-    return {"ops_connect_code": (lambda **k: op_connect_code(**k), True),
+    return {"ops_scheduler_status": (ops_scheduler_status, True),
+            "ops_scheduler_deploy": (ops_scheduler_deploy, True),
+            "ops_connect_code": (lambda **k: op_connect_code(**k), True),
             "ops_native_check": (lambda **k: op_native_check(**k), True),
             "ops_backup_drill": (lambda: op_backup_drill(), True), "ops_health": (lambda: op_health(), True), "ops_deploy_log": (lambda **k: op_deploy_log(**k), True),
             "ops_deploy": (lambda **k: op_deploy(**k), True), "ops_e2e": (lambda **k: op_e2e(**k), True),
