@@ -1,4 +1,4 @@
-"""Opening leads for the Architect and the Lexicographer (DESIGN §5; CE-39.8).
+"""Opening leads for the Architect and the Lexicographer.
 
 A specialist issued as architect-N or lexicographer-N gets, with the first Laboratory call it makes under its
 participant id, a short ranked list of what is worth looking at in its scope: rows of the served edition's

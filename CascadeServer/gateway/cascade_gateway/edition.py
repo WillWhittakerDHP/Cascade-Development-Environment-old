@@ -1,4 +1,4 @@
-"""The served corpus edition: one coherent set of everything generated from the corpus (DESIGN §6; CE-39.2).
+"""The served corpus edition: one coherent set of everything generated from the corpus.
 
 `cascade-corpus-refresh` (config/corpus.json) writes, and this module only reads:
 

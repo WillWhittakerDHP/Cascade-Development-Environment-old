@@ -49,7 +49,10 @@ async def call(p: C.Principal, path, body=None, method="POST"):
 # ------------------------------------------------------------------------------------------- operations
 
 async def op_status(p):
-    return await call(p, "/status", method="GET")
+    res = await call(p, "/status", method="GET")
+    if (res.get("counts") or {}).get("bridge"):
+        res["counts"]["bridge"] = (await op_query(p, record_type="bridge", limit=1))["count"]
+    return res
 
 
 async def op_search(p, query: str, record_type: str | None = None, include_texts: bool = True, limit: int = 20):

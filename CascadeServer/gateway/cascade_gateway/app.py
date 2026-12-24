@@ -611,6 +611,10 @@ async def op_bank_find(topic: str | None = None, commission: str | None = None, 
                     remaining=bool(remaining), variants=bool(variants), random=not (topic or "").strip(),
                     **({"survey": survey} if survey else {}))
     res = await bank_call("/find", body)
+    if b.get("role") != "banker" and not C.ENGINEERING.get():
+        # which collections a curator put a case in can say what its answer is; a reader has the case, and the collection asked for
+        for r in res.get("results") or ():
+            r.pop("casebooks", None)
     if not b["commission"]:
         res["excluded_from"] = INFORMAL_READING
     return res

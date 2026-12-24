@@ -1,4 +1,4 @@
-"""What a finished check or a publication says about the corpus (DESIGN §5; CE-39.8).
+"""What a finished check or a publication says about the corpus.
 
 A check that accepts files also looks their new and changed declarations up in the served edition (sandbox/elab.py,
 from the modules it just compiled). This module turns that into a short notice: what is already there under another

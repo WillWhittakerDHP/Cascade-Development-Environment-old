@@ -218,7 +218,7 @@ ok(o is None, "a Phase A session is not guarded", o)
 import threading  # noqa: E402
 from http.server import BaseHTTPRequestHandler, HTTPServer  # noqa: E402
 
-# A session is told what waits for a specialist, at its start and after a publish, once (CE-39.11).
+# A session is told what waits for a specialist, at its start and after a publish, once.
 QA, QB = "Q-" + "a" * 16, "Q-" + "b" * 16
 WAITING, STATE = [QA], ["open"]
 
@@ -598,10 +598,13 @@ other = {"session_id": "session_01Other"}
 READS = [(R + "list_events", other), (R + "get_event", dict(other, event_uuid="u")), (R + "list_sessions", {}), (R + "get_session", other),
          ("mcp__another-name__list_events", other), ("mcp__claude-artifacts__list_artifacts", {}), ("mcp__claude-artifacts__read_artifact", {"slug": "s"}),
          ("mcp__x__read_shared_artifact", {"slug": "s"})]
+READS += [("Bash", {"command": c}) for c in ("gh api repos/o/r/issues/547", "gh issue view 5", "gh api 'repos/o/r/branches?per_page=100'", "gh api repos/o/r/commits/abc",
+                                             "gh api -X GET search/issues -f q=x", "git fetch origin lab/b045-lead", "cd x && git show origin/lab/a0077:NOTES.md", "git ls-remote origin")]
 OTHERS = [(R + "get_session", {}), (R + "get_session", {"session_id": "session_01Own"}), (R + "list_events", {"session_id": "session_01Own"}),
           (R + "send_message", other), ("SendMessage", {"to": "critic-1"}), ("Agent", {}), ("mcp__Google_Calendar__list_events", {}),
           ("mcp__Google_Calendar__get_event", {"eventId": "e"}), ("mcp__plugin_desktop-commander_desktop-commander__list_sessions", {}),
-          ("mcp__Cascade_Lab__commission_status", {"commission": "CT-05"}), ("mcp__claude-artifacts__publish_files", {})]
+          ("mcp__Cascade_Lab__commission_status", {"commission": "CT-05"}), ("mcp__claude-artifacts__publish_files", {}),
+          *(("Bash", {"command": c}) for c in ("git log -3", "grep -rn issues CascadeMemory", "gh api repos/o/r/pulls/5", "git status; ls lab/x", "python3 scripts/check_tree.py"))]
 for who, inp in (("A specialist", {"transcript_path": a_lead, "agent_id": "a1", "agent_transcript_path": r_spec}), ("B3-A14 lead", {"transcript_path": lead_t}),
                  ("CT-05 lead", {"transcript_path": g_lead}), ("D001 lead", {"transcript_path": d_t})):
     for want, calls in (("deny", READS), (None, OTHERS)):
@@ -612,6 +615,10 @@ for who, t_ in (("engineering commission", ce_t), ("no commission", eng_t)):
     for tool, ti in READS:
         rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "r2", "transcript_path": t_, "tool_name": tool, "tool_input": ti}, OWN)
         ok(rc == 0 and o is None, f"{who}: {tool} allowed", o)
+
+for cmd in ("git push origin HEAD:lab/a007", "git show origin/lab/A007-2:X.lean"):
+    rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "r3", "transcript_path": a_lead, "tool_name": "Bash", "tool_input": {"command": cmd}}, OWN)
+    ok(rc == 0 and decision(o) is None, f"a commission's own branch: {cmd}", o)
 
 print(f"\n{passed} passed, {failed} failed  ({T})")
 sys.exit(1 if failed else 0)
