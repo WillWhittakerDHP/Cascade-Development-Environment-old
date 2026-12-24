@@ -18,8 +18,18 @@ when every combination of values is allowed (`weightsGlue_iff_jd_and_free`).  Fo
 is enough that no two weights other than zero add up to zero.
 
 Sets of local conditions can be realized while weights on them have no common whole: on the three pairs of three bits,
-with weight `m` on equal and `3 • m` on different values, all marginals agree and every local condition has positive
-weight (`supports_realized_without_law`).
+with weight `m ≠ 0` on equal and `3 • m` on different values, all marginals agree and every local condition has weight
+(`supports_realized_without_law`).  The weights here also cancel, that is `a + c = b + c` only for `a = b`, and need no
+order.  Without cancelling the example can fail: in `{0, 1, 2}` with sums cut off at `2`, for `m = 2`, weight `2` on all
+eight conditions is a common whole.
+
+**Supports.**  In the words of SRC-0187 (arXiv 1102.0264v7), finitely many places are measurements, a window is a
+context and probabilities with agreeing marginals are an empirical model `e`.  Of the sets `(w i).support`,
+`canon Set.univ U` is the set `S_e` there; the model is strongly contextual when it is empty (p. 18), which says that a
+constraint satisfaction problem with the supports as constraints has no solution (p. 20).  The supports extend over the
+Booleans when some set is `Realized` in the full product.
+`Cascade.Form.Glue.Windows.WeightedReports.supports_realized_without_law` is another example of what the Bell model
+shows there (p. 14): the supports extend and the probabilities do not.
 
 **Weights with negatives.**  If the weights form a group, agreeing marginals are enough on the full product, for any
 finitely many windows (`weightsGlue_univ_of_addCommGroup`).  So it is the sign that makes a cycle of windows an
@@ -56,11 +66,18 @@ theorem mapDomain_apply_of_fintype {α β : Type} [Fintype α] [DecidableEq β] 
   rw [Finsupp.mapDomain, Finsupp.sum_fintype _ _ (by simp), Finsupp.finsetSum_apply]
   simp [Finsupp.single_apply]
 
-theorem weightsGlue_univ_of_addCommGroup {M : Type} [AddCommGroup M] [Finite ι] [∀ p, Nonempty (V p)] :
+theorem weightsGlue_univ_of_addCommGroup {M : Type} [AddCommGroup M] [Finite ι] :
     WeightsGlue (V := V) M Set.univ U := by
   classical
   have := Fintype.ofFinite ι
-  intro w _ hc
+  intro w hA hc
+  by_cases h0 : ∀ i, w i = 0
+  · exact ⟨0, by simp, fun i => by simp [h0 i]⟩
+  -- a reading with weight gives a value at every place
+  push Not at h0
+  obtain ⟨i₀, h0⟩ := h0
+  obtain ⟨x, hx⟩ := Finsupp.support_nonempty_iff.2 h0
+  obtain ⟨b, -⟩ := hA i₀ hx
   suffices h : ∀ s : Finset ι, ∃ W : (∀ p, V p) →₀ M, ∀ i ∈ s, W.mapDomain (res (U i)) = w i by
     obtain ⟨W, hW⟩ := h Finset.univ
     exact ⟨W, Set.subset_univ _, fun i => hW i (Finset.mem_univ i)⟩
@@ -70,7 +87,6 @@ theorem weightsGlue_univ_of_addCommGroup {M : Type} [AddCommGroup M] [Finite ι]
   | insert k s hk ih =>
     obtain ⟨W, hW⟩ := ih
     -- put what is missing on `U k` on readings with fixed values elsewhere
-    let b : ∀ p, V p := fun p => Classical.arbitrary _
     let ext : (∀ p : U k, V p) → ∀ p, V p := fun x p => if h : p ∈ U k then x ⟨p, h⟩ else b p
     let d := w k - W.mapDomain (res (U k))
     refine ⟨W + d.mapDomain ext, fun i hi => ?_⟩
@@ -141,9 +157,65 @@ theorem weightsGlue_iff_jd_and_free [Nontrivial M] [Nonempty ι] : WeightsGlue M
   · rw [← Finsupp.mapDomain_comp, ← hW i]
     exact Finsupp.mapDomain_congr fun g hg => (hf g hg).2 i
 
+local instance (i : Fin 3) : DecidablePred (· ∈ JoinDependency.Examples.NoRunningIntersection.U i) :=
+  fun p => inferInstanceAs (Decidable (p ≠ i))
+
+open JoinDependency.Examples.NoRunningIntersection (B) in
+theorem supports_realized_without_law [Nontrivial M] [IsCancelAdd M] :
+    let U := JoinDependency.Examples.NoRunningIntersection.U
+    ∃ w : ∀ i, (∀ p : U i, B p.1) →₀ M, MarginalsAgree (V := B) U w ∧
+      Realized (V := B) Set.univ U (fun i => (w i).support) Set.univ ∧
+      ¬ ∃ W : (∀ p, B p) →₀ M, ∀ i, W.mapDomain (res (V := B) (U i)) = w i := by
+  intro U
+  -- weight `m` on equal and `3 • m` on different values: every whole has two equal values, so the `2 • m` that each of
+  -- the three windows gives to equal values would add up to the total weight `8 • m` and more
+  classical
+  obtain ⟨m, hm⟩ := exists_ne (0 : M)
+  let eq i (x : ∀ p : U i, B p) : Bool := decide (∀ p q, x p = x q)
+  let n i (x : ∀ p : U i, B p) : ℕ := if eq i x then 1 else 3
+  let w i : (∀ p : U i, B p.1) →₀ M := Finsupp.equivFunOnFinite.symm fun x => n i x • m
+  have count : ∀ i b, (∑ x, if eq i x = b then n i x else 0) = if b then 2 else 6 := by decide +kernel
+  have two : ∀ s, ∃ i, eq i (res (V := B) (U i) s) = true := by decide +kernel
+  have hw {β : Type} [DecidableEq β] i (f : (∀ p : U i, B p.1) → β) (y : β) :
+      (w i).mapDomain f y = (∑ x, if f x = y then n i x else 0) • m := by
+    simp only [mapDomain_apply_of_fintype, w, Finsupp.coe_equivFunOnFinite_symm, Finset.sum_smul, ite_smul, zero_smul]
+  refine ⟨w, fun i j => ?_, ⟨subset_rfl, fun i => ?_⟩, fun ⟨W, hW⟩ => ?_⟩
+  · ext y
+    rw [hw, hw]
+    congr 1
+    revert i j y
+    decide +kernel
+  · refine Set.Subset.antisymm (fun x _ => ?_) fun x _ => ?_
+    · refine Finsupp.mem_support_iff.2 fun h => hm ?_
+      have : n i x • m = 0 := h
+      dsimp only [n] at this
+      split at this <;> simpa [succ_nsmul] using this
+    · exact ⟨fun p => if h : p ∈ U i then x ⟨p, h⟩ else false, trivial, funext fun p => dite_eq_left p.2⟩
+  · have part i (b : Bool) : ∑ s, (if eq i (res (V := B) (U i) s) = b then W s else 0) = (if b then 2 else 6) • m := by
+      have := hw i (eq i) b
+      rw [← hW i, ← Finsupp.mapDomain_comp, mapDomain_apply_of_fintype] at this
+      refine this.trans (congrArg (· • m) (count i b))
+    have total : ∑ s, W s = 8 • m := by
+      rw [show 8 • m = 2 • m + 6 • m by rw [← add_nsmul]]
+      refine .trans ?_ (congrArg₂ (· + ·) (part 0 true) (part 0 false))
+      rw [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun s _ => by cases eq 0 (res (V := B) (U 0) s) <;> simp
+    let c s := (Finset.univ.filter fun i => eq i (res (V := B) (U i) s) = true).card
+    have six : 6 • m = 8 • m + ∑ s, (c s - 1) • W s := calc
+      6 • m = ∑ s, ∑ i, (if eq i (res (V := B) (U i) s) = true then W s else 0) := by
+        rw [Finset.sum_comm, Finset.sum_congr rfl fun i _ => part i true]
+        simp [← mul_nsmul]
+      _ = ∑ s, (W s + (c s - 1) • W s) := Finset.sum_congr rfl fun s _ => by
+        obtain ⟨i, hi⟩ := two s
+        have : 1 ≤ c s := Finset.card_pos.2 ⟨i, by simpa using hi⟩
+        rw [← Finset.sum_filter, Finset.sum_const, ← succ_nsmul', Nat.sub_add_cancel this]
+      _ = _ := by rw [Finset.sum_add_distrib, total]
+    rw [show 8 • m = 6 • m + 2 • m by rw [← add_nsmul], add_assoc, left_eq_add] at six
+    exact hm (by simpa [two_nsmul] using (add_eq_zero.1 six).1)
+
 end Positive
 
-variable [LinearOrder M] [CanonicallyOrderedAdd M] [IsOrderedCancelAddMonoid M] [Sub M] [OrderedSub M]
+variable [LinearOrder M] [CanonicallyOrderedAdd M] [IsOrderedCancelAddMonoid M]
 
 theorem weightsGlue_of_whole [Finite ι] (h : ∀ e, LocallyAttainable S U e → PairwiseCompatible U e →
     (∃ i, (e i).Nonempty) → (canon S U e).Nonempty) : WeightsGlue M S U := by
@@ -162,16 +234,22 @@ theorem weightsGlue_of_whole [Finite ι] (h : ∀ e, LocallyAttainable S U e →
   -- take away from every window the least weight that a reading of `g` has
   obtain ⟨k, -, hk⟩ := Finset.exists_min_image Finset.univ (fun i => w i (res (U i) g)) ⟨i₀, Finset.mem_univ _⟩
   set m := w k (res (U k) g)
-  let w' i := w i - .single (res (U i) g) m
-  have hw i : w' i + .single (res (U i) g) m = w i :=
-    tsub_add_cancel_of_le (Finsupp.single_le_iff.2 (hk i (Finset.mem_univ _)))
+  choose d hd using fun i => exists_add_of_le (hk i (Finset.mem_univ _))
+  let w' i := (w i).update (res (U i) g) (d i)
+  have hw i : w' i + .single (res (U i) g) m = w i := by
+    ext x
+    by_cases hx : x = res (U i) g
+    · subst hx
+      simpa [w', add_comm] using (hd i).symm
+    · simp [w', hx]
   have hs i : (w' i).support ⊆ (w i).support := fun x hx => by
     rw [Finsupp.mem_support_iff] at hx ⊢
     intro h
-    exact hx (by simp [w', h])
+    rw [← hw i, Finsupp.add_apply] at h
+    exact hx (add_eq_zero.1 h).1
   obtain ⟨W, hW, hWw⟩ := ih _ (Finset.sum_lt_sum (fun i _ => Finset.card_le_card (hs i)) ⟨k, Finset.mem_univ _,
-    Finset.card_lt_card ((Finset.ssubset_iff_of_subset (hs k)).2 ⟨_, hgw k, by simp [w', m]⟩)⟩) w' rfl
-    (fun i => subset_trans (hs i) (hA i)) fun i j => by
+    Finset.card_lt_card ((Finset.ssubset_iff_of_subset (hs k)).2 ⟨_, hgw k, by simpa [w', m] using (hd k).symm⟩)⟩) w'
+    rfl (fun i => subset_trans (hs i) (hA i)) fun i j => by
       have := hc i j
       rw [← hw i, ← hw j, Finsupp.mapDomain_add, Finsupp.mapDomain_add, Finsupp.mapDomain_single,
         Finsupp.mapDomain_single] at this
@@ -227,62 +305,5 @@ theorem weightsGlue_without_glue :
     obtain ⟨b, hb, h1⟩ := (hG 2).subset ⟨_, hg, rfl⟩
     have key : ∀ a b, (∀ p, p ≠ 1 → s a p = s 0 p) → b ≠ 0 → ¬ ∀ p, p ≠ 2 → s b p = s a p := by decide
     exact key a b (fun p hp => congrFun h0 ⟨p, hp⟩) (hb rfl) fun p hp => congrFun h1 ⟨p, hp⟩
-
-local instance (i : Fin 3) : DecidablePred (· ∈ JoinDependency.Examples.NoRunningIntersection.U i) :=
-  fun p => inferInstanceAs (Decidable (p ≠ i))
-
-omit [Sub M] [OrderedSub M] in
-open JoinDependency.Examples.NoRunningIntersection (B) in
-theorem supports_realized_without_law [Nontrivial M] :
-    let U := JoinDependency.Examples.NoRunningIntersection.U
-    ∃ w : ∀ i, (∀ p : U i, B p.1) →₀ M, MarginalsAgree (V := B) U w ∧
-      Realized (V := B) Set.univ U (fun i => (w i).support) Set.univ ∧
-      ¬ ∃ W : (∀ p, B p) →₀ M, ∀ i, W.mapDomain (res (V := B) (U i)) = w i := by
-  intro U
-  -- weight `m` on equal and `3 • m` on different values: every whole has two equal values, so its total weight `8 • m`
-  -- would be at most the `2 • m` that each window gives to equal values, three times
-  classical
-  obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  let eq i (x : ∀ p : U i, B p) : Bool := decide (∀ p q, x p = x q)
-  let n i (x : ∀ p : U i, B p) : ℕ := if eq i x then 1 else 3
-  let w i : (∀ p : U i, B p.1) →₀ M := Finsupp.equivFunOnFinite.symm fun x => n i x • m
-  have count : ∀ i b, (∑ x, if eq i x = b then n i x else 0) = if b then 2 else 6 := by decide +kernel
-  have two : ∀ s, ∃ i, eq i (res (V := B) (U i) s) = true := by decide +kernel
-  have hw {β : Type} [DecidableEq β] i (f : (∀ p : U i, B p.1) → β) (y : β) :
-      (w i).mapDomain f y = (∑ x, if f x = y then n i x else 0) • m := by
-    simp only [mapDomain_apply_of_fintype, w, Finsupp.coe_equivFunOnFinite_symm, Finset.sum_smul, ite_smul, zero_smul]
-  refine ⟨w, fun i j => ?_, ⟨subset_rfl, fun i => ?_⟩, fun ⟨W, hW⟩ => ?_⟩
-  · ext y
-    rw [hw, hw]
-    congr 1
-    revert i j y
-    decide +kernel
-  · refine Set.Subset.antisymm (fun x _ => ?_) fun x _ => ?_
-    · refine Finsupp.mem_support_iff.2 fun h => hm ?_
-      have : n i x • m = 0 := h
-      dsimp only [n] at this
-      split at this <;> simpa using this
-    · exact ⟨fun p => if h : p ∈ U i then x ⟨p, h⟩ else false, trivial, funext fun p => dite_eq_left p.2⟩
-  · have part i (b : Bool) : ∑ s, (if eq i (res (V := B) (U i) s) = b then W s else 0) = (if b then 2 else 6) • m := by
-      have := hw i (eq i) b
-      rw [← hW i, ← Finsupp.mapDomain_comp, mapDomain_apply_of_fintype] at this
-      refine this.trans (congrArg (· • m) (count i b))
-    have total : ∑ s, W s = 8 • m := by
-      rw [show 8 • m = 2 • m + 6 • m by rw [← add_nsmul]]
-      refine .trans ?_ (congrArg₂ (· + ·) (part 0 true) (part 0 false))
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun s _ => by cases eq 0 (res (V := B) (U 0) s) <;> simp
-    have le : 8 • m ≤ 6 • m := calc
-      8 • m = ∑ s, W s := total.symm
-      _ ≤ ∑ s, ∑ i, (if eq i (res (V := B) (U i) s) = true then W s else 0) := Finset.sum_le_sum fun s _ => by
-        obtain ⟨i, hi⟩ := two s
-        refine le_trans ?_ (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ i))
-        rw [ite_eq_left hi]
-      _ = 6 • m := by
-        rw [Finset.sum_comm, Finset.sum_congr rfl fun i _ => part i true]
-        simp [← mul_nsmul]
-    rw [show 8 • m = 6 • m + 2 • m by rw [← add_nsmul]] at le
-    have := le_zero_iff.1 ((add_le_iff_nonpos_right _).1 le)
-    exact hm (by simpa [two_nsmul] using this)
 
 end Cascade.Form.Glue.Windows.WeightedReports

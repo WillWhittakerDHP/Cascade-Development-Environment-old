@@ -16,9 +16,9 @@ for every set `D` of withdrawn windows (`survives_iff_mem_J`).
 
 Finitely many schemas, at least one, are carried by such a tree iff they can be ordered so that each shares with the
 earlier ones only what a single earlier one has (`exists_tree_iff_exists_order`).
-`Cascade.Withdrawal.Windows.JoinTreesOfSets.exists_tree_iff_exists_order` is the equivalence of (c) and (d) in Theorem 1
-of SRC-0176 (arXiv 2012.12126v1, p. 10), there cited from Beeri, Fagin, Maier and Yannakakis (1983), Theorem 3.4; the
-schemas here may be infinite.
+`Cascade.Withdrawal.Windows.JoinTreesOfSets.exists_tree_iff_exists_order` is the equivalence of (c) and (d) in Theorem
+1 of SRC-0176 (arXiv 2012.12126v1, pp. 10-11), there cited from Beeri, Fagin, Maier and Yannakakis (1983), Theorem 3.4;
+the schemas here may be infinite.
 
 A node can be deleted by joining its other neighbours to one of them, `m` (`rehang`).  This keeps running intersection
 iff `m` has every coordinate that two of the others share (`running_rehang_iff`).  Deleting a node can leave schemas

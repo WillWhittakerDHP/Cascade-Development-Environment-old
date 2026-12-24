@@ -16,11 +16,22 @@ running intersection (`exists_order_of_weights`).  Two values at each place are 
 these monoids and holds for the ordered cancellative ones, such as the natural numbers and the nonnegative rationals or
 reals, already when marginals agree on overlaps (`weightsGlue_univ_iff`).
 
-**Sources.**  `Cascade.Form.Glue.Windows.AcyclicWindows.exists_order_of_weights` is Theorem 2 of A. Atserias and
-P. G. Kolaitis, *Consistency of Relations over Monoids* (arXiv 2312.02023v1, p. 9), with values fixed in advance where
-the paper lets the attributes take any values; a monoid without the converse is in Proposition 1 there (p. 14).
+**Sources.**  `Cascade.Form.Glue.Windows.AcyclicWindows.exists_order_of_weights` is Theorem 2 of A. Atserias and P. G.
+Kolaitis, *Consistency of Relations over Monoids* (arXiv 2312.02023v1, p. 9), with values fixed in advance where the
+paper lets the attributes take any values.  The paper concludes that the windows are acyclic, which by (a) and (c) of
+its Theorem 1 (pp. 8-9) says that they have a running-intersection order.  A monoid without the converse is in its
+Proposition 1 (p. 14).  By its Theorem 3 (p. 18), not proved here, the converse holds exactly for the monoids with the
+transportation property: any two nonempty finite lists with the same sum are the row sums and the column sums of some
+matrix.
+
 `Cascade.Form.Glue.Windows.AcyclicWindows.glue_univ_iff` is the equivalence of (c) and (e) in Theorem 1 of SRC-0176
-(arXiv 2012.12126v1, p. 10), with values fixed in advance and local sets of any size.
+(arXiv 2012.12126v1, pp. 10-11), with values fixed in advance and local sets of any size.  For natural numbers as
+weights `Cascade.Form.Glue.Windows.AcyclicWindows.weightsGlue_univ_iff` is the equivalence of (c) and (e) in Theorem 2
+there (p. 11), again with values fixed in advance.
+
+In Theorem 3 of SRC-0186 (arXiv 2009.09488v1, p. 27) the weights come from any commutative semiring without zero
+divisors in which only `0 + 0` is `0`, and an order is always enough.  Weights are compared there only up to nonzero
+factors (p. 8), here exactly.
 -/
 
 set_option autoImplicit false
@@ -230,7 +241,7 @@ theorem exists_order_of_weights [Finite ι] [∀ p, Nontrivial (V p)]
 end Weights
 
 theorem weightsGlue_univ_iff {M : Type} [AddCommMonoid M] [Nontrivial M] [LinearOrder M] [CanonicallyOrderedAdd M]
-    [IsOrderedCancelAddMonoid M] [Sub M] [OrderedSub M] [Finite ι] [∀ p, Nontrivial (V p)] :
+    [IsOrderedCancelAddMonoid M] [Finite ι] [∀ p, Nontrivial (V p)] :
     WeightsGlue (V := V) M Set.univ U ↔
       ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => U (σ k) := by
   classical

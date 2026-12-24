@@ -5,13 +5,15 @@ import CascadeMemory.Records.Determination.InclusionExclusion
 # When records that agree on their overlaps come from one law
 
 Tables on finitely many sets of binary parts, and their agreement on every overlap (`CompatibleTables`).  Agreement on
-the overlaps is always enough for a common nonnegative law exactly when the recorded sets have the running
-intersection property in some order (`compatible_records_extend_iff`).  This is the case of rational tables of
-`Form.Glue.Windows.AcyclicWindows.weightsGlue_univ_iff`.  For probabilities, parts with any finite sets of values and a
-condition equivalent to the order it is Vorob'ev's theorem (SRC-0248, not read; as reported by SRC-0186, arXiv
-2009.09488v1, Section 1).  If negative weights are allowed
-in the law, agreement is enough for any recorded sets
-(`Form.Glue.Windows.WeightedReports.weightsGlue_univ_of_addCommGroup`).
+the overlaps is always enough for a common nonnegative law exactly when the recorded sets have the running intersection
+property in some order (`compatible_records_extend_iff`).  This is the case of rational tables of
+`Form.Glue.Windows.AcyclicWindows.weightsGlue_univ_iff`.  If negative weights are allowed in the law, agreement is
+enough for any recorded sets (`Form.Glue.Windows.WeightedReports.weightsGlue_univ_of_addCommGroup`).
+
+`Cascade.Records.Determination.compatible_records_extend_iff` is the case of rational weights, here of any total, and
+binary parts of Vorob'ev's theorem on probability distributions (SRC-0248, Theorem 4.2, not read; as reported by
+SRC-0186, arXiv 2009.09488v1, p. 35, Theorem 5).  His condition is a different one, there called regularity, and is
+equivalent to the order (Corollary 2 there, p. 33, with Theorem 2, p. 24).
 -/
 
 set_option autoImplicit false
