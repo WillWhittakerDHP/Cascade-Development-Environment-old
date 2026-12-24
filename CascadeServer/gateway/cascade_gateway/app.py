@@ -1406,7 +1406,8 @@ async def inspect_definition(name: str, build: str | None = None, release: str |
     `consolidation`, when present, names the families of equal or proved-equivalent declarations it belongs to in
     the consolidation index (class, standing, survivor), or the survivor of a name the consolidation deleted.
     `corpus` is the declaration's view in the current corpus, the research mathematics included: statement, home, what
-    it is stated with and used by, open statements it assumes, roles, limits, digests and `reviews` (each with
+    it is stated with and used by, open statements it assumes, roles, limits, digests, `file_opens` (the opening
+    comment of its file, with the publications it cites: library_read opens one by its id) and `reviews` (each with
     whether it still speaks of today's statement). A research declaration has only that view."""
     C.require(me(), "inspect")
     view = None if build or release else await asyncio.to_thread(OR.declaration, name)
@@ -1422,7 +1423,7 @@ async def inspect_definition(name: str, build: str | None = None, release: str |
         res["corpus"] = view
     if isinstance(res, dict) and not build and not release and (leads := CA.for_names([name])):
         res["structural_leads"] = leads
-    if isinstance(res, dict) and not build and not release and (cons := CO.for_name(name)) is not None:
+    if isinstance(res, dict) and not build and not release and (cons := CO.for_name(name, view is not None)) is not None:
         res["consolidation"] = cons
     return res
 
@@ -1440,7 +1441,8 @@ async def landscape(detail: str = "compact", commission: str | None = None, part
 @mcp.tool(annotations=RO)
 async def development(name: str, detail: str = "budgeted", group: str | None = None, commission: str | None = None,
                       participant_id: str | None = None) -> dict:
-    """One development in reading order: its constructions, limits with their witnesses, open statements, the results
+    """One development in reading order (`name`: as the landscape gives it; a part such as "Settling/Parity" opens the
+    development it is in): its constructions, limits with their witnesses, open statements, the results
     used elsewhere and those nothing rests on, in full within a size budget; the rest by name. `group`: one of its
     constructions, for every statement about it in full. detail="full" gives the whole development (large)."""
     C.require(me(), "inspect")

@@ -124,12 +124,13 @@ async def main():
     I.inspect_definition = absent
 
     ok("no generated views" in str(await call("landscape")), "without an edition the landscape says none is served")
-    serve("one", base())
+    serve("one", base(), headers={"CascadeMemory/Pan/Basic.lean": "Kitchenware, after SRC-0001."})
     r = await call("landscape")
     ok("**Pan**" in r["landscape"] and r["from"]["revision"] == "rev-one" and r["from"]["current"], "the landscape and its stamp", r)
     ok(len((await call("landscape", detail="extended"))["landscape"]) > len(r["landscape"]), "the extended level")
     r = await call("development", name="pan")
     ok("Cascade.Pan.full" in r["view"] and r["development"] == "Pan", "a development, whatever the case of its name", r)
+    ok((await call("development", name="Pan/Handles"))["development"] == "Pan", "a part, as the word search names it, opens its development")
     r = await call("development", name="Pan", group="full")
     ok("Cascade.Pan.holds" in r["view"] and "Cascade.Pan.Pot :" not in r["view"], "the statements about one construction", r)
     ok("there are: Pan, Stove" in str(await call("development", name="../facts")), "an unknown name lists the developments")
@@ -185,6 +186,7 @@ async def main():
     v = (await call("inspect_definition", name="Cascade.Pan.full"))["corpus"]
     ok(v["value"] == "3 < p.w" and v["stated_with"] == ["Cascade.Pan.Pot"] and v["limits_involving_it"] == ["Cascade.Pan.not_all_full"]
        and v["home"] == "CascadeMemory/Pan/Basic.lean:1", "a research declaration has its view", v)
+    ok("SRC-0001" in v["file_opens"], "with the opening of its file, where a publication is cited", v)
     ok("REFUSED" in str(await call("inspect_definition", name="Cascade.Pan.nothing")), "an unknown one is still refused")
     r = str(await call("inspect_definition", name="Pan.full"))
     ok("REFUSED" in r and "Did you mean: Cascade.Pan.full" in r, "with the name it may have meant", r)

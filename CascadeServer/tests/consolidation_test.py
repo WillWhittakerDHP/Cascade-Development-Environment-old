@@ -39,6 +39,7 @@ gone = json.loads((INDEX / "survivors.json").read_text())
 if gone:
     g = CO.for_name(gone[0]["old"])
     check(g and g["deleted_in_consolidation"][0]["survivor"] == gone[0]["survivor"], "a deleted name gives its survivor", g)
+    check("deleted_in_consolidation" not in (CO.for_name(gone[0]["old"], stands=True) or {}), "a name the corpus has says nothing of another that had it")
 check(CO.for_name("Nat.add_comm") is None, "a name in no family gets no field")
 res = {"results": [{"name": member, "kind": "def"}, {"name": "Nat.add_comm", "kind": "theorem"}], "build": "x"}
 before = json.loads(json.dumps(res))
