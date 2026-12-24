@@ -11,6 +11,10 @@ positive modal formulas to each other, negations included, although one directed
 (`carried_without_round`): the points of one star satisfy, for each `n`, exactly the first `n` of a list of properties,
 and the other star has one more point, which satisfies them all.
 
+In the system `Examples.Counter.CT` the state `s` steps, for each `n`, to a state from which exactly `n` further steps
+can be made.  No state of a system with finitely many steps from each state satisfies all the formulas true at `s`,
+whatever the literals (`not_carried_to_imageFinite`).
+
 With one label and two complementary literals, given by a computable family of valuations on a fixed star, no algorithm
 decides from the index whether all formulas are carried from one star to another (`not_computable_carries`).
 -/
@@ -78,6 +82,42 @@ theorem carried_without_round :
     obtain ⟨y, rfl⟩ := Option.ne_none_iff_exists'.1 ht.2
     have := h (y, true) trivial ⟨⊤, by simp [above], rfl⟩
     simp [w, val, above] at this
+
+/-- Exactly `n` steps can be made: some `n` steps, and no `n + 1`. -/
+def exactly (Λ : Type*) (n : ℕ) : Formula Λ Unit :=
+  .and ((Formula.dia ())^[n] .tt) ((Formula.box ())^[n + 1] .ff)
+
+private theorem not_boxes_of_dias {S Λ : Type*} {T : LTS S Unit} {v : Λ → Set S} {j k : ℕ} (h : j ≤ k) {s : S}
+    (hk : ((Formula.dia ())^[k] .tt).Holds T v s) : ¬ ((Formula.box ())^[j] .ff).Holds T v s := by
+  induction j generalizing k s with
+  | zero => exact id
+  | succ j ih =>
+    obtain ⟨k, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by omega⟩
+    rw [Function.iterate_succ_apply'] at hk ⊢
+    obtain ⟨t, ht, hk⟩ := hk
+    exact fun hb => ih (Nat.le_of_succ_le_succ h) hk (hb t ht)
+
+open Examples.Counter in
+private theorem holds_exactly_node {Λ : Type*} (v : Λ → Set St) (n : ℕ) : (exactly Λ n).Holds CT v (.node n) := by
+  constructor
+  · induction n with
+    | zero => trivial
+    | succ n ih => rw [Function.iterate_succ_apply']; exact ⟨_, Step.node_succ n, ih⟩
+  · induction n with
+    | zero => intro t ht; cases ht
+    | succ n ih => rw [Function.iterate_succ_apply']; intro t ht; cases ht; exact ih
+
+open Examples.Counter in
+theorem not_carried_to_imageFinite {S Λ : Type*} {T : LTS S Unit} (hT : ImageFinite T) (v : Λ → Set St)
+    (w : Λ → Set S) (x : S) : ¬ ∀ φ : Formula Λ Unit, φ.Holds CT v St.s → φ.Holds T w x := by
+  intro h
+  have step (n : ℕ) : ∃ t, T.step () x t ∧ (exactly Λ n).Holds T w t :=
+    h (.dia () (exactly Λ n)) ⟨_, Step.s_node n, holds_exactly_node v n⟩
+  choose t ht hs using step
+  have key {m n} (hmn : m < n) : t m ≠ t n := fun e => not_boxes_of_dias hmn (hs n).1 (e ▸ (hs m).2)
+  have inj : Function.Injective t := fun m n e =>
+    not_lt_iff_eq_or_lt.1 (fun h => key h e) |>.elim id fun h => (key h e.symm).elim
+  exact Set.infinite_range_of_injective inj ((hT () x).subset (by rintro _ ⟨n, rfl⟩; exact ht n))
 
 open Nat.Partrec in
 theorem not_computable_carries :

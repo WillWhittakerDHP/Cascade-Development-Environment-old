@@ -1,3 +1,4 @@
+import CascadeMemory.Inquiry.Wanted
 import CascadeMemory.Withdrawal.LayeredPaths.MinimalWithdrawals
 
 /-!
@@ -13,10 +14,10 @@ when `n` is a power of two: polynomial in `n` for fixed `k` and `β`, while the 
 `2 ^ (n - 1)` members already at `k = 4` (`two_pow_le_M`). The same segments from `lo` are the messages at the cuts in
 the search for a report separating two withdrawals (`Layered.cutAnswer`, `Layered.exists_cut_search`).
 
-The depth in `Cascade.Withdrawal.LayeredPaths.Layered.availFormula` is of the least possible order when `k` is about
-`n ^ 0.1` and `β` is fixed: Karchmer and Wigderson's theorem, as reported by SRC-0243 (arXiv 2504.08914v1, Theorem 3.4,
-p. 7), gives layered graphs with `n` layers of `n ^ 0.1` vertices on which every monotone circuit has depth of order at
-least `(log n) ^ 2`. That lower bound is not stated here.
+`log_sq_le_depth` (`Wanted`) states that this depth is of the least possible order when `k` is about `n ^ 0.1` and `β`
+is `1`: on some layered paths every monotone formula has depth of order at least `(log n) ^ 2`.  It follows from
+the theorem of Karchmer and Wigderson as reported by SRC-0243 (arXiv 2504.08914v1, Theorem 3.4, p. 7), there for the
+depth of circuits, which unfold to formulas of the same depth.
 -/
 
 set_option autoImplicit false
@@ -252,6 +253,12 @@ theorem availFormula {k β : ℕ} (hk : S.InternalCardLe k) (hk1 : 1 ≤ k) (hβ
     (by simpa using Nat.le_pow_clog one_lt_two n) S.lo S.ro).congr fun W => ?_
   exact ⟨fun ⟨p, h0, hn, hp⟩ => ⟨p, fun i => hp i (Fin.zero_le _) (Fin.le_last _), h0, hn⟩,
     fun ⟨p, hp, h0, hn⟩ => ⟨p, h0, hn, fun i _ _ => hp i⟩⟩
+
+/-- For every number `n` of links some layered paths with at most `n ^ 0.1` values on each internal layer and at most
+one report on each link need monotone formulas of depth at least a constant times `(log n) ^ 2`. -/
+def log_sq_le_depth : Cascade.Wanted :=
+  ⟨∃ C : ℕ, ∀ n : ℕ, ∃ (ρ : Type) (S : Layered n ρ) (k : ℕ), k ^ 10 ≤ n ∧ S.InternalCardLe k ∧
+    (∀ i x y, (S.B i x y).card ≤ 1) ∧ ∀ s d, MonotoneFormula S.Avail s d → Nat.log 2 n ^ 2 ≤ C * d⟩
 
 theorem availCircuit {k β : ℕ} (hk : S.InternalCardLe k) (hk1 : 1 ≤ k) (hβ : ∀ i x y, (S.B i x y).card ≤ β) :
     ∃ L, MonotoneCircuit L ∧ S.Avail ∈ L ∧ L.length ≤ n * (k * (k * (2 * β + 3) + 1)) + 1 := by
