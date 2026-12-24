@@ -100,7 +100,6 @@ def k10 : Nat → Nat := fun o => if o = 4 ∨ o = 5 then 3 else o
 
 def K : Coarsening P1 P0 := Coarsening.ofCheck k10 (by decide)
 
-/-- `4` and `5` are chosen for `3`. -/
 theorem multiSection : MultiSection K (fun o => if o = 3 then [4, 5] else [o]) [] := by decide
 
 theorem full_split_fields (p q : QF) (hp : ∀ x ∈ p.names, x ∈ V0) (hq : ∀ x ∈ q.names, x ∈ V0) :

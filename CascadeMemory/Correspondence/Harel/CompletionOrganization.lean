@@ -186,7 +186,8 @@ theorem walk_blobs (hG : P.Completes G) {i j : Fin (completionOrg P G).n} {a b k
     obtain ⟨m, hm⟩ := (exists_label (P := P) (G := G) (z := .inr d)).2 (hG.edges _ h).1
     exact .snoc (ih hm w) (edge_iff.2 ⟨_, h, hm, hj⟩)
 
-theorem walk_leaves {i j : Fin (completionOrg P G).n} {k : ℕ} (w : (completionOrg P G).H.Walk k i j) (hk : 1 ≤ k) :
+theorem completionOrg_walk_leaves {i j : Fin (completionOrg P G).n} {k : ℕ} (w : (completionOrg P G).H.Walk k i j)
+    (hk : 1 ≤ k) :
     ∃ a b, label i = .inr a ∧ label j = .inr b ∧ _root_.Form.Walk G.E k a b := by
   induction w with
   | nil => omega
@@ -213,7 +214,7 @@ theorem ans_iff_blobRoute (hs : P.struct = true) (hG : P.Completes G) (S T : Lis
     exact ⟨i, j, ⟨s, hS, hi⟩, ⟨t, hT, hj⟩, u, v, k, trivial, (subPlus_leaf_iff hs hG hi hu).2 ha,
       (subPlus_leaf_iff hs hG hj hv).2 hb, h1, h2, walk_blobs hG hu hv w⟩
   · rintro ⟨i, j, ⟨s, hS, hi⟩, ⟨t, hT, hj⟩, u, v, k, -, hu, hv, h1, h2, w⟩
-    obtain ⟨a, b, ha, hb, w⟩ := walk_leaves w h1
+    obtain ⟨a, b, ha, hb, w⟩ := completionOrg_walk_leaves w h1
     exact ⟨a, b, k, ⟨s, hS, (subPlus_leaf_iff hs hG hi ha).1 hu⟩, ⟨t, hT, (subPlus_leaf_iff hs hG hj hb).1 hv⟩, h1,
       h2, w⟩
 
