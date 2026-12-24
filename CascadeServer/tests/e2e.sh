@@ -184,17 +184,20 @@ decl)
   en source_read "{\"source\":\"$pin\",\"path\":\"$path\"}" | jqok 'not d["ok"]'; ok $? "and not the old file"
   tid=$(cascade-admin token list | awk '/e2e-release/ && !/REVOKED/{print $1}' | tail -1); cascade-admin token revoke "$tid" >/dev/null ;;
 deps)
-  # Proof-level dependencies (decision sheet B1, Dec 2026): known answers on every verified build, then the gateway
+  # Proof-level dependencies (decision sheet B1, Dec 2026): known answers on the ordinary build, then the gateway
   # probe cross-checked against CascadeLab's DeclTrace on the ordinary build. Fixtures: tests/deps_check.py.
   DC="python3 -I $SRC/deps_check.py"
-  builds=$(api status | $DC builds)
-  for b in $builds; do
-    for f in $($DC fixtures); do
-      api trace_dependencies "$($DC request $f $b)" > /tmp/e2e-deps-$f.json
-      msg=$($DC expect $f < /tmp/e2e-deps-$f.json); ok $? "deps [$b] $($DC label $f)" "$msg"
-    done
+  builds=$(api status | $DC builds)      # the ordinary build is the last; the others are refused to an investigator
+  b=${builds##* }
+  for old in $builds; do
+    [ "$old" = "$b" ] && continue
+    api trace_dependencies "$($DC request "$($DC fixtures | head -1)" "$old")" | jqok 'not d["ok"] and "the ordinary build is" in d["error"]'
+    ok $? "deps: the superseded build $old is refused"
   done
-  # the last build in $builds is the ordinary one, so /tmp/e2e-deps-*.json now hold its answers.
+  for f in $($DC fixtures); do
+    api trace_dependencies "$($DC request $f $b)" > /tmp/e2e-deps-$f.json
+    msg=$($DC expect $f < /tmp/e2e-deps-$f.json); ok $? "deps [$b] $($DC label $f)" "$msg"
+  done
   # The cross-check runs in a fresh workspace: a reused pair keeps the checkout it was created with (on 6 Dec 2026
   # theirs still carried CascadeLab 1.2.2 selecting N-r2, so DeclTrace never answered), and the cross-check must
   # compare against the CascadeLab on main now.
@@ -210,13 +213,11 @@ deps)
     msg=$($DC cross $f /tmp/e2e-deps-$f.json /tmp/e2e-lab-$f.json); ok $? "deps cross-check $f: gateway probe = CascadeLab DeclTrace" "$msg"
   done
   release_slot "$WD" || exit 1
-  # the served reference index (D1, deploy step 55) against the probe, on every verified build
-  for b in $builds; do
-    for f in $($DC whole); do
-      api trace_dependencies "$($DC request-index $f $b)" > /tmp/e2e-idx-$f.json
-      api trace_dependencies "$($DC request-probe $f $b)" > /tmp/e2e-prb-$f.json
-      msg=$($DC pair $f /tmp/e2e-idx-$f.json /tmp/e2e-prb-$f.json); ok $? "deps [$b] $f: served index = probe" "$msg"
-    done
+  # the served reference index (D1, deploy step 55) against the probe
+  for f in $($DC whole); do
+    api trace_dependencies "$($DC request-index $f $b)" > /tmp/e2e-idx-$f.json
+    api trace_dependencies "$($DC request-probe $f $b)" > /tmp/e2e-prb-$f.json
+    msg=$($DC pair $f /tmp/e2e-idx-$f.json /tmp/e2e-prb-$f.json); ok $? "deps [$b] $f: served index = probe" "$msg"
   done
   api search_theorems '{"query":"cntR all any","match":"statement","limit":200}' | jqok 'd["ok"] and d["result"]["index"]["state"] == "served" and any(r["name"] == "Cascade.DescriptionCount.choice_count_interval" for r in d["result"]["results"])'
   ok $? "statement search over the served index"
@@ -226,11 +227,11 @@ deps)
   ok $? "shape search over the served index, labelled"
   # Structural search (CASCADE-STRUCT-1): a Loogle-style pattern over the build's own statements, and a declaration's
   # structural relations (1.0.1: zoom_exact_via_exchange restates Abstraction.zoom_exact with binders reordered)
-  # The whole corpus is searched unless the adopted build is named, which adds the experimental index
+  # The whole corpus is searched unless the adopted build is named
   api search_theorems '{"query":"Relation.ReflTransGen ?E ?a ?b","match":"pattern","limit":50}' | jqok 'd["ok"] and d["result"]["match"] == "pattern" and d["result"]["population"]["name"] == "current" and {r["corpus"].split(":")[0] for r in d["result"]["results"]} >= {"adopted", "research"} and all(r["corpus"].startswith(("adopted:", "research:", "maintained:")) for r in d["result"]["results"]) and "never a finding" in d["result"]["note"]'
   ok $? "structural pattern search over the whole corpus, each row labelled"
-  api search_theorems '{"query":"Relation.ReflTransGen ?E ?a ?b","match":"pattern","limit":50,"population":"adopted"}' | jqok 'd["ok"] and d["result"]["match"] == "pattern" and d["result"]["count"] > 0 and any(r["corpus"].startswith("adopted:") for r in d["result"]["results"]) and all(r["corpus"].startswith(("adopted:", "experimental:")) and (r["corpus"].startswith("adopted:") or "self-reported" in r["provenance"]) for r in d["result"]["results"]) and "never a finding" in d["result"]["note"] and "experimental_index" in d["result"]'
-  ok $? "structural pattern search over the adopted build (experimental rows labelled)"
+  api search_theorems '{"query":"Relation.ReflTransGen ?E ?a ?b","match":"pattern","limit":50,"population":"adopted"}' | jqok 'd["ok"] and d["result"]["match"] == "pattern" and d["result"]["count"] > 0 and any(r["corpus"].startswith("adopted:") for r in d["result"]["results"]) and all(r["corpus"].startswith("adopted:") for r in d["result"]["results"]) and "never a finding" in d["result"]["note"] and "experimental_index" not in d["result"]'
+  ok $? "structural pattern search over the adopted build, and nothing experimental in it"
   api search_theorems '{"query":"Cascade.Abstraction.zoom_exact","match":"related","limit":50}' | jqok 'd["ok"] and set(d["result"]["counts"]) == {"same_statement","equivalent","generalizations","specializations"} and "unused_binders" in d["result"]'
   ok $? "structural relations of a declaration"
   api sweep_candidates '{"limit":3}' | jqok 'd["ok"] and "results" in d["result"] and (d["result"]["run"] is None or (d["result"]["inputs"]["build_id"] and all(c["fingerprint"] and c["members"] for c in d["result"]["results"])))'
