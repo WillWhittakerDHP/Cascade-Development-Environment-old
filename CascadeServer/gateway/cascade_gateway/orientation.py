@@ -57,7 +57,8 @@ def _some(names):
 
 
 def declaration(name):
-    """A written declaration as the facts give it, without its proof; None when the edition has no such declaration."""
+    """A written declaration as the facts give it, without its proof; None when the edition has no such declaration.
+    `file_opens` is the opening comment of its file, which is where the corpus names the publications it stands beside."""
     f, _ = F.load()
     r = f and f.get(name)
     if not r:
@@ -67,6 +68,7 @@ def declaration(name):
     limits = [n for n in users["statement"] + users["proof"] if "limit" in row(n).get("roles", ())]
     out = {"kind": r["kind"], "statement": r.get("sig"), "value": r.get("value"), "parts": r.get("parts"), "doc": r.get("doc"),
            "home": f"{r['file']}:{r['line']}", "module": r["module"], "tier": r["tier"],
+           "file_opens": f.headers.get(r["file"]),
            "established": r["established"] if r["kind"] == "theorem" else None, "axioms": r.get("axioms"),
            "roles": r.get("roles"), "assumes_open": {w: f.wanted[w]["state"] for w in r.get("assumes", ()) if w in f.wanted},
            "rests_on_open": _some(r.get("rests_on_open", ())), "specializes": r.get("specializes"),
