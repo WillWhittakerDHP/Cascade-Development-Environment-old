@@ -21,11 +21,6 @@
 #                            local one, and each kind's newest archive checked for age (CASCADE_BACKUP_MAXAGE_H, 30);
 #                            writes /var/lib/cascade-backup/DRILL.json and exits 1 on any failure. Touches no service.
 #                            Monthly, by cascade-backup-drill.timer; on demand through ops_backup_drill.
-#   cascade-backup seal-records   the commission store as it stands before it is renewed (deploy step 77), with its
-#                            journals, transcripts and staged archives, sealed as the kind `inherited-records`, read back
-#                            from its own archive before it counts, pushed, and found on the backup repository. Like
-#                            `inherited` it is for disaster recovery alone and is not made again, so no age limit applies.
-#   cascade-backup offsite-has KIND   is KIND's newest archive on the backup repository now (asked of it)?
 #   cascade-backup seal-before-present   the gateway's records and logs and the Library's records as they stand
 #                            before deploy step 76 takes free text out of them, sealed as the kind `before-present`, read
 #                            back from its own archive before it counts, and pushed. A further archive each time the step
@@ -50,11 +45,6 @@ AGE=/usr/local/bin/age; [ -x $AGE ] || AGE=age
 IDS=(-i "$ID"); [ -f "$ID-classic" ] && IDS+=(-i "$ID-classic")
 KEY=/etc/cascade/secrets/backup-deploy-key
 MEM=${CASCADE_MEMORY_ROOT:-/srv/cascade-research}; CM=${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}
-RECOVERY=${CASCADE_RECOVERY_ROOT:-/srv/cascade-recovery}
-# Until step 77 has renewed the registry its store holds more than the registry, and is sealed as it always was, inside
-# the kind `research`. Then it is a kind of its own, and the kinds that held the rest are given up: `inherited` and
-# `inherited-records` hold what was in them, and must be here.
-REG=research; [ ! -f "$CM/repo/REGISTRY.json" ] || REG=commissions
 DROP=" ${CASCADE_BACKUP_DROP_KINDS:-} "
 lab() { sudo -u cascade-bank env HOME=$BANK python3 -I -B /opt/cascade/bank-lab/bin/cascadelab "$@"; }
 log() { echo "[cascade-backup] $*"; }
@@ -86,7 +76,6 @@ keeps_kinds() {  # the snapshot replaces the remote's whole: refuse one without 
   local ref m kinds k gone=""
   ref=$(git -C "$OFF_DIR" ls-remote origin refs/heads/main 2>/dev/null | cut -f1) || { log "NOT pushed off-server: the backup repository cannot be read"; return 1; }
   [ -n "$ref" ] || return 0                                        # nothing there yet
-  [ $REG = research ] || [ -z "$(latest inherited)" ] || [ -z "$(latest inherited-records)" ] || DROP="$DROP research atlas historical "
   if git -C "$OFF_DIR" cat-file -e "$ref^{tree}" 2>/dev/null; then kinds=$(git -C "$OFF_DIR" ls-tree -d --name-only "$ref")
   else                                                             # another host's snapshot: read its tree, not its archives
     m=$(mktemp -d); git -C "$m" init -q
@@ -102,7 +91,7 @@ keeps_kinds() {  # the snapshot replaces the remote's whole: refuse one without 
 offsite() {  # one fresh commit holding the newest $OKEEP archives of each kind + HEAD.txt, force-pushed
   [ -n "${CASCADE_BACKUP_REPO:-}" ] || return 0
   local k f n split="" lock
-  exec {lock}>/var/lib/cascade-backup/offsite.lock; flock "$lock"      # one snapshot at a time (`run`, `seal-records`)
+  exec {lock}>/var/lib/cascade-backup/offsite.lock; flock "$lock"      # one snapshot at a time (`run`, `seal-before-present`)
   keeps_kinds || return 1
   find "$OFF_DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
   # The newest $OKEEP archives of each kind (hard links: same filesystem, no copy). GitHub refuses a file over 100 MB,
@@ -165,61 +154,12 @@ bundle_holds() {  # bundle_holds BUNDLE HEADFILE REFSFILE: the bundle carries th
   [ -z "$miss" ] || { echo "bundle lacks:$miss"; return 1; }
 }
 
-seal_records() {
-  local t f why e n
-  ensure_repo; [ -n "${CASCADE_BACKUP_REPO:-}" ] || { log "CASCADE_BACKUP_REPO unset: this has to be off-server"; exit 1; }
-  t=$(mktemp -d); trap "rm -rf '$t'" EXIT; chmod 700 "$t"; install -d "$t/in/commissions" "$t/out"
-  snap_repo "$CM/repo" "$t/in/commissions" || exit 1
-  if f=$(latest inherited-records) && [ -n "$f" ] && install -d "$t/had" && $AGE -d "${IDS[@]}" "$f" | zstd -dq | tar -C "$t/had" -xf - \
-     && cmp -s "$t/had/commissions/HEAD" "$t/in/commissions/HEAD" && records_hold "$t/had" "$t/hchk" >/dev/null; then
-    log "inherited-records: this store is sealed already, $(basename "$f")"
-  else
-    (cd "$CM"; ls -d transcripts ACTIVE commissions-paused edition-import* 2>/dev/null || true) > "$t/names"
-    tar -C "$CM" -cf "$t/in/commissions/state.tar" -T "$t/names"
-    [ ! -d "$MEM/requests" ] || tar -C "$MEM" -cf "$t/in/requests.tar" requests
-    for e in shared/historical-archives state/gateway/questions; do
-      [ ! -d "$ROOT/$e" ] || tar -C "$ROOT/$(dirname $e)" -cf "$t/in/$(basename $e).tar" "$(basename $e)"; done
-    for n in conversion declarations.json; do     # the conversion's private evidence, and the map it made of former claims
-      [ ! -e "$RECOVERY/$n" ] || tar -C "$RECOVERY" -cf "$t/in/$n.tar" "$n"; done
-    printf 'sealed %s\nenvironment_commit %s\n' "$(date -u +%FT%TZ)" \
-      "$(git -c safe.directory='*' -C /opt/cascade/src rev-parse HEAD 2>/dev/null || echo unknown)" > "$t/in/ABOUT"
-    (cd "$t/in"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
-    # Sealed aside, read back from the sealed file, and only then an archive of its kind.
-    f=$(seal "$t/in" .records-unverified)
-    $AGE -d "${IDS[@]}" "$f" | zstd -dq | tar -C "$t/out" -xf -
-    if ! cmp -s "$t/in/MANIFEST" "$t/out/MANIFEST" || ! why=$(records_hold "$t/out" "$t/chk"); then
-      rm -rf "$REPO_DIR/.records-unverified"; log "inherited-records: what was sealed does not read back: ${why:-another manifest}; nothing kept"; exit 1; fi
-    install -d -m 700 "$REPO_DIR/inherited-records"; mv "$f" "$REPO_DIR/inherited-records/"; rm -rf "$REPO_DIR/.records-unverified"
-    log "inherited-records: sealed and read back, $(basename "$f"): $why"
-  fi
-  on_remote inherited-records >/dev/null || { offsite && on_remote inherited-records; } || { log "inherited-records: sealed here, NOT off-server; run this again"; exit 1; }
-}
-
 restores() {  # restores DIR SCRATCH.git: DIR's bundle comes back whole, at the HEAD and refs recorded beside it
   local want; want=$(cat "$1/HEAD" 2>/dev/null)
   git init -q --bare "$2" && git -C "$2" fetch -q "$1/records.bundle" '+refs/*:refs/*' 2>/dev/null \
     && git -C "$2" fsck --no-dangling --no-progress --connectivity-only >/dev/null 2>&1 \
     && [ "$(git -C "$2" rev-parse -q --verify "$want^{commit}" 2>/dev/null)" = "$want" ] \
     && bundle_holds "$1/records.bundle" "$1/HEAD" "$1/refs"      # prints what it lacks
-}
-
-manifest_holds() {  # manifest_holds DIR: its files are the ones its MANIFEST names, byte for byte
-  (cd "$1" && sha256sum -c --status --strict MANIFEST) 2>/dev/null || { echo "files do not match the manifest"; return 1; }
-  [ "$(cd "$1" && find . -type f ! -name MANIFEST | sort)" = "$(cut -c67- "$1/MANIFEST" | sort)" ] || { echo "files the manifest does not name"; return 1; }
-}
-
-records_hold() {  # records_hold DIR SCRATCH: the unpacked `inherited-records` is whole; prints what it holds, or what is wrong
-  local f; manifest_holds "$1" || return 1
-  install -d "$2"; restores "$1/commissions" "$2/commissions.git" >/dev/null || { echo "the store does not restore at its recorded HEAD"; return 1; }
-  for f in "$1"/*.tar "$1/commissions/state.tar"; do [ ! -e "$f" ] || tar -tf "$f" >/dev/null 2>&1 || { echo "$(basename "$f") does not read"; return 1; }; done
-  echo "$(wc -l < "$1/MANIFEST") files match the manifest; the store at $(cut -c1-12 "$1/commissions/HEAD"); $(cd "$1"; ls *.tar 2>/dev/null | tr '\n' ' ')"
-}
-
-on_remote() {  # on_remote KIND: asked of the backup repository now, its snapshot holds KIND's newest archive
-  local f; f=$(latest "$1"); [ -n "$f" ] || { log "$1: no archive here"; return 1; }
-  git -C "$OFF_DIR" fetch -q origin main 2>/dev/null || { log "$1: the backup repository cannot be read"; return 1; }
-  offsite_has "$1" "$f" || { log "$1: $(basename "$f") is not on the backup repository"; return 1; }
-  log "$1: $(basename "$f") is on the backup repository"
 }
 
 whole() {  # whole FROM TO [TAR OPTION…] -- NAME…: a copy during which nothing changed. The services are stopped; a timer
@@ -264,21 +204,6 @@ offsite_has() {  # offsite_has KIND FILE: the last snapshot this host pushed hol
   np=$(git -C "$OFF_DIR" show "$p.parts" 2>/dev/null | sed -n 's/^parts //p' || true)
   case "$np" in ''|*[!0-9]*) return 1;; esac
   [ "$(for i in $(seq 0 $((np - 1))); do git -C "$OFF_DIR" cat-file blob "$p.part$(printf %03d "$i")" 2>/dev/null; done | sha256sum)" = "$(sha256sum < "$2")" ]
-}
-
-inherited_holds() {  # inherited_holds DIR SCRATCH: the unpacked archive is whole; prints what it holds, or what is wrong
-  local d=$1 s=$2 r n c want head tag list=""
-  manifest_holds "$d" || return 1
-  head=$(sed -n 's/^head //p' "$d/ABOUT"); tag=$(sed -n 's/^tag //p' "$d/ABOUT")
-  for r in "$d/cards" "$d"/editions/*/ "$d/pilot"; do
-    [ -d "$r" ] || continue; n=$(basename "$r"); c=$s/$n.git; want=$(cat "$r/HEAD")
-    restores "$r" "$c" >/dev/null && tar -tf "$r/state.tar" >/dev/null 2>&1 || { echo "$n does not restore at its recorded HEAD ${want:0:12}"; return 1; }
-    list="$list $n@${want:0:12}"
-  done
-  [ -n "$head" ] && [ "$(cat "$d/cards/HEAD" 2>/dev/null)" = "$head" ] \
-    && [ "$(git -C "$s/cards.git" rev-parse -q --verify "refs/tags/$tag^{commit}" 2>/dev/null)" = "$head" ] \
-    || { echo "the cards are not at the frozen head ${head:0:12} under tag $tag"; return 1; }
-  echo "$(wc -l < "$d/MANIFEST") files match the manifest; the frozen head under tag $tag; restored:$list; $(ls "$d/atlas/editions" | wc -l) atlas editions"
 }
 
 ws_work() {  # ws_work WORKTREE NAME OUT [FILECAP WSCAP]: OUT.bundle (commits not on GitHub), OUT.changed +
@@ -359,11 +284,10 @@ run() {
   # The commission registry: one consistent point (#386). The service commits at any moment; the bundle, the recorded HEAD
   # and the ref list are all read from one mirror clone, whose refs are fixed when it is made, so they cannot disagree.
   if [ -e "$CM/ACTIVE" ]; then
-    c="$t/$REG"; [ $REG = commissions ] || c="$t/$REG/commissions"; install -d "$c"
+    c="$t/commissions"; install -d "$c"
     snap_repo "$CM/repo" "$c" || { snap_repo "$CM/repo" "$c" || failed="$failed commissions"; }
-    [ $REG = commissions ] || tar -C "$CM" -cf "$c/state.tar" ACTIVE $(cd "$CM" && ls -d transcripts 2>/dev/null)
-    [ ! -d "$MEM/requests" ] || tar -C "$MEM" -cf "$t/$REG/requests.tar" requests
-    seal "$t/$REG" $REG >/dev/null; log "commissions $(cut -c1-12 "$c/HEAD" 2>/dev/null)"
+    [ ! -d "$MEM/requests" ] || tar -C "$MEM" -cf "$c/requests.tar" requests
+    seal "$c" commissions >/dev/null; log "commissions $(cut -c1-12 "$c/HEAD" 2>/dev/null)"
   fi
   # CascadeLibrary: the registry is authoritative here until exported, and restricted texts must never reach a
   # public repository; both are sealed like everything else.
@@ -416,7 +340,7 @@ G = lambda b: None if b is None else round(b / 2**20, 1)   # MiB
 # rebuild: made again by deploy steps from GitHub and upstream releases; unique: on this disk ONLY.
 cover = {  # data roots: child -> coverage, as `run` takes them
   BANK: {"wd": "sealed (bank export)", "requests": "sealed", "packets": "sealed", "inputs": "sealed"},
-  MEM: {"requests": "sealed (commissions)", "*": "sealed once (inherited)"},
+  MEM: {"requests": "sealed (commissions)"},
   "/srv/cascade-library": {"inbox": "NOT sealed (inbox)", "*": "sealed"},
   "/srv/cascade-lessons": {"state": "sealed (lessons.db only)", "builds": "rebuild (step 67)", "site": "rebuild (step 67)"},
   f"{ROOT}/state": {"gateway": "sealed, except gateway/git (unpublished commits only, as bundles)", "usage": "sealed",
@@ -432,8 +356,6 @@ if os.path.isdir(CMR):
     roots[CMR] = {"bytes": du(CMR), "children": {c: {"mib": G(b), "covered": "sealed (commissions)" if c in ("repo", "ACTIVE") else
                                                      "not kept (what an open first reading is compared with, until it is recorded)" if c == "held-claims" else "NOT sealed"}
                                                  for c, b in children(CMR).items()}}
-for old in (os.environ.get("CASCADE_EDITIONS_ROOT", "/srv/cascade-research-editions"), os.environ.get("CASCADE_RECOVERY_ROOT", "/srv/cascade-recovery")):
-    if os.path.isdir(old): roots[old] = {"bytes": du(old), "children": {c: {"mib": G(b), "covered": "sealed once (inherited, inherited-records)"} for c, b in children(old).items()}}
 gw = f"{ROOT}/state/gateway"
 if os.path.isdir(gw):
     roots[gw] = {"bytes": du(gw), "children": {c: {"mib": G(b), "covered": {"git": "bundles of unpublished commits only",
@@ -639,26 +561,15 @@ drill() {
   # The commission registry: its bundle restores into a complete repository, holds the HEAD and refs recorded beside it,
   # that HEAD is a commit of the live store, and it is the registry the live service reads.
   if [ -e "$CM/ACTIVE" ]; then
-    if f=$(open_ $REG); then
-      a="$D/$REG"; [ $REG = commissions ] || a="$D/$REG/commissions"; want=$(cat "$a/HEAD" 2>/dev/null || true); C=$D/commissions.git
+    if f=$(open_ commissions); then
+      a="$D/commissions"; want=$(cat "$a/HEAD" 2>/dev/null || true); C=$D/commissions.git
       if why=$(restores "$a" "$C") && [ "$(git -c safe.directory='*' -C "$CM/repo" cat-file -t "$want" 2>/dev/null)" = commit ]; then
-        if [ $REG = commissions ] && ! git -C "$C" cat-file -e "$want:legacy/former-ids.json" 2>/dev/null; then
+        if ! git -C "$C" cat-file -e "$want:legacy/former-ids.json" 2>/dev/null; then
           note commissions FAIL "they restore at ${want:0:12} without legacy/former-ids.json, by which the bank recognizes an earlier use of a case"
         else done_ commissions "$f" "HEAD ${want:0:12}, $(git -C "$C" ls-tree -r --name-only "$want" | grep -c '/commission\.yaml$' || true) commissions"; fi
       else note commissions FAIL "$(basename "$f"): the bundle does not restore its recorded HEAD ${want:0:12} into a complete repository, or the live store does not hold it${why:+ ($why)}"; fi
     else note commissions FAIL "no archive, or it does not decrypt"; fi
   else note commissions ok "no commissions on this host"; fi
-
-  # What was sealed once (CE-40.6): whole, however old. Required while anything it holds is still on this host.
-  for k in inherited inherited-records; do
-    if [ -d "$REPO_DIR/$k" ] || { [ $REG = commissions ] && [ -d "$RECOVERY/records" ]; }; then
-      if f=$(open_ $k); then
-        chk=inherited_holds; [ $k = inherited ] || chk=records_hold
-        if out=$($chk "$D/$k" "$D/$k-chk"); then note $k ok "$(basename "$f"), sealed once; $out"
-        else note $k FAIL "$(basename "$f"): $out"; fi
-      else note $k FAIL "no archive, or it does not decrypt"; fi
-    fi
-  done
 
   # The live stores as they were before each run of step 76: every file of every archive as its manifest says, however old.
   if [ -d "$REPO_DIR/before-present" ]; then
@@ -801,4 +712,4 @@ open(sys.argv[2], "w").write(json.dumps(r, indent=1) + "\n"); print(json.dumps(r
   if grep -q '^[a-z-]* FAIL ' "$R"; then exit 1; fi
 }
 
-case "${1:-run}" in run) run ;; verify) verify ;; drill) drill ;; inventory) inventory ;; manifest) manifest ;; seal-records) seal_records ;; seal-before-present) seal_before_present ;; offsite-has) ensure_repo; on_remote "${2:?KIND}" ;; *) sed -n 2,20p "$0"; exit 2 ;; esac
+case "${1:-run}" in run) run ;; verify) verify ;; drill) drill ;; inventory) inventory ;; manifest) manifest ;; seal-before-present) seal_before_present ;; *) sed -n 2,20p "$0"; exit 2 ;; esac

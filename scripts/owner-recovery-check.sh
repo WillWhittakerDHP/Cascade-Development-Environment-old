@@ -28,7 +28,7 @@ KEY=${1:?usage: owner-recovery-check.sh KEYFILE [DIR]}; DIR=${2:-$HOME/CascadeRe
 GH=${CASCADE_RECOVERY_GITHUB:-git@github.com:WillWhittakerDHP}
 BACKUP_REPO=${CASCADE_RECOVERY_BACKUP_REPO:-$GH/Cascade-Case-Bank.git}
 REPOS=${CASCADE_RECOVERY_REPOS-"Cascade Cascade-Development-Environment"}
-REQUIRE=" ${CASCADE_RECOVERY_REQUIRE:-bank commissions library lessons lab retired inherited inherited-records} "   # kinds that must be present
+REQUIRE=" ${CASCADE_RECOVERY_REQUIRE:-bank commissions library lessons lab retired} "   # kinds that must be present
 [ -r "$KEY" ] || { echo "cannot read $KEY"; exit 2; }
 for b in git age zstd sqlite3 tar python3; do command -v $b >/dev/null || { echo "missing: $b (brew install age zstd)"; exit 2; }; done
 umask 077; mkdir -p "$DIR/archives" "$DIR/git"
@@ -115,25 +115,6 @@ if f=$(open_ commissions); then
   if restores "$T/commissions"; then
     say "commissions: $f decrypts; restored repository complete; HEAD ${w:0:12}, $(git -C "$T/restored.git" ls-tree -r --name-only "$w" | grep -c '/commission\.yaml$') commissions"
   else bad "commissions: $f: the bundle does not restore its recorded HEAD ${w:0:12}"; fi
-fi
-# The registry's records as they stood before it was renewed (CE-40.6), sealed then.
-if f=$(open_ inherited-records); then
-  d=$T/inherited-records; w=$(cat "$d/commissions/HEAD" 2>/dev/null)
-  if (cd "$d" && sha256 -c MANIFEST) >/dev/null 2>&1 && restores "$d/commissions"; then
-    say "inherited-records: $f decrypts; $(wc -l < "$d/MANIFEST" | tr -d ' ') files match the manifest; the store restores at ${w:0:12}"
-  else bad "inherited-records: $f: its files do not match the manifest, or the store does not restore at ${w:0:12}"; fi
-fi
-# The inherited store (CE-40.6): the cards as frozen, their editions and the atlas, sealed once.
-if f=$(open_ inherited); then
-  d=$T/inherited; C=$T/inherited.git; git init -q --bare "$C"
-  h=$(sed -n 's/^head //p' "$d/ABOUT" 2>/dev/null); g=$(sed -n 's/^tag //p' "$d/ABOUT" 2>/dev/null)
-  if [ "$(cd "$d" && find . -type f ! -name MANIFEST | sort)" = "$(cut -c67- "$d/MANIFEST" 2>/dev/null | sort)" ] \
-     && (cd "$d" && sha256 -c MANIFEST) >/dev/null 2>&1 \
-     && git -C "$C" fetch -q "$d/cards/records.bundle" '+refs/*:refs/*' 2>/dev/null \
-     && git -C "$C" fsck --no-dangling --no-progress --connectivity-only >/dev/null 2>&1 \
-     && [ -n "$h" ] && [ "$(git -C "$C" rev-parse -q --verify "refs/tags/$g^{commit}" 2>/dev/null)" = "$h" ]; then
-    say "inherited: $f decrypts; $(wc -l < "$d/MANIFEST" | tr -d ' ') files match the manifest; the cards restore at the frozen head ${h:0:12} under tag $g"
-  else bad "inherited: $f: its files do not match the manifest, or the cards do not restore at the frozen head ${h:0:12}"; fi
 fi
 if f=$(open_ library); then
   n=$(tar -tf "$T/library/library.tar" 2>/dev/null | grep -c '^\./records/.*\.json$')

@@ -326,47 +326,8 @@ GIT_COMMITTER_DATE='2020-01-01T00:00:00Z' git --git-dir="$GD/w2.git" --work-tree
 check "an unpublished commit missing from the bundle fails the drill, named by branch" "[ $rc = 1 ] && cj workspaces 0 'w2(' && wj w2 'MISSING from the archive: main@'"
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
 
-# The store before it is renewed (CE-40.6): the kind `inherited-records`, sealed from a store that never changes again, read
-# back before it counts, on the backup repository when the command returns, whole however old. Here the store of a host
-# whose registry is not renewed, with the cards and what else it held; `inherited` is as the release before sealed it.
-rm "$M/REGISTRY.json"; $GM commit -qam old
-OLDREC=$T/srv/cascade-recovery; mkdir -p "$OLDREC/conversion" "$CS/transcripts/CE-01" "$T/srv/cascade/shared/historical-archives/aa" "$T/srv/cascade/state/gateway/questions"
-echo t > "$CS/transcripts/CE-01/t"; echo e > "$OLDREC/conversion/evidence"; echo z > "$T/srv/cascade/shared/historical-archives/aa/source.zip"; echo '{}' > "$T/srv/cascade/state/gateway/questions/Q-1.json"
-sleep 1; "$T/cascade-backup" run > "$T/oldrun.log" 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
-check "before the registry is renewed its store is sealed in the kind it always was, and restores" "[ $rc = 0 ] && [ $rd = 0 ] && cj commissions 1 '1 commissions' && [ -d $R/research ]"
-IN=$T/in; mkdir -p "$IN/cards" "$IN/atlas/editions" "$R/inherited"; C=$T/cards; git init -q "$C"; git -C "$C" commit -q --allow-empty -m card
-fh=$(git -C "$C" rev-parse HEAD); ft=cards-frozen-${fh:0:12}; git -C "$C" tag -a "$ft" -m frozen; echo "$fh" > "$IN/cards/HEAD"; git -C "$C" show-ref > "$IN/cards/refs"
-git -C "$C" bundle create -q "$IN/cards/records.bundle" --all HEAD; tar -C "$C" -cf "$IN/cards/state.tar" -T /dev/null; echo '{}' > "$IN/atlas/editions/old.json"
-printf 'sealed x\nhead %s\ntag %s\n' "$fh" "$ft" > "$IN/ABOUT"; (cd "$IN"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
-tar -C "$IN" -cf - . | zstd -q | age -R "$T/etc/cascade/backup-recipients" > "$R/inherited/20261223T000000Z.tar.zst.age"
-"$T/cascade-backup" offsite-has inherited > "$T/has1.log" 2>&1; rc=$?
-check "an archive that is only here is not said to be off-server" "[ $rc != 0 ] && grep -q 'not on the backup repository' $T/has1.log"
-mkdir "$T/shim2"; printf '#!/bin/sh\ncase "$*" in *%s*) exit 1;; esac\nexec /usr/bin/sha256sum "$@"\n' "--strict" > "$T/shim2/sha256sum"; chmod +x "$T/shim2/sha256sum"
-PATH=$T/shim2:$PATH "$T/cascade-backup" seal-records > "$T/rec0.log" 2>&1; rc=$?
-check "what does not read back is not kept" "[ $rc = 1 ] && grep -q 'does not read back' $T/rec0.log && ! ls -A $R | has records"
-"$T/cascade-backup" seal-records > "$T/rec.log" 2>&1; rc=$?
-RF=$(ls "$R"/inherited-records/*.age 2>/dev/null | head -1)
-check "the store before the renewal is sealed, read back, pushed, and found on the backup repository" \
-  "[ $rc = 0 ] && grep -q 'sealed and read back' $T/rec.log && grep -q 'is on the backup repository' $T/rec.log && git -C $T/remote.git ls-tree -r --name-only main | has \"inherited-records/$(basename "$RF")\""
-age -d -i "$T/etc/cascade/secrets/backup-age-key" "${RF:-/dev/null}" | zstd -dq > "$T/rec.tar"; tar -tf "$T/rec.tar" > "$T/rec.names"
-check "with its transcripts, its journal, the staged archives, the answers and the conversion's evidence" \
-  "has -x ./commissions/records.bundle < $T/rec.names && has -x ./requests.tar < $T/rec.names && has -x ./historical-archives.tar < $T/rec.names && has -x ./questions.tar < $T/rec.names && has -x ./conversion.tar < $T/rec.names && tar -xOf $T/rec.tar ./commissions/state.tar | tar -t | has transcripts/CE-01/t"
-"$T/cascade-backup" offsite-has inherited > /dev/null 2>&1; rc=$?
-check "and so is \`inherited\` now" "[ $rc = 0 ]"
-"$T/cascade-backup" seal-records > "$T/rec2.log" 2>&1; rc=$?
-check "a second time, the store unchanged, nothing new is made" "[ $rc = 0 ] && grep -q 'sealed already' $T/rec2.log && [ \$(ls $R/inherited-records | wc -l) = 1 ]"
-$GM commit -q --allow-empty -m later; sleep 1; "$T/cascade-backup" seal-records > /dev/null 2>&1; rc=$?
-check "a store that has moved since is sealed again" "[ $rc = 0 ] && [ \$(ls $R/inherited-records | wc -l) = 2 ]"
-mv "$T/remote.git" "$T/remote-away"; "$T/cascade-backup" seal-records > /dev/null 2>&1; rc=$?; "$T/cascade-backup" offsite-has inherited > /dev/null 2>&1; rh=$?; mv "$T/remote-away" "$T/remote.git"
-check "with the backup repository unreachable neither command says yes" "[ $rc != 0 ] && [ $rh != 0 ]"
-# Renewed: a kind of its own, and the kinds that held the rest are given up, because these two hold it.
-echo '{}' > "$M/REGISTRY.json"; $GM add -A; $GM commit -qm renewed; rm -rf "$CS/transcripts"
-mkdir "$T/given-up"; mv "$R/research" "$T/given-up/"; touch -d '400 days ago' "$R"/inherited/*.age "$R"/inherited-records/*.age
-sleep 1; "$T/cascade-backup" run > "$T/ren.log" 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
-check "after the renewal the snapshot goes without the kind \`research\`, and the drill passes what was sealed once however old it is" \
-  "[ $rc = 0 ] && [ $rd = 0 ] && cj inherited 1 'the frozen head under tag $ft' && cj inherited-records 1 'files match the manifest' && ! git -C $T/remote.git ls-tree --name-only main | has -x research"
 f=$(ls -1t "$R"/commissions/*.age | head -1)
-check "and the kind \`commissions\` holds the registry and its journal alone" \
+check "the kind \`commissions\` holds the registry and its journal alone" \
   "[ \"\$(age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -t | grep -v '/\$' | sort | tr '\\n' ' ')\" = './HEAD ./records.bundle ./refs ./requests.tar ' ]"
 # The live stores as they were before step 76: sealed once, read back, pushed, and checked by the drill.
 install -d "$T/moves"; for i in 1 2 3; do echo "$i" > "$T/moves/f$i"; done
@@ -387,17 +348,38 @@ check "and the drill reads them back, however old" "[ $rc = 0 ] && cj before-pre
 cp -p "$BP" "$T/keep.age"; echo x > "$BP"; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?; cp -p "$T/keep.age" "$BP"
 check "each of them: one that does not decrypt fails it, named" "[ $rc = 1 ] && cj before-present 0 '$(basename "$BP")'"
 
-oci() { CASCADE_RECOVERY_GITHUB=$T/gh CASCADE_RECOVERY_BACKUP_REPO=$T/remote.git CASCADE_RECOVERY_REPOS= CASCADE_RECOVERY_REQUIRE="library commissions inherited inherited-records" \
-        bash "$OWN" "$T/owner-key" "$T/mac3" > "$T/own3.log" 2>&1; }
-oci; rc=$?
-check "the Owner's check restores all of them from the off-server copy" "[ $rc = 0 ] && grep -q '^inherited: .*the cards restore at the frozen head ${fh:0:12}' $T/mac3/last-check.txt && grep -q '^inherited-records: .*the store restores' $T/mac3/last-check.txt"
-for k in inherited inherited-records; do
-  g=$(ls -1t "$R/$k"/*.age | head -1); X=$T/x-$k; mkdir "$X"; age -d -i "$T/etc/cascade/secrets/backup-age-key" "$g" | zstd -dq | tar -C "$X" -xf -
-  echo x >> "$X/ABOUT"; cp -p "$g" "$T/keep.age"; tar -C "$X" -cf - . | zstd -q | age -R "$T/etc/cascade/backup-recipients" > "$g"
-  "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-  check "one changed byte in $k fails the drill, named" "[ $rc = 1 ] && cj $k 0 'do not match the manifest'"
-  cp -p "$T/keep.age" "$g"
-done
+# The stores before the renewed registry are deleted, here and off-server, and nothing else (deploy step 77).
+sed -e "s#/srv/cascade-#$T/srv/cascade-#g" -e "s#/var/lib/cascade-backup#$T/var/lib/cascade-backup#g" -e "s#/usr/local/sbin/cascade-backup#$T/cascade-backup#g" \
+    -e 's#^\. "$(dirname "$0")/lib.sh"; need_root#. '"$T"'/lib.sh#' "$HERE/../deploy/77-one-registry.sh" > "$T/77.sh"
+cat > "$T/lib.sh" <<E
+set -euo pipefail; CASCADE_COMMISSIONS_ROOT=$CS; CASCADE_MEMORY_ROOT=$T/srv/cascade-research
+log() { echo "[step] \$*"; }; die() { log "ERROR: \$*"; exit 1; }
+commissions_status() { python3 -I -c 'import json,sys; r = json.load(open("$T/status.json")); exec(sys.argv[1])' "\$1"; }
+E
+said() { echo '{"valid": '"$1"', "errors": [], "commissions": {"count": 1, "by_state": {}, "head": "0123456789abcdef", "paused": '"$2"'}}' > "$T/status.json"; }
+OLDP="$T/srv/cascade-recovery $T/srv/cascade-research-editions $T/srv/cascade-research/repo $T/srv/cascade-research/atlas $CS/repo.old"
+for d in $OLDP; do mkdir -p "$d/x"; echo old > "$d/x/f"; done; touch "$T/srv/cascade-research/cards-frozen"
+for k in inherited inherited-records research; do mkdir "$R/$k"; cp "$(ls -1t "$R"/library/*.age | head -1)" "$R/$k/20261223T000000Z.tar.zst.age"; done
+sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" seal-before-present > /dev/null 2>&1
+stands() { find "$T/srv" "$R" -type f | sort | xargs sha256sum | sha256sum; }
+kinds() { git -C "$T/remote.git" ls-tree --name-only main | tr '\n' ' '; }
+was=$(stands); wk=$(kinds)
+said false false; bash "$T/77.sh" > "$T/s1.log" 2>&1; r1=$?; said true true; bash "$T/77.sh" > "$T/s2.log" 2>&1; r2=$?
+mv "$R/commissions" "$T/coms-arch"; said true false; bash "$T/77.sh" > "$T/s3.log" 2>&1; r3=$?; mv "$T/coms-arch" "$R/commissions"
+mv "$CS/repo/REGISTRY.json" "$T/reg"; bash "$T/77.sh" > "$T/s4.log" 2>&1; r4=$?; mv "$T/reg" "$CS/repo/REGISTRY.json"
+check "over a registry that is not valid, is paused, has no archive or is not renewed, nothing is deleted" \
+  "[ $r1 = 1 ] && [ $r2 = 1 ] && [ $r3 = 1 ] && [ $r4 = 0 ] && grep -q 'no renewed registry' $T/s4.log && [ '$was' = \"\$(stands)\" ] && [ '$wk' = \"\$(kinds)\" ]"
+mv "$T/remote.git" "$T/remote-away"; bash "$T/77.sh" > "$T/s5.log" 2>&1; rc=$?; mv "$T/remote-away" "$T/remote.git"
+check "with the backup repository unreachable the step fails, and says to run it again" "[ $rc = 1 ] && grep -q 'run this step again' $T/s5.log && [ '$wk' = \"\$(kinds)\" ]"
+keep=$(ls "$R/lab" "$R/before-present" "$R/library" | wc -l); sleep 1; bash "$T/77.sh" > "$T/s6.log" 2>&1; rc=$?
+check "run again it finishes: the old stores and their kinds are gone, here and off-server" \
+  "[ $rc = 0 ] && ! ls -d $OLDP $T/srv/cascade-research/cards-frozen $R/inherited $R/inherited-records $R/research 2>/dev/null | has . && ! kinds | has -E 'inherited|research'"
+check "every other kind stands, here and off-server ($(kinds))" \
+  "[ \$(ls $R/lab $R/before-present $R/library | wc -l) -ge $keep ] && (for k in before-present commissions lab lessons library retired; do kinds | has -w \$k || exit 1; done)"
+check "and so do the registry and its journal" "[ -s $CS/repo/REGISTRY.json ] && [ -s $T/srv/cascade-research/requests/r1.json ]"
+c=$(git -C "$T/remote.git" rev-parse main); bash "$T/77.sh" > /dev/null 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
+check "a further run does nothing, and the drill passes" "[ $rc = 0 ] && [ $rd = 0 ] && [ \$(git -C $T/remote.git rev-parse main) = $c ]"
+
 $GM rm -q legacy/former-ids.json; $GM commit -qm unmapped
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
 check "a registry without the map of former ids fails the drill, in a sentence" "[ $rd = 1 ] && cj commissions 0 'without legacy/former-ids.json'"
@@ -407,16 +389,17 @@ check "an active store without its repository fails the run and the drill" "[ $r
 mv "$T/coms-away" "$M"; rm -f "$(ls -1t "$R"/commissions/*.age | head -1)"
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
 
+cp -r "$R/library" "$R/older"; sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
 # A host half restored (RECOVERY.md) must not replace the off-server snapshot with one that lacks a kind.
-was=$(git -C "$T/remote.git" rev-parse main); mkdir "$T/aside"; mv "$R/inherited" "$T/aside/"
+was=$(git -C "$T/remote.git" rev-parse main); mkdir "$T/aside"; mv "$R/older" "$T/aside/"
 sleep 1; "$T/cascade-backup" run > "$T/gone.log" 2>&1; rc=$?
 check "a kind the off-server snapshot holds and this host lacks: the run fails, naming it, and the snapshot stays" \
-  "[ $rc != 0 ] && grep -q 'no archive of: inherited' $T/gone.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
+  "[ $rc != 0 ] && grep -q 'no archive of: older' $T/gone.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
 mv "$O" "$T/aside/offsite"; sleep 1; "$T/cascade-backup" run > "$T/gone2.log" 2>&1; rc=$?
 check "the same on a host that has never pushed" \
-  "[ $rc != 0 ] && grep -q 'no archive of: inherited' $T/gone2.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
-sleep 1; CASCADE_BACKUP_DROP_KINDS="inherited" "$T/cascade-backup" run > "$T/gone3.log" 2>&1
+  "[ $rc != 0 ] && grep -q 'no archive of: older' $T/gone2.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
+sleep 1; CASCADE_BACKUP_DROP_KINDS="older" "$T/cascade-backup" run > "$T/gone3.log" 2>&1
 check "control: named in CASCADE_BACKUP_DROP_KINDS, the kind is given up" \
-  "grep -q 'pushed off-server' $T/gone3.log && ! git -C $T/remote.git ls-tree --name-only main | has -x inherited"
+  "grep -q 'pushed off-server' $T/gone3.log && ! git -C $T/remote.git ls-tree --name-only main | has -x older"
 
 echo "== $P passed, $F failed"; [ -n "${KEEP_T:-}" ] || rm -rf "$T"; [ $F = 0 ]

@@ -30,7 +30,7 @@
   "CascadeServer/client/cascade-lab",
   "CascadeServer/config/server.env.example",
   "CascadeServer/deploy/files/sudoers-cascade-gw",
-  "CascadeServer/deploy/files/Caddyfile.tmpl", "CascadeServer/deploy/files/cards.state", "CascadeServer/deploy/files/commissions.state", "CascadeServer/deploy/files/lessons.caddy.tmpl", "CascadeServer/deploy/files/registry.state",
+  "CascadeServer/deploy/files/Caddyfile.tmpl", "CascadeServer/deploy/files/lessons.caddy.tmpl",
   "CascadeServer/gateway/requirements.txt",
   "CascadeServer/proposals/mathematical-memory/DECISIONS.md", "CascadeServer/proposals/mathematical-memory/DESIGN.md",
   "CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md", "CascadeServer/proposals/mathematical-memory/INVENTORY.md",

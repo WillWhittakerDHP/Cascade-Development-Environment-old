@@ -1,3 +1,0 @@
-# Read by apply.sh alone: it says that this commit writes no research cards, so a store that is frozen may meet it.
-# Keep the file while /srv/cascade-research/cards-frozen exists on a server.
-cards=archived
