@@ -187,6 +187,13 @@ async def main():
     ok(v["value"] == "3 < p.w" and v["stated_with"] == ["Cascade.Pan.Pot"] and v["limits_involving_it"] == ["Cascade.Pan.not_all_full"]
        and v["home"] == "CascadeMemory/Pan/Basic.lean:1", "a research declaration has its view", v)
     ok("SRC-0001" in v["file_opens"], "with the opening of its file, where a publication is cited", v)
+    c = A.OR.citing(["SRC-0001", "SRC-0002"])
+    ok(list(c) == ["SRC-0001"] and any("SRC-0001" in x["passage"] and x["file"] == "CascadeMemory/Pan/Basic.lean" for x in c["SRC-0001"]),
+       "and a publication's record can say where it is cited", c)
+    asked, A.L.call = A.L.call, lambda p, path, body: asyncio.sleep(0, {"view": "full", "records": [{"id": "SRC-0001"}, {"id": "SRC-0002"}]})
+    r = await A.L.op_query(None, ids=["SRC-0001", "SRC-0002"])
+    ok([bool(x["cited_in"]) for x in r["records"]] == [True, False], "which library_query does for the sources it is asked for", r)
+    A.L.call = asked
     ok("REFUSED" in str(await call("inspect_definition", name="Cascade.Pan.nothing")), "an unknown one is still refused")
     r = str(await call("inspect_definition", name="Pan.full"))
     ok("REFUSED" in r and "Did you mean: Cascade.Pan.full" in r, "with the name it may have meant", r)

@@ -12,6 +12,7 @@ import re
 from . import core as C, edition as ED, facts as F
 
 SHOWN = 12                      # names listed on one line of a declaration view; the rest are counted
+PASSAGE = 700                   # characters of a paragraph that cites a publication
 NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
 
 
@@ -80,3 +81,20 @@ def declaration(name):
         w = f.wanted[name]
         out["open_statement"] = {k: v for k, v in w.items() if v and k not in ("tree", "name", "module", "file", "line")}
     return {k: v for k, v in out.items() if v not in (None, [], {})} | {"from": ED.stamp()}
+
+
+def citing(sources):
+    """{source id: [{"file", "names", "passage"}]}: where the served corpus cites these publications, read from the opening
+    comments of its files and the docstrings of its declarations. {} when no edition is served."""
+    f, _ = F.load()
+    if not f:
+        return {}
+    texts = [(file, None, text) for file, text in f.headers.items()]
+    texts += [(r["file"], n, r["doc"]) for n, r in f.rows.items() if r.get("doc")]
+    out = {}
+    for file, name, text in texts:
+        for part in re.split(r"\n\s*\n", text or ""):
+            for s in set(re.findall(r"\bSRC-\d+\b", part)) & set(sources):
+                named = [name] if name else sorted(set(re.findall(r"`([A-Za-z_][\w.'₀-₉!?]*)`", part)))
+                out.setdefault(s, []).append({"file": file, "names": named, "passage": " ".join(part.split())[:PASSAGE]})
+    return {s: sorted(v, key=lambda c: c["file"]) for s, v in out.items()}
