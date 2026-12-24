@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from functools import cached_property
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from . import core as C, edition as ED
 
 SCHEMA = "CASCADE-FACTS-1"
 _CACHE: dict = {}
+_READING = threading.Lock()                  # one reader of an edition not read yet; the others wait for what it reads
 
 
 class Facts:
@@ -102,9 +104,15 @@ def load(directory=None):
         if home is None:
             return None, ED.stamp().get("why") or "no corpus edition is served yet"
         d = home / "facts"
-    hit = _CACHE.get(str(d))
+    hit = _CACHE.get(str(d))                    # an edition already read never waits for one being read
     if hit:
         return hit, None
+    with _READING:
+        hit = _CACHE.get(str(d))
+        return (hit, None) if hit else _read(d)
+
+
+def _read(d):
     try:
         meta = json.loads((d / "FACTS.json").read_text(encoding="utf-8"))
         if meta.get("schema") != SCHEMA:

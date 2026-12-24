@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import math
 import re
+import threading
 from array import array
 
 from . import core as C, edition as ED, facts as F
+
+_INDEXING = threading.Lock()
 
 WEIGHTS = {"name": 3.0, "doc": 2.0, "constants": 1.0, "area": 1.0}
 ASIDE = {"Controls"}      # kept, not maintained: ranked behind
@@ -98,13 +101,18 @@ def by_part(hits, part, best=3, among=400):
     return sorted((p for p in got if p), key=lambda p: (-sum(s / (i + 1) for i, s in enumerate(got[p][:best])), p))
 
 
-def search(query, limit=20):
+def index():
+    """(the served edition's facts, its word index), made once however many ask at the same time."""
     f, why = F.load()
     if f is None:
         raise C.GatewayError(f"word search reads the served edition's facts: {why}")
-    ix = f.__dict__.get("_words")
-    if ix is None:
-        ix = f.__dict__["_words"] = Index(f)
+    with _INDEXING:
+        ix = f.__dict__.get("_words") or f.__dict__.setdefault("_words", Index(f))
+    return f, ix
+
+
+def search(query, limit=20):
+    f, ix = index()
     hits, unknown, want = ix.search(query)
     if not want:
         raise C.GatewayError("query: give the words of your question that carry meaning")
