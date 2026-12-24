@@ -169,6 +169,31 @@ check(live_before and not [t for t, v in C.load_tokens().items()
 st, body = post(O.token, grant_type="refresh_token", client_id=CID, refresh_token=retry["refresh_token"])
 check(st == 400, "the revoked family's current token no longer renews either", (st, body))
 
+# ---------------------------------------------------------------- connections approved before this code shipped
+
+print("\nA connection that predates refresh-token families keeps working")
+# A record written by the previous gateway has no family, no issued_at and no superseded_at. Renewal must adopt it
+# rather than refuse it, and a replay must not match every other family-less record and cut off all of them.
+legacy, keep_legacy = "crt_" + "L" * 40, "crt_" + "K" * 40
+with O._txn() as (d, changed):
+    for t in (legacy, keep_legacy):
+        d["refresh"][O._h(t)] = {"client_id": CID, "scopes": ["inspect"], "owner": False,
+                                 "expires_at": time.time() + O.REFRESH_TTL, "client_name": "ChatGPT"}
+    changed()
+st, moved = post(O.token, grant_type="refresh_token", client_id=CID, refresh_token=legacy)
+check(st == 200, "a family-less refresh token still renews", (st, moved))
+check(O._load()["refresh"][O._h(moved["refresh_token"])]["family"], "and its successor is given a family")
+s = O._load()
+s["refresh"][O._h(legacy)]["superseded_at"] -= O.REFRESH_GRACE + 60
+O._save(s)
+st, _ = post(O.token, grant_type="refresh_token", client_id=CID, refresh_token=legacy)
+check(st == 400, "replaying it is still refused", st)
+kept_rec = O._load()["refresh"].get(O._h(keep_legacy)) or {}
+check(kept_rec.get("expires_at", 0) > time.time(),
+      "and the other family-less connection is untouched: no sweep on a null family", kept_rec)
+st, _ = post(O.token, grant_type="refresh_token", client_id=CID, refresh_token=keep_legacy)
+check(st == 200, "it still renews", st)
+
 # ---------------------------------------------------------------- refusals cost nobody else their credentials
 
 print("\nA refused renewal leaves every other connection alone, and says why")
