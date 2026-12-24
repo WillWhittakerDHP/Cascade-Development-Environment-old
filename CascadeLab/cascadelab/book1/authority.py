@@ -1,4 +1,4 @@
-"""Native parse authority for Book I documents (CL-02 repair of critique M9).
+"""Native parse authority for Book I documents.
 
 N's own CLI parser (`Cascade/Json.lean`, via the compiled `cascade` driver) decides which queries of a
 document were accepted.  The Lab does not duplicate the parser: it runs N on the exact file and reads

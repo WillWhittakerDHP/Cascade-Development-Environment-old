@@ -1,4 +1,4 @@
-"""Structural duplicate report over the selected foundation (decision sheet B3, Dec 2026). Read-only.
+"""Structural duplicate report over the selected foundation. Read-only.
 
 Candidates come from the directory index: declarations of the same kind whose compiled types hash alike (theorems:
 the statement; definitions: the signature), plus any pair an investigator names. Every candidate is then decided in

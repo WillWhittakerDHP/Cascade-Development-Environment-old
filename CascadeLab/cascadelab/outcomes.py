@@ -1,4 +1,4 @@
-"""What a method's result is, and what a comparison may conclude from it (CE-24).
+"""What a method's result is, and what a comparison may conclude from it.
 
 Shared by the Toy Box (`cascadelab toy`) and implementation trials (`cascadelab trial`).  A method answers a demand
 with an OUTCOME, a JSON object with a `kind` and the fields that kind needs:

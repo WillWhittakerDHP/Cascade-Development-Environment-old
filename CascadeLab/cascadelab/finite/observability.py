@@ -1,11 +1,11 @@
-"""Exact linear observability of x_{t+1} = A x_t, y_t = C x_t over the rationals (CascadeLab 1.6.0, CE-02 step 4).
+"""Exact linear observability of x_{t+1} = A x_t, y_t = C x_t over the rationals (CascadeLab 1.6.0).
 
 Standard library only; every number is an exact `Fraction`.
 
 Two questions, each answered by more than one route:
 
 * **State observability** (is x_0 determined by the readings?):
-    rank       rank of the stacked observability matrix (C; CA; …; CA^{N-1}) equals n       [B3-A06's route]
+    rank       rank of the stacked observability matrix (C; CA; …; CA^{N-1}) equals n       [stacked matrix]
     invariant  the largest A-invariant subspace inside ker C is {0}, computed by iterating V_{j+1} = {x in V_j : Ax in
                V_j} from V_0 = ker C, without forming the observability matrix               [independent algorithm]
     pbh        rank [λI − A; C] = n for every eigenvalue λ of A in the algebraic closure, decided exactly by
@@ -17,15 +17,16 @@ Two questions, each answered by more than one route:
   At a horizon N < n only `rank`, `invariant` (V_{N-1}) and `witness` apply; PBH characterizes the unbounded horizon.
 
 * **Target recovery** of a linear target F (is F x_0 determined by N readings?):
-    rank       rank(O_N; F) = rank(O_N), i.e. ker O_N ⊆ ker F                                [B3-A06 Eq. 3 route]
+    rank       rank(O_N; F) = rank(O_N), i.e. ker O_N ⊆ ker F                                [stacked matrix]
     invariant  F vanishes on V_{N-1}                                                          [independent algorithm]
     witness    a bounded integer x with O_N x = 0 and F x ≠ 0 refutes recovery
   and, when recoverable, a recovery map R with R·O_N = F.  The row-space PBH condition for F is reported only as a
-  diagnostic: B3-A06 showed it passes a Jordan target that no history resolves (`2026-12-04-a06-jordan-pbh`).
+  diagnostic: it is necessary and not sufficient, and passes a Jordan target that no history resolves
+  (`Cascade.Observation.Recovery.LinearCriterion.jordan_pbh_holds`, `jordan_not_recoverable`).
 
 Modeling assumptions every route shares: discrete time, autonomous linear dynamics, exact rational coefficients, a
 known model (A, C, F), and the whole state space admitted. On a restricted admitted family the kernel test is
-sound but not complete (B3-A06 finding 2), so a `false` here does not refute recovery on a smaller family.
+sound but not complete, so a `false` here does not refute recovery on a smaller family.
 """
 import itertools
 import json
@@ -153,7 +154,7 @@ def failing_certificate(O, F, V, n, N):
     """When recovery fails at horizon N: a vector v of the reported unobservable basis V (scaled to integers) with
     O v = 0 (states 0 and v give identical readings at every step 0..N-1) and F v != 0 (they differ in the target;
     F = None means the state itself). Checked exactly against O before it is returned; anyone can re-check it by
-    two matrix products. (Owner ruling, CE-02: a vector in the unobservable basis with F v != 0.)"""
+    two matrix products."""
     from math import lcm
     for i, b in enumerate(V):
         fv = [sum(f[j] * b[j] for j in range(n)) for f in F] if F is not None else list(b)
@@ -323,7 +324,7 @@ def pbh_route(A, C, F=None):
         out["target_rowspace_diagnostic"] = {
             "holds": holds,
             "meaning": "rank[λI−A; C; F] = rank[λI−A; C] at every eigenvalue λ; NOT a recovery criterion outside the "
-                       "diagonalizable/lead-column class (record 2026-12-04-a06-jordan-pbh); shown for comparison only"}
+                       "diagonalizable/lead-column class; shown for comparison only"}
     return out
 
 
@@ -427,7 +428,7 @@ def analyze(spec):
 
 
 def warrant(out):
-    """Result-level warrant: what kind of examination stands behind each answer (CE-02 step 4)."""
+    """Result-level warrant: what kind of examination stands behind each answer."""
     def one(q):
         r = q["routes"]
         if not q["agree"]:
@@ -444,8 +445,8 @@ def warrant(out):
     w = {"state_observable": one(out["state_observable"])}
     if "target_recoverable" in out:
         w["target_recoverable"] = one(out["target_recoverable"])
-    w["lean"] = ("none: no route is Lean-certified; B3-A06's Lean (`resolves_univ_iff_ker_le`, `hist_resolves_iff`) "
-                 "proves the criteria the rank and invariant routes implement, not these computations")
+    w["lean"] = ("none: no route is Lean-certified; `Cascade.Observation.Recovery.LinearCriterion.resolves_univ_iff_ker_le` "
+                 "proves the kernel criterion the rank and invariant routes implement, not these computations")
     w["shared_assumptions"] = ["discrete time", "autonomous linear dynamics", "exact rational coefficients",
                                "known model", "the whole state space admitted (a false does not refute recovery on a "
                                "restricted family)"]

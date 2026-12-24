@@ -587,5 +587,31 @@ ok(w["state"] == "NOT PUSHED" and "unpublished history" in w["error"]
    and sh("git", "rev-parse", "refs/cascade-wip/historyguard", cwd=work).strip() == w["commit"],
    "lead: private historical content blocks the automatic push, while the local snapshot survives", w)
 
+# 12. Research commissions do not read other sessions or artifacts, by whatever connector; engineering and plain sessions do.
+R = "mcp__claude-code-remote__"
+OWN = dict(ENV, CLAUDE_CODE_REMOTE_SESSION_ID="cse_01Own")
+d_t = transcript("d.jsonl", "Commission: D001\n\nThe question.")
+ce_t = transcript("ce.jsonl", "Commission: CE-40\n\nRepair the reader.")
+a_lead = transcript("a-lead.jsonl", "Commission: A007\n\nThe question.")
+r_spec = transcript("r-spec.jsonl", "You are cascade-critic. Commission: A007. participant_id: critic-1.")
+other = {"session_id": "session_01Other"}
+READS = [(R + "list_events", other), (R + "get_event", dict(other, event_uuid="u")), (R + "list_sessions", {}), (R + "get_session", other),
+         ("mcp__another-name__list_events", other), ("mcp__claude-artifacts__list_artifacts", {}), ("mcp__claude-artifacts__read_artifact", {"slug": "s"}),
+         ("mcp__x__read_shared_artifact", {"slug": "s"})]
+OTHERS = [(R + "get_session", {}), (R + "get_session", {"session_id": "session_01Own"}), (R + "list_events", {"session_id": "session_01Own"}),
+          (R + "send_message", other), ("SendMessage", {"to": "critic-1"}), ("Agent", {}), ("mcp__Google_Calendar__list_events", {}),
+          ("mcp__Google_Calendar__get_event", {"eventId": "e"}), ("mcp__plugin_desktop-commander_desktop-commander__list_sessions", {}),
+          ("mcp__Cascade_Lab__commission_status", {"commission": "CT-05"}), ("mcp__claude-artifacts__publish_files", {})]
+for who, inp in (("A specialist", {"transcript_path": a_lead, "agent_id": "a1", "agent_transcript_path": r_spec}), ("B3-A14 lead", {"transcript_path": lead_t}),
+                 ("CT-05 lead", {"transcript_path": g_lead}), ("D001 lead", {"transcript_path": d_t})):
+    for want, calls in (("deny", READS), (None, OTHERS)):
+        for tool, ti in calls:
+            rc, o, _ = hook(dict(inp, hook_event_name="PreToolUse", session_id="r1", tool_name=tool, tool_input=ti), OWN)
+            ok(rc == 0 and decision(o) == want, f"{who}: {tool} {'refused' if want else 'allowed'}", o)
+for who, t_ in (("engineering commission", ce_t), ("no commission", eng_t)):
+    for tool, ti in READS:
+        rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "r2", "transcript_path": t_, "tool_name": tool, "tool_input": ti}, OWN)
+        ok(rc == 0 and o is None, f"{who}: {tool} allowed", o)
+
 print(f"\n{passed} passed, {failed} failed  ({T})")
 sys.exit(1 if failed else 0)

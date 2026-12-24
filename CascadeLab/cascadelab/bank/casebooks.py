@@ -1,6 +1,6 @@
 """Casebooks (CascadeLab 1.13.0; 1.14.1: the population's documentation): distinct intellectual collections over the one bank.
 
-Owner, 8 Dec 2026: one population, one family identity and one exposure ledger; casebooks are collections an
+One population, one family identity and one exposure ledger; casebooks are collections an
 investigator can discover, read from, and draw from, alongside draws from the whole bank.
 
 A casebook has a title, a description written to say what kinds of situations it holds and why they are worth
@@ -63,7 +63,7 @@ def current(wd, L=None):
 def revision(cb):
     """A casebook's descriptive revision: the first 12 hex digits of the SHA-256 of its title, description,
     sketches, coverage and retirement (members excluded). 1.15.0: `define` on an existing casebook must name it
-    (`expected_revision`), so a writer cannot silently overwrite a revision it has not seen (issue #307)."""
+    (`expected_revision`), so a writer cannot silently overwrite a revision it has not seen."""
     return W.sha_bytes(W.canon({k: cb.get(k) for k in ("title", "description", "sketches", "coverage", "retired")}))[:12]
 
 
@@ -141,7 +141,7 @@ def define(wd, casebook, participant_id, commission, title=None, description=Non
     """Create a casebook, or revise its title, description, sketches or coverage account (members are unchanged).
     `coverage`: what curators sought for it, what they found, where it is thin and what was not searched (after
     the CasePop coverage tally), so an investigator knows what the casebook can and cannot offer.
-    1.15.0 (issue #307): revising an existing casebook needs `expected_revision`, its current `revision` as
+    1.15.0: revising an existing casebook needs `expected_revision`, its current `revision` as
     bank_catalogue shows it; a define that names no revision, or one that is no longer current, is refused and
     changes nothing, so two curators cannot overwrite each other's revision unseen. Creating needs none."""
     if not isinstance(casebook, str) or not ID_RE.match(casebook):
@@ -190,7 +190,7 @@ def define(wd, casebook, participant_id, commission, title=None, description=Non
 
 
 def retire(wd, casebook, participant_id, commission, reason, merged_into=None, expected_revision=None):
-    """1.15.0 (issue #308): retire a casebook (merged into another, or made by mistake). It leaves the catalogue's
+    """1.15.0: retire a casebook (merged into another, or made by mistake). It leaves the catalogue's
     list (a short `retired` list names it, why, and any successor), can no longer be drawn from, read from,
     surveyed, assigned or revised, and its ID is not reused. Its definition and members stay in the ledger's
     snapshots, so every earlier draw from it is still reconstructible. `merged_into` names a live casebook.

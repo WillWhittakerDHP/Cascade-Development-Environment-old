@@ -4,7 +4,7 @@ import Inquiry.Which
 import Cascade.DescriptionCount
 
 /-!
-Candidates for `cascadelab dir compare` (Mode A, decision sheet B4), used by its tests and examples. Each is compiled
+Candidates for `cascadelab dir compare` (Mode A), used by its tests and examples. Each is compiled
 alongside the original it would replace; nothing is substituted. `lawsBelow_eq_sorry` is an adverse control and uses
 `sorry` on purpose: this file is an example, never library mathematics.
 -/

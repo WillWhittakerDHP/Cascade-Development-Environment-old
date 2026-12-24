@@ -94,7 +94,7 @@
  },
  "lab": {
   "path": "CascadeLab",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "status": "adopted; releases are recorded in CascadeLab/CHANGES.md",
   "manifest": "CascadeLab/MANIFEST.sha256",
   "withheld_inputs": [
@@ -103,7 +103,7 @@
  },
  "runtime": {
   "path": "CascadeRuntime",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "status": "verify --export-check runs Lean's own kernel over the exported environment and the leanchecker replay is advisory; verify --replay-batch replays a crashed batch module by module; extraction ignores archived owners and pack records owner 0; each foundation's Lean comes from its own lock (scripts/foundation.py), and the lean_version/lean_commit/mathlib_rev here are the default for locks of the 4.35 family",
   "lean_version": "4.35.0",
   "lean_commit": "eb6cafb7290e8bd5f2937522d8d804f58f02bafc",

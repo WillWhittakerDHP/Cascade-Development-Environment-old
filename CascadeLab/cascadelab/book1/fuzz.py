@@ -1,8 +1,7 @@
-"""Full-grammar random Book I documents, independent of the oracle (CL-01 critique I8).
+"""Full-grammar random Book I documents, independent of the oracle.
 
-Provenance: written by the CL-01 independent critic (`OUT/fuzz_book1.py`) to break the
-generator/oracle coupling of `scale.local` (which keeps constraints true in an oracle-evaluated
-planted world).  Covers every formula operator, all three report policies, nested laws (law i may
+Free of the generator/oracle coupling of `scale.local` (which keeps constraints true in an
+oracle-evaluated planted world).  Covers every formula operator, all three report policies, nested laws (law i may
 call laws < i), `which` questions, partitioned/nested organizations and blob edges.  Inputs may be
 invalid for N (exercising validation) — that is intended.  Generated documents are experiments,
 never case-bank draws.

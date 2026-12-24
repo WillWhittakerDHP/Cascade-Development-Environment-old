@@ -12,7 +12,7 @@ from ..env import lean_bin_dir, n_lean_dir, sha256_file
 from ..run import new_run_dir, preserve, run
 
 # Lean prints `'NAME' depends on axioms: [...]`; NAME may itself contain `'` (e.g. `ext_S_S'`), so match greedily
-# up to the fixed suffix, line by line (CL-02 T5-Lab investigator finding).
+# up to the fixed suffix, line by line.
 AXIOMS_RE = re.compile(r"^'(.+)' depends on axioms: \[([^\]]*)\]", re.M)
 NO_AXIOMS_RE = re.compile(r"^'(.+)' does not depend on any axioms", re.M)
 STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -32,7 +32,7 @@ def _qualified(n):
 
 
 def verify_axioms(path, timeout=900):
-    """CL-03 (investigator finding: a file can PRINT a fake `'X' does not depend on any axioms` line).  Axioms are
+    """A file can PRINT a fake `'X' does not depend on any axioms` line.  Axioms are
     read from a SEPARATE, Lab-generated process: the file is compiled as a module, its declarations are listed from
     the compiled environment (Lab DeclTrace), and a Lab-written importer prints `#print axioms` for each between two
     random sentinels.  Nothing the file prints is used.  Returns per-declaration kind, direct references and axioms."""

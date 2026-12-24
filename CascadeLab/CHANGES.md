@@ -1,5 +1,15 @@
 # CascadeLab changes
 
+## 1.24.0 — A local setup holds the foundation's Lean, as a server job does (2026-12-24)
+
+- **`setup` and `up`** check every file inside the archive against the native manifest, then extract `NATIVE/LEAN` and the
+  manifest alone. `verify-n` answers `"part": "NATIVE/LEAN"`. In the Lab's own scratch root, what an earlier setup left
+  beside the Lean is removed. Needs CascadeRuntime 1.1.4, which accepts such a source.
+- **`nchecks`** unpacks the foundation's README, tools and documents into a temporary directory in CI's release tier, for the
+  run only. Elsewhere it answers `unavailable`.
+- **`observability`** cites the corpus declarations for its criteria. Its answers are unchanged.
+- **Descriptions** of the instruments say what they do.
+
 ## 1.23.0 — The Lab reads the foundation's Lean, and keeps no remarks (2026-12-23; CE-40.7)
 
 - **The source in a server job** is the build's own Lean, mounted read-only at `$CASCADE_SOURCE` with the manifest that

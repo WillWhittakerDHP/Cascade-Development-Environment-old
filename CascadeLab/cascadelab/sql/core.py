@@ -1,4 +1,4 @@
-"""SQL experiments: format, execution, comparison, interpretation, replay and diff (CE-12).
+"""SQL experiments: format, execution, comparison, interpretation, replay and diff.
 
 Experiment format, CASCADELAB-SQL-1 (JSON). Paths are relative to the experiment file's directory and must stay
 inside it.

@@ -30,14 +30,15 @@ def _runtime_kit(arg):
 
 
 def cmd_up(a):
-    """One command from a fresh directory to a ready Lab: extract+verify the selected foundation, provision
+    """One command from a fresh directory to a ready Lab: verify the selected foundation, extract its Lean, provision
     Lean/Mathlib/its compiled build through CascadeRuntime with that foundation's lock (local bundle first; network
     only with --network), then report status.  Exit 0 = ready."""
     import subprocess
     from . import env, foundation
     rep = {"lab": LAB_ID, "foundation": foundation.identity(), "steps": []}
     s = env.setup(build=False)
-    rep["steps"].append({"setup": {"archive_ok": s["archive"]["ok"], "n_verified": s.get("verify_before_build", {}).get("ok"),
+    rep["steps"].append({"setup": {"archive_ok": s["archive"]["ok"], "members_ok": s.get("archive_members", {}).get("ok"),
+                                   "n_verified": s.get("verify_before_build", {}).get("ok"),
                                    "n_root": str(env.n_root())}})
     if not s["archive"]["ok"] or not s.get("verify_before_build", {}).get("ok"):
         rep["status"] = "foundation archive or scratch copy failed verification (nothing was substituted)"
@@ -177,7 +178,7 @@ def cmd_book1_diff(a):
     docs = []
     from .book1 import authority
     for f in a.files or []:
-        # keep the user's exact bytes for N and the record (CL-02 critique I3); integral numbers as N reads them
+        # keep the user's exact bytes for N and the record; integral numbers as N reads them
         docs.append((Path(f).stem, authority.load_doc(Path(f).read_text()), Path(f).read_bytes()))
     for s in a.small_seeds or []:
         docs.append((f"small_s{s}", scale.emit(scale.small_random(int(s)))[0]))
@@ -210,7 +211,7 @@ def cmd_legacy_convert(a):
     Path(a.out + ".translation.json").write_text(json.dumps({"source": a.inp, "sidecar": side, "log": log,
                                                             "precheck_of_output": probs}, indent=1))
     _p({"wrote": a.out, "log": log, "precheck_of_output": probs})
-    return 4 if probs else 0       # CL-02 critique m3: output N would reject is not a successful conversion
+    return 4 if probs else 0       # output N would reject is not a successful conversion
 
 
 def cmd_relational(a):
@@ -259,7 +260,7 @@ def cmd_relational(a):
             rc = 0 if nf == pf else 1
         else:
             out["comparison"] = {"status": "not_compared", "why": "N refused (refusal preserved in n.lab)"}
-        # validation agreement (CL-02 critique m4): N's invalid/malformed vs the enumeration's well_typed
+        # validation agreement: N's invalid/malformed vs the enumeration's well_typed
         rf = (reply.get("refusal") or {})
         n_malformed = rf.get("refused") == "invalid" and (rf.get("decline") or {}).get("reason") == "malformed"
         out["validation"] = {"n_invalid_malformed": n_malformed, "python_well_typed": py["well_typed"],
@@ -334,7 +335,7 @@ def cmd_observability(a):
 
 
 def cmd_sql(a):
-    """SQL experiments (CE-12): run · explore · replay · diff.  Exit 0 expectations met, 1 an expectation failed
+    """SQL experiments: run · explore · replay · diff.  Exit 0 expectations met, 1 an expectation failed
     (or a replay differs), 2 execution failed or an expected comparison was not performed, 3 exploration refused
     (ceiling, uncontrolled), 4 invalid experiment."""
     from .sql import core as S, explore as E
@@ -425,7 +426,7 @@ def foundation_id():
 
 
 def cmd_lean(a):
-    """Axioms/axiom_status come from a separate Lab-controlled check (CL-03); `--no-verify-axioms` skips it and
+    """Axioms/axiom_status come from a separate Lab-controlled check; `--no-verify-axioms` skips it and
     reports only what the file printed, labelled untrusted."""
     from .lean import client
     r = client.run_lean(a.file, timeout=a.timeout, verify=not a.no_verify_axioms)
@@ -610,7 +611,7 @@ def cmd_dir(a):
 
 
 def cmd_toy(a):
-    """The Toy Box (CE-24): `toy` alone shows the entrance.  Exit 0 ok, 4 invalid input or refused material."""
+    """The Toy Box: `toy` alone shows the entrance.  Exit 0 ok, 4 invalid input or refused material."""
     from . import toybox as T
     try:
         if not a.action:
@@ -643,7 +644,7 @@ def cmd_toy(a):
 
 
 def cmd_trial(a):
-    """Implementation trials (CE-24).  Exit 0 ok (run: every run passed or was not applicable), 1 any run that did not
+    """Implementation trials.  Exit 0 ok (run: every run passed or was not applicable), 1 any run that did not
     (fail, error, inconclusive, not_comparable) or a replay differs, 2 execution failed, 4 invalid trial or arguments."""
     from . import trial as T
     try:
@@ -688,7 +689,7 @@ def cmd_trial(a):
 
 
 def cmd_existing(a):
-    """What already exists (CE-36): the words go unchanged to CascadeMemory/consolidation/existing.py of this checkout,
+    """What already exists: the words go unchanged to CascadeMemory/consolidation/existing.py of this checkout,
     and its output and exit status come back unchanged.  Exit 2 with `"error": "unavailable"` when the checkout has no
     such script."""
     from . import existing
@@ -759,7 +760,7 @@ def main(argv=None):
     s = sp.add_parser("up", help="ONE COMMAND: extract+verify the selected foundation, provision Lean/Mathlib/its build via CascadeRuntime, report readiness")
     s.add_argument("--runtime-kit"); s.add_argument("--bundle", action="append"); s.add_argument("--network", action="store_true")
     s.add_argument("--minimal", action="store_true"); s.set_defaults(f=cmd_up)
-    s = sp.add_parser("setup", help="extract the selected foundation to scratch, verify; --build runs lake"); s.add_argument("--build", action="store_true"); s.set_defaults(f=cmd_setup)
+    s = sp.add_parser("setup", help="verify the selected foundation's archive, extract its Lean to scratch, verify that; --build runs lake"); s.add_argument("--build", action="store_true"); s.set_defaults(f=cmd_setup)
     s = sp.add_parser("verify-n", help="byte-check the scratch source against the selected foundation's manifest"); s.add_argument("--root"); s.set_defaults(f=cmd_verify_n)
     s = sp.add_parser("verify-lab", help="check Lab sources against MANIFEST.sha256"); s.set_defaults(f=cmd_verify_lab)
     s = sp.add_parser("ask", help="N native CLI (polar/which JSON), classified replies")

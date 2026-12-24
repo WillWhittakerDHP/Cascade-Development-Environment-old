@@ -163,7 +163,7 @@ async def op_query(p, **filters):
     rows = {r["id"]: r for r in res["records"] if r["type"] in JUDGES.values()}
     for r in (await op_query(p, ids=list(rows), limit=len(rows)))["records"] if rows else ():
         lean = r.get("lean") or {}
-        rows[r["id"]].update(lean=lean.get("path"), main_theorems=lean.get("main_theorems") or [], declarations=r["declarations"],
+        rows[r["id"]].update(lean=lean.get("path"), main_theorems=lean.get("main_theorems") or [], declarations=r.get("declarations") or [],
                              **({"obstruction": r["obstruction"]} if r.get("obstruction") else {}))
     return res
 

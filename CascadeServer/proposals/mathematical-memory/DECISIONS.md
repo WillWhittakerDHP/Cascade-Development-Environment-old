@@ -1,6 +1,6 @@
 # Decisions: Lean as the sole maintained mathematical source
 
-The register of what Will has settled, by number. Commission briefs cite these numbers, so they never change. Where a later decision amended an earlier one, the earlier entry says so and gives its current effect: read an entry, not the history behind it. The operative plan is [IMPLEMENTATION.md](IMPLEMENTATION.md), and [what Will keeps](#what-will-keeps) is at the end. The design was developed with Claude and reviewed with ChatGPT over 17 December 2026, when Will approved the destination architecture, the implementation sequence and the decisions below. This register is for engineering. Investigators get the environment it produces, never the register, and nothing they read points here.
+The register of what Will has settled, by number. Commission briefs cite these numbers, so they never change. Where a later decision amended an earlier one, the earlier entry says so and gives its current effect: read an entry, not the history behind it. The operative plan is [IMPLEMENTATION.md](IMPLEMENTATION.md), and [what Will keeps](#what-will-keeps) is at the end. The design was developed with Claude and reviewed with ChatGPT over 17 December 2026, when Will approved the destination architecture, the implementation sequence and the decisions below. This register is for engineering.
 
 **Principle.** The environment bears the cost of maintaining mathematical coherence so that investigators are free to investigate.
 

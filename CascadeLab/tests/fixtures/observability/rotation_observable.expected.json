@@ -67,7 +67,7 @@
     }
    ]
   },
-  "lean": "none: no route is Lean-certified; B3-A06's Lean (`resolves_univ_iff_ker_le`, `hist_resolves_iff`) proves the criteria the rank and invariant routes implement, not these computations",
+  "lean": "none: no route is Lean-certified; `Cascade.Observation.Recovery.LinearCriterion.resolves_univ_iff_ker_le` proves the kernel criterion the rank and invariant routes implement, not these computations",
   "shared_assumptions": [
    "discrete time",
    "autonomous linear dynamics",

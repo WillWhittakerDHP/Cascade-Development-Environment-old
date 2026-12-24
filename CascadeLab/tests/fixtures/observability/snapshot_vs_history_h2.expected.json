@@ -1,6 +1,6 @@
 {
  "schema": "CASCADELAB-OBSERVABILITY-1",
- "name": "B3-A06 snapshot vs history, two readings",
+ "name": "Snapshot vs history, two readings",
  "n": 3,
  "readings_per_step": 1,
  "horizon": 2,
@@ -117,7 +117,7 @@
     }
    ]
   },
-  "lean": "none: no route is Lean-certified; B3-A06's Lean (`resolves_univ_iff_ker_le`, `hist_resolves_iff`) proves the criteria the rank and invariant routes implement, not these computations",
+  "lean": "none: no route is Lean-certified; `Cascade.Observation.Recovery.LinearCriterion.resolves_univ_iff_ker_le` proves the kernel criterion the rank and invariant routes implement, not these computations",
   "shared_assumptions": [
    "discrete time",
    "autonomous linear dynamics",

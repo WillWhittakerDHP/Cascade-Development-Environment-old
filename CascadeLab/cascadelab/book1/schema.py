@@ -64,7 +64,7 @@ def convert_legacy(doc, budget_as_allowance=False):
                 sidecar[k] = v
                 log.append({"field": k, "action": "moved_to_sidecar"})
     if "query" in out and "queries" not in out:
-        out["queries"] = [out.pop("query")]          # CL-02 critique m3: a single legacy `query` is cleaned too
+        out["queries"] = [out.pop("query")]          # a single legacy `query` is cleaned too
         log.append({"field": "query", "action": "renamed_to_queries"})
     if budget_as_allowance and "allowance" in doc and "budget" in doc:
         log.append({"field": "allowance", "action": "overwritten_by_budget", "old_value": doc["allowance"]})

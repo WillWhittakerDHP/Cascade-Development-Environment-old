@@ -135,6 +135,13 @@ async def main():
         if tool == "first_reading":
             done, r = await call(tool, {**mine, "participant_id": critic, "declaration": "T.main", "account": "It says so.", "request_id": rid()})
             ok(done and "T.other" in r, "and the reader is told where the claim is from", r)
+    # a bridge kept before a record had `declarations`: it has Lean of its own, and no such field
+    r = await do("library_register", **mine, record_type="bridge", record={"kind": "correspondence", "endpoints": ends, "lean": lean}, request_id=rid())
+    kept = next((root / "library/records").rglob(f"{r['id']}.json"))
+    kept.write_text(json.dumps({k: v for k, v in json.loads(kept.read_text()).items() if k != "declarations"}))
+    for view in ("full", "brief"):
+        done, there = await call("library_query", {"record_type": "bridge", "view": view})
+        ok(done and r["id"] in there, f"library_query {view}: a bridge without declarations is listed", there)
     claim = (await do("library_query", ids=["BRG-0001"]))["records"][0]["derived"]["claim_revision"]
     filings.append(lib("assessment", {"bridge": "BRG-0001", "endpoint_revisions": [head, ends[1]["revision"]], "claim_revision": claim, "judgment": "narrowed",
                                       "evidence_lean": ["companion/Pan.lean:Pan.agree"], "scope_change": ["0 < n", "T.other"]}))

@@ -84,7 +84,7 @@ Vary one factor at a time where it can change the reasoning. Each variation is a
 
 A proof dependency shows one route. Losing that route leaves open whether another ground suffices. Show the surviving support, or the result and completeness assumptions that justify ruling out every support. Where the sources stop, the view exposes the known gap and the investigator explains what remains open.
 
-The present `Corpus.Withdrawal.Stain` is a finite model. `withdraw_nextDay` separates retaining one particular answer from retaining some answer. Adding a loaded observation, changing the meter's interpretation or admitting simultaneous sources may require a different model. A reader who can identify that boundary has recovered something important.
+The present `Corpus.Withdrawal.Stain` is a finite model. `withdraw_nextDay` separates retaining one particular answer from retaining some answer. Adding a loaded observation, changing the meter's interpretation or admitting simultaneous sources may require a different model.
 
 ### Three distinct failures
 
@@ -132,7 +132,7 @@ Nothing else is maintained as mathematics. Informal arguments, motivation, analo
 
 The governing principle: the mathematical significance of a distinction is recoverable from what becomes possible or impossible to establish when the distinction is introduced, removed or changed.
 
-That principle reaches much further than authored prose ever did. Take the four readings: declared value, value in use, physical value and indication.
+Take the four readings: declared value, value in use, physical value and indication.
 
 - **Can the physical reading differ from the indication?** That's a separating witness: two situations equal in indication, different in physical value.
 - **Can the physical value be recovered from the indication alone?** That's whether the physical value factors through the indication. In Cascade this is `Resolves`, kernel inclusion: a question is resolved by an observation exactly when it factors through it. The answer is a theorem or a limit.
@@ -140,7 +140,7 @@ That principle reaches much further than authored prose ever did. Take the four 
 - **What happens when calibration is withdrawn?** That's the limit of that theorem without its hypothesis, with its witness.
 - **Can two situations agree on every available observation and differ in the physical value?** That's non-resolution, witnessed.
 
-Cascade's own mathematics of question relevance is the mathematics of a distinction's significance. A distinction matters to a question exactly when the question does not factor through forgetting it. So the significance of Cascade's own constructions can be established with Cascade's own tools.
+A distinction matters to a question exactly when the question does not factor through forgetting it.
 
 Consolidation uses the converse: a distinction on which no question depends, that no witness separates and that no application uses, has no recoverable significance. It is a candidate for removal (§12).
 

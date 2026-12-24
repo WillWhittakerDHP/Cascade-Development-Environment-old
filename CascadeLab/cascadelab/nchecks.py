@@ -2,31 +2,35 @@
 
 Source-specific: the commands below are those of N's `NATIVE/README.md`, which N-r2 retains unchanged.  Before
 running, `compatibility()` checks that the selected foundation ships every file the checks use; a foundation that
-does not is reported `incompatible`, and a source that holds the foundation's Lean alone, as in a research-server job,
-`unavailable` (no check is run and nothing is reported as a failure of its mathematics).
+does not is reported `incompatible`. The source holds the foundation's Lean alone; the README, tools and documents these
+checks read are unpacked from the archive into a temporary directory in CI's release tier, for the run only. Anywhere
+else the answer is `unavailable` (no check is run and nothing is reported as a failure of its mathematics).
 
 Runs exactly the commands of N `NATIVE/README.md` "Building and checking", each as its own process,
 and records exit, wall time and output digests.  Contracts:
   test files      must elaborate (exit 0)
   controls        must FAIL to elaborate / be rejected (exit ≠ 0).  The README's `!` checks only the
-                  exit status; since CL-03 a Lean control also needs an error diagnostic located in the
+                  exit status; a Lean control also needs an error diagnostic located in the
                   control file itself (an environment failure is not a rejection).  This still does NOT
                   certify that a control failed for its intended reason (that is the closeout's detached job).
   scripts         check_imports / check_books on the compiled graph: exit 0; negative sources: exit ≠ 0
 A Lab smoke pass is not the qualified N verification rerun (see LOCK_RECORD): do not report it as one.
 """
 import json
+import os
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 
 from . import foundation
-from .env import n_lean_dir, n_root, verify_n
+from .env import LEAN_ALONE, n_lean_dir, n_root, server_build, verify_archive, verify_members, verify_n
 from .run import new_run_dir, preserve, run
 
 # The test files and Lean controls come from the selected foundation's own README ("Building and checking"), so the
-# smoke run follows the foundation (1.7.3; CE-02's contract review found that 1.0.1's README added
-# tests/CtorIdxGenuine.lean and six controls/CtorIdx*.lean that a hard-coded N list silently skipped).
-LAB_EXTRA_TESTS = ["tests/DocExamples.lean"]       # the Lab's own addition since CL-01, not in the README; required
+# smoke run follows the foundation (1.0.1's README adds
+# tests/CtorIdxGenuine.lean and six controls/CtorIdx*.lean to N's).
+LAB_EXTRA_TESTS = ["tests/DocExamples.lean"]       # the Lab's own addition, not in the README; required
 _N_TESTS = ["tests/CaseBank.lean", "tests/ParitySetting.lean", "tests/ImplicationRoute.lean",
             "tests/ReplyScope.lean", "tests/CellScope.lean"]
 _N_CONTROLS = ["ConflictingIdentifier", "InvalidEligibility", "FalseCertificate", "FalsePossibleAnswers",
@@ -62,13 +66,13 @@ SORRY_RE = __import__("re").compile(r"declaration uses [`']sorry[`']")
 
 
 def uses_sorry(text):
-    """Lean 4.35 prints "declaration uses `sorry`" (backticks); older releases used quotes.  CL-03: the 0.2.x check
-    matched only the quoted form, so it never fired under the pinned toolchain."""
+    """Lean 4.35 prints "declaration uses `sorry`" (backticks); older releases used quotes.  Both
+    are matched."""
     return SORRY_RE.search(text) is not None
 
 
 def located_error(text, file):
-    """CL-03: a Lean control 'fails as intended' only if Lean reports an error located IN the control file
+    """A Lean control 'fails as intended' only if Lean reports an error located IN the control file
     (`controls/X.lean:LINE:COL: error`).  A missing module/olean, a crashed process or an error elsewhere also exits
     nonzero, but is an environment failure, not a rejected proof.  (Still not a certificate of the intended reason.)"""
     import re
@@ -106,18 +110,38 @@ def compatibility(root=None):
             "tests": tests, "controls": controls, "lists_from": src}
 
 
+def unpack_beside(root):
+    """What the archive ships beside its Lean, unpacked under `root` next to a link to the Lean in use."""
+    archive = foundation.current()["archive_path"]
+    if not verify_archive(archive)["ok"]:
+        raise SystemExit(f"{archive}: not the selected foundation's archive")
+    with zipfile.ZipFile(archive) as z:
+        if not verify_members(z)["ok"]:
+            raise SystemExit(f"{archive}: its files differ from its manifest")
+        z.extractall(root, [n for n in z.namelist() if not n.startswith(LEAN_ALONE)])
+    (Path(root) / "NATIVE" / "LEAN").symlink_to(n_lean_dir())
+
+
 def run_all(include_docs=True):
-    if verify_n()["part"] == "NATIVE/LEAN":
+    if verify_n()["part"] != "NATIVE/LEAN":
+        return _run_all(n_root(), include_docs)
+    if os.environ.get("CASCADE_VERIFY_TIER") != "release" or server_build():
         return {"status": "unavailable", "passed": 0, "total": 0, "failed": [],
                 "why": "this source holds the foundation's Lean alone, without its README, tools and documents; these "
                        "checks run in CI's release tier"}
-    comp = compatibility()
+    with tempfile.TemporaryDirectory() as td:
+        unpack_beside(td)
+        return _run_all(Path(td), include_docs)
+
+
+def _run_all(source, include_docs):
+    comp = compatibility(source)
     if not comp["compatible"]:
         return {"status": "incompatible", "passed": 0, "total": 0, "failed": [], "compatibility": comp,
                 "why": "these README checks are N's; the selected foundation does not ship the files they use"}
     d = new_run_dir("nchecks")
     L = n_lean_dir()
-    # CL-02 (F1/O-1): `-B` stops N's tools WRITING their shipped __pycache__, but Python still READS a cache whose
+    # `-B` stops N's tools WRITING their shipped __pycache__, but Python still READS a cache whose
     # header matches its source.  An empty run-local pycache prefix means the shipped caches are neither read nor
     # written.  This is a Lab workaround; it does not repair N's packaging (F1 stays with the N repair).
     pyc = d / "pycache_prefix"
@@ -136,18 +160,18 @@ def run_all(include_docs=True):
         preserve(d, name.replace("/", "_"), r)
         sorry = uses_sorry(r["stdout"] + r["stderr"])
         crashed = "Traceback (most recent call last)" in (r["stdout"] + r["stderr"])
-        # CL-02 critique m7: a crashed tool is not a control that "failed as expected"
+        # a crashed tool is not a control that "failed as expected"
         ok = (r["exec_class"] == "nonzero_exit" and not crashed) if expect_fail else (r["exec_class"] == "ok" and not sorry)
         loc = located_error(r["stdout"] + r["stderr"], diag_file) if diag_file else None
         if expect_fail and diag_file and not loc:
-            ok = False                                   # CL-03: nonzero exit without a diagnostic in the control
+            ok = False                                   # nonzero exit without a diagnostic in the control
         rows.append({"check": name, "expect": "fail" if expect_fail else "pass", "exec_class": r["exec_class"],
                      "exit": r["exit"], "wall_s": r["wall_s"], "ok": ok, "uses_sorry": sorry, "crashed": crashed,
                      "first_error": first_error(r["stdout"] + r["stderr"]) if expect_fail else None,
                      "located_diagnostic": loc})
         return r
 
-    tests, controls = readme_checks()
+    tests, controls = readme_checks(source)
     for t in tests:
         go(t, ["lake", "env", "lean", t])
     g = go("ModGraph", ["lake", "env", "lean", "--run", "scripts/ModGraph.lean"])
@@ -162,8 +186,8 @@ def run_all(include_docs=True):
     for c in controls:
         go(f"control_{c}", ["lake", "env", "lean", f"controls/{c}.lean"], expect_fail=True, diag_file=f"controls/{c}.lean")
     if include_docs:
-        # The docs/order tools live in the foundation's NATIVE/ tree (tools/, BOOK/).
-        root = n_root() / "NATIVE"
+        # The docs/order tools live in the foundation's NATIVE/ tree (tools/ and what they read).
+        root = source / "NATIVE"
         go("check_docs", [sys.executable, "-I", "-B", "-X", f"pycache_prefix={pyc}", "tools/check_docs.py", "--examples"], cwd=root)
         go("check_order", [sys.executable, "-I", "-B", "-X", f"pycache_prefix={pyc}", "tools/check_order.py", "--no-lean"], cwd=root)
         go("check_order_plant_book_i", [sys.executable, "-I", "-B", "-X", f"pycache_prefix={pyc}", "tools/check_order.py", "--no-lean", "--plant-book-i",

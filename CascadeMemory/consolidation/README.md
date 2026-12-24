@@ -214,7 +214,7 @@ tokens) and the extended one 109,000. A development's page is at most 27,500; th
 
 ## The comparison engine
 
-[compare.py](compare.py) (DESIGN §14) answers one question mechanically, with no model calls: *what is the
+[compare.py](compare.py) answers one question mechanically, with no model calls: *what is the
 relationship between revision A and revision B?* Relocation verification, merge verification, integration
 assessment, synchronization, the edition comparison and toolchain compatibility all call it. Its inputs are
 facts, with I/O only at the edges: `compare(a, b, evidence, config)` is pure.
@@ -249,7 +249,7 @@ type without checked preservation (unresolved until it is observed or preserved)
 unrecorded disappearance is a *proposed* mapping. It counts only once it verifies as a rename (`proposals`:
 `verify`, `report` or `off`). Several candidates leave it unresolved.
 
-**Result** (`CASCADE-COMPARISON-1`, decision 72): `execution` (`completed|refused|interrupted|error` with its reason),
+**Result** (`CASCADE-COMPARISON-1`): `execution` (`completed|refused|interrupted|error` with its reason),
 `inputs` (identities and facts digests of A and B, evidence entries and digest, tool digests, config, a key over
 all of them), `coverage` (declarations, classified, unresolved by reason, authored/generated/private counts,
 exclusions, observations), `finding` (classes, additions, merges, reused names, σ summary and digest, `complete`,
@@ -355,7 +355,7 @@ The server answers one thing for this check, without a token: `POST /status/cite
 
 ## Population and search interface
 
-The canonical searches read **one current population** (DESIGN §4): the adopted foundation's own modules, every
+The canonical searches read **one current population**: the adopted foundation's own modules, every
 compiling module of the research tree (`tree_root`), at the revision and build the
 consolidation dump records. `population.py` makes it searchable by statement pattern without a second unit list or
 build: it reads the dump's `INDEX.json`, imports every dumped unit into import-all modules, and traces them once
@@ -493,7 +493,7 @@ integrity.py labels [--dump DIR] [--accept-stale-labels] [--report-out FILE]   #
 
 ## Rename and relocation (`relocate.py`, `migrate.py rename|move`)
 
-DESIGN §12 "Rename and relocation". One batch is a mapping σ over declarations, namespaces and module paths
+One batch is a mapping σ over declarations, namespaces and module paths
 (JSON: `{"declarations": {old: new}, "namespaces": {old: new}, "modules": {old: new}, "module_prefixes": {old: new}}`,
 or the convenience flags `--decl`, `--namespace`, `--module`, `--module-prefix`, each `OLD NEW`, repeatable).
 
@@ -748,7 +748,7 @@ root declaration the removed local one used to shadow) is repaired by writing th
 carries its *basis*: the facts of the copy, the survivor, the failing declaration and what it depends on, the names
 in those files that could shadow them, the tools and the build. Withdrawals are recorded from every round, kept
 edits or not; while a basis is unchanged neither `plan` nor `apply` counts that merge as supported or tries it again,
-and a run that kept edits and left such merges ends `blocked` with them counted (decision 83). A changed proof,
+and a run that kept edits and left such merges ends `blocked` with them counted. A changed proof,
 shadowing name, instance, attribute, engine or build reopens exactly the merges that rest on it; an unrelated edit in
 the same file does not. Before compiling, a merge is refused when an authored declaration under its name (`Slot.inst`
 beside `Slot`) is not merged with it, and when copy and survivor differ in `simp`, instance status or priority,

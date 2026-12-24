@@ -315,13 +315,13 @@ def _positioned_state(L, s):
     for pos, e in positioned(L):
         k = e.get("event")
         ok = e.get("exit", 0) == 0
-        # 1.16.0 (#327): a split moves a case into a new family that carries the old family's exposure
+        # 1.16.0: a split moves a case into a new family that carries the old family's exposure
         if k == "add_case" and ok and e.get("split_of") and e.get("family"):
             s["splits"].append((e["split_of"].get("family"), e["family"]))
         elif k == "split_family" and e.get("family_from") and e.get("family_to"):
             s["splits"].append((e["family_from"], e["family_to"]))
         if k == "open_case" and ok and e.get("family"):
-            # 1.2.1 (Owner rule): every opening, 1.1.0 ones included, excludes the family only from evaluation draws
+            # 1.2.1: every opening, 1.1.0 ones included, excludes the family only from evaluation draws
             # by its reader under its commission; an opening that recorded no commission excludes nothing.
             if e.get("participant_id") and e.get("commission"):
                 s["scoped"].setdefault((e["participant_id"], e["commission"]), set()).add(e["family"])
@@ -358,7 +358,7 @@ def _positioned_state(L, s):
 
 def authored_for(s, claim_record=None, participant_id=None, commission=None):
     """Families with a case authored in the bank for this claim record, or by this participant in this commission
-    (1.13.0, Owner: a case made to develop a claim cannot later become independent evidence for it). Claim-relative
+    (1.13.0: a case made to develop a claim cannot later become independent evidence for it). Claim-relative
     independence in general is not decidable here: draw provenance shows every authored origin for judgment.
     1.20.0: a case applied to the claim's declaration, or used to build its construction, is likewise no independent
     evidence for it. Claims are compared through the resolver (claims.py), whoever made the case and wherever.
@@ -384,7 +384,7 @@ def excluded_for(s, participant_id, commission, line=None, claim_record=None):
 
 
 def draw_excluded_for(s, commission, line=None, claim_record=None):
-    """1.17.0 (Owner, 9 Dec 2026: a used case is marked, not disabled). A family drawn in a Lab draw is excluded
+    """1.17.0 (a used case is marked, not disabled). A family drawn in a Lab draw is excluded
     from a later draw only where that draw could not be independent of the earlier one:
       - the earlier draw is still open (not closed): held for everyone, as the sampler reserves it;
       - the two draws are in one line of work: either commission is the other's, or one it continues
@@ -543,7 +543,7 @@ def state(L):
 
 
 def split_descendants(s, families):
-    """`families` with every family split from them, transitively (1.16.0, #327)."""
+    """`families` with every family split from them, transitively (1.16.0)."""
     kids = {}
     for a, b in s.get("splits", []):
         kids.setdefault(a, set()).add(b)
@@ -557,7 +557,7 @@ def split_descendants(s, families):
 
 
 def _inherit_split_exposure(s):
-    """A family split from another carries all of that family's exposure (1.16.0, #327; Owner, 9 Dec 2026):
+    """A family split from another carries all of that family's exposure (1.16.0):
     global exclusions, each reference opening's scoped exclusion (for its reader and commission), reserved families
     and authored origins. Inheritance is conservative and permanent: exposure the old family gains after the split
     also reaches the new one, since the two shared variants until the split. Exposure of the new family does not
@@ -749,7 +749,7 @@ def default_metadata():
 
 
 def real_ledger_candidates():
-    """The REAL ledger a protected venue was started from (Owner ruling on issue #215, option B): $CASCADE_BANK_LEDGER,
+    """The REAL ledger a protected venue was started from: $CASCADE_BANK_LEDGER,
     then the newest CascadeBank_Ledger_REAL_*.json in $CASCADE_HOME/protected/ or the Lab's INPUTS/."""
     import os
     if os.environ.get("CASCADE_BANK_LEDGER"):
@@ -1429,7 +1429,7 @@ def rule_template(wd, families=5, label="domains", seed="rule", exclude_more=(),
     the sampler `index` (no descriptions).  Eligibility = research use, current version, family not excluded by
     this ledger (for `participant_id` under `commission`, when given: 1.2.0 scoped exclusions) and not reserved.
 
-    1.15.0 `pool_below` (Owner, 9 Dec 2026: pool small fields): values with fewer than `pool_below` eligible
+    1.15.0 `pool_below` (small fields are pooled): values with fewer than `pool_below` eligible
     families share one slot whose `where` lists them all (POOLED), which competes for a place like any other value.
     A field graduates to its own slot once it reaches the threshold. The pooled values are recorded in the rule
     (`pooling`), so the draw is reproducible from the rule alone, as before. If pooling leaves fewer values than

@@ -266,7 +266,7 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 
 - **Archives of end-to-end slots.** Reuse stops accounts from growing, not storage: each run still leaves about five retired checkouts with their Git directories, by the 13 December inventory's averages (59 MB and 30 MB) near half a gigabyte a run. With 413 GB free this is months away, not urgent. Keep the last few archives of each `e2e-pool-*` slot and delete older ones, after measuring one real run. Research and probe archives stay until CE-40.6.
 
-**Belongs to CE-40.** #513 (old names in prose), #514 with `B007Bridge.lean` (removed: it imported modules that no longer exist, and of its nine statements four are true by definition, one stood in the corpus, and the four that did not are now in `Support/Grounds/Grounds.lean`), the Atlas page's card vocabulary, and what is left of #455, which concerns cards and subjects and becomes moot at CE-40.6. The Atlas wording changed on the `atlas` branch, and its edition of the frozen cards goes in CE-40.6.
+**Belongs to CE-40.** #513 (old names in prose), #514 with `B007Bridge.lean` (removed), the Atlas page's card vocabulary, and what is left of #455, which concerns cards and subjects and becomes moot at CE-40.6. The Atlas wording changed on the `atlas` branch, and its edition of the frozen cards goes in CE-40.6.
 
 **Waits for a foundation change.** #516. #481 is a separate candidate and settles none of it.
 

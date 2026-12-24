@@ -1,9 +1,9 @@
 """Locate and verify the selected Cascade foundation's source and the Lean toolchain; set up a scratch build.
 
 The foundation (original N, adopted N-r2, ...) comes from `foundation.current()`.  Its archive is never written to.
-`setup` extracts it into a scratch directory bound to its identity
-(`$CASCADELAB_WORK/foundations/<id>-<manifest16>/`), verifies all native files against the exact manifest, and
-(optionally) builds it.  `verify_n` re-checks the scratch copy's native bytes (use before and after runs).
+`setup` verifies every native file in the archive against the exact manifest, extracts the foundation's Lean with that
+manifest into a scratch directory bound to its identity (`$CASCADELAB_WORK/foundations/<id>-<manifest16>/`), as a
+research-server job has it, and (optionally) builds it.  `verify_n` re-checks the scratch copy's native bytes (use before and after runs).
 In a research-server job nothing is extracted: the build's own Lean source is mounted read-only at $CASCADE_SOURCE.
 Historical name: functions keep `n_` in their names; they serve whichever foundation is selected.
 """
@@ -142,7 +142,7 @@ def lean_bin_dir():
 def tool_env():
     env = dict(os.environ)
     # N's manifest includes tools/__pycache__/*.pyc; running N's Python tools would rewrite them and
-    # change manifested bytes (observed in CL-01).  NOTE: `python3 -I` ignores PYTHON* variables, so
+    # change manifested bytes.  NOTE: `python3 -I` ignores PYTHON* variables, so
     # this variable alone does not protect -I invocations; the Lab also passes `-B` explicitly.
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     b = lean_bin_dir()
@@ -172,6 +172,38 @@ def verify_archive(path):
             "ok": got == c["archive_sha256"]}
 
 
+LEAN_ALONE = "NATIVE/LEAN/"         # what is extracted of an archive, beside its manifest: the part a server job holds too
+
+
+def _rows(manifest):
+    """{path under NATIVE/: digest} of a native manifest's text."""
+    rows = (line.split(None, 1) for line in manifest.splitlines() if line.strip())
+    return {rel.lstrip("*").strip().removeprefix("./"): digest for digest, rel in rows}
+
+
+def verify_members(z):
+    """Check every native file inside an open archive against the SELECTED foundation's exact manifest, unextracted."""
+    c = foundation.current()
+    names = [i.filename for i in z.infolist() if not i.is_dir()]
+    res = {"foundation": c["id"], "ok": False, "checked": 0, "bad": [], "missing": [], "unlisted": []}
+    if any(Path(n).is_absolute() or ".." in Path(n).parts for n in z.namelist()) or len(set(names)) != len(names):
+        res["error"] = "unsafe or repeated path in archive; refusing to extract"
+        return res
+    man = z.read("NATIVE_MANIFEST.sha256") if "NATIVE_MANIFEST.sha256" in names else b""
+    if sha256_bytes(man) != c["native_manifest_sha256"]:
+        res["error"] = f"the archive's manifest is not the exact {c['id']} manifest"
+        return res
+    listed = {f"NATIVE/{rel}": d for rel, d in _rows(man.decode()).items()}
+    res["missing"] = sorted(set(listed) - set(names))
+    res["unlisted"] = sorted(set(names) - set(listed) - {"NATIVE_MANIFEST.sha256"})
+    for n in sorted(set(listed) & set(names)):
+        res["checked"] += 1
+        if sha256_bytes(z.read(n)) != listed[n]:
+            res["bad"].append(n)
+    res["ok"] = not (res["bad"] or res["missing"] or res["unlisted"]) and res["checked"] == c["native_files"]
+    return res
+
+
 def verify_n(root=None):
     """Check every native file of a copy against the SELECTED foundation's exact manifest (byte identity).  A copy that
     holds NATIVE/LEAN alone is checked against the manifest's LEAN/ rows, and the result names that `part`."""
@@ -188,11 +220,7 @@ def verify_n(root=None):
         res["error"] = (f"manifest digest differs from the exact {c['id']} manifest "
                         f"({c['native_manifest_sha256'][:16]}…): a different source; select its foundation")
         return res
-    listed = {}
-    for line in man.read_text().splitlines():
-        if line.strip():
-            digest, rel = line.split(None, 1)
-            listed[rel.lstrip("*").strip().removeprefix("./")] = digest
+    listed = _rows(man.read_text())
     want = c["native_files"]
     if (root / "NATIVE").is_dir() and os.listdir(root / "NATIVE") == ["LEAN"]:
         listed = {rel: d for rel, d in listed.items() if rel.startswith("LEAN/")}
@@ -214,7 +242,7 @@ BUILD_DIRS = ("LEAN/.lake/", "BENCH/.lake/")
 
 
 def unlisted_files(native, listed):
-    """Files under NATIVE/ that the manifest does not list (CL-02 critique I1: an unlisted lakefile.lean or a
+    """Files under NATIVE/ that the manifest does not list (an unlisted lakefile.lean or a
     shadowing module would be loaded by Lake/Lean while the listed bytes still verify).  Build output dirs
     (`LEAN/.lake/`, `BENCH/.lake/`) are excluded; anything else unlisted fails verification."""
     out = []
@@ -231,20 +259,27 @@ def unlisted_files(native, listed):
 
 
 def setup(archive=None, build=False, log=None):
-    """Extract the selected foundation's exact archive into its scratch root (if absent), verify, optionally build."""
+    """Verify the selected foundation's exact archive, whole; extract its Lean into the scratch root (if absent), verify
+    that, optionally build. Of the Lab's own scratch root, whatever stands beside the Lean is removed."""
     archive = Path(archive) if archive else Path(foundation.current()["archive_path"])
     report = {"lab": LAB_ID, "foundation": foundation.identity(), "archive": verify_archive(archive)}
     if not report["archive"]["ok"]:
         report["error"] = "archive digest mismatch; refusing to set up"
         return report
     root = n_root()
-    if not (root / "NATIVE_MANIFEST.sha256").exists():
-        root.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(archive) as z:
-            if any(Path(i.filename).is_absolute() or ".." in Path(i.filename).parts for i in z.infolist()):
-                report["error"] = "unsafe path in archive; refusing to extract"
-                return report
-            z.extractall(root)
+    with zipfile.ZipFile(archive) as z:
+        report["archive_members"] = verify_members(z)
+        if not report["archive_members"]["ok"]:
+            report["error"] = report["archive_members"].get("error", "the archive's files differ from its manifest; refusing to set up")
+            return report
+        if not (root / "NATIVE_MANIFEST.sha256").exists():
+            root.mkdir(parents=True, exist_ok=True)
+            z.extractall(root, [n for n in z.namelist() if n.startswith(LEAN_ALONE)])
+            z.extract("NATIVE_MANIFEST.sha256", root)      # last: it marks a finished extraction
+    if root == foundation.default_root() and (root / LEAN_ALONE).is_dir():
+        for p in (root / "NATIVE").iterdir():
+            if p.name != "LEAN":
+                shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
     report["verify_before_build"] = verify_n(root)
     report["lean"] = lean_version()
     if build:
@@ -335,7 +370,7 @@ def verify_lab(root=None):
             d, rel = line.split(None, 1)
             want[rel.strip()] = d
     have = set(lab_files(root))
-    # CL-03: the bank companion (narratives) and exposure records may be withheld from broadly shared copies (e.g. the
+    # The bank companion (narratives) and exposure records may be withheld from broadly shared copies (e.g. the
     # private repository); its absence is reported, never accepted silently, and a present copy must match.
     protected_absent = [r for r in PROTECTED_INPUTS if r in want and r not in have]
     for r in protected_absent:

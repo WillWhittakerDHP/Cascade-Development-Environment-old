@@ -1,4 +1,4 @@
-"""`cascadelab sql`: SQL experiments over finite situations (CE-12).
+"""`cascadelab sql`: SQL experiments over finite situations.
 
 An experiment (`CASCADELAB-SQL-1`, a JSON file under Research/SQL/<name>/) declares a finite situation, database
 realizations of it, steps that change it, observations at checkpoints, comparisons and interpretations. Running it

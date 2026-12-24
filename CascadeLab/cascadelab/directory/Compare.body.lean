@@ -1,5 +1,5 @@
 /-!
-CascadeLab candidate comparison, Mode A (Lab-owned; decision sheet B4, Dec 2026). `cascadelab.compare_candidate`
+CascadeLab candidate comparison, Mode A (Lab-owned). `cascadelab.compare_candidate`
 prepends the imports (every library module of the foundation, `Audit`, and the candidate file's own imports), the
 candidate file's body and the duplicate instrument's helpers (`CascadeLabDup`), then this file. Jobs come from
 `$CASCADELAB_JOBS` (`original`, `candidate`, optional `equiv`: a theorem of the candidate file relating the two);
