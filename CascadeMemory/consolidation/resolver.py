@@ -24,7 +24,7 @@ conclusion stands at the digest it examined: `identity` with `changed` never car
 is not. A caller that protects independence treats None as True.
 
 The table is generated and belongs to a corpus edition; the ledgers are the evidence, so losing it loses nothing.
-`Resolver` reads it with the standard library alone: the bank, the Library and the research service each run a copy
+`Resolver` reads it with the standard library alone: the bank and the research service each run a copy
 of this file. `build` also needs `compare.py`.
 """
 import argparse

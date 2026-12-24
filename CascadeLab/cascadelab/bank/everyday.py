@@ -30,7 +30,7 @@ Blind examination (sealed claims):
   cascadelab bank amend REQUEST_ID --question Q --answer A           append a corrected answer (never replaces them)
 
 The bank keeps cases, uses and exposure, and nobody's remarks on them: reasons, uses and problems are the words listed, and
-a reference is a case's id, a Library record's (SRC-…, CARD-…) or a full commit.
+a reference is a case's id, a source's in the Library (SRC-…) or a full commit.
 
 Common options: --participant NAME (default $CASCADE_PARTICIPANT or "claude"), --commission CODE (default
 $CASCADE_COMMISSION), --request-id ID (repeat a call safely: the same id never acts twice), --out FILE (draw/open).
@@ -78,7 +78,7 @@ def _one_of(name, v, values, required=True):
 
 def _ident(v):
     if v is not None and not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", v):
-        raise SystemExit("--reference: a case's id, a Library record's (SRC-…, CARD-…) or a full commit")
+        raise SystemExit("--reference: a case's id, a source's in the Library (SRC-…) or a full commit")
     return v
 
 

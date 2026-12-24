@@ -94,7 +94,7 @@
  },
  "lab": {
   "path": "CascadeLab",
-  "version": "1.24.0",
+  "version": "1.24.1",
   "status": "adopted; releases are recorded in CascadeLab/CHANGES.md",
   "manifest": "CascadeLab/MANIFEST.sha256",
   "withheld_inputs": [

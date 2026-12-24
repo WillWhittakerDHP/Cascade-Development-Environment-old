@@ -18,7 +18,7 @@ evidence between the two.
 
 Refused (exit 1):
   - a file that compiled at A and is still there does not compile at B;
-  - a declaration something outside the corpus cites (a review, a Library record, a bank application, a Lab
+  - a declaration something outside the corpus cites (a review, a bank application, a Lab
     instrument) is gone, or has another name, with no ledger entry saying so.  When it cannot be learned whether a
     vanished declaration is cited, that is refused too;
   - the comparison of the change itself is unresolved;

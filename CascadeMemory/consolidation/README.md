@@ -330,7 +330,7 @@ Every pull request that touches Lean is compared with the base it would join (`m
 It refuses a change when:
 
 - a file that compiled before no longer does;
-- a declaration that a review, a Library record, a bank application or a Laboratory instrument cites is gone or renamed, and the ledger doesn't say so. If the server can't say whether it is cited, that is refused too;
+- a declaration that a review, a bank application or a Laboratory instrument cites is gone or renamed, and the ledger doesn't say so. If the server can't say whether it is cited, that is refused too;
 - the comparison of the change itself is unresolved;
 - it changes adopted mathematics outside a candidate (M2 or M3), until the edition arrangements are activated;
 - it brings in an axiom the corpus doesn't accept.
@@ -569,7 +569,7 @@ checkout without them has the tools and the read-only part above.
 | `ledger/*.json` | What each run or engineer merged, deleted, took back or left. |
 | `account.py`, `mapping.json` | Every family the finder still reports with where it stands (`account.py residuals`); every deleted declaration with its survivor. With a baseline saved by `account.py snapshot`, also the before/after account. |
 | `facts.py`, `Status.lean`, `views.py` | [Facts](#status-over-the-whole-corpus-factspy) about every written declaration, and the [views](#generated-views-viewspy) made from them. |
-| `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): what a declaration cited earlier is now. The bank, the Library, the research service and the gateway read its table. |
+| `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): what a declaration cited earlier is now. The bank, the research service and the gateway read its table. |
 | `sync.py` | [Bringing a workspace up to date with `main`](#bringing-a-workspace-up-to-date-syncpy) by name, with a plan first. |
 | `assess.py` | [What a change does to the existing mathematics](#before-a-change-joins-main-assesspy), and whether it may join `main`. |
 | `leads.py` | [Opening leads](#opening-leads-leadspy) for the Architect and the Lexicographer. |

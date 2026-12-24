@@ -1189,7 +1189,7 @@ async def bank_open(case_id: str, reason: str, commission: str | None = None, pa
 async def bank_note(case_id: str, commission: str | None = None, participant_id: str | None = None, use: str | None = None,
                     reference: str | None = None, request_id: str | None = None) -> dict:
     """Record a use of a case that happened outside the bank . `use`: examination, application,
-    construction, teaching, publication or authoring. `reference`: a full commit, a Library record or another case.
+    construction, teaching, publication or authoring. `reference`: a full commit, a source in the Library (SRC-…) or another case.
     bank_exposure shows it as `noted`; it excludes the case from no draw."""
     return await op_bank_note(case_id, commission, participant_id, use, reference, request_id)
 
@@ -1199,7 +1199,7 @@ async def bank_flag(case_id: str, problem: str, commission: str | None = None, p
                     field: str | None = None, reference: str | None = None, request_id: str | None = None) -> dict:
     """Flag a flaw in a case (it stays drawable; correct or retire it if it should not be). `problem`: wording, fact,
     source, units, duplicate, answer-in-text, vocabulary, family or labels. `field`: the case's field it is in.
-    `reference`: what shows it: another case's id, the source's record in the Library (SRC-…) or a full commit."""
+    `reference`: what shows it: another case's id, a source in the Library (SRC-…) or a full commit."""
     return await op_bank_flag(case_id, problem, commission, participant_id, field, reference, request_id)
 
 
@@ -1302,7 +1302,7 @@ async def bank_apply(case_id: str, declarations: list[dict], commission: str, pa
     """Record that Lean declarations were applied to a case you have read. The mathematics never refers to cases;
     this is where the relationship is kept. `declarations`: [{"declaration": "Cascade.Some.name",
     "premises": [{"premise": "a hypothesis, as the statement writes it, or its name", "evidence": "the
-    observation that satisfies it, quoted from the case; or the declaration, Library record, path or commit that does"}]}], the
+    observation that satisfies it, quoted from the case; or the declaration, source in the Library (SRC-…), path or commit that does"}]}], the
     main one first; a premise without `evidence` is outstanding. A bare name is kept at its present statement digest.
     `relation`: `application`, or `built-from` when a construction or witness was made from the case. `outstanding`:
     other hypotheses still open. `replaces`: an earlier application id on this case that this one corrects.
@@ -1474,7 +1474,10 @@ async def review_declaration(declarations: list[dict], verdict: str, commission:
     on, `grounds`: [{"kind", "name"}] with kind hypothesis (as the statement writes it, or its name), declaration (the one that
     shows it, such as a counterexample), limit (a declared limit's declaration), bank_evidence (a draw's or
     application's id) or intended_claim (where the claim is from). `claim_source`: where the version of the intended
-    claim a fidelity review compared with is: a declaration, a path of the repository, a full commit or a commission's number.
+    claim a fidelity review compared with is: a declaration, a path of the repository, a full commit or a commission's number;
+    or a place in a publication you read there, "SRC-0176, Theorem 1, p. 10" (`narrowed`, with its scope, where the declaration is a
+    case of what stands there). Such a review is outrun too when the Library's text changes, and `comparison.independent`
+    says whether it comes from another line of work than the one that introduced the declarations.
     `answers`: ids of earlier reviews this one answers. Refused when a statement, a definition under it or a gloss has
     changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read; once the
     edition you read is no longer kept, its hypotheses cannot be looked up and only declarations can be named. Never
@@ -1953,8 +1956,7 @@ document_request_ids(mcp)
 COMMISSION_OPTIONAL = {"workspace_create", "file_write", "file_edit", "workspace_sync", "workspace_retire", "bank_open", "bank_find", "bank_casebook", "bank_survey",
                        "bank_note", "bank_add", "bank_flag", "bank_applications", "library_register"}
 COMMISSION_REQUIRED = {"workspace_publish", "bank_draw", "bank_seal", "bank_answers", "bank_unseal", "bank_amend",
-                       "bank_close", "bank_retire", "bank_apply", "library_rebuild",
-                       "library_export"}
+                       "bank_close", "bank_retire", "bank_apply"}
 COMMISSION_RULES = {
     "optional": ("Commission: optional. Informal work (a conversation, exploration) leaves `commission` and "
                  "`participant_id` out and is recorded under your connection; a workspace made that way opens only by the name "

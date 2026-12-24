@@ -32,7 +32,7 @@ edition = tmp / "ed"
 (edition / "resolver/resolver.json").write_text(json.dumps({"old": {
     "Old.fact": [["Old", "New.fact", "New", "identity", ["r1"]]], "Gone.x": [["G", None, None, "unresolved", [], "removed"]]}}))
 CI.ED.served = lambda: (edition, {})
-stores = {"reviews": ["Reviewed.r"], "library": ["Old.fact"], "bank": ["Applied.a"]}
+stores = {"reviews": ["Reviewed.r"], "bank": ["Applied.a", "Old.fact"]}
 asked = []
 
 
@@ -43,7 +43,7 @@ def store(what):
     return ask
 
 
-CI.R._request, CI.LIB.request, CI.C.bank_request = store("reviews"), store("library"), store("bank")
+CI.R._request, CI.C.bank_request = store("reviews"), store("bank")
 # A machine up for less than KEEP seconds (a fresh CI runner) must still read the stores the first time
 _real_monotonic = CI.time.monotonic
 CI.time.monotonic = lambda: 30.0
@@ -51,9 +51,9 @@ api = TestClient(APP.Auth(Starlette(routes=[Route("/status/cited", CI.route, met
 r = api.post("/status/cited", json={"names": ["Reviewed.r", "Applied.a", "New.fact", "Nobody.n"]})
 check(r.status_code == 200 and r.json() == {"ok": True, "cited": ["Applied.a", "New.fact", "Reviewed.r"]},
       "each store's citations are found, one of them under an earlier name, and nothing says what cites them", r.text)
-check(asked == [("reviews", "/decl/cites"), ("library", "/cites"), ("bank", "/cites")], "each store is asked its own route", asked)
+check(asked == [("reviews", "/decl/cites"), ("bank", "/cites")], "each store is asked its own route", asked)
 api.post("/status/cited", json={"names": ["A.b"]})
-check(len(asked) == 3, "the stores are read at most once a minute")
+check(len(asked) == 2, "the stores are read at most once a minute")
 CI.time.monotonic = _real_monotonic
 check(api.post("/status/citedx", json={"names": ["A.b"]}).status_code == 401, "no other path is open without a token")
 for bad in ({}, {"names": []}, {"names": [1]}, {"names": ["x"] * 501}, ["x"]):

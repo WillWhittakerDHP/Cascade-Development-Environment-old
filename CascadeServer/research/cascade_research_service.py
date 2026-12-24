@@ -462,6 +462,12 @@ def decl_review(b):
     checked = b.get("checked")                              # the gateway's mark that it looked grounds and scope up
     if checked is not None and not (isinstance(checked, str) and re.fullmatch(r"[0-9a-f]{64}", checked)):
         raise Bad("checked: a digest")
+    text = b.get("source_text")                             # the digest of the publication's text it was compared with, if the Library holds it
+    if text is not None and not (isinstance(text, str) and re.fullmatch(r"[0-9a-f]{64}", text)):
+        raise Bad("source_text: a digest")
+    made = b.get("introduced_by")                           # the commissions that wrote the declarations, as the gateway found them; None: not known
+    if made is not None and not (isinstance(made, list) and made and len(made) <= 40 and all(isinstance(x, str) and CID_RE.match(x) for x in made)):
+        raise Bad("introduced_by: commission numbers")
     app = b.get("application")
     if app is not None and not (isinstance(app, str) and APPLICATION_RE.match(app)):
         raise Bad("application: the id of an application in the case bank (app-…)")
@@ -497,7 +503,7 @@ def decl_review(b):
                     and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
         meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "grounds": grounds, "checked": checked, "commission": bound["commission"],
                 "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
-                "claim_source": _text(b, "claim_source", 300, required=False), "answers": answers,
+                "claim_source": _text(b, "claim_source", 300, required=False), "source_text": text, "introduced_by": made, "answers": answers,
                 "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),
                 **({"older_scope": True} if b.get("older_scope") else {})}
         return {"review_id": name, "verdict": verdict, "declarations": decls, **({"application": app} if app else {}),
@@ -521,7 +527,7 @@ def decl_reviews(b):
         for x in r.get("answers") or ():
             answered.setdefault(x, []).append(r["id"])
     hit = lambda d: d["name"] in names or d["closure"] in closures
-    out = [dict(r, answered_by=answered.get(r["id"], [])) for r in rows
+    out = [dict(r, answered_by=answered.get(r["id"], []), independent=from_elsewhere(r)) for r in rows
            if b.get("all") or any(hit(d) for d in r["declarations"])]
     seen = [r for r in _evidence_for(b.get("viewer"), _store(READINGS), "recorded_at") if r.get("recorded_at") and (b.get("all") or hit(r["digests"]))]
     return {"reviews": [wordless(r) for r in out], "first_readings": [wordless(r) for r in seen]}
@@ -551,6 +557,16 @@ def decl_cites():
     out = {d["name"] for r in _store(DECL_REVIEWS) for d in r["declarations"]}
     out |= {r["digests"]["name"] for r in _store(READINGS) if r.get("recorded_at")}
     return {"names": sorted(out)}
+
+
+def from_elsewhere(r):
+    """Whether a review comes from another line of work than every commission that wrote the declarations it judged; None
+    where that is not known: no commission is named, one is not in this registry, or one is an engineering commission,
+    which also moves and rewrites the mathematics of others."""
+    made = [_cid({"commission": x})[0] for x in r.get("introduced_by") or ()]
+    if any(x in chain(r["commission"]) or r["commission"] in chain(x) for x in made):
+        return False
+    return True if made and all((_cdir(x) / "commission.yaml").exists() and not x.startswith("CE-") for x in made) else None
 
 
 def independent_of(reviews, own):
@@ -654,11 +670,10 @@ def _participant(c, b, k="participant_id"):
 
 
 # Writes that need no commission: they are stamped with the authenticated connection, the time and an optional one-line
-# context. Writes whose integrity depends on independence (bank evidence, reviews, conclusions, library reviews and
-# assessments, publishing) need one.
+# context. Writes whose integrity depends on independence (bank evidence, reviews, conclusions, publishing) need one.
 INFORMAL_OPS = {"workspace_create", "file_write", "file_edit", "workspace_sync", "workspace_retire",
                 "bank_open", "bank_find", "bank_applications", "bank_note", "bank_add", "bank_flag", "bank_casebook", "bank_survey",
-                "library_register:source", "library_register:card", "library_register:question"}
+                "library_register:source"}
 
 
 def bind(b, op):
