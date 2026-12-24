@@ -45,6 +45,7 @@
   "Lessons/books.html",
   "Lessons/check/.gitignore",
   "Lessons/enter.html",
+  "Lessons/home.html",
   "GUIDANCE/reachable.json", "ci/lean-smoke/lakefile.toml",
   "ci/README.md",
   "ci/lean-smoke/.gitignore", "ci/lean-smoke/lean-toolchain",
