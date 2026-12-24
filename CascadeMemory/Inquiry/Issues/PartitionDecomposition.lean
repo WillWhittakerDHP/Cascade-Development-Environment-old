@@ -1,4 +1,4 @@
-import CascadeMemory.Inquiry.Issues.MentionSome
+import CascadeMemory.Inquiry.Issues.FiniteResponseSets
 
 /-!
 # Partition issues decomposed, observation cells as inquisitive implication, and Gilmore's criterion
@@ -17,10 +17,14 @@ import CascadeMemory.Inquiry.Issues.MentionSome
   `Cascade.Observation.Resolves Γ o q` is `Γ ∈ inqImp (partIssue o) (partIssue q)`, the dependence atom `=(o; q)` on the
   team `Γ`, for `Nonempty A` (`resolves_iff_inqImp`), which is needed when there are no situations but some outcome
   (`Limits.PartitionDecomposition.resolves_iff_inqImp_needs_hyp`).
-* **Gilmore.** Gilmore's criterion for `mentionSome R`, with `Finite M` and `Nonempty A`
-  (`pairwiseWitnessed_mentionSome_iff_gilmore`).  `Finite M` is needed from right to left
+* **Gilmore.** Gilmore's criterion for `mentionSome R`, with `Nonempty A` and at most finitely many situations that
+  accept infinitely many responses (`pairwiseWitnessed_mentionSome_iff_gilmore`); so for finitely many situations, and
+  for any number if each accepts finitely many responses.  This finiteness is needed from right to left
   (`ltRel_gilmore_not_pairwiseWitnessed`); over any `M` the condition gives the finite states
-  (`finPairwiseWitnessed_of_gilmore`).
+  (`finPairwiseWitnessed_of_gilmore`).  For hypergraphs with every vertex in finitely many edges the criterion is in
+  Berge, *Hypergraphs* (SRC-0103, p. 31), as reported by arXiv 2002.06895, Proposition 2.7.  The situations are the
+  vertices and the fibres of the responses the edges; if every vertex is in an edge, conformality is
+  `PairwiseWitnessed (mentionSome R)`.
 -/
 
 namespace Cascade.Inquiry.Issues.PartitionDecomposition
@@ -243,9 +247,16 @@ theorem finPairwiseWitnessed_of_gilmore {M A : Type} [Nonempty A] (R : M → A �
             ⟨x, y, z, hx, hy, hz, hyx'.symm, hzx.symm, hzy.symm⟩)
         exact mentionSome_down R _ _ hcov (hp x hx y hy)
 
-theorem pairwiseWitnessed_mentionSome_iff_gilmore [Finite M] [Nonempty A] (R : M → A → Prop) :
-    PairwiseWitnessed (mentionSome R) ↔ Gilmore R :=
-  ⟨gilmore_of_pairwiseWitnessed R, fun hg Γ => finPairwiseWitnessed_of_gilmore R hg Γ (Set.toFinite Γ)⟩
+theorem pairwiseWitnessed_mentionSome_iff_gilmore [Nonempty A] {R : M → A → Prop}
+    (hR : {m | (wholesOf R m).Infinite}.Finite) : PairwiseWitnessed (mentionSome R) ↔ Gilmore R := by
+  refine ⟨gilmore_of_pairwiseWitnessed R, fun hg Γ hp => ?_⟩
+  have hfin := finPairwiseWitnessed_of_gilmore R hg
+  by_cases h : ∃ m ∈ Γ, (wholesOf R m).Finite
+  · obtain ⟨m, hm, hf⟩ := h
+    by_contra hn
+    obtain ⟨S, hS, hSf, ho⟩ := FiniteResponseSets.exists_finite_obstruction hn hm hf
+    exact ho.1 (hfin S hSf fun x hx y hy => hp x (hS hx) y (hS hy))
+  · exact hfin Γ (hR.subset fun m hm hf => h ⟨m, hm, hf⟩) hp
 
 /-- `m` accepts every response larger than `m`. -/
 def ltRel (m a : ℕ) : Prop := m < a

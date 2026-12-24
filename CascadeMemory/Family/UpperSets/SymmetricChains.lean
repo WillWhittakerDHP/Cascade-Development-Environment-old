@@ -1,4 +1,4 @@
-import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Powerset
 import Mathlib.Tactic.IntervalCases
 
 /-!
@@ -9,6 +9,13 @@ that for consecutive `K ⊂ L ⊂ M` on a chain the relative complement `K ∪ (
 (`exists_symmetricChains`).  There `b K` names the chain of `K`, a chain with one member of every size from `#(b K)` to
 `n - #(b K)`.  The chains come from recursion: `C₀ ⊂ … ⊂ C_k` and a new point `x` give `C₀ ⊂ … ⊂ C_k ⊂ C_k ∪ {x}` and,
 for `k ≥ 1`, `C₀ ∪ {x} ⊂ … ⊂ C_{k-1} ∪ {x}`.
+
+However the subsets are split into such chains, `choose n p` of the chains have a member of size at most `p`, for
+`p ≤ n/2` (`card_symmetricChains`): each of them has exactly one member of size `p`.  So `choose n p - choose n (p-1)`
+chains have the `n - 2p + 1` members of sizes `p` to `n - p`, and there are `choose n (n/2)` in all.
+
+`exists_symmetricChains`, with this count, is the Lemma of Hansel 1966 (SRC-0129), as reported by Ersek Uyanık
+(SRC-0154, arXiv 2611.13062v1, section 5.2, p. 89).
 -/
 
 set_option autoImplicit false
@@ -109,5 +116,20 @@ theorem exists_symmetricChains (S : Finset α) : ∃ b : Finset α → Finset α
       have h2 : #(K ∪ M \ L) = #K + 1 := by
         rw [card_union_of_disjoint (disjoint_sdiff.mono_left hKL), card_sdiff_of_subset hLM]; omega
       rw [insert_sdiff_insert, sdiff_insert_of_notMem (hn hM), insert_union, c2 hN (by omega), hcb hN, hcb hK, h1]
+
+theorem card_symmetricChains {S : Finset α} {b : Finset α → Finset α} (hle : ∀ K ⊆ S, #(b K) ≤ #K)
+    (hinj : ∀ K ⊆ S, ∀ L ⊆ S, b K = b L → #K = #L → K = L)
+    (hsurj : ∀ K ⊆ S, ∀ j, #(b K) ≤ j → j + #(b K) ≤ #S → ∃ L ⊆ S, b L = b K ∧ #L = j) {p : ℕ} (hp : 2 * p ≤ #S) :
+    #{B ∈ S.powerset.image b | #B ≤ p} = (#S).choose p := by
+  rw [← card_powersetCard]
+  refine (card_bij (fun K _ => b K) (fun K hK => ?_) (fun K hK L hL e => ?_) fun B hB => ?_).symm
+  · rw [mem_powersetCard] at hK
+    exact mem_filter.2 ⟨mem_image_of_mem _ (mem_powerset.2 hK.1), hK.2 ▸ hle K hK.1⟩
+  · rw [mem_powersetCard] at hK hL
+    exact hinj K hK.1 L hL.1 e (hK.2.trans hL.2.symm)
+  · obtain ⟨hB, hc⟩ := mem_filter.1 hB
+    obtain ⟨K, hK, rfl⟩ := mem_image.1 hB
+    obtain ⟨L, hL, e, hj⟩ := hsurj K (mem_powerset.1 hK) p hc (by omega)
+    exact ⟨L, mem_powersetCard.2 ⟨hL, hj⟩, e⟩
 
 end Cascade.Family.UpperSets

@@ -9,6 +9,9 @@ family eventually exactly when every case has a finite local certificate (`exist
 of the tests whose outcomes at the case leave a set of cases with a common acceptable response.  Countability is needed:
 on an uncountable set the tests "is it `i`?" certify every case, and no policy settles them all eventually
 (`not_settlesEventually_of_uncountable`).
+
+A policy that settles stops.  Guesses that are right from some reading on, with nothing to show when, are characterized
+by `Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.exists_limit_guess_iff`.
 -/
 
 set_option autoImplicit false
