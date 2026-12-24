@@ -7,9 +7,9 @@ For finitely many readings, a relation is Ferrers on each interface fibre exactl
 value it is a pass/fail test on one scale: each inside value has a level, each reading a threshold for each
 interface value, and a pair is admitted iff the level exceeds the threshold.
 
-Ferrers relations (Riguet 1951) are also known as biorders (Ducamp & Falmagne 1969; Doignon, Ducamp & Falmagne
-1984), perfect scales (Guttman 1944), and chain graphs (Yannakakis 1981) or difference graphs (Hammer, Peled & Sun
-1990).
+Ferrers relations (Riguet 1951) are also known as biorders (Ducamp & Falmagne 1969, SRC-0207; Doignon, Ducamp &
+Falmagne 1984, SRC-0208), perfect scales (Guttman 1944, SRC-0211), and chain graphs (Yannakakis 1981, SRC-0210) or
+difference graphs (Hammer, Peled & Sun 1990, SRC-0209).  None of these is read here.
 -/
 
 set_option autoImplicit false

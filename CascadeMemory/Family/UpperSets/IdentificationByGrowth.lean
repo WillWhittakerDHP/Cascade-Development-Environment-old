@@ -10,10 +10,12 @@ leave open.  One that passes is a minimal member; one that fails is grown, one e
 non-member (`grow`).  The one more cannot be dropped in general: on the subsets of one point every strategy exceeds
 `|Min U| + n * |Max Uᶜ|` on some upper set (`exists_boundary_lt_cost`).
 
-This is a form of the algorithm Dualize and Advance of the paper named in `AdaptiveComparisons`, whose Corollary 40
-bounds the membership queries for a monotone function `f` of `n` variables by `|DNF(f)| + n|CNF(f)|`.
-Read for all monotone functions, the constant ones included, that bound is one short when `n = 1`
-(`exists_boundary_lt_cost`).  The procedure is also attributed to Gainanov (1984).
+`Cascade.Family.UpperSets.exists_identifies` is a form of the algorithm Dualize and Advance of SRC-0136 (ACM
+Transactions on Database Systems 28(2), 2003), Theorem 29 (p. 160) and Corollary 40 (p. 165), which bounds the
+membership queries for a monotone function `f` of `n` variables by `|DNF(f)| + n|CNF(f)|`; the bound on running time
+there is not stated here.  Read for all monotone functions, the constant ones included, the bound on queries is one
+short when `n = 1` (`exists_boundary_lt_cost`).  `Cascade.Family.UpperSets.grow` is the order dual of the procedure of
+Gainanov (1984) as reported by SRC-0135 (arXiv 2411.19833v2, p. 7), which shrinks a member to a minimal one.
 -/
 
 set_option autoImplicit false

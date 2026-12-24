@@ -10,6 +10,14 @@ When each of `n` unwanted situations violates just its own two premises, the sup
 premise from each pair (`isSupport_pairs_iff`, `ncard_supports_pairs`).  Two statements (`Wanted`) say that, from the
 listed violation sets of the unwanted situations, the supports can be listed one after another in quasi-polynomial time
 (`next_support_quasipolynomial`) and in polynomial time (`next_support_polynomial`) in the length of both lists.
+
+`Cascade.Support.Transversals.next_support_quasipolynomial` is a search form of the theorem of Fredman and Khachiyan as
+reported by SRC-0138 (arXiv cs/0204009v3, pp. 3-4): whether two monotone formulas are dual is decided in time
+`n ^ o(log n)`, by the second of their two algorithms.  The bound asked for here, `k ^ O(log k)` in the length `k` of
+the input, allows that time; the time `n ^ O(log² n)` of their first algorithm exceeds it.
+`Cascade.Support.Transversals.next_support_polynomial` is the incremental form, one further support at a time, of the
+question that SRC-0138 (p. 2) calls open: whether the dual can be computed in time polynomial in the combined size of
+input and output.
 -/
 
 set_option autoImplicit false
@@ -48,8 +56,8 @@ def enumerationBits (x : Σ n : ℕ, List (Finset (Fin n)) × List (Finset (Fin 
 
 /-- `Vs` are the violation sets of the unwanted situations, `L` the sets listed so far, and the output is a support not
 in `L`, or empty when there is none.  The supports are the minimal transversals of `Vs`
-(`isSupport_iff_minimal_transversal`); for these the bound is due to M. L. Fredman and L. Khachiyan, *On the complexity
-of dualization of monotone disjunctive normal forms*, J. Algorithms 21 (1996), 618-628. -/
+(`isSupport_iff_minimal_transversal`); for these a bound of this form is due to M. L. Fredman and L. Khachiyan, *On the
+complexity of dualization of monotone disjunctive normal forms*, J. Algorithms 21 (1996), 618-628. -/
 def next_support_quasipolynomial : Wanted :=
   ⟨∃ (f : (Σ n : ℕ, List (Finset (Fin n)) × List (Finset (Fin n))) → List Bool) (c : ℕ)
     (M : Turing.TM2ComputableInTime enumerationBits id f), (∀ k, M.time k ≤ 2 ^ (c * (Nat.log 2 k + 1) ^ 2)) ∧

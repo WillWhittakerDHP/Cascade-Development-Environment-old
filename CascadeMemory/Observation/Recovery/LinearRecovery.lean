@@ -25,8 +25,10 @@ one reading and a linear function of another iff the common kernel of the two re
 (`resolves_some_iff_finrank`).
 
 **3. The PBH test.**  The eigenvector form of the generalized PBH condition is necessary for functional observability
-(`pbh_necessary`), and sufficient when the dynamics are diagonalizable over `K` (`pbh_sufficient_of_diagonalizable`;
-Montanari, Duan and Motter 2025, Corollary 1).  Diagonalizability cannot be dropped
+(`pbh_necessary`), and sufficient when the dynamics are diagonalizable over `K` (`pbh_sufficient_of_diagonalizable`).
+Together `Cascade.Observation.Recovery.pbh_necessary` and
+`Cascade.Observation.Recovery.pbh_sufficient_of_diagonalizable` are Corollary 1 of SRC-0196 (Montanari, Duan and Motter
+2025, arXiv 2402.03245v2, p. 4), there over `ℂ`.  Diagonalizability cannot be dropped
 (`LinearCriterion.jordan_not_recoverable`).  The eigenvalues range over `K`: over `ℝ` the test holds vacuously for a
 hidden rotation (`Exactness.rot_pbh_vacuous_not_fo`).
 

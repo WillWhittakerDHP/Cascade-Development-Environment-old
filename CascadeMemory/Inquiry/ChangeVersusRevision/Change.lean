@@ -11,16 +11,19 @@ A present attribution is a set `A` of possible conditions of the subject.
 * `revise A φ = A ∩ φ`: the accepted grounds also include `φ`, and the subject is as it was.  This is AGM expansion,
   which is also revision when `φ` is consistent with `A`.
 * `update τ A φ = exImg τ A ∩ φ`: the subject has undergone a change admitted by the law `τ`, and its new condition
-  satisfies `φ`.  It acts on each condition of `A` separately (`update_iUnion` in `LawExplanations.lean`), which for
-  two attributions is postulate U8 of Katsuno and Mendelzon (1991).
+  satisfies `φ`.  It acts on each condition of `A` separately (`update_iUnion` in `LawExplanations.lean`), which for two
+  attributions is postulate U8 of Katsuno and Mendelzon (1991), as reported by SRC-0158 (Friedman and Halpern, JAIR 10,
+  1999, p. 129).
 
 The two agree for every attribution and description exactly when the law is the identity (`update_eq_revise_iff`).  An
 attribution `B` comes from `A` by revision iff `B ⊆ A` (`revision_explains_iff`), and by a change under `τ` iff every
 condition in `B` is reachable from `A` (`change_explains_iff`).
 
 On two-time histories, update is conditioning on dated grounds followed by projection to the later time
-(`update_eq_present`), the two-time, possibilistic case of Friedman and Halpern's conditioning over runs (JAIR 1999).
-Grounds about the earlier and the later time commute (`dated_past_then_present`).
+(`update_eq_present`).  Theorem 6.2 of SRC-0158 (p. 142) also obtains update by conditioning over runs, from a prior
+plausibility tied to a distance; `Cascade.Inquiry.ChangeVersusRevision.update_eq_present` has an arbitrary law and no
+plausibility order, and does not state that theorem.  Grounds about the earlier and the later time commute
+(`dated_past_then_present`).
 
 `Examples.BookTable`, the book and the magazine of Winslett and of Katsuno and Mendelzon, starts from "exactly one of
 book, magazine is on the table" and takes in "the book is on the table". As a revision this makes the magazine absent

@@ -7,9 +7,13 @@ import CascadeMemory.Language.Preservation.Reducts
 # Homomorphism preservation
 
 A sentence preserved by homomorphisms between interpretations on `ℕ` is equivalent, on those interpretations, to a
-positive existential sentence (`exists_posEx_of_preserved`).  Its version for finite tables (after Rossman's theorem
-for finite structures, 2008), with preservation assumed between visible supported tables only, is stated and not proved
+positive existential sentence (`exists_posEx_of_preserved`).  Its version for finite tables, with
+preservation assumed between visible supported tables only, is stated and not proved
 (`finite_homomorphism_preservation`).
+
+`Cascade.Language.finite_homomorphism_preservation` is the form for visible supported tables of Rossman's theorem for
+finite structures (SRC-0076) as reported by arXiv 2405.10887v2 (p. 1).  It does not follow from the theorem by
+restriction, since preservation can fail on a subclass of the finite structures (Theorem 3.4 there, p. 6).
 -/
 
 set_option autoImplicit false

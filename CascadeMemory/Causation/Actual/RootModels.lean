@@ -8,6 +8,11 @@ finitely many independent roots and one effect variable, a single root is a caus
 included (AC3), exactly when it is an original, updated or modified cause of the effect at the actual values
 (`flat_singleton_iff`).  Minimality is automatic for a single variable in every model where setting variables to
 their actual values changes nothing (`minimal_singleton_iff`).
+
+`Cascade.Causation.Actual.StructuralModel.Updated`, `Cascade.Causation.Actual.StructuralModel.Original` and
+`Cascade.Causation.Actual.StructuralModel.Modified` state the clauses AC1 and AC2 of Definition 2.1 of SRC-0251
+(Halpern 2015, arXiv 1505.00162v1, pp. 3-4) in the updated, original and modified version, for a model given by any
+solution function; the minimality AC3 is stated separately.
 -/
 
 set_option autoImplicit false
