@@ -18,8 +18,8 @@ nonempty stages iff the index has a countable cofinal set (`sections_nonempty_if
 of indices below a given one, and the labels are the system without a section when there is no such set.
 `Cascade.Form.Glue.Windows.Cofinality.sections_nonempty_iff_cofinal` is the main theorem of L. Henkin, *A problem on
 inverse mapping systems* (Proc. Amer. Math. Soc. 1, 1950, pp. 224-225), not read, as reported by E. Rijcken, *Local
-Moufang sets* (arXiv 1706.04858v1, p. 15, Theorem 1.1.26).  It is also the equivalence of (1) and (2) in Theorem 1 of
-R. M. Dimitric, *A note on surjective inverse systems* (arXiv 0708.2570v1, p. 351).
+Moufang sets* (SRC-0343, arXiv 1706.04858v1, p. 15, Theorem 1.1.26).  It is also the equivalence of (1) and (2) in
+Theorem 1 of R. M. Dimitric, *A note on surjective inverse systems* (SRC-0335, arXiv 0708.2570v1, p. 351).
 -/
 
 set_option autoImplicit false

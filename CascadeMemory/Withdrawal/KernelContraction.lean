@@ -20,10 +20,10 @@ Such a choice can leave a part of `C` that is no intersection of maximal parts o
 When `U φ` consists of the sets of sentences that imply `φ`, the grounds are the `φ`-kernels, the choice is an incision
 function and the operations are the kernel contractions of the belief base `C`; completeness holds by compactness
 (`minComplete_of_compact`).  In this case `kernel_contraction_iff` is the characterization of Hansson, *Kernel
-contraction* (SRC-0105), as reported by Booth, Meyer, Varzinczak and Wassermann (arXiv 1401.3902, Definitions 16–18 and
-Theorem 5, p. 40).  `exists_incision_not_partial_meet` is Example 3 on the same page, credited there to Hansson's
-textbook of 1999 and not to *Kernel contraction*: the elements `0`, `1`, `2` stand for `p`, `p ∨ q` and `p ↔ q`, and the
-demand is `p ∧ q`.
+contraction* (SRC-0105), as reported by Booth, Meyer, Varzinczak and Wassermann (SRC-0326, arXiv 1401.3902, Definitions
+16–18 and Theorem 5, p. 40).  `exists_incision_not_partial_meet` is Example 3 on the same page, credited there to
+Hansson's textbook of 1999 and not to *Kernel contraction*: the elements `0`, `1`, `2` stand for `p`, `p ∨ q` and
+`p ↔ q`, and the demand is `p ∧ q`.
 -/
 
 set_option autoImplicit false

@@ -35,7 +35,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 7. **The zero pattern of a reading.**  With second row `(2, 1, 1, 0)` of the reading one reading recovers `x₁`
    (`zfd_realization_fo`); with `(2, 1, 2, 0)`, which has the same zero pattern, no number of readings does
    (`zfd_realization_not_fo`).  So the pattern does not decide recovery; Example 3 of Zhang, Fernando and Darouach
-   (arXiv 2307.08923v3, p. 7) shows this for another system, where recovery fails for almost all values.
+   (SRC-0340, arXiv 2307.08923v3, p. 7) shows this for another system, where recovery fails for almost all values.
 8. **Unknown inputs.**  With the input known two readings recover `x₂` (`known_input_resolves`); with the input unknown
    no number of readings does (`unknown_input_hides`).
 -/

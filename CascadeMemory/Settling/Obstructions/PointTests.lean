@@ -31,11 +31,11 @@ certificates of both values is the largest number of disjoint sensitive blocks a
 of places at a string each of which alone changes the value (`certificate_tfae_of_monotone`).
 
 `Cascade.Settling.Obstructions.exists_certificate_card_le_sq` is the second inequality of Lemma 5.2 of Beals, Buhrman,
-Cleve, Mosca and de Wolf, *Quantum lower bounds by polynomials* (arXiv quant-ph/9802049v3, PDF p. 7), attributed there
-to Nisan, and `Cascade.Settling.Obstructions.settleable_cube_of_blockCert` is the bound `D(f) ≤ bs(f)^3` that they draw
-from it (PDF p. 8).  That certificate size and block sensitivity agree for monotone functions, a part of
-`Cascade.Settling.Obstructions.certificate_tfae_of_monotone`, is reported there (PDF p. 8) from Nisan, *CREW PRAMs and
-decision trees*, Proposition 2.2.
+Cleve, Mosca and de Wolf, *Quantum lower bounds by polynomials* (SRC-0334, arXiv quant-ph/9802049v3, PDF p. 7),
+attributed there to Nisan, and `Cascade.Settling.Obstructions.settleable_cube_of_blockCert` is the bound
+`D(f) ≤ bs(f)^3` that they draw from it (PDF p. 8).  That certificate size and block sensitivity agree for monotone
+functions, a part of `Cascade.Settling.Obstructions.certificate_tfae_of_monotone`, is reported there (PDF p. 8) from
+Nisan, *CREW PRAMs and decision trees*, Proposition 2.2.
 -/
 
 set_option autoImplicit false

@@ -17,12 +17,12 @@ these monoids and holds for the ordered cancellative ones, such as the natural n
 reals, already when marginals agree on overlaps (`weightsGlue_univ_iff`).
 
 **Sources.**  `Cascade.Form.Glue.Windows.AcyclicWindows.exists_order_of_weights` is Theorem 2 of A. Atserias and P. G.
-Kolaitis, *Consistency of Relations over Monoids* (arXiv 2312.02023v1, p. 9), with values fixed in advance where the
-paper lets the attributes take any values.  The paper concludes that the windows are acyclic, which by (a) and (c) of
-its Theorem 1 (pp. 8-9) says that they have a running-intersection order.  A monoid without the converse is in its
-Proposition 1 (p. 14).  By its Theorem 3 (p. 18), not proved here, the converse holds exactly for the monoids with the
-transportation property: any two nonempty finite lists with the same sum are the row sums and the column sums of some
-matrix.
+Kolaitis, *Consistency of Relations over Monoids* (SRC-0325, arXiv 2312.02023v1, p. 9), with values fixed in advance
+where the paper lets the attributes take any values.  The paper concludes that the windows are acyclic, which by (a) and
+(c) of its Theorem 1 (pp. 8-9) says that they have a running-intersection order.  A monoid without the converse is in
+its Proposition 1 (p. 14).  By its Theorem 3 (p. 18), not proved here, the converse holds exactly for the monoids with
+the transportation property: any two nonempty finite lists with the same sum are the row sums and the column sums of
+some matrix.
 
 `Cascade.Form.Glue.Windows.AcyclicWindows.glue_univ_iff` is the equivalence of (c) and (e) in Theorem 1 of SRC-0176
 (arXiv 2012.12126v1, pp. 10-11), with values fixed in advance and local sets of any size.  For natural numbers as

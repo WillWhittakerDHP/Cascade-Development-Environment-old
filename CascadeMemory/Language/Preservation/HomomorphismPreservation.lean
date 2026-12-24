@@ -12,7 +12,7 @@ preservation assumed between visible supported tables only, is stated and not pr
 (`finite_homomorphism_preservation`).
 
 `Cascade.Language.finite_homomorphism_preservation` is the form for visible supported tables of Rossman's theorem for
-finite structures (SRC-0076) as reported by arXiv 2405.10887v2 (p. 1).  It does not follow from the theorem by
+finite structures (SRC-0076) as reported by SRC-0328, arXiv 2405.10887v2 (p. 1).  It does not follow from the theorem by
 restriction, since preservation can fail on a subclass of the finite structures (Theorem 3.4 there, p. 6).
 -/
 

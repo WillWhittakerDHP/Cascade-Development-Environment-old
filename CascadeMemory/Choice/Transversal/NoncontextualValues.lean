@@ -9,9 +9,9 @@ orthogonal basis (`no_noncontextual_values`): the Kochen–Specker theorem, here
 of nine bases.
 
 The bases are those of A. Cabello, J. M. Estebaranz and G. García-Alcaine, *Bell-Kochen-Specker theorem: a proof with
-18 vectors*, Phys. Lett. A 212 (1996) 183 (arXiv quant-ph/9706009v1, eqs. (1)-(9), pp. 1-2), who show that already
-these vectors have no such assignment; `Cascade.Choice.Transversal.Redescription.no_noncontextual_values` states it
-for assignments to all integer vectors.
+18 vectors*, Phys. Lett. A 212 (1996) 183 (SRC-0338, arXiv quant-ph/9706009v1, eqs. (1)-(9), pp. 1-2), who show that
+already these vectors have no such assignment; `Cascade.Choice.Transversal.Redescription.no_noncontextual_values` states
+it for assignments to all integer vectors.
 -/
 
 set_option autoImplicit false

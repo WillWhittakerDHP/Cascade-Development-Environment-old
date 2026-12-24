@@ -24,9 +24,9 @@ open _root_.Organization.Incidence (exImg)
    (`amalg_zigzag`), and is not necessary: on the three-point family `ell` the implication holds and `Amalg` fails
    (`ell_converse_without_amalg`).
 3. Definition 3 of Montanari, Freitas, Proverbio and Gonçalves, *Functional observability and subspace reconstruction in
-   nonlinear systems*, Phys. Rev. Research (2022) (read in arXiv 2301.04108v1, p. 4; Eq. 18, p. 5).  For `ẋ = 0`,
-   `y = x²`, `g = x`, Eq. 18 holds on a neighbourhood of every `x₀ ≠ 0`; local functional observability holds when the
-   competing state is restricted to the neighbourhood, and fails when it is not (`prr_local_vs_literal`).
+   nonlinear systems*, Phys. Rev. Research (2022) (read in SRC-0337, arXiv 2301.04108v1, p. 4; Eq. 18, p. 5).  For
+   `ẋ = 0`, `y = x²`, `g = x`, Eq. 18 holds on a neighbourhood of every `x₀ ≠ 0`; local functional observability holds
+   when the competing state is restricted to the neighbourhood, and fails when it is not (`prr_local_vs_literal`).
 -/
 
 namespace Cascade.Observation.Filtering.Counterexamples

@@ -7,8 +7,8 @@ A linear observation of an unrestricted vector space resolves a linear target if
 the kernel of the target (`resolves_univ_iff_ker_le`), and then a linear recovery map exists
 (`exists_linear_recovery_iff`, in `Observation.Recovery.LinearRecovery`).  Applied to a history of readings,
 `Cascade.Observation.Recovery.LinearCriterion.resolves_univ_iff_ker_le` is the kernel form of the criterion for
-functional observability of Montanari, Duan, Aguirre and Motter (2022), PNAS 119 e2113750119, Eq. 3 (read in arXiv
-2201.07256v1, p. 2).  Both are the case `P = ⊤` of the criteria on a subspace (`resolves_submodule_iff`,
+functional observability of Montanari, Duan, Aguirre and Motter (2022), PNAS 119 e2113750119, Eq. 3 (read in SRC-0331,
+arXiv 2201.07256v1, p. 2).  Both are the case `P = ⊤` of the criteria on a subspace (`resolves_submodule_iff`,
 `exists_linear_recovery_on_iff`).
 
 * Two readings can recover a target (`history_resolves`) while no history recovers the full state

@@ -10,9 +10,9 @@ only kinds its observer watches, observers of a kind recorded it equally often, 
 orders of the records, taken together, have no cycle (`hasCommonHistory_iff`); there may be infinitely many observers.
 For finitely many observers `Cascade.Histories.JointReturns.CommonHistory.hasCommonHistory_iff` is Proposition 1.4 of C.
 Duboc, *On some equations in free partially commutative monoids*, Theoret. Comput. Sci. 46 (1986), 159-174, as reported
-by arXiv 2607.08841v2, Proposition 15 (p. 34), with acyclicity of the orders of the records in place of that of the
-occurrence graph.  Two records are the case of `exists_merge_iff`. `Examples.ThreeRecords` agree in pairs and have no
-common history.
+by SRC-0329, arXiv 2607.08841v2, Proposition 15 (p. 34), with acyclicity of the orders of the records in place of that
+of the occurrence graph.  Two records are the case of `exists_merge_iff`. `Examples.ThreeRecords` agree in pairs and
+have no common history.
 
 **Records that may omit occurrences.**  If each record is only a sublist of the history, a history without repetition
 contains them all exactly when finitely many kinds occur and the relation "some record has `x` before `y`" has no
