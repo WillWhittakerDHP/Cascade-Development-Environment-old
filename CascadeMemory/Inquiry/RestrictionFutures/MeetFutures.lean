@@ -1,28 +1,28 @@
+import CascadeMemory.Family.UpperSets.Boundary
 import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
 import CascadeMemory.Withdrawal.Core
 import CascadeMemory.Withdrawal.Infinite
 
-open Cascade.Withdrawal (IsGround Grounds SameFuture infSets isUpperSet_infSets grounds_infSets)
-
+open Cascade.Withdrawal (IsGround Grounds SameFuture infSets)
+open Cascade.Family.UpperSets.Boundary (maximalsCompl exists_le_maximal_of_not_mem)
 
 /-!
-# B005 — one theorem behind restriction futures and withdrawal futures
+# Boundary cases of futures under restriction, and duality on a finite carrier
 
-Research Lean (not adopted), commission B005, participant formalizer-4, against Cascade 1.0.1
-(build 1.0.1+lean4.36.0).
+For a family `U : Set (Set α)`, `Cascade.Withdrawal.SameFuture U Γ Γ'` says that every meet leaves `Γ` and `Γ'` both
+in `U` or both outside.  It is the coarsest meet-stable, membership-preserving relation (`le_sameFuture`) and
+determines the minimal elements with no hypothesis (`SameFuture.grounds_eq`); the converse holds for upward-closed
+families on complete sets (`sameFuture_iff_grounds_eq`, from the one-sided `future_le_iff_grounds_subset`).
+Restriction futures are that relation at an issue (`RestrictionFutures.lean`), withdrawal futures that relation at
+the excluding catalogues (`Withdrawal/Survival/Futures.lean`).
 
-On the powerset of a type `α`, take a family `U : Set (Set α)` and the operations "meet with `E`".  The one
-theorem is now in `CascadeMemory/Withdrawal/Core.lean`: the relation `SameFuture U Γ Γ'` (every meet leaves
-`Γ`, `Γ'` both in `U` or both outside), that it is the coarsest meet-stable, membership-preserving relation
-(`le_sameFuture`), that it determines the minimal elements with no hypothesis (`SameFuture.grounds_eq`), and
-the converse for upward-closed families on complete sets (`sameFuture_iff_grounds_eq`, from the one-sided
-`future_le_iff_grounds_subset`).  Restriction futures are that relation at an issue
-(`RestrictionFutures.lean`) and withdrawal futures are that relation at the excluding catalogues
-(`Withdrawal/Survival/Futures.lean`).  This file keeps the boundary cases and the duality.
-
-* G3, boundary: `grounds_eq_not_sameFuture_of_no_ground`, `infSets_counterexample`, `upper_needed`.
-* G5 (duality) `mem_iff_forall_maxOut`, `not_mem_iff_forall_min`, `min_eq_iff_maxOut_eq`, with
-  `IsMaxOut U M`: `M ∉ U` and every proper superset of `M` is in `U`.
+* The converse needs completeness and upward closure (`upper_needed`).  For completeness, the infinite sets of naturals
+  have no minimal member (`Withdrawal.grounds_infSets`), although `Set.univ` is one of them and `∅` is not; they are
+  the complement of the finite sets (`Restriction.finIssue_compl`), for which this is
+  `RestrictionFutures.finIssue_Obs_eq_not_rfut`.
+* On a finite carrier an upward-closed family is determined by its minimal members, and also by its maximal non-members
+  (`Family.UpperSets.Boundary.minimals_inj`, `Family.UpperSets.Boundary.maximalsCompl_inj`); its members are the sets
+  contained in no maximal non-member (`mem_iff_forall_maxOut`).
 -/
 
 namespace Cascade.Inquiry.RestrictionFutures.MeetFutures
@@ -31,41 +31,14 @@ section General
 
 variable {α : Type}
 
-/-- `IsGround` agrees with Mathlib's `Minimal`. -/
 theorem isGround_iff_minimal (U : Set (Set α)) (S : Set α) :
-    IsGround U S ↔ Minimal (· ∈ U) S := by
-  constructor
-  · rintro ⟨hS, hmin⟩
-    refine ⟨hS, fun T hT hTS => ?_⟩
-    by_contra hST
-    exact hmin T (Set.ssubset_iff_subset_ne.2 ⟨hTS, fun e => hST (e ▸ subset_rfl)⟩) hT
-  · rintro ⟨hS, hmin⟩
-    exact ⟨hS, fun T hT hTU => hT.2 (hmin hTU hT.1)⟩
-
-/-- General shape of every finiteness counterexample: if `U` has no minimal element inside `Γ` or
-`Γ'`, and `Γ ∈ U`, `Γ' ∉ U`, then `Grounds` agrees but `SameFuture` fails. -/
-theorem grounds_eq_not_sameFuture_of_no_ground {U : Set (Set α)} {Γ Γ' : Set α}
-    (h₁ : Grounds U Γ = ∅) (h₂ : Grounds U Γ' = ∅) (hΓ : Γ ∈ U) (hΓ' : Γ' ∉ U) :
-    Grounds U Γ = Grounds U Γ' ∧ ¬ SameFuture U Γ Γ' :=
-  ⟨h₁.trans h₂.symm, fun h => hΓ' (h.mem_iff.1 hΓ)⟩
+    IsGround U S ↔ Minimal (· ∈ U) S :=
+  Set.minimal_iff_forall_ssubset.symm
 
 end General
 
-/-! ### Boundary cases for G3 -/
+/-! ### Upward closure is needed for the converse -/
 
-/-- **G3, the converse needs min-completeness.** For the upward-closed family of infinite subsets of
-`ℕ`, `univ` and `∅` have the same (empty) `Grounds` but different futures; `∅` is finite, so one finite
-side does not suffice. -/
-theorem infSets_counterexample :
-    IsUpperSet infSets ∧ Grounds infSets Set.univ = Grounds infSets ∅ ∧ (∅ : Set ℕ).Finite ∧
-      ¬ SameFuture infSets Set.univ ∅ := by
-  obtain ⟨h1, h2⟩ := grounds_eq_not_sameFuture_of_no_ground (grounds_infSets Set.univ) (grounds_infSets ∅)
-    (show (Set.univ : Set ℕ) ∈ infSets from Set.infinite_univ)
-    (show (∅ : Set ℕ) ∉ infSets from fun h => h Set.finite_empty)
-  exact ⟨isUpperSet_infSets, h1, Set.finite_empty, h2⟩
-
-/-- **G3, the converse needs upward closure** (even for finite sets): `U = {{true}}` on `Bool`.
-`{true}` and `univ` have the same `Grounds` (namely `{{true}}`) but `univ ∉ U`. -/
 theorem upper_needed :
     ¬ IsUpperSet ({{true}} : Set (Set Bool)) ∧
     Grounds ({{true}} : Set (Set Bool)) {true} = Grounds {{true}} Set.univ ∧
@@ -82,34 +55,14 @@ theorem upper_needed :
   · have := h.mem_iff.1 rfl
     exact huniv this
 
-/-! ## G5. Duality on a finite carrier: minimal members versus maximal non-members -/
+/-! ## Duality on a finite carrier: minimal members versus maximal non-members -/
 
 section Duality
 
 variable {α : Type}
 
-/-- `M` is a maximal non-member of `U`. -/
-def IsMaxOut (U : Set (Set α)) (M : Set α) : Prop := M ∉ U ∧ ∀ T, M ⊂ T → T ∈ U
-
-theorem exists_maxOut_ge [Finite α] (U : Set (Set α)) {T : Set α} (hT : T ∉ U) :
-    ∃ M, T ⊆ M ∧ IsMaxOut U M := by
-  obtain ⟨M, ⟨hTM, hMU⟩, hmax⟩ :=
-    (wellFounded_gt (α := Set α)).has_min {M | T ⊆ M ∧ M ∉ U} ⟨T, subset_rfl, hT⟩
-  refine ⟨M, hTM, hMU, fun V hV => ?_⟩
-  by_contra hVU
-  exact hmax V ⟨hTM.trans hV.subset, hVU⟩ hV
-
-/-- **G5(a).** On a finite carrier, an upward-closed `U` is determined by its minimal elements:
-`T ∈ U` iff `T` contains one. -/
-theorem mem_iff_exists_min [Finite α] {U : Set (Set α)} (hup : IsUpperSet U) (T : Set α) :
-    T ∈ U ↔ ∃ S, IsGround U S ∧ S ⊆ T :=
-  ⟨fun hT => let ⟨S, hS, hm⟩ := Cascade.Withdrawal.exists_ground_of_finite U (Set.toFinite T) hT; ⟨S, hm, hS⟩,
-   fun ⟨_, hS, hST⟩ => hup hST hS.1⟩
-
-/-- **G5(b).** … and by its maximal non-members: `T ∈ U` iff `T` lies in no maximal non-member,
-i.e. `T` meets the complement of every maximal non-member (blocker/transversal form). -/
 theorem mem_iff_forall_maxOut [Finite α] {U : Set (Set α)} (hup : IsUpperSet U) (T : Set α) :
-    T ∈ U ↔ ∀ M, IsMaxOut U M → (T ∩ Mᶜ).Nonempty := by
+    T ∈ U ↔ ∀ M ∈ maximalsCompl U, (T ∩ Mᶜ).Nonempty := by
   constructor
   · intro hT M hM
     by_contra hne
@@ -119,30 +72,13 @@ theorem mem_iff_forall_maxOut [Finite α] {U : Set (Set α)} (hup : IsUpperSet U
     exact hne ⟨x, hx, hxM⟩
   · intro h
     by_contra hT
-    obtain ⟨M, hTM, hM⟩ := exists_maxOut_ge U hT
+    obtain ⟨M, hM, hTM⟩ := exists_le_maximal_of_not_mem hT
     obtain ⟨x, hx, hxM⟩ := h M hM
     exact hxM (hTM hx)
 
-/-- **G5(c).** Dually, `T ∉ U` iff `T` contains no minimal element of `U`. -/
-theorem not_mem_iff_forall_min [Finite α] {U : Set (Set α)} (hup : IsUpperSet U) (T : Set α) :
-    T ∉ U ↔ ∀ S, IsGround U S → ¬ S ⊆ T := by
-  rw [mem_iff_exists_min hup]; push Not; rfl
-
-/-- **G5, duality.** On a finite carrier, two upward-closed families have the same minimal elements
-iff they are equal iff they have the same maximal non-members. -/
-theorem min_eq_iff_maxOut_eq [Finite α] {U V : Set (Set α)} (hU : IsUpperSet U)
-    (hV : IsUpperSet V) :
-    ((∀ S, IsGround U S ↔ IsGround V S) ↔ U = V) ∧ ((∀ M, IsMaxOut U M ↔ IsMaxOut V M) ↔ U = V) := by
-  refine ⟨⟨fun h => ?_, fun h => h ▸ fun _ => Iff.rfl⟩,
-    ⟨fun h => ?_, fun h => h ▸ fun _ => Iff.rfl⟩⟩
-  · ext T; rw [mem_iff_exists_min hU, mem_iff_exists_min hV]
-    exact exists_congr fun S => by rw [h S]
-  · ext T; rw [mem_iff_forall_maxOut hU, mem_iff_forall_maxOut hV]
-    exact forall_congr' fun M => by rw [h M]
-
 end Duality
 
-/-! ## The two finiteness counterexamples are one -/
+/-! ## The finite sets and the infinite sets of naturals -/
 
 namespace Restriction
 
@@ -150,10 +86,8 @@ open _root_.Inquiry.Resolution Issues.MentionSome RestrictionFutures
 
 variable {W : Type}
 
-/-- `finIssue` is the complement of `infSets`. -/
 theorem finIssue_compl : (finIssue : Set (Set ℕ))ᶜ = infSets := by
   ext s; simp [finIssue, infSets]
-
 
 end Restriction
 

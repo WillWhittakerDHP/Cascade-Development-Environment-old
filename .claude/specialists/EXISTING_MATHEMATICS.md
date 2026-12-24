@@ -10,22 +10,20 @@ Call the Lab tool `existing` with one of the arguments below. It is read-only an
 | --- | --- |
 | What is equal or proved equivalent to this declaration, and where does that family stand? | `name="Cascade.Observation.Resolves"`; a last component such as `"Resolves"` works, and `callers=true` adds the callers by file |
 | Does the Lean I am writing restate something that exists? | `workspace="<name>", files=["<path of the module you are writing>"]`; only that file and what it imports from the workspace is elaborated |
-| What is in this family, on what evidence, and what was decided about it? | `family="<id>"` |
-| Which families remain unconsolidated, and why? | `residuals=true` |
-| What does the index cover, and what has consolidation removed so far? | `coverage=true` |
-
-The [tools’ own page](../../CascadeMemory/consolidation/README.md#ask-what-already-exists-read-only) gives the options and the costs.
+| What is in this family, and what relates its members? | `family="<id>"` |
+| Which families remain unconsolidated? | `residuals=true` |
+| What does the index cover? | `coverage=true` |
 
 ## Which mathematics an answer describes
 
 Answers describe one population: the adopted foundation build and the corpus at its current revision on `main`. Each declaration appears once, at its home. Every answer names the revision, the build and the time it was generated, and says `current: true` when the corpus revision, adopted build and the deployed generators and configuration all match the inputs that produced the answer. Otherwise it says why it isn't current. The server refreshes the index whenever its inputs, generators or configuration change, so there is nothing to rebuild or check before asking. Every answer also states what the index couldn't cover: units that didn't compile, and anything left out, counted.
 
-Mathematics under active investigation is reached on purpose. `files` compares a module you are writing, and `search_theorems(population="workspace:<name>")` or `"revision:<commit>"` searches that Lean. Hits are labelled by population. Naming a workspace gives no access to it: it is read only if you could already read it, and the answer says so when you can't. Lean at earlier commission commits is reached with `inspect_experimental` and never appears here. Where `inspect_definition` or `search_theorems` returns a `consolidation` field, it is the same family information, attached to the declaration you were already reading.
+Mathematics under active investigation is reached on purpose. `files` compares a module you are writing, and `search_theorems(population="workspace:<name>")` searches your commission’s Lean. Hits are labelled by population. Naming a workspace gives no access to it: it is read only if you could already read it, and the answer says so when you can't. `inspect_experimental` compiles a file your commission has published from a workspace and gives a declaration’s type and axioms. Where `inspect_definition` or `search_theorems` returns a `consolidation` field, it is the same family information, attached to the declaration you were already reading.
 
 ## What an answer warrants
 
 - **The same digest** (`copies`, `already_exists_as`) is structural identity: the same construction or statement once every Cascade constant is identified by its content. Check the intended use. A deleted name can resolve to an exact survivor, a translation or instance, or an unresolved correspondence.
-- **A proved equivalence or an alias** is a compiled theorem relating the members. The family’s `standing` says what was decided about it: merged, or kept apart as a justified difference with the separating reason. Read that reason before proposing to merge or to keep both.
+- **A proved equivalence or an alias** is a compiled theorem relating the members. The family’s `standing` says whether it was merged, waits on a foundation edition or is not consolidated. `separated_by`, where present, names a compiled declaration that separates the members: read it before proposing to merge. Its absence decides nothing either way.
 - **A lead** (a loose or reordered match, converse implications, half of an iff, a special case) is something to read. It establishes no relation. `special_case` and `alias_definition` are where an existing more general declaration shows.
 - **No match** says only what the index holds. Every answer names the revision, build and date of the index and says in one line when some units were left out. Lean written since then is compared through `files`.
 
@@ -33,4 +31,22 @@ For generalizations and specializations by instantiation use `search_theorems(ma
 
 ## Changing mathematics is separate
 
-`migrate` merges (`consolidate`), renames declarations and namespaces (`rename`) and moves modules (`move`) in a workspace, carrying every user along. A call plans and changes nothing. `apply=true` does it, for whoever may publish that workspace. The first rename or move in a workspace needs `prepare`, which takes most of an hour. To move one declaration into another existing module, move it by hand, build, and record it with `assess.py moved OLD=NEW --reason TEXT`. Verification accounts for every disappeared declaration, checks survivors and verifies each rename against the intended mapping. The generated record carries translations or arguments needed to recover an earlier use. A retired name can denote a specific instance, as `A_noPersp` denotes `A False`. Check what was established and what remains unresolved. A significant difference in proof dependencies can point to an independent argument worth retaining. The server refreshes the index on integration. The method is on [the tools’ page](../../CascadeMemory/consolidation/README.md#the-consolidation-routine).
+`migrate` works in a workspace and carries every user along. A call plans and changes nothing. `apply=true` does it, for whoever may publish that workspace.
+
+| You want | `migrate(workspace, action=…)` |
+| --- | --- |
+| To merge an equivalent family into one construction | `"consolidate"` |
+| To rename declarations and namespaces | `"rename"`, a whole batch of old and new names together |
+| To move modules | `"move"` |
+| To get ready for the first rename or move in a workspace | `"prepare"`, which takes most of an hour |
+| To see what the changes do to the existing mathematics | `"assess"` |
+
+To move one declaration into another existing module, move it by hand, build, and record it by running `CascadeMemory/consolidation/assess.py` with `python_script` and the arguments `moved OLD=NEW`.
+
+Verification accounts for every declaration that disappeared, checks the survivors and compares each rename with the intended mapping. It lists as residue each retired name still present in text outside the build. A retired name can denote a specific instance, as `A_noPersp` denotes `A False`. A significant difference in proof dependencies can point to an independent argument worth keeping. The server refreshes the index on integration.
+
+### The migration record
+
+`migrate` generates the record: the run it prints and the entries it adds to `CascadeMemory/consolidation/ledger/`. Together they identify families, scope, equivalence evidence, translations, survivors, deletions, callers, residue, builds and unresolved checks. Cite it once in your answer. Add only what it cannot supply, such as the declaration that separates two constructions you kept, or what blocks an unfinished migration.
+
+Count actual deletions. Four copies made one is three deletions. Four copies linked by a proof leave the consolidation unfinished.

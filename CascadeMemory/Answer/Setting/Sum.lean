@@ -3,20 +3,18 @@ import Mathlib.Data.List.Nodup
 import Mathlib.Logic.Function.Basic
 
 /-!
-# CascadeMemory.Answer.Setting.Sum — a finite sum of settings is a setting (B1-A06, formalizer-2)
+# A finite sum of settings is a setting
 
-Given an index type `ι : Type` listed by `is` (complete, without repetition) and settings
-`S : ι → Setting`, `SettingSum.sum` has questions `Σ i, (S i).Q`, answers `Σ i, (S i).A`, correctness
-requiring the same index (`SumCorrect`), identifiers `Σ i, (S i).Id`, policies `∀ i, (S i).Policy`
-(independent per summand), validation by the summand, and as registry the summands' registries lifted
-and concatenated in the order of `is`.  A lifted route of summand `j` fails its class test on every
-question of another summand.
+Given an index type `ι : Type` listed by `is` (complete, without repetition) and settings `S : ι → Setting`,
+`SettingSum.sum` has questions `Σ i, (S i).Q`, answers `Σ i, (S i).A`, correctness requiring the same index
+(`SumCorrect`), identifiers `Σ i, (S i).Id`, policies `∀ i, (S i).Policy` (independent per summand), validation by the
+summand, and as registry the summands' registries lifted and concatenated in the order of `is`.  A lifted route of
+summand `j` fails its class test on every question of another summand.
 
-What transfers exactly: answers and route identifiers (tagged by the index), validation refusals,
-functionality (iff), accounts (claim by claim, same kinds).  What does not: the trial log of a refusal
-after validation in the sum lists the routes of *every* summand (the foreign ones with
-`outsideClass`), because a setting's registry cannot depend on the question.  Catalogues and the
-scope report: `Answer/Setting/SumScope.lean`.
+Answers and route identifiers (tagged by the index), validation refusals, functionality (iff) and accounts (claim by
+claim, with the same kinds) transfer exactly.  The trial log of a refusal after validation does not: in the sum it lists
+the routes of *every* summand, the foreign ones with `outsideClass`, because the registry of a setting cannot depend on
+the question.  For catalogues and the scope report see `Answer/Setting/SumScope.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -33,9 +31,6 @@ inductive SumCorrect : (Σ i, (S i).Q) → (Σ i, (S i).A) → Prop
 
 variable {S}
 
-theorem sigma_mk_inj {β : ι → Type} {i : ι} {x y : β i} (h : (⟨i, x⟩ : Σ j, β j) = ⟨i, y⟩) : x = y := by
-  cases h; rfl
-
 theorem sumCorrect_cases {i : ι} {q : (S i).Q} {B : Σ j, (S j).A} (h : SumCorrect S ⟨i, q⟩ B) :
     ∃ b, B = ⟨i, b⟩ ∧ (S i).Correct q b := by
   generalize hQ : (⟨i, q⟩ : Σ j, (S j).Q) = Q at h
@@ -47,7 +42,7 @@ theorem sumCorrect_iff {i : ι} {q : (S i).Q} {a : (S i).A} :
   constructor
   · intro h
     obtain ⟨b, e, hb⟩ := sumCorrect_cases h
-    rw [sigma_mk_inj e]; exact hb
+    rw [eq_of_heq (Sigma.mk.inj e).2]; exact hb
   · exact SumCorrect.mk i q a
 
 variable (S)
@@ -132,10 +127,6 @@ theorem sumRegistry_ids (is : List ι) (P : ∀ i, (S i).Policy) :
       is.flatMap fun i => (((S i).registry (P i)).map (·.id)).map (fun r => (⟨i, r⟩ : Σ j, (S j).Id)) := by
   simp [sumRegistry, List.map_flatMap, Function.comp_def]
 
-theorem sigma_map_nodup {β : ι → Type} (i : ι) {l : List (β i)} (h : l.Nodup) :
-    (l.map (fun x => (⟨i, x⟩ : Σ j, β j))).Nodup :=
-  h.map (fun _ _ e => sigma_mk_inj e)
-
 theorem mem_sumRegistry {is : List ι} (complete : ∀ i, i ∈ is) {P : ∀ i, (S i).Policy} {i : ι}
     {rt : Route (S i).Id (S i).Q (S i).A (S i).Correct} (h : rt ∈ (S i).registry (P i)) :
     liftRoute S i rt ∈ sumRegistry S is P :=
@@ -169,7 +160,7 @@ def sum (name : String) [Repr ι] (is : List ι) (complete : ∀ i, i ∈ is) (n
   distinct := by
     intro P
     rw [sumRegistry_ids, List.nodup_flatMap]
-    refine ⟨fun i _ => sigma_map_nodup i ((S i).distinct (P i)), ?_⟩
+    refine ⟨fun i _ => ((S i).distinct (P i)).map fun _ _ => fun h => eq_of_heq (Sigma.mk.inj h).2, ?_⟩
     refine nodup.imp_of_mem ?_
     intro i j _ _ hij
     simp only [Function.onFun]
@@ -184,11 +175,11 @@ variable {S} [Repr ι] {name : String} {is : List ι} {complete : ∀ i, i ∈ i
 
 /-! ## Functionality -/
 
-/-- **The sum is functional exactly when every summand is.** -/
 theorem sum_functional_iff : (sum S name is complete nodup).Functional ↔ ∀ i, (S i).Functional := by
   constructor
   · intro h i q a b ha hb
-    exact sigma_mk_inj (h ⟨i, q⟩ ⟨i, a⟩ ⟨i, b⟩ (SumCorrect.mk i q a ha) (SumCorrect.mk i q b hb))
+    have e := h ⟨i, q⟩ ⟨i, a⟩ ⟨i, b⟩ (SumCorrect.mk i q a ha) (SumCorrect.mk i q b hb)
+    exact eq_of_heq (Sigma.mk.inj e).2
   · rintro h ⟨i, q⟩ A B ha hb
     obtain ⟨a, rfl, ha'⟩ := sumCorrect_cases ha
     obtain ⟨b, rfl, hb'⟩ := sumCorrect_cases hb
@@ -202,7 +193,6 @@ theorem sum_validate (i : ι) (q : (S i).Q) :
 theorem sum_registry (P : ∀ i, (S i).Policy) :
     (sum S name is complete nodup).registry P = sumRegistry S is P := rfl
 
-/-- Routes whose class test fails are skipped, each logged as `outsideClass`. -/
 theorem tryRoutes_skip {κ Q α : Type} {C : Q → α → Prop} (q : Q) :
     ∀ (xs ys : List (Route κ Q α C)) (t : List (κ × Decline)), (∀ r ∈ xs, r.cls q = false) →
       tryRoutes q (xs ++ ys) t =
@@ -214,7 +204,6 @@ theorem tryRoutes_skip {κ Q α : Type} {C : Q → α → Prop} (q : Q) :
     rw [tryRoutes_skip q xs ys _ (fun r hr => h r (List.mem_cons_of_mem _ hr))]
     simp
 
-/-- A summand's first answer is the lifted block's first answer. -/
 theorem tryRoutes_lift (i : ι) (q : (S i).Q) :
     ∀ (rs : List (Route (S i).Id (S i).Q (S i).A (S i).Correct))
       (ys : List (Route (Σ j, (S j).Id) (Σ j, (S j).Q) (Σ j, (S j).A) (SumCorrect S)))
@@ -250,8 +239,6 @@ theorem tryRoutes_sumRegistry {l : List ι} (hc : ∀ i, i ∈ l) (hn : l.Nodup)
     obtain ⟨rt, -, rfl⟩ := List.mem_map.1 hR
     exact liftRoute_cls_ne rt q (fun e => hni (e ▸ hj))
 
-/-- **A refusal after validation in a summand is one in the sum**; the sum's log lists every route of
-every summand with its own reason (the foreign ones `outsideClass`). -/
 theorem sum_askWith_refused {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q} {t : List ((S i).Id × Decline)}
     (h : (S i).askWith (P i) q = .refused (.allDeclined t)) :
     (sum S name is complete nodup).askWith P ⟨i, q⟩ =
@@ -290,9 +277,6 @@ def upOut (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q) :
   | .refused (.allDeclined _) =>
     .refused (.allDeclined ((sumRegistry S is P).map fun R => (R.id, R.reason ⟨i, q⟩)))
 
-/-- **The sum's dispatcher on a question of summand `i` is the summand's dispatcher**: the same answer
-and route tagged by `i`, the same validation refusal, and a refusal after validation exactly when the
-summand refuses after validation. -/
 theorem sum_askWith (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q) :
     (sum S name is complete nodup).askWith P ⟨i, q⟩ = upOut S is P i q ((S i).askWith (P i) q) := by
   cases h : (S i).askWith (P i) q with
@@ -318,8 +302,6 @@ theorem sum_askWith (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q) :
         exact Setting.askWith_invalid (S := sum S name is complete nodup) hv
     | allDeclined t => exact sum_askWith_refused h
 
-/-- **An answer of a summand is the sum's answer, and conversely**, with the same route, tagged by
-the index: answers correspond exactly. -/
 theorem sum_askWith_answered_iff {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q} {a : (S i).A} {r : (S i).Id} :
     (sum S name is complete nodup).askWith P ⟨i, q⟩ = .answered ⟨i, a⟩ ⟨i, r⟩ ↔
       (S i).askWith (P i) q = .answered a r := by
@@ -330,11 +312,10 @@ theorem sum_askWith_answered_iff {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q
     | answered a' r' =>
       rw [e] at h; simp only [upOut] at h
       injection h with h1 h2
-      rw [sigma_mk_inj h1, sigma_mk_inj h2]
+      rw [eq_of_heq (Sigma.mk.inj h1).2, eq_of_heq (Sigma.mk.inj h2).2]
     | refused rf => rw [e] at h; cases rf <;> simp [upOut] at h
   · intro h; rw [h]; rfl
 
-/-- Every answer of the sum to a question of summand `i` is an answer of summand `i`. -/
 theorem sum_askWith_answered_inv {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q} {A : Σ j, (S j).A}
     {R : Σ j, (S j).Id} (h : (sum S name is complete nodup).askWith P ⟨i, q⟩ = .answered A R) :
     ∃ a r, A = ⟨i, a⟩ ∧ R = ⟨i, r⟩ ∧ (S i).askWith (P i) q = .answered a r := by
@@ -439,10 +420,9 @@ theorem sumAccount_answered_iff (Acc : ∀ i, (S i).Account) {i : ι} {q : (S i)
     (sumAccount (name := name) (complete := complete) (nodup := nodup) Acc).Answered ⟨i, q⟩ ↔
       (Acc i).Answered q := by
   unfold Setting.Account.Answered
-  exact Iff.of_eq (congrArg (· = Setting.ClaimKind.answers) (liftClaim_kind Acc i _ ((Acc i).claim ((Acc i).classify q))))
+  exact Iff.of_eq (congrArg (· = Setting.ClaimKind.answers)
+    (liftClaim_kind Acc i _ ((Acc i).claim ((Acc i).classify q))))
 
-/-- The generic account theorem, at the door: a question supported in its summand is answered by the
-sum, or refused after validation with a covering route's reason an allowance or a missing supply. -/
 theorem sum_supported_reply (Acc : ∀ i, (S i).Account) {i : ι} {q : (S i).Q} (h : (Acc i).Supported q)
     (P : ∀ i, (S i).Policy) :
     ∃ R, ((sum S name is complete nodup).askWith P ⟨i, q⟩).CoveredBy R :=

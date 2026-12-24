@@ -1,15 +1,16 @@
 """Reviews of declarations, and first readings of their statements (DESIGN §9; CE-39.5).
 
-The memory service keeps them (`declaration-reviews/`, `first-readings/` beside the commissions). This module says
+The commission registry keeps them (`declaration-reviews/`, `first-readings/` beside the commissions). This module says
 what they mean today, by comparing the digests each was read at with the facts of the served edition:
 
     current   the closure and the gloss of every declaration it judged are what they were
-    outrun    one of them changed; the review is kept and shown as outrun, never carried forward
+    outrun    one of them changed; the review is kept and shown as outrun, with its verdict, never carried forward
     gone      no declaration here has that name or that closure
 
 A review follows a rename by itself: the closure digest does not contain names, so a statement whose definitions only
 moved or were renamed is found again and still judged. Filing is atomic against the digests the reviewer read: if the
 statement changed since, the review is refused, or kept for exactly the older version when the reviewer says so.
+Its hypotheses are looked up in the version it judged, once, when it is filed (stated.mark).
 
 A first reading is an account of a statement given before anything but the statement is seen. While one is open for a
 participant, every other tool that could show a comment, gloss, claim, lead or earlier judgment is refused to calls
@@ -17,27 +18,44 @@ that name that participant; recording it discloses the rest.
 """
 from __future__ import annotations
 
-from . import core as C, edition as ED, facts as F, research as R
+import asyncio
+import hashlib
+import re
+
+from . import core as C, edition as ED, facts as F, research as R, stated as ST
 
 VERDICTS = ("stands", "narrowed", "fails")
 DURING_READING = {"first_reading", "lab_status"}         # what a participant may call with a first reading open
 CLOSURE_SHOWN = 60
+GROUNDS = ("hypothesis", "declaration", "limit", "bank_evidence", "intended_claim")
+SOURCE = "where the claim is from: a declaration, a path of the repository, a full commit or a commission's number"
+APPLICATION = re.compile(r"app-[0-9a-f]{16}")
+_HAS: set = set()                                        # the draws and applications the bank has said it has
+DIGESTS = ("statement", "closure", "gloss")
 _OPEN: dict = {}                                         # (commission, participant) -> the open reading or None
 
 
-def _facts():
-    f, why = F.load()
-    if f is None:
-        raise C.GatewayError(f"the corpus facts are not served, so nothing can be read or judged against them: {why}")
-    return f
-
-
 def digests(name, f=None):
-    f = f or _facts()
+    f = f or F.served()
     r = f.get(name)
     if r is None:
         raise C.NotFound(f"{name} is not a declaration somebody wrote in the served edition (search_theorems finds names)")
-    return {"name": name, **{k: r["digests"].get(k) for k in ("statement", "closure", "gloss")}}
+    return {"name": name, **{k: r["digests"].get(k) for k in DIGESTS}}
+
+
+def as_read(d, f):
+    """The facts, served or of an earlier edition still kept, in which this declaration has the digests given; or None."""
+    have = {k: d.get(k) for k in DIGESTS}
+    has = lambda g: (g.get(d["name"]) or {}).get("digests") == have if g else False  # noqa: E731
+    if has(f):
+        return f
+    for p in (ED.home() / "editions").glob("*/facts") if isinstance(d.get("closure"), str) else ():
+        try:
+            if d["closure"].encode() in (p / "facts.jsonl").read_bytes() and has(g := F.load(p)[0]):
+                return g
+        except (OSError, ValueError):
+            continue
+    return None
 
 
 def standing(review, f):
@@ -54,7 +72,7 @@ def standing(review, f):
         elif same:
             here, name = f.get(sorted(same)[0]), sorted(same)[0]
         else:
-            rows.append({"name": d["name"], "state": "outrun" if now else "gone",
+            rows.append({**({"name": d["name"]} if ST.declaration(d["name"], f) else {}), "state": "outrun" if now else "gone",
                          **({"changed": ["statement or a definition under it"]} if now else {})})
             state = "outrun"
             continue
@@ -66,18 +84,86 @@ def standing(review, f):
     return {"state": state, "declarations": rows}
 
 
-def _shown(r, f):
+def ground(kind, v, f, texts, bank):
+    """Whether a ground of this kind names what it says it does (stated.py), against the statements judged; None when
+    only the bank could say and it did not answer. `bank`: what `ask_bank` heard."""
+    if not isinstance(v, str):
+        return False
+    return {"hypothesis": lambda: ST.hypothesis(v, f, texts), "bank_evidence": lambda: bank.get(v, False),
+            "intended_claim": lambda: ST.reference(v, f)}.get(kind, lambda: ST.declaration(v, f))()
+
+
+async def ask_bank(grounds):
+    """{id: whether the bank has it, or None when it could not be asked}, for each draw or application these grounds name."""
+    out = {}
+    for v in {g["name"] for g in grounds or () if isinstance(g, dict) and g.get("kind") == "bank_evidence" and isinstance(g.get("name"), str)}:
+        if v in _HAS or not R.REQ_RE.match(v):
+            out[v] = v in _HAS
+            continue
+        app = bool(APPLICATION.fullmatch(v))
+        try:
+            code, res = await C.bank_request("POST", *(("/cites", {}) if app else ("/provenance", {"batch": v, "viewer": "engineering"})))
+        except (C.GatewayError, OSError):
+            code, res = None, {}
+        out[v] = (v in res["applications"] if app else True) if code == 200 else False if code == 400 else None
+        if out[v]:
+            _HAS.add(v)
+    return out
+
+
+def check_grounds(rows, f, texts, bank):
+    out = []
+    if rows is not None and not isinstance(rows, list) or len(rows or []) > 10:
+        raise C.GatewayError('grounds: up to 10 of {"kind", "name"}')
+    for g in rows or []:
+        if not isinstance(g, dict) or set(g) != {"kind", "name"} or g["kind"] not in GROUNDS:
+            raise C.GatewayError(f'grounds: each {{"kind", "name"}}, kind one of {", ".join(GROUNDS)}')
+        kind, v = g["kind"], g["name"]
+        found = ground(kind, v, f, texts, bank)
+        if found is None:
+            raise C.GatewayError("grounds: the case bank did not answer, so its evidence could not be looked up; nothing was filed, try again")
+        if not found:
+            raise C.GatewayError(f"grounds: {kind} names " + {
+                "hypothesis": "a hypothesis as the statement judged writes it, its name, or a declaration that states it",
+                "declaration": "a declaration of the corpus", "limit": "the declaration that states the limit",
+                "bank_evidence": "the id of a draw or an application the bank has", "intended_claim": SOURCE}[kind])
+        out.append({"kind": kind, "name": v})
+    return out
+
+
+def _mark(r):
+    return ST.mark([[d.get(k) for k in ("name", *DIGESTS)] for d in r["declarations"]], r.get("grounds") or [], r.get("scope") or [])
+
+
+async def _shown(r, f, named=True):
+    """`named`: whether the caller may be given participant ids; otherwise the reviewer is shown by role."""
     st = standing(r, f)
+    grounds, scope = r.get("grounds") or [], r.get("scope") or []
+    given = len(grounds) + (len(scope) if isinstance(scope, list) else 1)
+    if r.get("checked") != _mark(r):
+        texts, bank = ST.statements([d["name"] for d in st["declarations"] if "name" in d], f), await ask_bank(grounds)
+        found = [(g, ground(g["kind"], g["name"], f, texts, bank)) for g in grounds]
+        grounds = [g if ok else {"kind": g["kind"], "not_checked": "the case bank did not answer"} for g, ok in found if ok is not False]
+        scope = [x for x in scope if ST.hypothesis(x, f, texts)] if isinstance(scope, list) else []
+    held = given - len(grounds) - len(scope)
+    by = f"{r['participant_id'] if named else r['participant_id'].rsplit('-', 1)[0]} of {r['commission']}"
+    if r.get("needs_fresh_reading") or st["state"] == "current" and (
+            r["verdict"] != "stands" and not grounds or r["verdict"] == "narrowed" and len(scope) != len(r.get("scope") or [])):
+        # one was made; what it found has to be found again: a verdict against a statement names what it rests on, and
+        # a narrowed one all that it stands at
+        return {"id": r["id"], "needs_fresh_reading": True, "by": by,
+                "filed_at": str(r.get("filed_at")), "state": st["state"], "declarations": st["declarations"],
+                **({"answered_by": r["answered_by"]} if r.get("answered_by") else {})}
     open_ = r["verdict"] != "stands" and not r.get("answered_by") and st["state"] == "current"
     return {k: v for k, v in {
-        "id": r["id"], "verdict": r["verdict"], "scope": r.get("scope"), "by": f"{r['participant_id']} of {r['commission']}",
+        "id": r["id"], "verdict": r["verdict"], "scope": scope, "grounds": grounds, "not_in_present_form": held or None, "by": by,
         "filed_at": str(r.get("filed_at")), "state": st["state"], "declarations": st["declarations"],
         "unanswered_objection": open_ or None, "answers": r.get("answers"), "answered_by": r.get("answered_by"),
-        "claim": r.get("claim"), "claim_source": r.get("claim_source"), "first_readings": r.get("first_readings"),
-        "revision": r.get("revision"), "text": r["text"]}.items() if v not in (None, [], "")}
+        "claim_source": r["claim_source"] if ST.reference(r.get("claim_source"), f) else None, "first_readings": r.get("first_readings"),
+        "revision": r.get("revision")}.items() if v not in (None, [], "")}
 
 
-async def of(principal, names, text=True):
+async def of(principal, names):
     """Reviews bearing on these declarations, objections nobody answered first; None when the caller may not read
     them or the store cannot be reached (a note never fails an inspection)."""
     f, _ = F.load()
@@ -90,19 +176,18 @@ async def of(principal, names, text=True):
             "viewer": (C.CALL.get() or (None, None, None))[2]})
     except Exception:  # noqa: BLE001
         return None
-    out = [_shown(r, f) for r in res["reviews"]]
+    named = await R.known(principal)
+    out = [await _shown(r, f, named) for r in res["reviews"]]
     out.sort(key=lambda r: (not r.get("unanswered_objection"), r["state"] != "current", r["id"]))
-    if not text:
-        out = [{k: v for k, v in r.items() if k not in ("text", "claim")} for r in out]
     return out
 
 
-async def file(principal, declarations, verdict, text, commission, participant_id, scope=None, claim=None,
+async def file(principal, declarations, verdict, grounds, commission, participant_id, scope=None,
                claim_source=None, answers=None, older_scope=False, request_id=None, application=None, cited=None):
     """`declarations`: names, or {name, statement, closure, gloss} as read. Names alone are refused: a review says
     which version it judged. `cited`: what the bank says the `application` under review cites; the review names all of
     it, at the present digests."""
-    f = _facts()
+    f = F.served()
     if application:
         if older_scope:
             raise C.GatewayError("older_scope: a review of an application is made at the declarations' present digests")
@@ -111,23 +196,41 @@ async def file(principal, declarations, verdict, text, commission, participant_i
         if need - given:
             raise C.GatewayError(f"declarations: a review of {application} names every declaration it cites; missing "
                                  + ", ".join(sorted(need - given)))
-    want = []
+    want, texts, unread = [], [], []
     for d in declarations if isinstance(declarations, list) else []:
         if not isinstance(d, dict) or not d.get("name"):
             raise C.GatewayError("declarations: each {name, statement, closure, gloss}, the digests inspect_definition or "
                                  "first_reading showed you")
+        if not ST.declaration(d["name"], f):
+            raise C.GatewayError("declarations: name is one the corpus has, or had")
         r = f.get(d["name"])
         now = r["digests"] if r else None
-        have = {k: d.get(k) for k in ("statement", "closure", "gloss")}
+        have = {k: d.get(k) for k in DIGESTS}
         if now != have and not older_scope:
             what = "it is no longer in the served edition" if now is None else \
                 "changed since: " + ", ".join(k for k in have if now.get(k) != have[k])
             raise C.GatewayError(f"{d['name']}: {what}. Nothing was filed. Read it again, or pass older_scope=true to "
                                  "keep your judgment for exactly the version you read")
+        read = await asyncio.to_thread(as_read, d, f)
+        texts += ST.statements([d["name"]], read) if read else []
+        unread += [] if read else [d["name"]]
         want.append({"name": d["name"], **have})
+    why = f" (the version of {', '.join(unread)} you read is no longer kept here: name declarations)" if unread else ""
+    try:
+        grounds = check_grounds(grounds, f, texts, await ask_bank(grounds if isinstance(grounds, list) else []))
+    except C.GatewayError as e:
+        raise C.GatewayError(f"{e}{why}") from None
+    if verdict in VERDICTS and verdict != "stands" and not grounds:
+        raise C.GatewayError(f"grounds: a {verdict} verdict names what it rests on, [{{kind, name}}], kind one of {', '.join(GROUNDS)}")
+    if scope is not None and not (isinstance(scope, list) and len(scope) <= 20 and all(ST.hypothesis(x, f, texts) for x in scope)):
+        raise C.GatewayError("scope: a list of hypotheses as the statement writes them, or declarations; a condition the "
+                             f"statement does not have is stated by a declaration of its own{why}")
+    if claim_source is not None and not ST.reference(claim_source, f):
+        raise C.GatewayError(f"claim_source: {SOURCE}")
     stamp = ED.stamp()
     res = await R.call(principal, "/decl/review", {
-        "declarations": want, "verdict": verdict, "text": text, "scope": scope, "claim": claim,
+        "declarations": want, "verdict": verdict, "grounds": grounds or None, "scope": scope,
+        "checked": _mark({"declarations": want, "grounds": grounds, "scope": scope}),
         "claim_source": claim_source, "answers": answers, "older_scope": older_scope or None,
         "revision": stamp.get("revision"), "foundation_build": stamp.get("foundation_build"), "application": application,
         "commission": commission, "participant_id": participant_id, "request_id": request_id}, write=True)
@@ -135,6 +238,64 @@ async def file(principal, declarations, verdict, text, commission, participant_i
 
 
 # ---------------------------------------------------------------- applications and what is concluded from them
+
+RECORD = re.compile(r"(SRC|CARD)-\d{4,6}")
+
+
+def _premise(d, f, name=None):
+    return ST.statements([name or str(d.get("declaration")).rsplit("@", 1)[0]], f)
+
+
+def _supplies(v, f):
+    """What satisfies a premise in place of the case's own words: something there is, or a record of the Library."""
+    return ST.reference(v, f) or isinstance(v, str) and bool(RECORD.fullmatch(v))
+
+
+def check_application(declarations, outstanding):
+    """Refuse a premise that is no hypothesis of its declaration. Returns the evidence that names something (what is left,
+    the bank compares with the case) and the mark of the premises."""
+    f, every, named, premises = F.served(), [], [], []
+    for d in declarations if isinstance(declarations, list) else []:
+        if not isinstance(d, dict):
+            continue                                     # the bank says what a declaration row is
+        texts = _premise(d, f)
+        every += texts
+        premises.append([])
+        for p in d.get("premises") if isinstance(d.get("premises"), list) else []:
+            if not isinstance(p, dict) or not ST.hypothesis(p.get("premise"), f, texts):
+                raise C.GatewayError("premises: each is {premise, evidence}, and premise is a hypothesis as its declaration "
+                                     "writes it, its name, or a declaration that states it")
+            premises[-1].append(p["premise"])
+            if _supplies(p.get("evidence"), f):
+                named.append(p["evidence"])
+    if outstanding and not (isinstance(outstanding, list) and all(ST.hypothesis(x, f, every) for x in outstanding)):
+        raise C.GatewayError("outstanding: hypotheses as these declarations write them, or declarations")
+    return {"named": named, "checked": ST.mark(premises, outstanding or [])}
+
+
+def show_application(a):
+    """An application as the bank gives it, without what names nothing now; that is counted."""
+    f, every, held = F.served(), [], 0
+    checked = a.pop("checked", None) == ST.mark([[p.get("premise") for p in d["premises"]] for d in a["declarations"]], a.get("outstanding") or [])
+    for d in a["declarations"]:
+        if not ST.citation(d["declaration"], f):
+            d.update(declaration="(withheld)", now={})
+            held += 1
+        texts = _premise(d, f, ((d.get("now") or {}).get("now") or {}).get("name"))
+        every += texts
+        for p in d["premises"]:
+            if not checked and not ST.hypothesis(p.get("premise"), f, texts):
+                p.pop("premise", None)
+                held += 1
+            v = p.pop("supplied_by", None)
+            if _supplies(v, f):
+                p["evidence"] = v
+            else:
+                held += v is not None
+    open_ = [x for x in a.get("outstanding") or [] if checked or ST.hypothesis(x, f, every)]
+    held += len(a.get("outstanding") or []) - len(open_)
+    a.update(outstanding=open_, **({"not_in_present_form": held} if held else {}))
+
 
 async def of_applications(principal, apps):
     """Per application id: the applying commission's line of work and the reviews of it, each with how it stands now.
@@ -148,17 +309,16 @@ async def of_applications(principal, apps):
             "viewer": (C.CALL.get() or (None, None, None))[2]})
     except Exception:  # noqa: BLE001
         return None
-    return {k: {"line": v["line"], "reviews": [dict(_shown(r, f), independent=r["independent"]) for r in v["reviews"]]}
+    named = await R.known(principal)
+    return {k: {"line": v["line"], "reviews": [dict(await _shown(r, f, named), independent=r["independent"]) for r in v["reviews"]]}
             for k, v in res["applications"].items()}
 
 
 def conclusion(app, evidence, judged):
-    """How a conclusion about the world stands: `concluded` only while a scope is stated, a draw of its own line of
+    """How a conclusion about the world stands: `concluded` only while a draw of its own line of
     work counts for it, a review from another line stands at the present digests and none fails; else `provisional`,
     with what is missing. Computed whenever it is shown and never stored, so whatever changes withdraws it."""
     missing, counted, left_out = [], [], []
-    if not app.get("scope"):
-        missing.append("scope: none is stated; record it again with one, naming this application in `replaces`")
     names = {n for d in app.get("declarations") or [] for n in (d["declaration"].rsplit("@", 1)[0],
              ((d.get("now") or {}).get("now") or {}).get("name")) if n}
     moved = [d["declaration"].rsplit("@", 1)[0] for d in app.get("declarations") or [] if d.get("standing", "current") != "current"]
@@ -180,8 +340,11 @@ def conclusion(app, evidence, judged):
         missing.append("evidence: no named draw counts; a completed draw or concluded sealed examination under "
                        f"{app['commission']} or a commission it continues, without the applied case's family")
     now = [r for r in (judged or {}).get("reviews") or [] if r["state"] == "current"]
-    good = [r for r in now if r["independent"] and r["verdict"] in ("stands", "narrowed")]
-    fails = [r["id"] for r in now if r["verdict"] == "fails"]
+    good = [r for r in now if r["independent"] and r.get("verdict") in ("stands", "narrowed")]
+    fails = [r["id"] for r in now if r.get("verdict") == "fails"]
+    again = {r["id"] for r in now if r.get("needs_fresh_reading")} - {x for r in now if r["independent"] and r.get("verdict") for x in r.get("answers") or ()}
+    if again:        # it settles nothing, so it neither fails the conclusion nor lets it pass
+        missing.append(f"reviews: {', '.join(sorted(again))} needs a fresh reading, by another line of work, in a review whose `answers` names it")
     if fails:
         missing.append(f"reviews: {', '.join(fails)} found that it fails; answer what was found in a new application that "
                        "`replaces` this one")
@@ -193,7 +356,7 @@ def conclusion(app, evidence, judged):
     return {k: v for k, v in {
         "standing": "provisional" if missing else "concluded", "missing": missing, "evidence": counted,
         "evidence_not_counted": left_out, "reviews": [r["id"] for r in good],
-        "narrowed_to": [r["scope"] for r in good if r["verdict"] == "narrowed"]}.items() if v}
+        "narrowed_to": [r["scope"] for r in good if r["verdict"] == "narrowed" and r.get("scope")]}.items() if v}
 
 
 # ---------------------------------------------------------------- first readings
@@ -201,16 +364,11 @@ def conclusion(app, evidence, judged):
 def bare(name, f):
     """The statement and everything it is stated with, as Lean prints them and nothing else: no docstring, comment,
     role, digest-keyed judgment or lead."""
-    def text(r):
-        out = r.get("sig") or r["name"]
-        if r.get("value"):
-            out += " :=\n  " + r["value"].replace("\n", "\n  ")
-        return out + "".join("\n  | " + p.replace("\n", "\n    ") for p in r.get("parts") or ())
     r = f.get(name)
     order = f.stated_with(name)
     shown = order[:CLOSURE_SHOWN]
     long = [n for n in [name, *shown] if f.get(n)["kind"] in ("definition", "abbrev") and not f.get(n).get("value")]
-    return {"statement": text(r), "stated_with": [text(f.get(n)) for n in shown],
+    return {"statement": ST.printed(r), "stated_with": [ST.printed(f.get(n)) for n in shown],
             **({"not_shown": len(order) - len(shown)} if len(order) > len(shown) else {}),
             **({"bodies_too_long_to_print": long} if long else {})}
 
@@ -247,7 +405,7 @@ async def gate(tool, args):
     try:
         r = await state(com, part)
     except (R.Unrouted, R.Unavailable):
-        return          # nothing opens while the memory is down; an outage of it does not stop the rest of the laboratory
+        return          # nothing opens while the registry is down; an outage of it does not stop the rest of the laboratory
     if r:
         raise C.Forbidden(f"{part} has a first reading of {r['declaration']} open: until it is recorded, only the statement "
                           "is shown. Call first_reading(declaration=…) for the statement, then first_reading(declaration=…, "
@@ -256,7 +414,9 @@ async def gate(tool, args):
 
 async def first_reading(principal, declaration, commission, participant_id, reader=None, account=None, claim=None,
                         claim_source=None, request_id=None):
-    f = _facts()
+    f = F.served()
+    if claim_source is not None and not ST.reference(claim_source, f):
+        raise C.GatewayError(f"claim_source: {SOURCE}")
     who = reader or participant_id
     key = (R.canonical(commission) if R.is_commission_number(commission) else commission, who)
     if account is None:
@@ -283,16 +443,19 @@ async def first_reading(principal, declaration, commission, participant_id, read
     have = await state(commission, participant_id)
     if have and have["declaration"] != declaration:
         raise C.GatewayError(f"the open first reading is of {have['declaration']}")
-    res = await R.call(principal, "/decl/reading/record", {"text": account, "commission": commission,
+    if not isinstance(account, str) or not account.strip() or len(account) > 20000:
+        raise C.GatewayError("account: what the statement says, in your words (up to 20000 characters)")
+    res = await R.call(principal, "/decl/reading/record", {
+        "account_sha256": hashlib.sha256(account.encode()).hexdigest(), "commission": commission,
                                                            "participant_id": participant_id, "request_id": request_id}, write=True)
     _OPEN[(R.canonical(commission), participant_id)] = None
     r = f.get(declaration)
     glosses = {n: f.get(n)["doc"] for n in [declaration, *f.stated_with(declaration)] if f.get(n) and f.get(n).get("doc")}
     changed = r is None or r["digests"] != {k: v for k, v in res["digests"].items() if k != "name"}
-    return {"recorded": res["reading"], "declaration": res["digests"],
+    return {"recorded": res["reading"], "declaration": res["digests"], "account": account,
             **({"changed_since": "the statement, a definition or a gloss changed after you opened it; your account is of "
                                  "the version named"} if changed else {}),
-            "intended_claim": res.get("claim"), "claim_source": res.get("claim_source"), "glosses": glosses,
+            "intended_claim": res.get("claim"), "claim_source": res["claim_source"] if ST.reference(res.get("claim_source"), f) else None, "glosses": glosses,
             "reviews": await of(principal, [declaration]) or [],
             "next": "compare your account with the claim and the glosses; review_declaration files a judgment, with the "
                     "digests in `declaration`"}

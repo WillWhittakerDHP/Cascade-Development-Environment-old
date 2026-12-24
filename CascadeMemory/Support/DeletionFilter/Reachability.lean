@@ -1,9 +1,7 @@
 import Cascade.Support
 
 /-!
-# RR-13 Target A: the deletion filter reaches every support (Cascade 1.0.1)
-
-Research corollaries, not adopted mathematics.
+# The deletion filter reaches every support
 
 `Cascade.Support.shrink` returns one support, chosen by the order of the catalogue list.  Every support is
 reached by some order: list the premises outside the support first, then the support.
@@ -13,7 +11,7 @@ reached by some order: list the premises outside the support first, then the sup
   run on `D ++ T` returns exactly the members of `T`.
 * `shrink_reaches_support`: over a listed background, every support `S` of an exclusion within the members of
   `C` is the filter's output on the permutation `C.filter (· ∉ S) ++ C.filter (· ∈ S)` of `C`.
-  No duplicate-freeness of `C` is needed.
+  `C` may have duplicates.
 * `essential_iff_mem_all_shrink`, `relevant_iff_mem_some_shrink`: a premise is essential iff it lies in every
   filter output over all orders, relevant iff in some.
 -/
@@ -24,7 +22,6 @@ open Cascade.Support
 section General
 variable {P : Type}
 
-/-- **Skipping**: while the premises still to come pass the test, each premise examined is dropped. -/
 theorem shrink_skip {test : List P → Bool} (hm : Mono test) (T : List P) :
     ∀ (D kept : List P), test (kept ++ T) = true → shrink test kept (D ++ T) = shrink test kept T
   | [], _, _ => rfl
@@ -37,9 +34,6 @@ theorem shrink_skip {test : List P → Bool} (hm : Mono test) (T : List P) :
     simp only [List.cons_append, shrink, ht, ite_true]
     exact shrink_skip hm T D kept h
 
-/-- **The filter reaches every minimal passing set.**  If the members of `T` pass the test and no list
-with members inside `T` passes without containing all of them, the filter on `D ++ T` returns exactly
-the members of `T`, whatever `D` is. -/
 theorem shrink_reaches [DecidableEq P] {test : List P → Bool} (hm : Mono test) (D T : List P)
     (hT : test T = true)
     (hmin : ∀ L : List P, (∀ x ∈ L, x ∈ T) → test L = true → ∀ x ∈ T, x ∈ L) (x : P) :
@@ -53,7 +47,6 @@ end General
 section Listed
 variable {M A P : Type}
 
-/-- Two lists with the same members give the same exclusion test. -/
 theorem excludesB_congr (bs : List M) (prem : P → M → Bool) (q : M → A) (X : A → Bool) {S T : List P}
     (h : ∀ p, p ∈ S ↔ p ∈ T) : excludesB bs prem q X S = excludesB bs prem q X T := by
   have hm := excludesB_mono bs prem q X
@@ -65,9 +58,6 @@ theorem excludesB_congr (bs : List M) (prem : P → M → Bool) (q : M → A) (X
 
 variable [DecidableEq P]
 
-/-- **The deletion filter reaches every support.**  Over a listed background, for any support `S` of
-the exclusion within the members of `C`, the filter run on the order "premises outside `S`, then `S`"
-— a permutation of `C` — returns exactly `S`.  (`C` need not be duplicate-free.) -/
 theorem shrink_reaches_support (bs : List M) (prem : P → M → Bool) (q : M → A) (X : A → Bool)
     (C : List P) {S : Set P}
     (hS : IsSupport {m | m ∈ bs} (fun p m => prem p m = true) q {a | X a = true} {p | p ∈ C} S) :
@@ -93,7 +83,6 @@ theorem shrink_reaches_support (bs : List M) (prem : P → M → Bool) (q : M �
     by_contra hyL
     exact hS.2.2 _ (LE.le.ssubset_of_not_superset hsub fun h => hyL (h ((hmemT y).1 hyT))) hLt
 
-/-- The filter on any reordering of `C` returns a support within the members of `C`. -/
 theorem shrink_perm_isSupport (bs : List M) (prem : P → M → Bool) (q : M → A) (X : A → Bool)
     {C C' : List P} (hp : C'.Perm C) (h : excludesB bs prem q X C = true) :
     IsSupport {m | m ∈ bs} (fun p m => prem p m = true) q {a | X a = true} {p | p ∈ C}
@@ -104,14 +93,6 @@ theorem shrink_perm_isSupport (bs : List M) (prem : P → M → Bool) (q : M →
   have := shrink_isSupport bs prem q X h'
   rwa [e] at this
 
-/-- **An essential premise lies in every filter output**, over every order of the catalogue. -/
-theorem essential_mem_shrink (bs : List M) (prem : P → M → Bool) (q : M → A) (X : A → Bool)
-    {C C' : List P} (hp : C'.Perm C) (h : excludesB bs prem q X C = true) {p : P}
-    (he : Essential {m | m ∈ bs} (fun p m => prem p m = true) q {a | X a = true} {p | p ∈ C} p) :
-    p ∈ shrink (excludesB bs prem q X) [] C' :=
-  he.mem_support (shrink_perm_isSupport bs prem q X hp h)
-
-/-- **Essential = in every filter output, over all orders.** -/
 theorem essential_iff_mem_all_shrink (bs : List M) (prem : P → M → Bool) (q : M → A) (X : A → Bool)
     {C : List P} (h : excludesB bs prem q X C = true) (p : P) :
     Essential {m | m ∈ bs} (fun p m => prem p m = true) q {a | X a = true} {p | p ∈ C} p ↔
@@ -130,7 +111,6 @@ theorem essential_iff_mem_all_shrink (bs : List M) (prem : P → M → Bool) (q 
     obtain ⟨C', hC', hset⟩ := shrink_reaches_support bs prem q X C hS
     rw [← hset]; exact hall C' hC'
 
-/-- **Relevant = in some filter output, over some order.** -/
 theorem relevant_iff_mem_some_shrink (bs : List M) (prem : P → M → Bool) (q : M → A) (X : A → Bool)
     {C : List P} (h : excludesB bs prem q X C = true) (p : P) :
     Relevant {m | m ∈ bs} (fun p m => prem p m = true) q {a | X a = true} {p | p ∈ C} p ↔
@@ -158,13 +138,11 @@ def X : Fin 3 → Bool := fun a => decide (a = 2)
 theorem excl : excludesB bs prem q X [0, 1] = true := by decide
 theorem order01 : shrink (excludesB bs prem q X) [] [0, 1] = [1] := by decide
 theorem order10 : shrink (excludesB bs prem q X) [] [1, 0] = [0] := by decide
-/-- Adverse case: the empty catalogue does not exclude, so the filter has nothing to reach. -/
 theorem empty_not_excl : excludesB bs prem q X [] = false := by decide
-/-- With a duplicate, the filter still reaches the support `{0}` (one copy survives). -/
 theorem dup : shrink (excludesB bs prem q X) [] [1, 0, 0] = [0] := by decide
-/-- Neither premise is essential, by the theorem: premise `0` is missing from the output of order `[0, 1]`. -/
 theorem none_essential :
-    ¬ Essential {m | m ∈ bs} (fun p m => prem p m = true) q {a | X a = true} {p | p ∈ ([0, 1] : List (Fin 2))} 0 := by
+    ¬ Essential {m | m ∈ bs} (fun p m => prem p m = true) q {a | X a = true}
+      {p | p ∈ ([0, 1] : List (Fin 2))} 0 := by
   rw [essential_iff_mem_all_shrink bs prem q X excl]
   rintro ⟨-, h⟩
   have := h [0, 1] (List.Perm.refl _)

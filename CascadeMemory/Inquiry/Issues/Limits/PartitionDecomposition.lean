@@ -2,21 +2,19 @@ import CascadeMemory.Inquiry.Issues.PartitionDecomposition
 import Mathlib.Data.Set.Finite.Lattice
 
 /-!
-# B004 critic-2: checks on PartitionDecomposition (claims 5-7)
+# Limits of the inquisitive form and of Gilmore's criterion
 
-Research Lean (not adopted), commission B004, participant critic-2.
+With no situations and some outcome, an observation resolves a question without answers although `Γ` does not support
+the implication (`resolves_iff_inqImp_needs_hyp`).  If there is some response, Gilmore's condition gives pairwise
+witnessing on the finite states over any type of situations (`finPairwiseWitnessed_of_gilmore`); the converse fails over
+infinitely many (`gap_finPW`, `gap_not_gilmore`).  In `ltRel`, where the condition holds, the resolving states are the
+finite ones (`mentionSome_ltRel`); in `Gap`, where it fails, every finite state resolves
+(`mem_mentionSome_gap_of_finite`).
 -/
 
 namespace Cascade.Inquiry.Issues.Limits.PartitionDecomposition
 
 open _root_.Inquiry.Resolution _root_.Organization.Incidence Issues.MentionSome Issues.PartitionDecomposition
-
-/-! ## Claim 5: PairTransitive is Mathlib's `Transitive` (if present) -/
-
--- Checked by critic-2: `#check @Transitive` fails with "Unknown identifier `Transitive`" on
--- 1.0.1+lean4.36.0, so `PairTransitive` restating its body is justified.
-
-/-! ## Claim 6: `Nonempty A` in `resolves_iff_inqImp` is a real edge (W empty, O nonempty). -/
 
 theorem resolves_iff_inqImp_needs_hyp :
     Cascade.Observation.Resolves (Set.univ : Set Empty) (fun e : Empty => (e.elim : Unit))
@@ -27,68 +25,24 @@ theorem resolves_iff_inqImp_needs_hyp :
   obtain ⟨a, -⟩ := h ∅ (Set.empty_subset _) ⟨(), fun w hw => hw.elim⟩
   exact a.elim
 
-/-! ## Claim 7: Gilmore gives finite pairwise witnessing over ANY situation type. -/
+/-! ## Relations under which every finite state resolves -/
 
-/-- Pairwise witnessing restricted to finite states. -/
-def FinPairwiseWitnessed {W : Type} (I : Issue W) : Prop :=
-  ∀ Γ : Set W, Γ.Finite → (∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set W) ∈ I) → Γ ∈ I
+theorem mentionSome_ltRel : mentionSome ltRel = finIssue := by
+  ext Γ
+  refine ⟨fun ⟨n, hn⟩ => (Set.finite_Iio n).subset hn, fun h => ?_⟩
+  obtain ⟨n, hn⟩ := Set.Finite.bddAbove h
+  exact ⟨n + 1, fun m hm => Nat.lt_succ_of_le (hn hm)⟩
 
-theorem finPairwiseWitnessed_of_gilmore {M A : Type} [Nonempty A] (R : M → A → Prop)
-    (hg : Gilmore R) : FinPairwiseWitnessed (mentionSome R) := by
-  suffices key : ∀ n, ∀ Γ : Set M, Γ.Finite → Γ.ncard = n →
-      (∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set M) ∈ mentionSome R) → Γ ∈ mentionSome R from
-    fun Γ hf => key _ Γ hf rfl
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  intro Γ hf hn hp
-  by_cases h3 : 2 < Γ.ncard
-  · obtain ⟨x, y, z, hx, hy, hz, hxy, hxz, hyz⟩ := (Set.two_lt_ncard_iff hf).1 h3
-    have sub : ∀ u ∈ Γ, Γ \ {u} ∈ mentionSome R := fun u hu =>
-      ih _ (hn ▸ Set.ncard_sdiff_singleton_lt_of_mem hu hf) _ (hf.subset Set.sdiff_subset) rfl
-        (fun x hx y hy => hp x hx.1 y hy.1)
-    obtain ⟨a, ha⟩ := sub x hx
-    obtain ⟨b, hb⟩ := sub y hy
-    obtain ⟨c, hc⟩ := sub z hz
-    obtain ⟨d, hd⟩ := hg a b c
-    refine ⟨d, fun w hw => hd w ?_⟩
-    by_cases wx : w = x
-    · subst wx
-      exact Or.inl (Or.inr ⟨hb w ⟨hw, hxy⟩, hc w ⟨hw, hxz⟩⟩)
-    · by_cases wy : w = y
-      · subst wy
-        exact Or.inr ⟨ha w ⟨hw, wx⟩, hc w ⟨hw, hyz⟩⟩
-      · exact Or.inl (Or.inl ⟨ha w ⟨hw, wx⟩, hb w ⟨hw, wy⟩⟩)
-  · rcases Γ.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-    · obtain ⟨a⟩ := ‹Nonempty A›; exact ⟨a, fun _ h => h.elim⟩
-    · by_cases hsub : Γ ⊆ {x}
-      · exact mentionSome_down R _ _ (hsub.trans (by simp)) (hp x hx x hx)
-      · obtain ⟨y, hy, hyx⟩ := Set.not_subset.1 hsub
-        have hyx' : y ≠ x := hyx
-        have hcov : Γ ⊆ {x, y} := by
-          intro z hz
-          by_contra hz'
-          have hzx : z ≠ x := fun e => hz' (Or.inl e)
-          have hzy : z ≠ y := fun e => hz' (Or.inr e)
-          exact h3 ((Set.two_lt_ncard_iff hf).2
-            ⟨x, y, z, hx, hy, hz, hyx'.symm, hzx.symm, hzy.symm⟩)
-        exact mentionSome_down R _ _ hcov (hp x hx y hy)
-
-/-- On infinite `M` the converse fails: finite pairwise witnessing does not give Gilmore.
-Situations `(g, n)` with `g : Fin 3`; responses `Sum (Fin 3) ℕ`.  Situation `(g, n)` accepts the
-two letters other than `g` and every number `> n`.  Every finite state resolves (by a large
-number); the three letters' union `(fib a ∩ fib b) ∪ ...` is everything and does not resolve. -/
+/-- The situation `(g, n)` accepts the two letters other than `g` and every number `> n`. -/
 def Gap (m : Fin 3 × ℕ) : Sum (Fin 3) ℕ → Prop
   | Sum.inl l => l ≠ m.1
   | Sum.inr k => m.2 < k
 
-theorem gap_finPW : FinPairwiseWitnessed (mentionSome Gap) := by
-  intro Γ hf _
-  obtain ⟨N, hN⟩ := Set.Finite.bddAbove (hf.image (fun m : Fin 3 × ℕ => m.2))
-  refine ⟨Sum.inr (N + 1), fun m hm => ?_⟩
-  show m.2 < N + 1
-  have h' : m.2 ≤ N := hN ⟨m, hm, rfl⟩
-  omega
+theorem mem_mentionSome_gap_of_finite {Γ : Set (Fin 3 × ℕ)} (h : Γ.Finite) : Γ ∈ mentionSome Gap := by
+  obtain ⟨N, hN⟩ := (h.image Prod.snd).bddAbove
+  exact ⟨Sum.inr (N + 1), fun m hm => Nat.lt_succ_of_le (hN ⟨m, hm, rfl⟩)⟩
+
+theorem gap_finPW : FinPairwiseWitnessed (mentionSome Gap) := fun _ h _ => mem_mentionSome_gap_of_finite h
 
 theorem gap_not_gilmore : ¬ Gilmore Gap := by
   intro h

@@ -1,8 +1,14 @@
 import Organization.Rival
 import Mathlib.Tactic
 
-/-! How much information survives translating the First Draft's sixteen premise selections?
-    This proof uses the actual four-premise family in the adopted source descendant. -/
+/-!
+# What the translation of the sixteen premise selections keeps
+
+The four premises of the integrated landing give sixteen families `ΓT T`.  Each premise can fail while the other three
+hold (`missing_witness`), and the families themselves determine which premises are selected (`family_order`).  Their
+translations do not: no readout of the translated presentation says whether the family entails its observed output
+(`no_observation_readout`).
+-/
 namespace Cascade.Organization.Rival.PremiseFamilies
 open _root_.Organization.Rival Organization.Integrated
 
@@ -23,7 +29,6 @@ theorem membership (T : Prem) (s : Sit) :
       by simpa [flag,requirement] using h 1, by simpa [flag,requirement] using h 2,
       by simpa [flag,requirement] using h 3⟩
 
-/-- Every omitted premise really can fail under all the others. -/
 theorem missing_witness (k : Fin 4) :
     ∃ s ∈ ΓT (without k), ¬ requirement k s := by
   have miss : without k ≠ full := by revert k; decide
@@ -55,7 +60,6 @@ theorem premise_readout (T : Prem) (k : Fin 4) :
   · intro hk s hs
     exact ((membership _ _).1 hs).2.2 k hk
 
-/-- The inclusion order of the source families recovers precisely all four premise flags. -/
 theorem family_order (T U : Prem) :
     ΓT T ⊆ ΓT U ↔ ∀ k, flag U k = true → flag T k = true := by
   constructor
@@ -68,8 +72,6 @@ theorem family_order (T U : Prem) :
 def bare : Prem := ⟨false,false,false,false⟩
 def observationOnly : Prem := ⟨true,false,false,false⟩
 
-/-- Even an arbitrary readout from the translated presentation cannot decide
-whether this source family entails its observed output bit across all sixteen. -/
 theorem no_observation_readout :
     ¬ ∃ read : Form.Pres → Prop, ∀ T, read (τ T) ↔ ∀ s ∈ ΓT T, OutEv s := by
   rintro ⟨read,h⟩

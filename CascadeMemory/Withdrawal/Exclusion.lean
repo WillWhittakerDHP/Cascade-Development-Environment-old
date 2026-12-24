@@ -1,15 +1,22 @@
 import Cascade.Support
 import CascadeMemory.Withdrawal.Core
 import Mathlib.Data.Set.Finite.Range
+import Mathlib.Tactic.TFAE
 
 /-!
 # Withdrawal · keeping a particular exclusion
 
-The family here is the adopted one: the premise sets that exclude the answers `X`
-(`Cascade.Support.Excludes`).  It is upward closed, its grounds inside a catalogue are exactly the adopted
-supports, and the survival criterion of `Core` becomes: withdrawing `Y` keeps the exclusion exactly when
-some support avoids `Y`.  A determined answer is the exclusion of every other answer over a nonempty
-family, so the same criterion governs it; and withdrawal can lose a determined answer but cannot change it.
+The premise sets that exclude the answers `X` (`Cascade.Support.Excludes`) form an upward closed family, whose grounds
+inside a catalogue are the supports `Cascade.Support.IsSupport`.  Withdrawing `Y` from a minimal-ground complete
+catalogue keeps the exclusion exactly when some support avoids `Y` (`exclusion_survives_iff`), and completeness is
+needed for this to hold for every `Y` (`excluding_minComplete_iff`).  Finite catalogues are complete, and so is every
+catalogue when finitely many situations of the base answer in `X` (`compact_excluding_of_finite`,
+`minComplete_of_compact`).  A determined answer is the exclusion of every other answer over a nonempty family, so the
+same criterion governs it (`determined_survives_iff`).
+
+When the essential premises exclude, they are the only support (`isSupport_iff_eq_essential`).  On a minimal-ground
+complete catalogue that excludes, this is so exactly when every relevant premise is essential, and exactly when there is
+one support (`unique_support_tfae`).
 -/
 
 namespace Cascade.Withdrawal
@@ -25,50 +32,36 @@ variable {base prem q X}
 theorem isUpperSet_excluding : IsUpperSet (Excluding base prem q X) :=
   fun _ _ h hS => Excludes.mono hS h
 
-/-- **The grounds of an exclusion inside a catalogue are its adopted supports.** -/
 theorem grounds_excluding_iff (C S : Set P) :
     S ∈ Grounds (Excluding base prem q X) C ↔ IsSupport base prem q X C S :=
   Iff.rfl
 
-/-- **Survival of a particular exclusion.**  On a minimal-ground complete catalogue, withdrawing `Y` keeps
-the exclusion of `X` exactly when some support avoids `Y`. -/
 theorem exclusion_survives_iff {C : Set P} (hc : MinComplete (Excluding base prem q X) C) (Y : Set P) :
     Excludes base prem q X (C \ Y) ↔ ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y :=
   survives_iff isUpperSet_excluding hc Y
 
-/-- The finite case: every finite catalogue is complete. -/
 theorem exclusion_survives_iff_finite {C : Set P} (hC : C.Finite) (Y : Set P) :
     Excludes base prem q X (C \ Y) ↔ ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y :=
   exclusion_survives_iff (minComplete_of_finite _ hC) Y
 
-/-- **The hitting form.**  A withdrawal loses the exclusion exactly when it meets every support. -/
 theorem exclusion_dies_iff {C : Set P} (hc : MinComplete (Excluding base prem q X) C) (Y : Set P) :
     ¬ Excludes base prem q X (C \ Y) ↔ ∀ S, IsSupport base prem q X C S → (S ∩ Y).Nonempty :=
   dies_iff isUpperSet_excluding hc Y
 
-/-- **The kept-premises form.**  Inside a complete catalogue, a subset excludes exactly when a support of
-the catalogue lies inside it. -/
 theorem excludes_sub_iff {C : Set P} (hc : MinComplete (Excluding base prem q X) C) {T : Set P}
     (hT : T ⊆ C) : Excludes base prem q X T ↔ ∃ S, IsSupport base prem q X C S ∧ S ⊆ T :=
   mem_iff_ground_sub isUpperSet_excluding hc hT
 
-/-- recovers: B005.WithdrawalSurvival.isSupport_withdraw_iff @ exp:d8c33d4a4223b50e65f9e5caaf25bcbbe714f4e9
-
-**The supports left after a withdrawal are the supports that avoid it.**  No hypothesis. -/
 theorem isSupport_sdiff_iff (C Y S : Set P) :
     IsSupport base prem q X (C \ Y) S ↔ IsSupport base prem q X C S ∧ Disjoint S Y := by
   have h := Set.ext_iff.1 (grounds_sdiff (Excluding base prem q X) C Y) S
   exact h
 
-/-- **Completeness is exactly the hypothesis.**  The criterion holds for every withdrawal from `C` iff
-every excluding subset of `C` contains a support. -/
 theorem excluding_minComplete_iff (C : Set P) :
     MinComplete (Excluding base prem q X) C ↔
       ∀ Y, Excludes base prem q X (C \ Y) → ∃ S, IsSupport base prem q X C S ∧ Disjoint S Y :=
   minComplete_iff_survives isUpperSet_excluding C
 
-/-- **Single withdrawal.**  With the catalogue excluding and complete, a premise is essential exactly
-when it lies in every support. -/
 theorem essential_iff_forall_support' {C : Set P} (hc : MinComplete (Excluding base prem q X) C)
     (hx : Excludes base prem q X C) (p : P) :
     Essential base prem q X C p ↔ p ∈ C ∧ ∀ S, IsSupport base prem q X C S → p ∈ S := by
@@ -77,9 +70,31 @@ theorem essential_iff_forall_support' {C : Set P} (hc : MinComplete (Excluding b
   · intro he; exact ⟨he.1, fun S hS => he.mem_support hS⟩
   · rintro ⟨hp, hall⟩; exact ⟨hp, hx, h.2 hall⟩
 
-/-- **Finitely many situations to exclude.**  If finitely many situations of the base answer in `X`, every
-exclusion of `X` already holds from finitely many premises, one against each; so every catalogue is complete,
-however large (`minComplete_of_compact`). -/
+theorem isSupport_iff_eq_essential {C : Set P} (hE : Excludes base prem q X {p | Essential base prem q X C p})
+    (S : Set P) : IsSupport base prem q X C S ↔ S = {p | Essential base prem q X C p} := by
+  constructor
+  · intro hS
+    by_contra hne
+    exact hS.2.2 _ (Set.ssubset_iff_subset_ne.2 ⟨fun p hp => Essential.mem_support hp hS, Ne.symm hne⟩) hE
+  · rintro rfl
+    exact ⟨fun p hp => hp.1, hE, fun T hT hx => hT.2 fun p hp => by_contra fun hn =>
+      (hp : Essential base prem q X C p).2.2 (hx.mono fun r hr => ⟨(hT.1 hr).1, fun e => hn (e ▸ hr)⟩)⟩
+
+theorem unique_support_tfae {C : Set P} (hc : MinComplete (Excluding base prem q X) C)
+    (hx : Excludes base prem q X C) : List.TFAE [
+      ∀ p, Relevant base prem q X C p → Essential base prem q X C p,
+      Excludes base prem q X {p | Essential base prem q X C p},
+      ∃! S, IsSupport base prem q X C S,
+      ∀ S, IsSupport base prem q X C S ↔ S = {p | Essential base prem q X C p}] := by
+  tfae_have 1 → 2 := fun h => by
+    obtain ⟨S, hS, -⟩ := (excludes_sub_iff hc subset_rfl).1 hx
+    exact hS.2.1.mono fun p hp => h p ⟨S, hS, hp⟩
+  tfae_have 2 → 4 := isSupport_iff_eq_essential
+  tfae_have 4 → 3 := fun h => ⟨_, (h _).2 rfl, fun S hS => (h S).1 hS⟩
+  tfae_have 3 → 1 := fun ⟨S, _, hu⟩ p ⟨T, hT, hp⟩ =>
+    (essential_iff_forall_support' hc hx p).2 ⟨hT.1 hp, fun U hU => hu U hU ▸ hu T hT ▸ hp⟩
+  tfae_finish
+
 theorem compact_excluding_of_finite (hK : {m | m ∈ base ∧ q m ∈ X}.Finite) :
     Compact (Excluding base prem q X) := by
   intro S hS
@@ -93,10 +108,11 @@ theorem compact_excluding_of_finite (hK : {m | m ∈ base ∧ q m ∈ X}.Finite)
   exact ⟨Set.range f, Set.range_subset_iff.2 hfS, Set.finite_range f,
     fun m hm hX => hf ⟨m, hm.1, hX⟩ (hm.2 _ ⟨_, rfl⟩)⟩
 
-/-! ## The adopted infinite catalogue is not complete -/
+/-! ## An infinite catalogue that is not complete
 
-/-- `Cascade.Support.Infinite`: the catalogue excludes and has no support, so it is not complete, and the
-criterion fails there for the empty withdrawal. -/
+The catalogue of `Cascade.Support.Infinite` excludes and has no support, so the criterion fails there for the empty
+withdrawal. -/
+
 theorem excluding_infinite_not_minComplete :
     ¬ MinComplete (Excluding Set.univ Cascade.Support.Infinite.prem Cascade.Support.Infinite.q Set.univ)
       (Set.univ : Set ℕ) := by
@@ -106,18 +122,6 @@ theorem excluding_infinite_not_minComplete :
 
 /-! ## A determined answer -/
 
-/-- recovers: RR13.determined_sub_eq @ exp:5014b89873ac318c8bf742b2ca197a08e144002b
-
-**Withdrawal cannot change a determined answer.**  If the catalogue determines `a` and a part of it
-determines `b`, then `b = a`: withdrawal can lose a determined answer, never replace it. -/
-theorem determined_sub_eq {C T : Set P} (hT : T ⊆ C) {a b : A}
-    (ha : Field.Determined (fam base prem C) q a) (hb : Field.Determined (fam base prem T) q b) :
-    b = a := by
-  obtain ⟨m, hm⟩ := ha.1
-  rw [← hb.2 m (fam_anti hT hm), ha.2 m hm]
-
-/-- **A determined answer inside a complete catalogue.**  If `C` determines `a`, a subset of `C` still
-determines `a` exactly when it contains a support of the exclusion of every other answer. -/
 theorem determined_sub_iff {C : Set P} {a : A}
     (hc : MinComplete (Excluding base prem q {b | b ≠ a}) C)
     (hd : Field.Determined (fam base prem C) q a) {T : Set P} (hT : T ⊆ C) :
@@ -125,8 +129,6 @@ theorem determined_sub_iff {C : Set P} {a : A}
   rw [determined_iff_excludes, excludes_sub_iff hc hT]
   exact ⟨fun h => h.2, fun h => ⟨hd.1.mono (fam_anti hT), h⟩⟩
 
-/-- **Survival of a determined answer.**  What is left after withdrawing `Y` still determines `a` exactly
-when a support of the exclusion of every other answer avoids `Y`. -/
 theorem determined_survives_iff {C : Set P} {a : A}
     (hc : MinComplete (Excluding base prem q {b | b ≠ a}) C)
     (hd : Field.Determined (fam base prem C) q a) (Y : Set P) :

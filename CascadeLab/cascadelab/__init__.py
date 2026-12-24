@@ -4,10 +4,10 @@ Authority: the selected Cascade foundation's Lean definitions (exact source, see
 authoritative for meaning.  Lab instruments call that native source, or challenge it with independently
 organized bounded methods; they never redefine its semantics. See START_HERE.md and PROCEDURE.md.
 """
-VERSION = "1.21.0"
-LAB_ID = "CascadeLab-1.21.0"
+VERSION = "1.23.0"
+LAB_ID = "CascadeLab-1.23.0"
 
-# Original N: the identity a STANDALONE Lab (no repository VERSIONS.json beside it) works with, from its INPUTS/.
+# Original N: the identity a STANDALONE Lab (no repository VERSIONS.json beside it) works with.
 # Inside the repository the foundation comes from VERSIONS.json through foundation.py.
 N_ARCHIVE = "Cascade_Books_I_II_Canonical_Version_N_2026-12-01.zip"
 N_ARCHIVE_SHA256 = "023f045e45a3603fd3925efcbc02cd70dac1260d7e9bbb3f71edf159da025e91"

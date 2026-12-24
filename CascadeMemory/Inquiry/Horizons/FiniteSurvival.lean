@@ -3,16 +3,11 @@ import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 /-!
 # What the entire sequence of finite survival sets can miss
 
-Transcribed unchanged (apart from this provenance note) from the Cascade Lab
-workspace `horizons-and-infinite-runs` (branch lab/horizons-and-infinite-runs,
-created 2026-12-12, unpublished), file `Research/AfterEveryFiniteHorizon.lean`,
-for commission B068. Its import `Research.ChoicePredecessor.FiniteWitness` is
-the file of WillWhittakerDHP/Cascade-Development-Environment at commit
-c357979846dc3fd459562162ad2a0451ac5ca0ae, on Cascade 1.0.1 with Lean 4.36.0.
-
-Give each original state the option of entering any finite countdown.
-All original admitted states now survive every finite horizon. At the
-intersection the countdowns are gone and the original problem starts again.
+Give each state of a choice system the further option of entering any finite countdown.  Then every admitted state
+survives every finite horizon (`stages`), the limit of the horizons is the set of admitted states of the given system
+(`atLimit`), and the predecessor steps after the limit repeat the horizons of the given system (`restart`).  The
+viability kernel is that of the given system (`kernel`).  So the same sequence of horizons over `A` occurs with every
+subset of `A` as kernel (`arbitraryKernel`).
 -/
 
 set_option autoImplicit false
@@ -23,8 +18,8 @@ open ChoiceSystem.Predecessor
 
 variable {S C : Type} (M : ChoiceSys S C)
 
-/-- Original choices have their original responses. An extra choice names
-a countdown. Once started it has only the step from k+1 to k. -/
+/-- The choices of `M` keep their responses. A further choice names
+a countdown, whose only step is from `k + 1` to `k`. -/
 def extend : ChoiceSys (S ⊕ ℕ) (C ⊕ ℕ) where
   adm := {z | match z with
     | .inl s => s ∈ M.adm
@@ -40,7 +35,7 @@ def extend : ChoiceSys (S ⊕ ℕ) (C ⊕ ℕ) where
     | .inr _, .inl _ => ∅
     | .inr _, .inr j => {Sum.inr j}
 
-/-- The horizon sets are independent of the original transition law. -/
+/-- The states of `A` and the countdowns with at least `n` steps left. -/
 def stage (A : Set S) (n : ℕ) : Set (S ⊕ ℕ) :=
   {z | match z with
     | .inl s => s ∈ A
@@ -89,7 +84,6 @@ theorem atLimit : L (extend M) = Sum.inl '' M.adm := by
       exact False.elim (Nat.not_succ_le_self k (h (k+1)))
     · simp
 
-/-- On sets of original states the extended predecessor is the old one. -/
 theorem recover (D : Set S) :
     P (extend M) (Sum.inl '' D) = Sum.inl '' P M D := by
   ext z
@@ -121,8 +115,6 @@ theorem recover (D : Set S) :
         simp at h
     · simp
 
-/-- The first n further predecessor steps after the limit are exactly
-the first n stages of the original system, in the left summand. -/
 theorem restart (n : ℕ) :
     (P (extend M))^[n] (L (extend M)) = Sum.inl '' iter M n := by
   induction n with
@@ -130,7 +122,6 @@ theorem restart (n : ℕ) :
   | succ n ih =>
     rw [Function.iterate_succ_apply', ih, recover, iter]
 
-/-- Extending by arbitrary countdowns preserves the whole viability kernel. -/
 theorem kernel : V (extend M) = Sum.inl '' V M := by
   let D : Set S := Sum.inl ⁻¹' V (extend M)
   have hD : V (extend M) = Sum.inl '' D := by
@@ -152,14 +143,12 @@ theorem kernel : V (extend M) = Sum.inl '' V M := by
   · refine (P (extend M)).le_gfp ?_
     rw [recover, show P M (V M) = V M from (P M).map_gfp]
 
-/-- A base system that can hold precisely on B within A. -/
+/-- The states of `A`, of which exactly those in `B` can hold. -/
 def hold (A B : Set S) : ChoiceSys S Unit where
   adm := A
   en s _ := s ∈ B
   resp s _ := {s}
 
-/-- Fix A and hence the entire sequence of finite stages. Every subset
-of A is possible as the viable part of the original states. -/
 theorem arbitraryKernel (A B : Set S) (h : B ⊆ A) :
     ∃ N : ChoiceSys (S ⊕ ℕ) (Unit ⊕ ℕ),
       (∀ n, iter N n = stage A n) ∧ V N = Sum.inl '' B := by

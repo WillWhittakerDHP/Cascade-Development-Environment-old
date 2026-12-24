@@ -1,17 +1,17 @@
 import CascadeMemory.DutyAssignment.Services.Selection
 
 /-!
-# Critique of frrc6eg7 (B057 critic-1): division by selection
+# Division by selection: which compliant sets occur
 
-* `realize`: the converse of `compliant_selection` — every hull-closed covering selection
+* `realize`: the converse of `compliant_selection`: every hull-closed covering selection
   `S ⊆ Γ ∩ W` is exactly the compliant set of an adequate division (`canon u S`).
-* `exactly_full_not_both_sound`, `noLaw_not_both_sound`: the "no keeping both" results with
-  only window-locality and soundness (no covering), as the card's prose states them.
-* `exactly_asym_compliant_eq`: under asym windows every adequate division has the same
-  compliant set as `primaryA` (the forced priority, at the level of compliant sets).
-* `Seq`: a rival to "shared choice needs a law, a bearer or a merged coordinate". With no
-  leader bit and no law on `Γ`, a window-local adequate division of Exactly keeps both
-  alternatives when B's window holds A's output `dA` (B covers whatever A does).
+* `exactly_full_not_both_sound`, `noLaw_not_both_sound`: no window-local and sound division of `Exactly` keeps both
+  alternatives, on the full windows or with a leader bit for each pump and no law that the bits agree.  Neither uses
+  covering.
+* `exactly_asym_compliant_eq`: under the windows `asym` every adequate division has the same
+  compliant set as `primaryA`.
+* `fallback_keeps_both`: with no leader bit and no law on `Γ`, a window-local adequate division of `Exactly` keeps both
+  alternatives when B's window holds A's output `dA`.
 -/
 
 set_option autoImplicit false
@@ -26,8 +26,6 @@ open Division
 
 variable {ι J Cir : Type} {X : ι → Type} (u : J → Set ι)
 
-/-- Converse of `compliant_selection`: a hull-closed selection covering `Owed` inside `W`
-is the compliant set of an adequate division. -/
 theorem realize {Γ W S : Set (∀ i, X i)} {circ : (∀ i, X i) → Cir} {Owed : Set Cir}
     (hS : HullClosed u Γ S) (hW : S ⊆ W) (hcov : ∀ c ∈ Owed, ∃ s ∈ S, circ s = c) :
     Adequate u Γ W circ Owed (canon u S) ∧ Γ ∩ ⋂ j, canon u S j = S := by
@@ -49,7 +47,6 @@ open Cascade.Form.Splits.LocalHull Cascade.DutyAssignment.Services.Selection
 open Division (WindowLocal Sound)
 open TwoPumps
 
-/-- `exactly_full_not_both` needs only window-locality and soundness. -/
 theorem exactly_full_not_both_sound :
     ¬ ∃ D : TwoPumps.Pump → Set TwoPumps.Hist, WindowLocal TwoPumps.full D ∧ Sound TwoPumps.Γ TwoPumps.Exactly D ∧
       (∃ x ∈ TwoPumps.Γ ∩ ⋂ j, D j, x .rA = true ∧ x .rB = true ∧ x .dA = true) ∧
@@ -57,14 +54,8 @@ theorem exactly_full_not_both_sound :
   rintro ⟨D, hL, hS, ⟨x, hx, hxa, hxb, hxd⟩, ⟨y, hy, hya, hyb, hyd⟩⟩
   obtain rfl := TwoPumps.pin_ex_11A x (hS hx) hxa hxb hxd
   obtain rfl := TwoPumps.pin_ex_11B y (hS hy) hya hyb hyd
-  have hz : TwoPumps.mk true true true true ∈ ⋂ j, D j := mem_iInter_of_agree TwoPumps.full hL fun j => by
-    cases j
-    · exact ⟨_, hx.2, by agree_tac⟩
-    · exact ⟨_, hy.2, by agree_tac⟩
-  have := hS ⟨by simp [TwoPumps.Γ], hz⟩
-  simp [TwoPumps.Exactly] at this
+  exact TwoPumps.atLeast_full_not_both ⟨D, hL, sound_mono TwoPumps.exactly_subset_atLeast hS, hx.2, hy.2⟩
 
-/-- Under asym windows every adequate division has exactly `primaryA`'s compliant set. -/
 theorem exactly_asym_compliant_eq (D : TwoPumps.Pump → Set TwoPumps.Hist)
     (hD : Adequate TwoPumps.asym TwoPumps.Γ TwoPumps.Exactly TwoPumps.circ TwoPumps.Owed D) :
     TwoPumps.Γ ∩ ⋂ j, D j = TwoPumps.Γ ∩ ⋂ j, TwoPumps.primaryA j := by
@@ -96,7 +87,7 @@ theorem exactly_asym_compliant_eq (D : TwoPumps.Pump → Set TwoPumps.Hist)
     hist_cases x <;> intro hΓ hA hB <;> simp [TwoPumps.Γ, TwoPumps.primaryA] at hΓ hA hB <;>
       first | exact hc10 | exact hc01 | exact hc11
 
-/-! ### Rival: B reads A's output (no leader bit, no law on Γ) -/
+/-! ### B reads A's output -/
 
 /-- A reads both readiness bits and its own delivery; B reads its readiness, A's delivery
 and its own delivery. -/
@@ -123,15 +114,17 @@ theorem adequate_fallback : Adequate seq TwoPumps.Γ TwoPumps.Exactly TwoPumps.c
     clear hD; revert hΓ hA hB; hist_cases x <;> simp [TwoPumps.Γ, TwoPumps.Exactly, fallback]
   · rintro ⟨a, b⟩ hc; cases a <;> cases b
     · simp [TwoPumps.Owed] at hc
-    · exact ⟨TwoPumps.mk false true false true, ⟨by simp [TwoPumps.Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [fallback]⟩, rfl⟩
-    · exact ⟨TwoPumps.mk true false true false, ⟨by simp [TwoPumps.Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [fallback]⟩, rfl⟩
-    · exact ⟨TwoPumps.mk true true true false, ⟨by simp [TwoPumps.Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [fallback]⟩, rfl⟩
+    · exact ⟨TwoPumps.mk false true false true,
+        ⟨by simp [TwoPumps.Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [fallback]⟩, rfl⟩
+    · exact ⟨TwoPumps.mk true false true false,
+        ⟨by simp [TwoPumps.Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [fallback]⟩, rfl⟩
+    · exact ⟨TwoPumps.mk true true true false,
+        ⟨by simp [TwoPumps.Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [fallback]⟩, rfl⟩
 
-/-- **Both alternatives kept, with no shared bit and no law**: the leader in the both-ready
-row is A's own choice, which B's window reads. -/
 theorem fallback_keeps_both :
     ∃ D : TwoPumps.Pump → Set TwoPumps.Hist, Adequate seq TwoPumps.Γ TwoPumps.Exactly TwoPumps.circ TwoPumps.Owed D ∧
-      TwoPumps.mk true true true false ∈ TwoPumps.Γ ∩ ⋂ j, D j ∧ TwoPumps.mk true true false true ∈ TwoPumps.Γ ∩ ⋂ j, D j :=
+      TwoPumps.mk true true true false ∈ TwoPumps.Γ ∩ ⋂ j, D j ∧
+      TwoPumps.mk true true false true ∈ TwoPumps.Γ ∩ ⋂ j, D j :=
   ⟨fallback, adequate_fallback,
     ⟨by simp [TwoPumps.Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [fallback]⟩,
     ⟨by simp [TwoPumps.Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [fallback]⟩⟩
@@ -145,9 +138,9 @@ open Division (WindowLocal Sound)
 open SharedChoice
 open TwoPumps (Pump)
 
-/-- `noLaw_not_both` needs only window-locality and soundness. -/
 theorem noLaw_not_both_sound :
-    ¬ ∃ D : TwoPumps.Pump → Set SharedChoice.Hist, WindowLocal SharedChoice.win D ∧ Sound SharedChoice.Γ0 SharedChoice.Exactly D ∧
+    ¬ ∃ D : TwoPumps.Pump → Set SharedChoice.Hist,
+      WindowLocal SharedChoice.win D ∧ Sound SharedChoice.Γ0 SharedChoice.Exactly D ∧
       (∃ x ∈ SharedChoice.Γ0 ∩ ⋂ j, D j, x .rA = true ∧ x .rB = true ∧ x .dA = true) ∧
       (∃ y ∈ SharedChoice.Γ0 ∩ ⋂ j, D j, y .rA = true ∧ y .rB = true ∧ y .dB = true) := by
   rintro ⟨D, hL, hS, ⟨x, hx, hxa, hxb, hxd⟩, ⟨y, hy, hya, hyb, hyd⟩⟩
@@ -155,7 +148,8 @@ theorem noLaw_not_both_sound :
   have ey := SharedChoice.pin_11B y (hS hy) hya hyb hyd
   have hx2 := hx.2; have hy2 := hy.2
   rw [ex] at hx2; rw [ey] at hy2
-  have hz : SharedChoice.mk true true true true (x .kA) (y .kB) ∈ ⋂ j, D j := mem_iInter_of_agree SharedChoice.win hL fun j => by
+  have hz : SharedChoice.mk true true true true (x .kA) (y .kB) ∈ ⋂ j, D j :=
+      mem_iInter_of_agree SharedChoice.win hL fun j => by
     cases j
     · exact ⟨_, hx2, by intro i hi; cases i <;> simp [SharedChoice.win] at hi ⊢⟩
     · exact ⟨_, hy2, by intro i hi; cases i <;> simp [SharedChoice.win] at hi ⊢⟩

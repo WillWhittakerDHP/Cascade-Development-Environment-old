@@ -1,16 +1,20 @@
 import Mathlib
 
 /-!
-# One-round request/reply (B051, Setting B)
+# One round of request and reply
 
-Questions `Q`, requests `R`, replies `Fin c → Bool`. The asker sends `req q`, the
-answerer (who holds `F : Q → Bool`) replies `rep F (req q)`, and the asker decodes.
+Questions `Q`, requests `R`, replies `Fin c → Bool`.  The asker sends `req q`, the answerer, who holds `F : Q → Bool`,
+replies `rep F (req q)`, and the asker decodes.  A correct protocol exists iff `card Q ≤ card R * c`
+(`exists_correct_iff`), also when `Q` or `R` is empty or `c = 0`: the questions are then split into `card R` groups of
+at most `c`.  However small the replies, a state from which the answerer computes them has at least `2 ^ card Q` values
+(`state_card_ge`).
 -/
 
 namespace Cascade.Withdrawal.RequestReply
 
 variable {Q R : Type*} [Fintype Q] [Fintype R] {c : ℕ}
 
+/-- Request, reply and decoding; the answerer holds `F : Q → Bool`. -/
 structure Protocol (Q R : Type*) (c : ℕ) where
   req : Q → R
   rep : (Q → Bool) → R → (Fin c → Bool)
@@ -26,7 +30,6 @@ lemma Protocol.rep_injective {P : Protocol Q R c} (hP : P.Correct) :
   funext q
   rw [← hP F q, ← hP G q, h]
 
-/-- B1, lower bound: a correct protocol forces `card Q ≤ card R * c`. -/
 theorem card_le_of_correct {P : Protocol Q R c} (hP : P.Correct) :
     Fintype.card Q ≤ Fintype.card R * c := by
   classical
@@ -36,9 +39,6 @@ theorem card_le_of_correct {P : Protocol Q R c} (hP : P.Correct) :
   have := (Nat.pow_le_pow_iff_right (by norm_num : 1 < 2)).1 h
   rw [mul_comm]; exact this
 
-/-- B1: a correct one-round protocol exists iff `card Q ≤ card R * c`. This holds with no
-side conditions (empty `Q`, empty `R` and `c = 0` included). Upper bound: if `card Q ≤ card R * c`,
-split `Q` into `card R` groups of at most `c` questions (an injection `Q ↪ R × Fin c`). -/
 theorem exists_correct_iff :
     (∃ P : Protocol Q R c, P.Correct) ↔ Fintype.card Q ≤ Fintype.card R * c := by
   refine ⟨fun ⟨_, hP⟩ => card_le_of_correct hP, fun h => ?_⟩
@@ -59,7 +59,6 @@ theorem exists_correct_iff :
     exact ⟨q, rfl, hq⟩
 
 omit [Fintype R] in
-/-- B2: any answerer state `σ` from which replies are computed has `2 ^ card Q` states. -/
 theorem state_card_ge {σ : Type*} [Fintype σ] {P : Protocol Q R c} (hP : P.Correct)
     (st : (Q → Bool) → σ) (rep' : σ → R → (Fin c → Bool))
     (hrep : ∀ F, P.rep F = rep' (st F)) :

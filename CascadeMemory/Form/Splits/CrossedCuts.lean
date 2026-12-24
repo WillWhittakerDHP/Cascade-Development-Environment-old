@@ -1,16 +1,17 @@
 import Std
 
 /-!
-# How many cases distinguish two fixed cuts?
-
-Verbatim copy of `Research/CrossedCuts.lean` from the informal workspace
-`companion-crossed-cuts` (B061 brief), so that `Form/Splits/RivalRoots.lean` can cite
-`Cascade.Form.Splits.CrossedCuts.three_cases` from a published commit.
+# Cases that distinguish an AND and an OR root on two fixed cuts
 
 Write the four intersections of the two cuts as a square with entries a,b
 in the top row and c,d in the bottom row. Each entry can itself be a tuple.
-AND combines two row tests, OR combines two column tests. The local tests
-may be chosen afresh for each proposed extension of the observed table.
+AND combines two row tests (`rowAnd`), OR combines two column tests (`colOr`).
+
+Given two witnessed flips in diagonally opposite cells, three cases located by the flips
+alone get answers under every OR that no AND gives (`three_cases`). In `Sharp` each cell has
+three values: for any two cases some AND and some OR fit the six known rows and agree on both
+cases (`Sharp.two_insufficient`), while two cases of which the second depends on the answer to
+the first separate every fitting AND from every fitting OR (`Sharp.adaptive_two`).
 -/
 namespace Cascade.Form.Splits.CrossedCuts
 
@@ -38,8 +39,6 @@ private theorem or_rule : ∀ u v w t r s : Bool,
 private theorem and_rule : ∀ u v w t : Bool,
     ((u && w), (u && t), (v && w)) ≠ (false, true, true) := by decide
 
-/-- The locations depend only on the two witnessed flips. The OR answers
-are forced. No AND on this row cut can give those three answers. -/
 theorem three_cases (f : A → B → Bool) (g : C → D → Bool) (p : A → C → Bool)
     (q : B → D → Bool) (a₀ a₁ a₂ : A) (b₀ b₁ : B) (c₀ c₁ : C) (d₀ d₁ d₂ : D)
     (h : Diagonal (colOr p q) a₀ a₁ a₂ b₀ b₁ c₀ c₁ d₀ d₁ d₂) :
@@ -62,12 +61,6 @@ def readAt (T : Sharp.Verdict) (x : Row) := T x.1 x.2.1 x.2.2.1 x.2.2.2
 def Fits (T : Sharp.Verdict) : Prop :=
   T 0 0 2 2 = false ∧ T 2 2 0 0 = false ∧
   T 1 0 2 2 = true ∧ T 0 1 2 2 = true ∧ T 2 2 1 0 = true ∧ T 2 2 0 1 = true
-
-theorem decisive (f g p q : Test) (h : Fits (colOr p q)) :
-    Triple (colOr p q) 0 1 2 2 0 1 = (false, true, true) ∧
-    Triple (rowAnd f g) 0 1 2 2 0 1 ≠ (false, true, true) := by
-  rcases h with ⟨h₀,h₁,h₂,_,_,h₅⟩
-  exact three_cases f g p q 0 1 2 0 2 0 2 0 1 2 ⟨h₀,h₂,h₁,h₅⟩
 
 -- Three pairs of completions. For each input, at most one pair disagrees.
 private def r (x y : Digit) := y != 0 || x == 1
@@ -101,9 +94,6 @@ private theorem common (x y : Row) :
   simp only [Bool.or_eq_true, Bool.and_eq_true] at hx hy
   grind
 
-/-- Even allowing repetitions and old cases, no pair of locations forces a
-choice. For each pair there are total completions fitting all six old cases
-whose answers coincide at both locations. -/
 theorem two_insufficient (x y : Row) :
     ∃ f g p q : Test, Fits (rowAnd f g) ∧ Fits (colOr p q) ∧
       readAt (rowAnd f g) x = readAt (colOr p q) x ∧
@@ -117,8 +107,7 @@ theorem two_insufficient (x y : Row) :
   · refine ⟨s,(fun i j => r j i),(fun i j => u j i),(fun i j => v j i),?_,?_,
       eq_of_beq h.1,eq_of_beq h.2⟩ <;> unfold Fits <;> decide
 
-/-- First read 0120. On failure read 1220 and on success read 0100.
-The second verdict alone then names the root under the two-cut promise. -/
+/-- The verdict on a second case: 1220 if 0120 fails, 0100 if 0120 passes. -/
 def second (T : Sharp.Verdict) : Bool :=
   if T 0 1 2 0 then T 0 1 0 0 else T 1 2 2 0
 

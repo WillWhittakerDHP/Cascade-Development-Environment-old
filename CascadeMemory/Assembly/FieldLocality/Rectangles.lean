@@ -1,8 +1,13 @@
 import Cascade.Assembly
 
-/-! First Draft critic P11 supplied a non-completion sharing a key.
-    Here every ambient situation is admitted; the possible obstruction instead
-    comes entirely from free variation of the two readouts. -/
+/-!
+# The full product
+
+The full product over a one-point interface amalgamates (`rectangle_amalg`).  If the inside type is nonempty, it is
+right saturated iff the outside type has at most one value (`rectangle_right`); if the outside type is nonempty, it is
+left saturated iff the inside type has at most one value (`rectangle_left`).
+-/
+
 namespace Cascade.Assembly.FieldLocality.Rectangles
 open Cascade.Assembly Cascade.Relational
 

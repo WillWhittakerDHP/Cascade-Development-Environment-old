@@ -3,8 +3,7 @@
 
 Lean-backed tests run against the SELECTED foundation (VERSIONS.json adopted; `cascadelab --foundation N selftest
 --lean` for original N) and need its built scratch source (`scripts/provision-session.sh`, or `cascadelab up`) and
-the Lean of its runtime lock or server build.  Without them they are SKIPPED and reported as unperformed — never passed.  A few fixtures pin original
-N's bytes (the CL-03 worked inheritance traces): they run only with N selected and are otherwise reported skipped.
+the Lean of its runtime lock or server build.  Without them they are SKIPPED and reported as unperformed — never passed.
 """
 import copy
 import hashlib
@@ -50,8 +49,6 @@ FID = foundation.current()["id"]                 # the native foundation these t
 # One Owner-ruled exception (CE-02, Ruling 1): a protected test (receipts.PROTECTED_TESTS) on a copy that doesn't hold
 # its input skips with PROTECTED INPUT ABSENT, and still needs a passing receipt from where the input lives.
 INAPPLICABLE = "INAPPLICABLE: "
-N_BOUND = (INAPPLICABLE + "N-bound fixture (pins original N's bytes); applies only with original N selected "
-           "(`cascadelab --foundation N selftest --lean`)")
 
 
 SERVER_VARS = ("CASCADE_LAB_URL", "CASCADE_LAB_TOKEN")      # both set: the everyday bank commands use the server's bank
@@ -74,6 +71,16 @@ def tiny(cands, constraints=(), reports=(), policy=(), laws=()):
     org = {"n": 3, "sub": [[1, 2], [], []], "mu": [[], [0], [1]], "comp": [], "edges": []}
     return {"nDesc": len(cands), "cands": cands, "org": org, "reports": list(reports), "policy": list(policy),
             "constraints": list(constraints), "laws": list(laws)}
+
+
+def lean_copy(dst):
+    """The selected foundation's Lean with the manifest that lists it, writable whatever the source's modes, unbuilt."""
+    shutil.copytree(env.n_root() / "NATIVE" / "LEAN", dst / "NATIVE" / "LEAN", ignore=shutil.ignore_patterns(".lake"),
+                    copy_function=shutil.copyfile)
+    shutil.copyfile(env.n_root() / "NATIVE_MANIFEST.sha256", dst / "NATIVE_MANIFEST.sha256")
+    for d, _, _ in os.walk(dst):
+        os.chmod(d, 0o755)
+    return dst
 
 
 class OracleSemantics(unittest.TestCase):
@@ -356,7 +363,7 @@ class BankTarget(unittest.TestCase):
         case.write_text('{"original": "A made-up situation. A question? Observed: x."}')
         for wd in (str(self.wd), ""):                           # empty: `CASCADELAB_BANK_WD=$UNSET cascadelab …`
             for args in (["add", str(case)], ["seal", "--commission", "DEMO", "--claim", "c"],
-                         ["find", "synthetic", "--commission", "DEMO", "--purpose", "p"], ["draw", "families", "1"],
+                         ["find", "synthetic", "--commission", "DEMO"], ["draw", "families", "1"],
                          ["exposure"], ["status"]):
                 with self.subTest(wd=bool(wd), command=args[0]):
                     p = self.cli(*args, CASCADELAB_BANK_WD=wd)
@@ -370,6 +377,36 @@ class BankTarget(unittest.TestCase):
             self.e.pop(k)
         p = self.cli("status", CASCADELAB_BANK_WD=str(self.wd))
         self.assertEqual((p.returncode, self.requests), (0, []), p.stderr)
+
+    def test_the_local_bank_keeps_no_remarks(self):
+        """Reasons, uses and problems are words of fixed lists, a case has the fields the service takes, and a leftover word
+        is refused, so that what somebody thought of a case has nowhere to go; the ledger is unmoved by a refusal."""
+        for k in SERVER_VARS:
+            self.e.pop(k)
+        self.e["CASCADELAB_BANK_WD"] = str(self.wd)
+        i = json.loads((self.wd / "working" / "collection.json").read_text())["cases"][0]["id"]
+        said, com = "REMARK what I think of it", ("--commission", "DEMO")
+        case = self.td / "case.json"
+        case.write_text(json.dumps({"original": "A situation. A question? Observed: x.", "notes": said}))
+        before = (self.wd / "LEDGER.json").read_bytes()
+        for args in (["open", i, *com, "--reason", said], ["note", i, *com, "--use", said], ["note", i, *com, "--use", "teaching", "--reference", said],
+                     ["flag", i, said], ["flag", i, "wording", said], ["retire", i, "--reason", said], ["draw", "families", "1", "--purpose", said],
+                     ["find", "synthetic", *com, "--purpose", said], ["add", str(case)], ["amend", "draw-1", said]):
+            with self.subTest(args[0]):
+                p = self.cli(*args)
+                self.assertEqual((p.returncode, p.stdout), (3, ""), p.stderr)
+        self.assertEqual((self.wd / "LEDGER.json").read_bytes(), before)
+        case.write_text('{"original": "A situation. A question? Observed: x."}')
+        answers = self.td / "answers.json"
+        answers.write_text('{"q1": "Five."}')
+        for args in (["open", i, *com, "--reason", "comparison"], ["note", i, *com, "--use", "teaching", "--reference", "abc123"],
+                     ["flag", i, "wording", "--field", "original"], ["find", "synthetic", *com], ["add", str(case), "--developed-for", "Cascade.A"],
+                     ["draw", "families", "1", *com, "--request-id", "draw-0001"], ["answers", "draw-0001", str(answers)],
+                     ["amend", "draw-0001", "--question", "q1", "--answer", "Six."], ["retire", i, "--reason", "duplicate"]):
+            with self.subTest(args[0]):
+                p = self.cli(*args)
+                self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("REMARK", "".join(p.read_text(errors="ignore") for p in self.wd.rglob("*") if p.is_file()))
 
     def test_documented_examples_stay_local_with_the_server_configured(self):
         """The index's bank examples, verbatim, as someone would paste them where the server variables are set."""
@@ -747,7 +784,8 @@ class ReferenceShelf(unittest.TestCase):
         r = self.F.find(self.wd, "synthetic situation", "C-1", "p", "reference", limit=3)
         fams = {x["family"] for x in r["results"]}
         e = [x for x in bank._ledger(self.wd)["events"] if x["event"] == "find"][-1]
-        self.assertEqual((e["participant_id"], e["commission"], e["topic"]), ("p", "C-1", "synthetic situation"))
+        self.assertEqual((e["participant_id"], e["commission"]), ("p", "C-1"))
+        self.assertNotIn("synthetic situation", json.dumps(e) + (self.wd / e["shown_file"]).read_text())      # what was asked for is not kept
         self.assertEqual(bank.sha_bytes((self.wd / e["shown_file"]).read_bytes()), e["shown_sha256"])
         s = bank.state(bank._ledger(self.wd))
         self.assertEqual(s["scoped"][("p", "C-1")], fams)
@@ -989,6 +1027,16 @@ class Casebooks(unittest.TestCase):
         self.assertNotIn(f, d1["provenance"]["families"])
         sel = next(e for e in self.events("select") if e["batch"] == "auth-same-claim")
         self.assertEqual(sel["authored_excluded_families"], [f])
+
+    def test_a_case_developed_for_several_claims_is_evidence_for_none(self):
+        a = self.L.add(self.wd, {"original": "Two gauges disagree. Question?"}, "lead", commission="C-A",
+                       developed_for=["2026-12-08-x-claim", "2026-12-08-y-claim"])
+        self.assertTrue(a["developed_for_recorded"])
+        s = bank.state(bank._ledger(self.wd))
+        self.assertTrue(all(a["family"] in bank.authored_for(s, claim_record=c) for c in ("2026-12-08-x-claim", "2026-12-08-y-claim")))
+        self.assertNotIn(a["family"], bank.authored_for(s, claim_record="2026-12-08-z-claim"))
+        with self.assertRaises(SystemExit):
+            self.L.add(self.wd, {"original": "Another. Question?"}, "lead", developed_for=[])
 
     def test_authored_origin_is_shown_when_drawn_elsewhere(self):
         a = self.L.add(self.wd, {"original": "An authored case. Question?", "domains": ["air"]}, "lead",
@@ -1667,17 +1715,15 @@ class LabSource(unittest.TestCase):
             if man.is_file() else None
         for c in CAPABILITIES:
             with self.subTest(instrument=c["id"]):
-                for k in ("origin", "trust", "cites", "research"):
+                for k in ("files", "trust", "cites"):
                     self.assertIn(k, c)
-                self.assertTrue({"commission", "author", "source"} <= set(c["origin"]))
-                self.assertRegex(c["origin"]["source"], r"^\S+@[0-9a-f]{7,40}$")
+                self.assertFalse({"origin", "research"} & set(c), "an entry says what the instrument is, not how it came")
+                self.assertTrue((ROOT / c["files"][0]).is_file())
                 self.assertTrue(c["trust"].strip().endswith(".") and len(c["trust"]) > 40)
                 self.assertTrue(all(d.count(".") >= 1 for d in c["cites"]["declarations"]))
                 if c["cites"]["declarations"]:
                     self.assertTrue(c["cites"]["modules"], "declarations without their modules")
-                for r in c["research"]:
-                    self.assertRegex(r, r"^[a-hjkmnp-tv-z][2-9a-hjkmnp-tv-z]{7}$")  # a research card key (CE-09)
-                if listed is not None and not c["cites"].get("foundation"):
+                if listed is not None:
                     missing = [m for m in c["cites"]["modules"] if m not in listed]
                     self.assertEqual(missing, [], "cited modules not in the selected foundation's manifest")
 
@@ -1703,8 +1749,6 @@ class LabSource(unittest.TestCase):
                         self.skipTest(INAPPLICABLE + "required only in CI's release tier")    # Owner ruling, CE-02
                     if not c.get("example"):
                         self.skipTest(INAPPLICABLE + "the index gives no runnable example for this entry")
-                    if c.get("pin") and c["pin"] != FID:
-                        self.skipTest(INAPPLICABLE + f"pinned to foundation {c['pin']}; {FID} is selected")
                     absent = [f for f in c.get("repository", []) if not (ROOT.parent / f).is_file()]
                     if absent:                               # 1.19.0: an instrument whose substance is the repository's
                         self.skipTest(INAPPLICABLE + f"this Lab is not in a repository checkout that holds {absent[0]}")
@@ -2415,14 +2459,29 @@ class ToyBoxAndTrials(unittest.TestCase):
 
     def test_branch_retire_and_grounds(self):
         d = self._copy("counts-under-deletion")
-        b = self.trial.branch(str(d), "fn-rows@1", note="extension")
+        b = self.trial.branch(str(d), "fn-rows@1")
         self.assertEqual((b["created"], b["inherits"]), ("fn-rows@2", "fn-rows@1"))
         st = {(x["alternative"], x["workload"]): x["verdict"] for x in self.trial.status(str(d))["status"]}
         self.assertEqual(st[("fn-rows@2", "crossed")], "unrun")
-        self.trial.retire(str(d), "fn-rows@2", "test")
-        self.assertEqual(self.trial.run(str(d), alt="fn-rows@2", workload="crossed")["runs"][0]["verdict"], "pass")
-        with self.assertRaises(self.trial.TrialError):
-            self.trial.retire(str(d), "fn-rows@1", "")
+        # a version is retired by a file of the trial that records its failure, and by nothing else
+        ok = self.trial.run(str(d), alt="fn-rows@2", workload="crossed")["runs"][0]
+        self.assertEqual(ok["verdict"], "pass")
+        passed = next((d / "runs").glob("*fn-rows@2__crossed.json"))
+        note = d / "note.json"; note.write_text(json.dumps({"why": "MARKER-7f3a"}))
+        other = d / "witnesses" / "counts-only@1__crossed.json"
+        for bad in ("MARKER-7f3a because it was slow", "", None, passed, note, d / "README.md", other):
+            with self.subTest(failing=str(bad)), self.assertRaises(self.trial.TrialError):
+                self.trial.retire(str(d), "fn-rows@2", bad)
+        with self.assertRaises(self.trial.TrialError):       # one version's failure retires that version, not its rivals
+            self.trial.retire(str(d), "counts-only", other)
+        (d / "alternatives" / "fn-rows" / "v2.py").write_text(
+            (d / "alternatives" / "counts-only" / "v1.py").read_text())
+        self.trial.run(str(d), alt="fn-rows@2", workload="crossed")
+        failed = sorted((d / "runs").glob("*fn-rows@2__crossed.json"))[-1]
+        r = self.trial.retire(str(d), "fn-rows@2", failed)
+        self.assertEqual(r["failing"], f"runs/{failed.name}")
+        self.assertNotIn("fn-rows@2", {x["alternative"] for x in self.trial.run(str(d), save_run=False)["runs"]})
+        self.assertNotIn("MARKER-7f3a", json.dumps(self.trial.show(str(d))))
         g = self.trial.grounds(str(d))["grounds"][0]
         self.assertEqual(g["state"], "current", g)
         (d / "grounds" / "CountsDelete.lean").write_text((d / "grounds" / "CountsDelete.lean").read_text() + "\n-- x\n")
@@ -2471,7 +2530,7 @@ class ToyBoxAndTrials(unittest.TestCase):
             with self.assertRaises(self.toy.ToyError):
                 self.toy.keep([tmp / "s.json"], bad_name, where=tmp)
 
-    def test_keep_refuses_protected_and_keeps_readings_apart(self):
+    def test_keep_holds_a_runs_files_and_nothing_about_them(self):
         tmp = Path(tempfile.mkdtemp())
         bad = tmp / "packet.json"
         bad.write_text('{"schema": "CASCADELAB-READER-PACKET-1"}')
@@ -2479,11 +2538,31 @@ class ToyBoxAndTrials(unittest.TestCase):
             self.toy.keep([bad], "x", where=tmp)
         good = tmp / "r.json"
         good.write_text(json.dumps({"observed": [1]}))
-        self.toy.keep([good], "k", claim="c", interpretation="first", by="a", where=tmp)
-        self.toy.reinterpret(tmp / "k", "b", "second")
-        sh = self.toy.show(tmp / "k")
-        self.assertTrue(sh["behaviour_intact"])
-        self.assertEqual([i["by"] for i in sh["interpretations"]], ["a", "b"])
+        self.toy.keep([good], "k", where=tmp)
+        self.assertTrue(self.toy.show(tmp / "k")["behaviour_intact"])
+        kept = json.loads((tmp / "k" / "KEPT.json").read_text())
+        self.assertEqual([p.name for p in (tmp / "k").iterdir()], ["KEPT.json"])
+        self.assertEqual((set(kept), set(kept["behaviour"])),
+                         ({"schema", "name", "kept_at", "behaviour", "behaviour_sha256"}, {"files", "environment"}))
+        for name in ("reading.md", "reading.txt", "reading", "reading.json"):
+            (tmp / name).write_text("MARKER-7f3a: what the run means")
+            with self.subTest(file=name), self.assertRaises(self.toy.ToyError):
+                self.toy.keep([tmp / name], "m", where=tmp)
+        self.assertFalse((tmp / "m").exists())
+
+    def test_no_command_takes_a_remark(self):
+        """`toy` and `trial` take names, files and numbers: every option that takes text is listed here."""
+        cli = [sys.executable, "-I", "-B", str(ROOT / "bin" / "cascadelab")]
+        known = {"toy": {"--budget", "--compare", "--name", "--dir", "--out"},
+                 "trial": {"--alt", "--workload", "--timeout", "--limits", "--as", "--demand", "--failing",
+                           "--accept", "--dir", "--out"}}
+        for cmd, names in known.items():
+            text = subprocess.run(cli + [cmd, "--help"], capture_output=True, text=True).stdout
+            valued = set(re.findall(r"(--[a-z-]+) [A-Z{]", text))
+            self.assertLessEqual(valued, names, cmd)
+            for gone in ("--claim", "--interpretation", "--text", "--note", "--reason", "--cmd", "--by"):
+                p = subprocess.run(cli + [cmd, "show", "x", gone, "MARKER-7f3a"], capture_output=True, text=True)
+                self.assertEqual((p.returncode, "unrecognized arguments" in p.stderr), (2, True), (cmd, gone))
 
     def test_committed_trial_evidence_is_current(self):
         """The maintained trials' saved runs are current for their files: nothing in them is stale or unrun."""
@@ -2588,7 +2667,7 @@ class NChecksRelease(unittest.TestCase):
             self.skipTest(INAPPLICABLE + "required only in CI's release tier")
         from cascadelab import nchecks
         s = nchecks.run_all()
-        self.assertNotEqual(s.get("status"), "incompatible", json.dumps(s, default=str)[:2000])
+        self.assertNotIn("status", s, json.dumps(s, default=str)[:2000])             # it is there only when nothing ran
         self.assertFalse(s["failed"], json.dumps(s["failed"], default=str)[:2000])
 
 
@@ -2597,6 +2676,13 @@ class NChecksLists(unittest.TestCase):
     README had gained a test and six controls that the hard-coded N lists skipped)."""
     README = ("lake env lean tests/A.lean        # a\nlake env lean tests/B.lean\n"
               "for c in X Y \\\n         Z; do\n  ! lake env lean controls/$c.lean   # must fail\ndone\n")
+
+    def test_a_source_that_is_the_lean_alone_runs_no_check_and_says_why(self):
+        from unittest.mock import patch
+        from cascadelab import nchecks
+        with tempfile.TemporaryDirectory() as td, patch.dict(os.environ, CASCADELAB_N=str(lean_copy(Path(td) / "N"))):
+            s = nchecks.run_all()
+        self.assertEqual((s["status"], s["total"]), ("unavailable", 0))
 
     def test_lists_follow_the_readme_and_refuse_when_absent(self):
         from cascadelab import nchecks
@@ -2626,7 +2712,7 @@ class ContractReview(unittest.TestCase):
         from cascadelab import contracts as K
         from cascadelab.registry import CAPABILITIES
         fid = "1.0.1"
-        names = sorted({d for c in CAPABILITIES if not c["cites"].get("foundation") for d in c["cites"]["declarations"]})
+        names = sorted({d for c in CAPABILITIES for d in c["cites"]["declarations"]})
         decls = {n: {"typeHash": f"h-{n}", "module": n.rsplit(".", 1)[0], "type_refs": [], "value_refs": []} for n in names}
         decls["Cascade.Helper.deep"] = {"typeHash": "h-deep", "module": "Cascade.Helper", "type_refs": [], "value_refs": []}
         decls["Cascade.Language.sat"]["value_refs"] = ["Cascade.Helper.deep"]       # a cone dependency
@@ -2636,8 +2722,8 @@ class ContractReview(unittest.TestCase):
         return K, CAPABILITIES, decls, mods, old, fid
 
     def citing(self, caps, module=None, decl=None):
-        return {c["id"] for c in caps if not c["cites"].get("foundation")
-                and ((module and module in c["cites"]["modules"]) or (decl and decl in c["cites"]["declarations"]))}
+        return {c["id"] for c in caps
+                if ((module and module in c["cites"]["modules"]) or (decl and decl in c["cites"]["declarations"]))}
 
     def test_changed_cited_module_flags_exactly_its_instruments(self):
         K, caps, decls, mods, old, fid = self.snaps()
@@ -2723,7 +2809,7 @@ class Receipts(unittest.TestCase):
 
     def test_skip_grounds_and_combination(self):
         from cascadelab import receipts as R
-        self.assertEqual(R.classify_skip(N_BOUND), "skip")
+        self.assertEqual(R.classify_skip(INAPPLICABLE + "another foundation is selected"), "skip")
         self.assertEqual(R.classify_skip("Lean/N unavailable: UNPERFORMED"), "fail")   # unable to run is a failure
         t = "run_tests.CL03Ledger.test_real_bank_initial_state_unresolved_and_exploratory"
         self.assertEqual(R.classify_skip(R.PROTECTED_ABSENT + "no companion", t), "skip")  # Owner ruling, CE-02
@@ -2799,16 +2885,6 @@ class Receipts(unittest.TestCase):
             finally:
                 os.environ.pop("CASCADE_BANK_ARCHIVE") if old is None else os.environ.__setitem__("CASCADE_BANK_ARCHIVE", old)
 
-    @unittest.skipUnless(foundation.resolver(), INAPPLICABLE + "standalone Lab: no repository registry")
-    def test_historical_needs_an_earlier_pass_and_a_declared_pin(self):
-        with tempfile.TemporaryDirectory() as d:
-            self.receipt(d, "N+lean4.35.0", "pass", inst="cl03-traces", foundation_id="N")
-            self.assertEqual(self.state(d, "cl03-traces")["execution"], "historical")
-            self.receipt(d, "N+lean4.35.0", "pass", inst="oracle", foundation_id="N")   # no pin: not historical
-            self.assertEqual(self.state(d, "oracle")["execution"], "unchecked")
-            self.receipt(d, "N+lean4.35.0", "fail", inst="cl03-traces", foundation_id="N", t="2026-12-06T00:00:00Z")
-            self.assertEqual(self.state(d, "cl03-traces")["execution"], "unchecked")  # the latest there failed
-
     def test_receipt_rolls_tests_up_per_instrument(self):
         from cascadelab import receipts as R
         from cascadelab.registry import CAPABILITIES
@@ -2816,12 +2892,12 @@ class Receipts(unittest.TestCase):
                 ("OracleSemantics.test_cap_is_resource_not_answer", None, "pass", ""),
                 ("LabSource.test_registry_examples_run", "history", "pass", ""),
                 ("History.test_listed_encoding_shape", None, "fail", "boom"),
-                ("LabSource.test_registry_examples_run", "cl03-traces", "skip", N_BOUND),
+                ("LabSource.test_registry_examples_run", "nchecks", "skip", INAPPLICABLE + "required elsewhere"),
                 ("Receipts.test_skip_grounds_and_combination", None, "pass", "")]
-        r = R.build_receipt(recs, CAPABILITIES, only=["oracle", "history", "cl03-traces"])
+        r = R.build_receipt(recs, CAPABILITIES, only=["oracle", "history", "nchecks"])
         self.assertEqual(r["instruments"]["oracle"]["outcome"], "pass")
         self.assertEqual(r["instruments"]["history"]["outcome"], "fail")
-        self.assertEqual(r["instruments"]["cl03-traces"]["outcome"], "skip")
+        self.assertEqual(r["instruments"]["nchecks"]["outcome"], "skip")
         self.assertEqual(r["shared_tests"]["outcome"], "pass")
         self.assertEqual(r["overall"], "fail")
         self.assertEqual(len(r["instruments"]["oracle"]["tested_digest"]), 64)
@@ -2857,10 +2933,15 @@ class FoundationSelection(unittest.TestCase):
         v = foundation.resolver().load(foundation.REPO)
         st = json.loads(self.run_lab("status").stdout)["foundation"]
         self.assertEqual((st["id"], st["selected_by"]), (v["cascade"]["releases"][v["cascade"]["active_release"]]["source"], "VERSIONS.json active_release"))
+        build = os.environ.get("CASCADE_BUILD_ID") if os.environ.get("CASCADE_SOURCE") else None
+        mounted = build and v["cascade"]["releases"][build.split("+")[0]]["source"]     # a server job's own foundation
         for fid in v["foundations"]:
             st = json.loads(self.run_lab("--foundation", fid, "status").stdout)
             self.assertEqual((st["foundation"]["id"], st["foundation"]["selected_by"]), (fid, "explicit --foundation"))
-            self.assertIn(f"{fid}-{v['foundations'][fid]['native_manifest_sha256'][:16]}", st["n_root"])
+            if fid == mounted:
+                self.assertEqual(st["n_root"], os.environ["CASCADE_SOURCE"])
+            else:
+                self.assertIn(f"{fid}-{v['foundations'][fid]['native_manifest_sha256'][:16]}", st["n_root"])
         p = self.run_lab("--foundation", "no-such-foundation", "status")
         self.assertEqual(p.returncode, 2); self.assertIn("unknown foundation", p.stderr)
 
@@ -2895,7 +2976,7 @@ class FoundationSelection(unittest.TestCase):
 
 
 class CritiqueRegressions(unittest.TestCase):
-    """One test per CL-01 critic finding (docs/CRITIQUE.md); each failed on 0.1.0."""
+    """Regressions of the instruments."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
 
     def cli(self, *args, cwd=None):
@@ -3026,7 +3107,7 @@ class CritiqueRegressions(unittest.TestCase):
 
 @unittest.skipUnless(lean_ready(), "Lean/N build unavailable or --lean not given: UNPERFORMED, not passed")
 class CL03Directory(unittest.TestCase):
-    """Source-bound directory: binding, staleness, lookups, later-assembly extension, conflicts, traces."""
+    """Source-bound directory: binding, staleness, lookups, later-assembly extension, conflicts."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
 
     @classmethod
@@ -3049,17 +3130,21 @@ class CL03Directory(unittest.TestCase):
         from cascadelab.registry import CAPABILITIES
         idx = self.q.Index(self.nidx)
         for c in CAPABILITIES:
-            if c["cites"].get("foundation") and c["cites"]["foundation"] != FID:
-                continue
             for d in c["cites"]["declarations"]:
                 with self.subTest(instrument=c["id"], declaration=d):
                     self.assertIn(d, idx.decls, f"{d} is not declared in {FID}")
 
-    def test_fresh_bound_and_index_md_agrees(self):
+    def test_fresh_bound_and_from_the_lean_alone(self):
         c = self.q.check(self.nidx)
         self.assertTrue(c["fresh"], c["problems"])
         m = json.loads((self.nidx / "META.json").read_text())
-        self.assertTrue(m["index_md_check"]["agrees"], m["index_md_check"]["mismatches"][:3])
+        self.assertEqual({p.name for p in self.nidx.iterdir()},
+                         {"META.json", "decls.jsonl", "modules.json", "entrypoints.json"})
+        with tempfile.TemporaryDirectory() as td:            # from the Lean alone, the same index
+            src = lean_copy(Path(td) / "source")
+            (src / "NATIVE" / "LEAN" / ".lake").symlink_to(env.n_lean_dir() / ".lake")
+            r = self.build.build_n(src, Path(td) / "ix", register=False)
+            self.assertEqual(json.loads((Path(r["index"]) / "META.json").read_text())["files"], m["files"])
         self.assertEqual(m["coverage"]["declmap_missing_from_trace"], [])
         self.assertEqual(m["coverage"]["declmap_trace_disagreements"], [])
         self.assertEqual(m["source"]["archive_sha256"], foundation.current()["archive_sha256"])
@@ -3082,8 +3167,7 @@ class CL03Directory(unittest.TestCase):
 
     def test_wrong_source_refused(self):
         with tempfile.TemporaryDirectory() as td:
-            dst = Path(td) / "N"
-            shutil.copytree(env.n_root(), dst, ignore=shutil.ignore_patterns(".lake"))
+            dst = lean_copy(Path(td) / "N")
             f = dst / "NATIVE" / "LEAN" / "Cascade" / "Sufficiency.lean"
             f.write_text(f.read_text().replace("factors through", "factorises through"))
             c = self.q.check(self.nidx, n_root=dst)
@@ -3094,7 +3178,6 @@ class CL03Directory(unittest.TestCase):
     def test_lookups_missing_ambiguous_absent(self):
         r = json.loads(self.cli("dir", "show", "cback_graph_iff", "--source-lines", "5").stdout)
         self.assertEqual(r["name"], "Organization.Correspondence.cback_graph_iff")
-        self.assertIn("II §6", " ".join(r["records"][0]["book_citations_of_this_name"]))
         p = self.cli("dir", "show", "Cascade.Sufficiency.SuffOnRenamed")
         self.assertEqual(p.returncode, 4); self.assertIn("not found", p.stdout)
         p = self.cli("dir", "show", "comp")
@@ -3105,45 +3188,12 @@ class CL03Directory(unittest.TestCase):
         u = json.loads(self.cli("dir", "uses", "Organization.Correspondence.push_comp_eq_of_back_via_graph").stdout)
         self.assertIn("Organization.Correspondence.cback_graph_iff", u["value_refs"])
         m = json.loads(self.cli("dir", "module", "Cascade.Sufficiency", "--limit", "3").stdout)
-        self.assertEqual(m["decls_shown"], 3); self.assertIn("not mathematical inheritance", m["note"])
+        self.assertEqual(m["decls_shown"], 3); self.assertIn("not a mathematical relationship", m["note"])
 
-    def test_index_md_mismatch_detected(self):
-        from cascadelab.directory import build
-        native = env.n_root() / "NATIVE"
-        mm = build.manifest_map(env.n_root())
-        dl = build.exec_verified(native / "tools" / "docslib.py", mm["tools/docslib.py"], "x_docslib")
-        gd = build.exec_verified(native / "tools" / "gen_docs.py", mm["tools/gen_docs.py"], "x_gen", preload={"docslib": dl})
-        decls = {json.loads(x)["name"]: json.loads(x) for x in (self.nidx / "decls.jsonl").read_text().splitlines()}
-        dm = {n: d for n, d in decls.items() if d["in_declmap"]}
-        graph = {m: v["imports"] or [] for m, v in json.loads((self.nidx / "modules.json").read_text()).items() if v["indexed"]}
-        with tempfile.TemporaryDirectory() as td:
-            shutil.copytree(native / "BOOK", Path(td) / "BOOK")
-            ok, _ = build.index_md_check(td, gd, dm, graph, dl)
-            self.assertTrue(ok["agrees"])
-            f = Path(td) / "BOOK" / "INDEX.md"
-            f.write_text(f.read_text().replace("| I §6 |", "| I §7 |", 1))
-            bad, _ = build.index_md_check(td, gd, dm, graph, dl)
-            self.assertFalse(bad["agrees"])
-        with self.assertRaises(SystemExit):                       # a source not matching N's manifest is not executed
-            with tempfile.TemporaryDirectory() as td:
-                f = Path(td) / "docslib.py"; f.write_text("raise SystemExit(0)\n")
-                build.exec_verified(f, mm["tools/docslib.py"], "x")
-
-    def test_recheck_B4_I6_identifiers_must_belong_to_later_assembly_and_uses_conflict(self):
-        from cascadelab.directory import traces as tr
-        tpl = json.loads((ROOT / "examples" / "traces" / "T-CL03-INV-CORR-GRAPH.json").read_text())
+    def test_uses_never_answers_for_one_of_two_same_named_declarations(self):
         ixs = [self.q.Index(self.nidx)]
-        if FID == "N":                                           # the worked trace pins N's bytes
-            bad = json.loads(json.dumps(tpl)); bad["later"]["assembly"] = "BookIII-provisional"
-            self.assertFalse(tr.validate(bad, ixs, env.n_root())["valid"])
-            bad = json.loads(json.dumps(tpl)); bad["later"]["identifiers"] = [bad["prior"][0]["name"]]
-            self.assertFalse(tr.validate(bad, ixs, env.n_root())["valid"])
-        else:                                                    # an N trace never validates against another foundation
-            r = tr.validate(tpl, ixs, env.n_root())
-            self.assertFalse(r["valid"]); self.assertIn("--foundation N", " ".join(r["errors"]))
         class Fake:                                              # same name, other type, in a second assembly
             id, status, stale = "Clash", "provisional", False
-            cites = []
             decls = {"Cascade.Sufficiency.SuffOn": {"name": "Cascade.Sufficiency.SuffOn", "kind": "def", "module": "X",
                      "typeHash": "1", "typeSha256": "x", "type": "Nat", "type_refs": [], "value_refs": [], "path": "X.lean",
                      "line": 1, "doc": ""}}
@@ -3186,32 +3236,12 @@ class CL03Directory(unittest.TestCase):
 
 
 @unittest.skipUnless(lean_ready(), "Lean/N build unavailable or --lean not given: UNPERFORMED, not passed")
-class CL03Traces(unittest.TestCase):
-    """Inheritance traces: the investigator's worked traces validate; every adverse promotion is refused (CL-03
-    investigator + critic findings, incl. the forged-axiom-line defect of the Lean runner)."""
+class LeanRunner(unittest.TestCase):
+    """The Lean runner reads axioms itself: a line a file prints about them is never believed."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
 
-    def v(self, f, run=True):
-        p = subprocess.run(self.L + ["trace", "validate", str(f)] + (["--run"] if run else []), capture_output=True,
-                           text=True, env=env.tool_env(), cwd=ROOT)
-        return p.returncode, json.loads(p.stdout or "{}")
-
-    @unittest.skipUnless(FID == "N", N_BOUND)
-    def test_worked_examples_valid(self):
-        for f in sorted((ROOT / "examples" / "traces").glob("T-*.json")):
-            rc, r = self.v(f)
-            self.assertEqual(rc, 0, (f.name, r.get("errors")))
-        rc, r = self.v(ROOT / "examples" / "traces" / "T-CL03-INV-CORR-GRAPH.json", run=False)
-        self.assertEqual(rc, 1)                                   # unrun Lean file cannot carry checked_theorem
-
-    @unittest.skipUnless(FID == "N", N_BOUND)
-    def test_adverse_promotions_refused(self):
-        for f in sorted((FIX / "cl03" / "traces").glob("ADV-*.json")):
-            rc, r = self.v(f, run=f.name != "ADV-c4-unrun-leanfile.json")
-            self.assertEqual(rc, 1, (f.name, r))
-
     def test_lean_runner_ignores_printed_axiom_claims(self):
-        p = subprocess.run(self.L + ["lean", str(FIX / "cl03" / "traces" / "SorrySpoof.lean")], capture_output=True,
+        p = subprocess.run(self.L + ["lean", str(FIX / "cl03" / "SorrySpoof.lean")], capture_output=True,
                            text=True, env=env.tool_env())
         r = json.loads(p.stdout)
         self.assertEqual(r["axiom_status"]["CL03Adv.claimed2"], "uses_sorry")
@@ -3598,7 +3628,7 @@ class CL03Ledger(unittest.TestCase):
         self.assertTrue(nchecks.uses_sorry("F.lean:3:8: warning: declaration uses 'sorry'"))
         self.assertFalse(nchecks.uses_sorry("F.lean:3:8: warning: unused variable `sorry_x`"))
 
-    # ---- CL-03 independent critic regressions (docs/CRITIQUE_CL03.md) ----
+    # ---- CL-03 independent critic regressions ----
     def test_B1_out_of_band_collection_change_refused(self):
         with tempfile.TemporaryDirectory() as td:
             wd = Path(td) / "wd"; bank.init_synthetic(wd, n_cases=40)
@@ -3904,7 +3934,7 @@ class CL02ParseAuthority(unittest.TestCase):
         # A 2^70 bearer index is a natural for N and Python alike.
         r = self.cli("book1-diff", "--files", self.M9 / "huge_cand.json")
         self.assertEqual(r.returncode, 0, r.stdout[-800:])
-        # Duplicate object keys follow the foundation's Lean JSON parser (N is the authority, MATH_RETURN O-4):
+        # Duplicate object keys follow the foundation's Lean JSON parser (N is the authority):
         # Lean 4.35 keeps the LAST key and N and Python agree; from Lean 4.36 the parser rejects the file
         # ("duplicate object key"), so the Lab must report the file rejected and give it no semantic answer.
         r = self.cli("book1-diff", "--files", self.M9 / "dup_key.json")
@@ -3968,7 +3998,7 @@ class CL02Environment(unittest.TestCase):
 
 
 class CL02Critique(unittest.TestCase):
-    """One test per CL-02 critic finding repaired (docs/CRITIQUE_CL02.md); fixtures tests/fixtures/cl02."""
+    """Regressions; fixtures tests/fixtures/cl02."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
     C = FIX / "cl02"
 
@@ -3979,9 +4009,11 @@ class CL02Critique(unittest.TestCase):
         if not env.n_root().exists():
             self.skipTest("scratch N absent: UNPERFORMED")
         with tempfile.TemporaryDirectory() as td:
-            dst = Path(td) / "N"
-            shutil.copytree(env.n_root(), dst, ignore=shutil.ignore_patterns(".lake"))
-            self.assertTrue(env.verify_n(dst)["ok"])
+            dst = lean_copy(Path(td) / "N")
+            (Path(td) / "lake").mkdir()
+            (dst / "NATIVE" / "LEAN" / ".lake").symlink_to(Path(td) / "lake")          # a build is no part of the source
+            v = env.verify_n(dst)
+            self.assertEqual((v["ok"], v["part"]), (True, "NATIVE/LEAN"), v)
             (dst / "NATIVE" / "LEAN" / "lakefile.lean").write_text("import Lake\n")
             r = env.verify_n(dst)
             self.assertFalse(r["ok"])
@@ -4172,10 +4204,8 @@ def selected_suite(ids):
 
 
 if __name__ == "__main__":
-    scratch = env.ensure_scratch()                  # 1.3.0: a fresh workspace gets its scratch source here
-    if scratch is not None:
-        print(f"Scratch source: extracted to {scratch.get('extracted')}; verifies: {scratch['ok']}"
-              + ("" if scratch["ok"] else f" ({scratch.get('error') or scratch})"))
+    if not env.server_build() and not (env.n_root() / "NATIVE_MANIFEST.sha256").exists():
+        env.setup(build=False)                      # the byte checks read a verified copy of the source
     if LEAN and not lean_ready():
         e = env.expected_lean()
         print(f"--lean requested but Lean {e['version']} or the built foundation is unavailable: Lean tests UNPERFORMED; failing.")

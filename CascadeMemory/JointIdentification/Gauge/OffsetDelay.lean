@@ -8,12 +8,18 @@ An A→B observation is `(a, b)` with `b = a + τ + δ` (a = A-send time on A's 
 b = B-receive time on B's clock); a B→A observation is `(b, a)` with `a = b - δ + τ'`.
 An experiment fixes the A-send times `EA` and the B-send times `EB`; its observations are
 the two sets of pairs produced.
+
+Two-way experiments leave the parameters open up to a gauge transformation (`obs_eq_iff_gauge`).
+For them a convention `τ = τ'` determines `δ` exactly when `c + c = 0` only for `c = 0`, as in `ℝ`
+(`delta_determined_iff`).
+One-way experiments determine `δ + τ` and nothing else (`oneWay_obs_eq_iff`, `oneWay_nothing_else`).
 -/
 
 namespace Cascade.JointIdentification.Gauge
 
 variable {G : Type*} [AddCommGroup G]
 
+/-- The offset of B's clock and the delays of the two directions.  Delays are constant and readings exact. -/
 structure Params (G : Type*) where
   δ : G
   τ : G
@@ -72,13 +78,11 @@ theorem bwd_eq_iff {θ θ' : Params G} {EB : Set G} (hB : EB.Nonempty) :
     have h2 : b - θ'.δ + θ'.τ' = b + (θ'.τ' - θ'.δ) := by abel
     rw [h1, h2, h]
 
-/-- With both directions exercised, the observations determine exactly `δ + τ` and `τ' - δ`. -/
 theorem obs_eq_iff {θ θ' : Params G} {EA EB : Set G} (hA : EA.Nonempty) (hB : EB.Nonempty) :
     obs θ EA EB = obs θ' EA EB ↔
       θ.δ + θ.τ = θ'.δ + θ'.τ ∧ θ.τ' - θ.δ = θ'.τ' - θ'.δ := by
   simp only [obs, Prod.mk.injEq, fwd_eq_iff hA, bwd_eq_iff hB]
 
-/-- Equal invariants means related by a gauge transformation. -/
 theorem invariants_eq_iff_gauge {θ θ' : Params G} :
     (θ.δ + θ.τ = θ'.δ + θ'.τ ∧ θ.τ' - θ.δ = θ'.τ' - θ'.δ) ↔ ∃ c, θ' = gauge c θ := by
   constructor
@@ -98,30 +102,15 @@ theorem invariants_eq_iff_gauge {θ θ' : Params G} :
     simp only [gauge]
     constructor <;> abel
 
-/-- Two-way experiments determine `(δ, τ, τ')` exactly up to the gauge, and no further. -/
 theorem obs_eq_iff_gauge {θ θ' : Params G} {EA EB : Set G} (hA : EA.Nonempty)
     (hB : EB.Nonempty) : obs θ EA EB = obs θ' EA EB ↔ ∃ c, θ' = gauge c θ := by
   rw [obs_eq_iff hA hB, invariants_eq_iff_gauge]
 
-/-- Symmetry convention `τ = τ'` (on both parameter sets): `δ` is determined.
-Stated over `ℝ` (needs halving / no 2-torsion). -/
-theorem delta_determined_of_symmetric {θ θ' : Params ℝ} {EA EB : Set ℝ} (hA : EA.Nonempty)
-    (hB : EB.Nonempty) (hs : θ.τ = θ.τ') (hs' : θ'.τ = θ'.τ')
-    (h : obs θ EA EB = obs θ' EA EB) : θ.δ = θ'.δ := by
-  obtain ⟨h1, h2⟩ := (obs_eq_iff hA hB).1 h
-  rw [← hs, ← hs'] at h2
-  linarith
-
-/-- Delay `τ` known (the same on both parameter sets): `δ` is determined, even from
-A→B observations alone. -/
 theorem delta_determined_of_tau_known {θ θ' : Params G} {EA : Set G} (hA : EA.Nonempty)
     (hτ : θ.τ = θ'.τ) (h : fwd θ EA = fwd θ' EA) : θ.δ = θ'.δ := by
   rw [fwd_eq_iff hA, hτ] at h
   exact add_right_cancel h
 
-/-- One-way (A→B only) experiments determine `δ + τ` and nothing else: for any `θ` and any
-prescribed `δ'`, `τ'` there is a parameter set with those values producing the same
-observations. -/
 theorem oneWay_obs_eq_iff {θ θ' : Params G} {EA : Set G} (hA : EA.Nonempty) :
     obs θ EA ∅ = obs θ' EA ∅ ↔ θ.δ + θ.τ = θ'.δ + θ'.τ := by
   simp only [obs, bwd, Set.image_empty, Prod.mk.injEq, and_true, fwd_eq_iff hA]

@@ -1,10 +1,20 @@
 import CascadeMemory.Inquiry.Schema.Resolves
 
 /-!
-# A005 — separating witnesses (concrete Cascade inputs)
+# Schemas that separate `allResolve`, `covers` and resolution of the question
 
-All on the one-description inputs of `Inquiry.Examples` and the polar question
-`qE` ("is the motor energized?"), whose possible answers are `yes` and `no`.
+All on the one-description inputs of `Inquiry.Examples` and the polar question `qE` ("is the motor energized?"), whose
+possible answers are `yes` and `no`.
+
+* `obsEF` is not exhaustive.  Every outcome leaves at most one answer, `yes` and `no` are both possible, some outcome
+  is feasible, some admissible world predicts nothing, and no observation that is constant on the admissible worlds
+  that predict nothing resolves the question on the admissible family (`witness_a`).  Every feasible outcome also
+  excludes a possible answer (`witness_a_reduce`).
+* `obsNone` has no outcome, so the conditions on every outcome hold vacuously, and no possible answer occurs under an
+  outcome (`witness_b`).
+* `obsHum` has outcomes that overlap.  Some outcome leaves two answers, although the selection `humSel` resolves the
+  question where the schema predicts an outcome (`witness_c`); so "every selection" cannot be weakened to "some
+  selection" in `Rel.allResolve_iff_selections`.
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge.Examples.SeparatingWitnesses
@@ -12,9 +22,9 @@ namespace Cascade.Inquiry.Schema.Bridge.Examples.SeparatingWitnesses
 open Cascade _root_.Inquiry Inquiry.Examples
 open Cascade.Observation (Resolves)
 
-/-! ## (a) Non-exhaustive: resolves where it predicts, not on the whole family -/
+/-! ## (a) A schema that is not exhaustive -/
 
-/-- One outcome, "energized and free". Worlds not energized-and-free predict nothing. -/
+/-- One outcome, "energized and free".  Worlds not energized and free predict nothing. -/
 abbrev obsEF : Obs := ⟨"energized and free", [.and (E true) (F true)]⟩
 
 theorem predicts_EF {W : World} (hr : W.ref 0 = some 0) (o : Nat) :
@@ -34,14 +44,10 @@ theorem predicts_EF {W : World} (hr : W.ref 0 = some 0) (o : Nat) :
     exact ⟨h1, h2⟩
 
 theorem witness_a :
-    -- semantic allResolve holds
     (∀ o a a', Inquiry.Field Ifree qE obsEF a o → Inquiry.Field Ifree qE obsEF a' o → a = a') ∧
-    -- two possible answers
     PossibleAns Ifree qE .yes ∧ PossibleAns Ifree qE .no ∧
-    -- some outcome is feasible, and some admissible world predicts nothing
     Feasible Ifree obsEF 0 ∧
     (∃ W, Admissible Ifree W ∧ ∀ o, ¬ obsEF.Predicts Ifree W o) ∧
-    -- no observation that cannot tell non-predicting worlds apart resolves on the whole family
     (∀ (O : Type) (obs : World → O),
       (∀ W W', Admissible Ifree W → Admissible Ifree W' →
         (∀ o, ¬ obsEF.Predicts Ifree W o) → (∀ o, ¬ obsEF.Predicts Ifree W' o) → obs W = obs W') →
@@ -64,9 +70,6 @@ theorem witness_a :
     rw [answer_qE rfl, answer_qE rfl] at this
     simp [w1] at this
 
-/-- In witness (a) `allReduce` also holds: the only feasible outcome excludes `no`.  So for a
-non-exhaustive schema, semantic allResolve ∧ allReduce on a nonempty family does not give
-resolution on the whole admissible family (contrast `Residual.needed_iff`, functional case). -/
 theorem witness_a_reduce :
     ∀ o, Feasible Ifree obsEF o →
       ∃ a, PossibleAns Ifree qE a ∧ ¬ Inquiry.Field Ifree qE obsEF a o := by
@@ -77,7 +80,7 @@ theorem witness_a_reduce :
   rw [answer_qE hr, if_pos ((predicts_EF hr o).mp hp).2.1] at ha
   cases ha
 
-/-! ## (b) No feasible outcome: allReduce and allResolve vacuous, covers fails -/
+/-! ## (b) No feasible outcome -/
 
 /-- The empty schema: no outcomes declared. -/
 abbrev obsNone : Obs := ⟨"no outcome", []⟩
@@ -95,7 +98,7 @@ theorem witness_b :
     h .yes ⟨w1 true false false, adm_fan _ _ _ (by simp), by rw [answer_qE rfl]; rfl⟩
   exact hnp W o hp
 
-/-! ## (c) Non-exclusive: allResolve fails although some selection resolves -/
+/-! ## (c) Overlapping outcomes -/
 
 /-- The resolving selection for the hum test: "hum" for energized worlds, "silent" otherwise. -/
 def humSel (W : World) : Nat := if W.val 0 0 = true then 0 else 1
@@ -121,12 +124,5 @@ theorem witness_c :
   rw [answer_qE (ref0 hW), answer_qE (ref0 hW')]
   unfold humSel at he
   by_cases h1 : W.val 0 0 = true <;> by_cases h2 : W'.val 0 0 = true <;> simp_all
-
-/-- Hence the `∀ selection` of (1) cannot be weakened to `∃ selection`. -/
-theorem exists_selection_not_enough :
-    ¬ ((∃ obs, Bridge.Selection Ifan obsHum obs ∧
-          Resolves (Bridge.PredDom Ifan obsHum) obs (answerOf Ifan qE)) →
-        ∀ o a a', Inquiry.Field Ifan qE obsHum a o → Inquiry.Field Ifan qE obsHum a' o → a = a') :=
-  fun h => witness_c.2.1 (h ⟨humSel, witness_c.2.2⟩)
 
 end Cascade.Inquiry.Schema.Bridge.Examples.SeparatingWitnesses

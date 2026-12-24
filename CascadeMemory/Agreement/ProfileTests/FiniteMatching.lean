@@ -2,9 +2,15 @@ import Cascade.Agreement
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Prod
 
-/-! Retrospective comparison for the November 28 Integrated program. These are new
-proofs. The profile grammar is ordinary finite Boolean syntax on an arbitrary
-index type. The final section reads two classifications at the very same leaf. -/
+/-!
+# Boolean tests of profiles and finite matching
+
+The tests of a profile are the finite Boolean formulas over an arbitrary index type.  One family has its answer fields
+inside those of another for every premise and question iff each of its profiles is matched in the other on every finite
+list of indices (`field_subset_iff_finiteMatch`).  The last section reads two classifications at the same leaf: the
+pairs of features that occur together can be prescribed on a given set of leaves iff it has a distinct leaf for each
+pair (`realizesPairs_iff`).
+-/
 namespace Cascade.Agreement.ProfileTests
 
 variable {I : Type}
@@ -58,8 +64,6 @@ def field (Γ : Set (I → Bool)) (prem question : Test I) : Set Bool :=
 def FiniteMatch (Γ Δ : Set (I → Bool)) : Prop :=
   ∀ p ∈ Γ, ∀ is : List I, ∃ q ∈ Δ, ∀ i ∈ is, q i = p i
 
-/-- A finite list of jointly signed answers is one test. Conversely every premise and
-question depend jointly on one finite list. No finite-family hypothesis. -/
 theorem field_subset_iff_finiteMatch (Γ Δ : Set (I → Bool)) :
     (∀ f g : Test I, field Γ f g ⊆ field Δ f g) ↔ FiniteMatch Γ Δ := by
   constructor
@@ -76,28 +80,12 @@ theorem field_subset_iff_finiteMatch (Γ Δ : Set (I → Bool)) :
     have g_eq := Test.local_eval q p g fun i hi => eq i (List.mem_append_right _ hi)
     exact ⟨q, hq, f_eq.2 hf, g_eq.trans hg⟩
 
-/-- Exactly the profile families determined by their finite Boolean answer fields
-against arbitrary rivals are those containing every finitely matchable profile,
-in the one-sided sense that field inclusion into them forces profile inclusion. -/
-theorem finite_closure_criterion (Δ : Set (I → Bool)) :
-    (∀ Γ, (∀ f g : Test I, field Γ f g ⊆ field Δ f g) → Γ ⊆ Δ) ↔
-    ∀ p, (∀ is : List I, ∃ q ∈ Δ, ∀ i ∈ is, q i = p i) → p ∈ Δ := by
-  constructor
-  · intro h p hp
-    apply h {p} _ (Set.mem_singleton p)
-    apply (field_subset_iff_finiteMatch _ _).2
-    intro q hq
-    simpa [Set.mem_singleton_iff.mp hq] using hp
-  · intro h Γ hsub p hp
-    exact h p ((field_subset_iff_finiteMatch _ _).1 hsub p hp)
-
 section CoLocation
 
 variable {A B L : Type}
 
-/-- Two feature inventories on one carrier. A leaf can have at most one feature
-of each inventory. The cross-inventory same-leaf readings must be exactly R.
-There is no independent marginal-presence or total-classification requirement. -/
+/-- Two feature inventories on the leaves `L`.  A leaf has at most one feature of each inventory, and the pairs of
+features that occur at one leaf are exactly those of `R`.  A leaf may be unlabelled, and a pair may occur at several. -/
 def RealizesPairs (R : A → B → Prop) (L : Type) : Prop :=
   ∃ (left : L → A → Prop) (right : L → B → Prop),
     (∀ l a a', left l a → left l a' → a = a') ∧
@@ -106,8 +94,6 @@ def RealizesPairs (R : A → B → Prop) (L : Type) : Prop :=
 
 abbrev Pairs (R : A → B → Prop) := { p : A × B // R p.1 p.2 }
 
-/-- A complete cross-feature trace is realizable on the specified leaves exactly
-when they have room for a distinct witness for every positive pair. -/
 theorem realizesPairs_iff (R : A → B → Prop) :
     RealizesPairs R L ↔ Nonempty (Pairs R ↪ L) := by
   classical

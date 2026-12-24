@@ -116,11 +116,12 @@ class OrganizationTest(unittest.TestCase):
 
 
 class PartsTest(unittest.TestCase):
-    def test_reuse_guidance_is_for_unsettled_research_families(self):
+    def test_reuse_guidance_is_for_standing_research_families(self):
         f = {"members": [{"tier": "research"}], "rank": "family"}
         self.assertIn("callers=true", existing.reuse_hint([f])["reuse"])
         self.assertFalse(existing.reuse_hint([dict(f, rank="lead")]))
-        self.assertFalse(existing.reuse_hint([dict(f, standing={"status": "justified-difference"})]))
+        self.assertTrue(existing.reuse_hint([dict(f, standing={"status": "not consolidated"})]))
+        self.assertFalse(existing.reuse_hint([dict(f, standing={"status": "pinned history"})]))
         self.assertFalse(existing.reuse_hint([dict(f, members=[{"tier": "foundation"}])]))
 
     def test_the_servers_name_for_the_build_read_is_that_build(self):
@@ -135,11 +136,53 @@ class PartsTest(unittest.TestCase):
                 with unittest.mock.patch.object(tree, "selected_build", lambda build=build: build):
                     self.assertEqual(len(index.problems(ix, index_only=True)[1]), refused, build)
 
+    def test_a_ledgers_decision_shows_in_no_standing(self):
+        """Families alike but for what a ledger decided of them stand alike, whatever the decision was, in the account
+        and in the index; only a merge and a wait on the foundation are states of the mathematics."""
+        import account
+        states = {"merged", "needs-foundation"}
+        decisions = {d["decision"] for d in account.load_ledgers()[1].values()} - states | {None, "PLANTED VERDICT"}
+        self.assertIn("justified-difference", decisions)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp)
+            for tiers, want in ((("research", "foundation"), "not consolidated"), (("foundation",) * 2, "foundation")):
+                made = {f"D-{n:016x}": d for n, d in enumerate(sorted(decisions, key=str))}
+                (tmp / "families.json").write_text(json.dumps({"families": [
+                    {"id": i, "class": "definitional_copy", "digest": i,
+                     "members": [{"name": f"A{n}", "file": "a", "tier": t} for n, t in enumerate(tiers)]} for i in made]}))
+                ledgers = {i: {"decision": d, "ledger": "x", "separated_by": None} for i, d in made.items() if d}
+                with unittest.mock.patch.object(account, "load_ledgers", lambda: ([], ledgers)), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    account.residuals(tmp / "families.json", tmp)
+                rows = json.loads((tmp / "residuals.json").read_text())
+                self.assertEqual(len(rows), len(made))
+                self.assertEqual({json.dumps(index.for_readers(r, {})) for r in rows}, {json.dumps({"standing": {"status": want}})})
+
+    def test_a_separating_declaration_is_given_by_name_or_not_at_all(self):
+        row = {"status": "not consolidated", "separated_by": "A.differ"}
+        shown = existing.brief_family({"id": "D-1", "class": "definitional_copy", "members": [], **index.for_readers(row, {"A.differ": []})})
+        self.assertEqual(shown["separated_by"], "A.differ")
+        self.assertNotIn("separated_by", index.for_readers(dict(row, separated_by="PLANTED they serve other ends"), {"A.differ": []}))
+
+    def test_the_stored_index_does_not_tell_which_families_were_decided(self):
+        """In the stored index the standing of a family follows from its members and its merges alone."""
+        import account
+        decided = account.load_ledgers()[1]
+        ix = existing.Index()
+        stood = {}
+        for i, f in ix.families.items():
+            if (decided.get(i) or {}).get("decision") in ("merged", "needs-foundation") or \
+                    any("/Inherited/" in m["file"] for m in f["members"]):
+                continue
+            inside = {m["tier"] for m in f["members"]} == {"foundation"}
+            stood.setdefault(inside, set()).add(existing.brief_family(f)["standing"]["status"])
+        self.assertEqual(stood, {True: {"foundation"}, False: {"not consolidated"}})
+
     def test_withhold_lists(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = pathlib.Path(tmp)
-            (tmp / "a.json").write_text(json.dumps({"files": [{"successor": "X/A.lean"}, {"successor": None}]}))
-            (tmp / "b.json").write_text(json.dumps({"workspace_versions": {"X/B.lean": [{"successor": "X/B__ws.lean"}]}}))
+            (tmp / "a.json").write_text(json.dumps(["X/A.lean"]))
+            (tmp / "b.json").write_text(json.dumps(["X/A.lean", "X/B__ws.lean"]))
             (tmp / "c.json").write_text(json.dumps(["Y/C.lean"]))
             paths, sources = index.withheld_paths([tmp / "a.json", tmp / "b.json", tmp / "c.json", tmp / "absent.json"])
         self.assertEqual(paths, {"X/A.lean", "X/B__ws.lean", "Y/C.lean"})
@@ -272,24 +315,12 @@ class IndexAndInquiryTest(unittest.TestCase):
         (cls.data / "account").mkdir()
         fams = json.loads((cls.data / "families" / "families.json").read_text())["families"]
         (cls.data / "account" / "residuals.json").write_text(json.dumps(
-            [{"id": f["id"], "class": f["class"], "status": "untouched", "why": "test"} for f in fams]))
+            [{"id": f["id"], "class": f["class"], "status": "not consolidated", "why": "type mismatch"} for f in fams]))
         (cls.data / "account" / "mapping.json").write_text(json.dumps(
             [{"old": "Gone.double", "survivor": "F.double", "survivor_file": "F/Base.lean", "file": tree.TREE_PREFIX + "T/A.lean",
-              "family": "x", "ledger": "test", "bridge": False},
+              "family": "x", "ledger": "test", "bridge": False, "why": "type mismatch"},
              {"old": "Gone.other", "survivor": "B2.quad", "survivor_file": tree.TREE_PREFIX + "T/B2.lean",
               "file": tree.TREE_PREFIX + "T/B2.lean", "family": "y", "ledger": "test", "bridge": False}]))
-        import migrate
-        A, F = tree.TREE_PREFIX + "T/A.lean", tree.TREE_PREFIX + "T/B.lean"
-        names, build = [(A, "A.double"), (F, "B.double")], foundation["build_id"]
-        tools = {n: tree.file_sha(HERE.parent / n) for n in migrate.BASIS_TOOLS}
-        basis = {"names": names, "tools": tools, "build": build,
-                 "digest": migrate.basis_digest(migrate.facts(cls.data / "dump"), names, tools, build)}
-        row = {"old": "A.double", "file": A, "survivor": "B.double", "ledger": "test", "family": "x",
-               "kind": "suspected", "error": "type mismatch"}
-        (cls.data / "account" / "withdrawals.json").write_text(json.dumps([
-            dict(row, basis=basis), dict(row, basis=dict(basis, digest="0" * 64)),
-            dict(row, basis=dict(basis, build="another", digest="0" * 64)), dict(row, basis=None),
-            dict(row, survivor="B2.quad", basis=None), dict(row, survivor="Gone.double", basis=None)]))
         (root / "held.json").write_text(json.dumps(["T/B2.lean"]))
         cls.index = root / "index"
         cls.build_args = ["build", "--source-revision", "0" * 40, "--data", str(cls.data), "--out", str(cls.index),
@@ -340,17 +371,13 @@ class IndexAndInquiryTest(unittest.TestCase):
         finally:
             fam.write_text(saved)
 
-    def test_a_withdrawn_merge_is_shown_with_its_reason_and_currency(self):
+    def test_the_index_holds_no_remark_about_a_merge(self):
+        whole = "".join(p.read_text() for p in self.index.iterdir())
+        self.assertNotIn("type mismatch", whole)
+        self.assertFalse((self.index / "withdrawals.json").exists())
         code, got = self.ask("name", "A.double")
-        rows = got["declarations"][0]["merges_withdrawn"]
-        self.assertEqual([r["inputs_unchanged"] for r in rows], [True, False, False, None, None])   # the held one is out
-        self.assertEqual({r["reason"] for r in rows}, {"type mismatch"})
-        self.assertIn("a declaration it rested on", rows[1]["inputs_note"])
-        self.assertIn("the foundation build", rows[2]["inputs_note"])
-        self.assertTrue(rows[0]["both_stand"] and rows[0]["same_digest"])
-        self.assertFalse(rows[4]["both_stand"])                     # its survivor no longer stands
-        code, got = self.ask("name", "B.double")                    # asked from the other side
-        self.assertEqual(len(got["declarations"][0]["merges_withdrawn"]), 4)
+        self.assertNotIn("merges_withdrawn", got["declarations"][0])
+        self.assertNotIn('"why"', json.dumps(got))
 
     def test_an_absent_name_is_not_called_new(self):
         code, got = self.ask("name", "Nothing.here")
@@ -365,10 +392,10 @@ class IndexAndInquiryTest(unittest.TestCase):
         self.assertEqual({c["name"] for c in row["copies"]}, {"F.double", "B.double"})
         fam = [f for f in row["families"] if f["class"] == "definitional_copy"][0]
         self.assertEqual(fam["survivor"]["name"], "F.double")
-        self.assertEqual(fam["standing"]["status"], "untouched")
-        # a family nobody has settled, with a member in the tree: the answer says what to run after a change
+        self.assertEqual(fam["standing"]["status"], "not consolidated")
+        # a family with a member in the tree: the answer says what to run after a change
         self.assertIn("consolidate.py plan " + tree.TREE_PREFIX + "T/", got["after_a_change"])
-        self.assertIn("README.md#the-consolidation-routine", got["after_a_change"])
+        self.assertIn("EXISTING_MATHEMATICS.md#changing-mathematics-is-separate", got["after_a_change"])
         code, got = self.ask("name", "Gone.double")
         self.assertEqual(got["deleted"][0]["survivor"], "F.double")
         code, got = self.ask("name", "B2.quad")
@@ -403,7 +430,7 @@ class IndexAndInquiryTest(unittest.TestCase):
         self.assertEqual(got["totals"]["same_after_unfolding_only"], 1)
         self.assertTrue(any(f["class"] == "definitional_copy" for f in by["Fresh.twice"]["families_of_those"]))
         # the Lab shows the end of the output: the totals are said again there, then what to run after a change
-        self.assertEqual(list(got)[-2:], ["totals", "after_a_change"])
+        self.assertEqual(list(got)[-3:], ["totals", "reuse", "after_a_change"])
         self.assertEqual(got["totals"]["declarations_read"], got["declarations_read"])
         self.assertEqual(got["totals"]["with_an_existing_copy"], 4)
         self.assertEqual(got["totals"]["index"]["revision"], "0" * 40)
@@ -416,7 +443,7 @@ class IndexAndInquiryTest(unittest.TestCase):
         self.assertTrue(all(isinstance(line, str) for line in got["declarations"]))
         self.assertIn("same digest as ", got["declarations"][0])
         self.assertIn(" more (--limit N, or without --summary for all)", got["declarations"][-1])
-        self.assertEqual(list(got)[-2:], ["totals", "after_a_change"])
+        self.assertEqual(list(got)[-3:], ["totals", "reuse", "after_a_change"])
         self.assertEqual(got["totals"]["with_an_existing_copy"], 4)
 
     def test_other_tools_or_build_are_refused(self):

@@ -2,50 +2,42 @@ import Mathlib.Order.Setoid.Partition
 import Mathlib.Logic.Relation
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Basic.Finite.Prod
+import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 
 /-!
-# Cascade.Dynamics.Bisimulation — coarsest stable refinement and bisimilarity
+# Coarsest stable refinement and bisimilarity
 
-Companion formalization for CascadeLibrary (commission LIB-P01). **This file never imports canonical
-Cascade**; it imports only Mathlib, at the revision pinned in `COMMISSIONS/LIB-P01/lakefile.toml`
-(the same Mathlib as the CascadeRuntime lock of the Cascade release the bridges pin).
+Three notions on a labelled transition system `T` over states `S` with labels
+`L`, relative to an initial partition `p : Setoid S`:
 
-It renders three external notions on a labelled transition system `T` over states `S` with labels
-`L`, relative to an initial partition `p : Setoid S` (the partition "by observation"):
-
-* **Park–Milner bisimulation** (the labelled-powerset instance of coalgebraic bisimulation):
-  `IsBisim T R` — the back-and-forth condition for an arbitrary relation `R`; `IsBisimWrt T p R`
-  adds `R ⊆ p`; `Bisimilar T p` is the union of all such relations.
-* **Paige–Tarjan stability** (standard statement of the relational coarsest partition problem; the
-  1987 paper was **not consulted**): a partition `r` is stable when, for every label `a` and every
-  block `C` of `r`, related states either both or neither have an `a`-successor in `C`.  For a
-  partition this is the back-and-forth condition (`isBisim_iff_blocks`), so there is one definition:
-  a stable partition is a setoid `r` with `IsBisim T r`.
-  `coarsestStableRefinement T p` is the supremum of the stable partitions below `p`.
+* **Park–Milner bisimulation**: `IsBisim T R` is the back-and-forth condition for an arbitrary relation `R`;
+  `IsBisimWrt T p R` adds `R ⊆ p`; `Bisimilar T p` is the union of all such relations.
+* **Paige–Tarjan stability**: a partition `r` is stable when, for every label `a` and every block `C` of `r`, related
+  states either both or neither have an `a`-successor in `C`.  For a partition this is the back-and-forth condition
+  (`isBisim_iff_blocks`), so a stable partition is a setoid `r` with `IsBisim T r`.  `coarsestStableRefinement T p` is
+  the supremum of the stable partitions below `p`.
 * **The splitting iteration** `approx T p n`: `p`, then repeatedly keep only those pairs whose
   `a`-successors meet the same blocks of the current partition (`split`, `split_iff_blocks`).
-  This is the *semantics* of naive partition refinement, not Paige–Tarjan's `O(m log n)` algorithm.
 
 ## Results
 
-1. `isBisim_iff_blocks` — for an equivalence relation, the back-and-forth condition is block-form
+1. `isBisim_iff_blocks`: for an equivalence relation, the back-and-forth condition is block-form
    stability.
-2. `isBisim_eqvGen`, `isBisim_sSup` — the equivalence closure of a bisimulation is one; the supremum
+2. `isBisim_eqvGen`, `isBisim_sSup`: the equivalence closure of a bisimulation is one; the supremum
    of stable partitions is stable.
-3. `bisimilar_iff_csr` — **for every LTS, with no finiteness hypothesis**, bisimilarity relative to
-   `p` is the coarsest stable refinement of `p`.
-4. `csr_le_approx`, `approx_fixed_eq_csr` — the iteration never drops below the coarsest stable
+3. `bisimilar_iff_csr`: for every LTS, with no finiteness hypothesis, bisimilarity relative to
+   `p` is the coarsest stable refinement of `p`; so it is itself a bisimulation (`bisimilar_isBisim`).
+4. `csr_le_approx`, `approx_fixed_eq_csr`: the iteration never drops below the coarsest stable
    refinement, and if it ever stops changing it has reached it.
-5. `exists_approx_eq_csr` — **finite state spaces**: it is reached after finitely many rounds.
-6. `omegaApprox_eq_csr` — **image-finite systems** (finitely many `a`-successors of each state for
-   each `a`), any state space: the intersection of the ω-many iterates is it.
-7. `Counter.omegaApprox_ne_csr` — without image-finiteness the intersection of the iterates can be
-   strictly coarser: two states agree at every finite stage and are not bisimilar.
-8. Deterministic systems (`Deterministic`): the coarsest stable refinement of the kernel of the
-   output is the kernel of the behaviour map `beh : S → (List L → O)` (`Deterministic.csr_iff_beh`),
-   and `beh` is the unique map satisfying the coinductive equations (`Deterministic.beh_unique`) —
-   the concrete content, for Moore automata, of "the kernel of the unique map to the final
-   coalgebra".
+5. `omegaApprox_eq_csr`: for image-finite systems (finitely many `a`-successors of each state for
+   each `a`), on any state space, the intersection of the iterates is the coarsest stable refinement.
+6. `Examples.Counter.omegaApprox_ne_csr`: without image-finiteness the intersection of the iterates can be
+   strictly coarser: two states agree at every finite stage and are not bisimilar.  In this system the state `s` has
+   infinitely many successors (`Examples.Counter.infinitely_branching`).
+7. Deterministic systems (`Deterministic`): the coarsest stable refinement of the kernel of the
+   output is the kernel of the behaviour map `beh : S → (List L → O)` (`Deterministic.csr_iff_beh`).
+   `beh` is the unique homomorphism into the functions `List L → O`, with output `φ ↦ φ []` and `a`-transition
+   `φ ↦ fun w => φ (a :: w)` (`Deterministic.beh_unique`).
 -/
 
 namespace Cascade.Dynamics.Bisimulation
@@ -77,7 +69,6 @@ def IsBisimWrt (p : Setoid S) (R : S → S → Prop) : Prop :=
 def Bisimilar (p : Setoid S) (x y : S) : Prop :=
   ∃ R, IsBisimWrt T p R ∧ R x y
 
-/-- The equivalence closure of a bisimulation is a bisimulation. -/
 theorem isBisim_eqvGen {R : S → S → Prop} (h : IsBisim T R) : IsBisim T (Relation.EqvGen R) := by
   intro x y hxy
   induction hxy with
@@ -111,9 +102,6 @@ theorem isBisim_eqvGen {R : S → S → Prop} (h : IsBisim T R) : IsBisim T (Rel
 
 /-! ## Paige–Tarjan stability -/
 
-/-- **For an equivalence relation, the back-and-forth condition is stability in block form**: for
-every label `a` and every block `C` of `r`, if one of two `r`-related states has an `a`-successor in
-`C`, so does the other. -/
 theorem isBisim_iff_blocks (r : Setoid S) :
     IsBisim T r ↔ ∀ a, ∀ C ∈ r.classes, ∀ x y, r x y →
       (∃ x' ∈ C, T.step a x x') → ∃ y' ∈ C, T.step a y y' := by
@@ -132,7 +120,6 @@ theorem isBisim_iff_blocks (r : Setoid S) :
 def coarsestStableRefinement (p : Setoid S) : Setoid S :=
   sSup {r | r ≤ p ∧ IsBisim T r}
 
-/-- The supremum of any set of stable partitions is stable. -/
 theorem isBisim_sSup (X : Set (Setoid S)) (hX : ∀ r ∈ X, IsBisim T r) :
     IsBisim T (sSup X : Setoid S) := by
   rw [Setoid.sSup_eq_eqvGen]
@@ -148,13 +135,10 @@ theorem csr_le (p : Setoid S) : coarsestStableRefinement T p ≤ p :=
 theorem csr_isBisim (p : Setoid S) : IsBisim T (coarsestStableRefinement T p) :=
   isBisim_sSup T _ fun _ hr => hr.2
 
-/-- **Coarsest**: every stable partition below `p` refines it. -/
 theorem le_csr {p r : Setoid S} (hle : r ≤ p) (hs : IsBisim T r) :
     r ≤ coarsestStableRefinement T p :=
   le_sSup ⟨hle, hs⟩
 
-/-- **Bisimilarity relative to `p` is the coarsest stable refinement of `p`** — for every LTS,
-with no finiteness or image-finiteness hypothesis. -/
 theorem bisimilar_iff_csr (p : Setoid S) (x y : S) :
     Bisimilar T p x y ↔ coarsestStableRefinement T p x y := by
   constructor
@@ -171,6 +155,9 @@ theorem bisimilar_iff_csr (p : Setoid S) (x y : S) :
   · intro h
     exact ⟨coarsestStableRefinement T p,
       ⟨csr_isBisim T p, fun a b hab => csr_le T p hab⟩, h⟩
+
+theorem bisimilar_isBisim (p : Setoid S) : IsBisim T (Bisimilar T p) := by
+  rw [funext₂ fun x y => propext (bisimilar_iff_csr T p x y)]; exact csr_isBisim T p
 
 /-! ## The splitting iteration -/
 
@@ -204,8 +191,6 @@ def split (r : Setoid S) : Setoid S where
 
 theorem split_apply (r : Setoid S) (x y : S) : split T r x y ↔ SplitRel T r x y := Iff.rfl
 
-/-- The splitting round in Paige–Tarjan's block form: `x, y` stay together iff they were together
-and, for every label and every block `C` of `r`, both or neither have an `a`-successor in `C`. -/
 theorem split_iff_blocks (r : Setoid S) (x y : S) :
     split T r x y ↔ r x y ∧ ∀ a, ∀ C ∈ r.classes,
       ((∃ x' ∈ C, T.step a x x') ↔ (∃ y' ∈ C, T.step a y y')) := by
@@ -230,7 +215,6 @@ theorem split_iff_blocks (r : Setoid S) (x y : S) :
 
 theorem split_le (r : Setoid S) : split T r ≤ r := fun _ _ h => ((split_apply T r _ _).1 h).1
 
-/-- `split r = r` exactly when `r` is stable. -/
 theorem split_eq_iff_isBisim (r : Setoid S) : split T r = r ↔ IsBisim T r := by
   constructor
   · intro h x y hxy
@@ -242,7 +226,6 @@ theorem split_eq_iff_isBisim (r : Setoid S) : split T r = r ↔ IsBisim T r := b
     intro x y hxy
     exact (split_apply T r x y).2 ⟨hxy, h x y hxy⟩
 
-/-- Splitting is monotone. -/
 theorem split_mono {r s : Setoid S} (h : r ≤ s) : split T r ≤ split T s := by
   intro x y hxy
   rw [split_apply] at hxy ⊢
@@ -268,38 +251,19 @@ theorem approx_succ_le (p : Setoid S) (n : ℕ) : approx T p (n + 1) ≤ approx 
 theorem approx_antitone (p : Setoid S) : Antitone (approx T p) :=
   antitone_nat_of_succ_le (approx_succ_le T p)
 
-/-- A stable partition below `r` is below `split r`. -/
 theorem isBisim_le_split {r s : Setoid S} (hs : IsBisim T s) (h : s ≤ r) : s ≤ split T r := by
   rw [← (split_eq_iff_isBisim T s).2 hs]
   exact split_mono T h
 
-/-- **The iteration never drops below the coarsest stable refinement.** -/
 theorem csr_le_approx (p : Setoid S) (n : ℕ) : coarsestStableRefinement T p ≤ approx T p n := by
   induction n with
   | zero => exact csr_le T p
   | succ n ih => exact isBisim_le_split T (csr_isBisim T p) ih
 
-/-- **If the iteration stops changing, it has reached the coarsest stable refinement.** -/
 theorem approx_fixed_eq_csr (p : Setoid S) (n : ℕ) (h : approx T p (n + 1) = approx T p n) :
     approx T p n = coarsestStableRefinement T p := by
   apply le_antisymm _ (csr_le_approx T p n)
   exact le_csr T (approx_antitone T p (Nat.zero_le n)) ((split_eq_iff_isBisim T _).1 h)
-
-/-- **Finite state spaces**: the iteration reaches the coarsest stable refinement after finitely
-many rounds. -/
-theorem exists_approx_eq_csr [Finite S] (p : Setoid S) :
-    ∃ n, approx T p n = coarsestStableRefinement T p := by
-  have hfin : Finite (Setoid S) :=
-    Finite.of_injective (fun r : Setoid S => fun q : S × S => r q.1 q.2) (fun r s h => by
-      ext x y; exact iff_of_eq (congrFun h (x, y)))
-  obtain ⟨i, j, hij, heq⟩ := Finite.exists_ne_map_eq_of_infinite (approx T p)
-  rcases lt_or_gt_of_ne hij with h | h
-  · refine ⟨i, approx_fixed_eq_csr T p i (le_antisymm (approx_succ_le T p i) ?_)⟩
-    calc approx T p i = approx T p j := heq
-      _ ≤ approx T p (i + 1) := approx_antitone T p h
-  · refine ⟨j, approx_fixed_eq_csr T p j (le_antisymm (approx_succ_le T p j) ?_)⟩
-    calc approx T p j = approx T p i := heq.symm
-      _ ≤ approx T p (j + 1) := approx_antitone T p h
 
 /-- **Image-finite**: each state has finitely many `a`-successors for each label `a`. -/
 def ImageFinite : Prop := ∀ a x, Set.Finite {x' | T.step a x x'}
@@ -318,8 +282,6 @@ theorem omegaApprox_iff (p : Setoid S) (x y : S) :
 theorem csr_le_omegaApprox (p : Setoid S) : coarsestStableRefinement T p ≤ omegaApprox T p :=
   fun _ _ h => (omegaApprox_iff T p _ _).2 fun n => csr_le_approx T p n h
 
-/-- The ω-stage forth condition: from `∀ n, approx n x y` and an `a`-step `x → x'`,
-image-finiteness at `y` supplies a single successor of `y` related to `x'` at every stage. -/
 theorem omega_forth (hT : ImageFinite T) (p : Setoid S) {x y : S}
     (h : ∀ n, approx T p n x y) (a : L) {x' : S} (hx : T.step a x x') :
     ∃ y', T.step a y y' ∧ ∀ n, approx T p n x' y' := by
@@ -333,8 +295,6 @@ theorem omega_forth (hT : ImageFinite T) (p : Setoid S) {x y : S}
   obtain ⟨y', hy, hr⟩ := (hN1.2 a).1 x' hx
   exact hk y' hy (approx_antitone T p (hN y' hy) hr)
 
-/-- **Image-finite systems, any state space**: the intersection of the ω-many iterates is the
-coarsest stable refinement. -/
 theorem omegaApprox_eq_csr (hT : ImageFinite T) (p : Setoid S) :
     omegaApprox T p = coarsestStableRefinement T p := by
   apply le_antisymm _ (csr_le_omegaApprox T p)
@@ -373,16 +333,14 @@ inductive Step : Unit → St → St → Prop
 /-- The counterexample system. -/
 def CT : LTS St Unit := ⟨Step⟩
 
-/-- The system is not image-finite: `s` has infinitely many successors. -/
-theorem not_imageFinite : ¬ ImageFinite CT := by
+theorem infinitely_branching : ¬ Set.Finite {x' | CT.step () St.s x'} := by
   intro h
   have hinj : Function.Injective St.node := fun a b h => by cases h; rfl
   apply Set.infinite_range_of_injective hinj
-  apply (h () St.s).subset
+  apply h.subset
   rintro _ ⟨n, rfl⟩
   exact Step.s_node n
 
-/-- `node m` and `inf` agree up to stage `k` whenever `m ≥ k`. -/
 theorem node_inf (k : ℕ) : ∀ m, k ≤ m → approx CT ⊤ k (St.node m) St.inf := by
   induction k with
   | zero => intro _ _; exact trivial
@@ -396,7 +354,6 @@ theorem node_inf (k : ℕ) : ∀ m, k ≤ m → approx CT ⊤ k (St.node m) St.i
     · cases hy
       exact ⟨St.node m, Step.node_succ m, ih m (by omega)⟩
 
-/-- `s` and `t` agree at every finite stage of the iteration (initial partition `⊤`). -/
 theorem s_t_every_stage (k : ℕ) : approx CT ⊤ k St.s St.t := by
   induction k with
   | zero => exact trivial
@@ -409,7 +366,6 @@ theorem s_t_every_stage (k : ℕ) : approx CT ⊤ k St.s St.t := by
       | t_node n => exact ⟨St.node n, Step.s_node n, (approx CT ⊤ k).refl' _⟩
       | t_inf => exact ⟨St.node k, Step.s_node k, node_inf k k le_rfl⟩
 
-/-- No bisimulation relates a `node` with `inf`. -/
 theorem not_bisim_node_inf {R : St → St → Prop} (hR : IsBisim CT R) :
     ∀ n, ¬ R (St.node n) St.inf := by
   intro n
@@ -424,14 +380,12 @@ theorem not_bisim_node_inf {R : St → St → Prop} (hR : IsBisim CT R) :
     cases hx
     exact ih hr
 
-/-- `s` and `t` are not bisimilar. -/
 theorem s_t_not_bisimilar : ¬ Bisimilar CT ⊤ St.s St.t := by
   rintro ⟨R, ⟨hR, _⟩, h⟩
   obtain ⟨x', hx, hr⟩ := (hR _ _ h ()).2 St.inf Step.t_inf
   cases hx with
   | s_node n => exact not_bisim_node_inf hR n hr
 
-/-- **The ω-intersection of the iterates is strictly coarser than bisimilarity here.** -/
 theorem omegaApprox_ne_csr : omegaApprox CT ⊤ ≠ coarsestStableRefinement CT ⊤ := by
   intro h
   have hst : omegaApprox CT ⊤ St.s St.t := (omegaApprox_iff CT ⊤ _ _).2 s_t_every_stage
@@ -456,9 +410,7 @@ variable {S : Type u} {L : Type v} {O : Type w} (D : Deterministic S L O)
 def toLTS : LTS S L := ⟨fun a x x' => x' = D.next a x⟩
 
 /-- Run a word from a state. -/
-def run : List L → S → S
-  | [], x => x
-  | a :: w, x => run w (D.next a x)
+def run (w : List L) (x : S) : S := Withdrawal.Ledgers.EntryLedger.runOps (fun x a => D.next a x) x w
 
 /-- The behaviour of a state: the output after each word. -/
 def beh (x : S) : List L → O := fun w => D.out (D.run w x)
@@ -466,9 +418,6 @@ def beh (x : S) : List L → O := fun w => D.out (D.run w x)
 theorem beh_nil (x : S) : D.beh x [] = D.out x := rfl
 theorem beh_cons (x : S) (a : L) (w : List L) : D.beh x (a :: w) = D.beh (D.next a x) w := rfl
 
-/-- `beh` is the unique map satisfying the coinductive equations: it is the unique homomorphism into
-the coalgebra of functions `List L → O` (with output `φ ↦ φ []` and `a`-transition
-`φ ↦ fun w => φ (a :: w)`). -/
 theorem beh_unique (h : S → List L → O) (h0 : ∀ x, h x [] = D.out x)
     (h1 : ∀ x a w, h x (a :: w) = h (D.next a x) w) : h = D.beh := by
   funext x w
@@ -476,7 +425,6 @@ theorem beh_unique (h : S → List L → O) (h0 : ∀ x, h x [] = D.out x)
   | nil => exact h0 x
   | cons a w ih => rw [h1, ih, beh_cons]
 
-/-- For a deterministic system, a relation is a bisimulation iff it is closed under each `next a`. -/
 theorem isBisim_iff (R : S → S → Prop) :
     IsBisim D.toLTS R ↔ ∀ x y, R x y → ∀ a, R (D.next a x) (D.next a y) := by
   constructor
@@ -490,8 +438,6 @@ theorem isBisim_iff (R : S → S → Prop) :
     · change x' = D.next a x at hx; rw [hx]; exact h x y hxy a
     · change y' = D.next a y at hy; rw [hy]; exact h x y hxy a
 
-/-- **The coarsest stable refinement of the output partition is the kernel of the behaviour map**
-(any state space, any label set). -/
 theorem csr_iff_beh (x y : S) :
     coarsestStableRefinement D.toLTS (Setoid.ker D.out) x y ↔ D.beh x = D.beh y := by
   constructor

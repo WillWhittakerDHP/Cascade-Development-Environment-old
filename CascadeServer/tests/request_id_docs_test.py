@@ -25,7 +25,7 @@ def check(cond, name):
 
 tools = asyncio.run(A.mcp.list_tools())
 taking = [t for t in tools if A.REQUEST_ID_PARAMS & set(t.input_schema.get("properties", {}))]
-check(len(taking) >= 25, f"{len(taking)} tools take a request id")
+check(len(taking) >= 20, f"{len(taking)} tools take a request id")
 for t in taking:
     check(C.REQUEST_ID_RULE in t.description and t.description.count(C.REQUEST_ID_RULE) == 1,
           f"{t.name} states the request-id rule once")

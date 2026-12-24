@@ -2,49 +2,30 @@ import CascadeMemory.Excursion.Hiding.Passage
 import CascadeMemory.Observation.Retention.DeclaredQuestions
 
 /-!
-# B3-A11 · Interfaces — what testing a hidden part from its ports can learn
+# Full abstraction for a part tested from its ports
 
-Nothing here is adopted.  Imports locked N-r2 and the B3-A11 modules `Passage` and `Retention`.
+A part `P` with interior `In` and interface `Face` is placed in a context that avoids the interior (`Context`), possibly
+the empty one, and route questions are asked between endpoints outside the interior; interface vertices may be
+endpoints.  Two parts with positive weights and the same interior and interface answer alike in every context
 
-A **part** `P` with interior `In` and interface `Face` sits inside a **context** `C` (everything else
-of the whole, including other parts).  An experimenter chooses a context and asks route questions
-between endpoints outside the interior.
+* the questions of exact length iff their weighted port relations are equal (`exact_full_abstraction`);
+* the bounded questions (`≤ ℓ`) iff their least-weight port relations are equal (`bounded_full_abstraction`);
+* unbounded reachability iff their Boolean port relations are equal (`reach_full_abstraction`).
 
-**Scope, after independent criticism.**  The experiments here are a *bench test*: the experimenter may
-choose **any** context avoiding the interior — including none, i.e. the part detached — and may use
-**interface vertices as endpoints**.  Completeness uses exactly that freedom (the critic's
-`empty_ctx_suffices`).  For an experimenter outside a whole that stays assembled, the answer changes:
-with every admissible context containing a fixed organization `C₀`, the retained record is the
-`C₀`-relative least-weight walk relation between ports
-(`Counterexamples.restricted_bounded_full_abstraction`), which can be strictly coarser — a bypass
-can conceal whether the part passes at all (`Counterexamples.Bypass.bypass_conceals_passage`), and
-restricting endpoints to accessible vertices conceals more
-(`Counterexamples.Drain.drain_accessible_conceals_trap`).  Passage is **stateless**: traversal does
-not change the part.  And the observations are of the same kind as the hidden behaviour (routes), so
-a condition that does not affect passage is invisible by construction.
+Each of these equalities implies the next (`minEq_of_eq`, `boolEq_of_minEq`), and neither converse holds
+(`Examples.BenchTest.short_both`, `Examples.BenchTest.short_long`).
 
-Within that scope, the answer depends on the declared class of questions, and for three classes it is
-exact (**full abstraction**: indistinguishability is equality of a stated port summary).
+For contexts that contain a fixed background `C₀` and a class of them to which `C₀` belongs, let `M` be a reflexive
+relation of lengths closed under addition.  Every exterior walk with `P` is matched along `M` by one with `P'`, in every
+context of the class, iff this holds between interface vertices with `C₀` alone (`background_iff`).
 
-| Bench-test question class | Exactly what is retained | Theorem |
-| --- | --- | --- |
-| exact-length routes | the weighted port relation `Trav P` | `exact_full_abstraction` |
-| bounded routes (`≤ ℓ`) | the least-weight ("tropical") port relation | `bounded_full_abstraction` |
-| unbounded reachability | the Boolean port relation | `reach_full_abstraction` |
+For a part with a hidden configuration, the least-weight port record restates the answers to all bounded experiments
+(`bounded_restates`): the experiments settle the record, and the record settles every question about the configuration
+that they settle.
 
-Each row is coarser than the one above (`minEq_of_eq`, `boolEq_of_minEq`), strictly
-(`Interfaces.Examples.BenchTest.short_long`, `Interfaces.Examples.BenchTest.short_both`).  The
-bounded-route quotient is the canonical record of `Retention` for that class (`bounded_restates`),
-so every hidden condition such experiments settle factors through the least-weight port relation
-(`concealment`), and that relation is recoverable (`port_recoverable`).
-
-**Concealment is single-time**
-(`Interfaces.Examples.EvaporatingTrap.same_exterior_now_different_future`).  A trap passes gas only
-when dry.  Depths `1` and `2` give the same port relation, hence the same answer to every bench
-experiment now; under a declared loss law A10's future equivalence separates them.  The critic
-proves more: under that law future equivalence is equality of depth
-(`Counterexamples.TrapTime.trap_fut_iff`), so repeated observation while waiting recovers the depth
-exactly.  Waiting is an experiment.
+A trap that passes gas only when dry has the same port record at depths `1` and `2`, hence the same answer to every
+bounded experiment, while under evaporation its future equivalence separates the two depths
+(`Examples.EvaporatingTrap.same_exterior_now_different_future`).
 -/
 
 set_option autoImplicit false
@@ -71,34 +52,6 @@ theorem pos_trav {P : WRel V} {Face : V → Prop} (hP : Pos P) : Pos (Trav P Fac
   have := hP j x m h
   omega
 
-/-! ## Domination of walks -/
-
-/-- **Domination**: if every `F`-passage has a `G`-passage of no greater weight between the same
-vertices, every `F`-walk has a `G`-walk of no greater weight; a walk of positive weight stays one when
-`G` is positive. -/
-theorem dominate {F G : WRel V} (h : ∀ j x y, F j x y → ∃ j' ≤ j, G j' x y) {k : Nat} {a b : V}
-    (w : WSteps F k a b) : ∃ k', k' ≤ k ∧ (0 < k → Pos G → 0 < k') ∧ WSteps G k' a b := by
-  induction w with
-  | nil a => exact ⟨0, le_refl _, fun h => absurd h (lt_irrefl 0), .nil a⟩
-  | @cons j k x m y hf _ ih =>
-    obtain ⟨j', hj', hg⟩ := h j x m hf
-    obtain ⟨k', hk', -, w'⟩ := ih
-    refine ⟨j' + k', by omega, fun _ hpos => ?_, .cons hg w'⟩
-    have := hpos j' x m hg
-    omega
-
-/-- Forgetting weights. -/
-theorem forget {F G : WRel V} (h : ∀ j x y, F j x y → ∃ j', G j' x y) {k : Nat} {a b : V}
-    (w : WSteps F k a b) : ∃ k', (0 < k → Pos G → 0 < k') ∧ WSteps G k' a b := by
-  induction w with
-  | nil a => exact ⟨0, fun h => absurd h (lt_irrefl 0), .nil a⟩
-  | @cons j k x m y hf _ ih =>
-    obtain ⟨j', hg⟩ := h j x m hf
-    obtain ⟨k', -, w'⟩ := ih
-    refine ⟨j' + k', fun _ hpos => ?_, .cons hg w'⟩
-    have := hpos j' x m hg
-    omega
-
 /-! ## Three exterior question classes -/
 
 /-- An exact-length route question: a walk of exactly `k` from `S` to `T`. -/
@@ -107,24 +60,23 @@ def ExactRoute (F : WRel V) (S T : V → Prop) (k : Nat) : Prop := ∃ a c, S a 
 /-- Unbounded reachability by a nonempty walk. -/
 def Reach (F : WRel V) (S T : V → Prop) : Prop := ∃ a c k, S a ∧ T c ∧ 1 ≤ k ∧ WSteps F k a c
 
-/-- The three port summaries of a part. -/
+/-- The same least weights: each passage of one relation is matched in the other by one of no greater weight. -/
 def MinEq (F G : WRel V) : Prop :=
   (∀ j x y, F j x y → ∃ j' ≤ j, G j' x y) ∧ (∀ j x y, G j x y → ∃ j' ≤ j, F j' x y)
 
+/-- The same pairs are joined, at whatever weights. -/
 def BoolEq (F G : WRel V) : Prop := ∀ x y, (∃ j, F j x y) ↔ (∃ j, G j x y)
 
 /-- The bounded port record as a function: which faces are joined through the part within `ℓ`. -/
 def portBound (P : WRel V) (Face : V → Prop) (x y : V) (ℓ : Nat) : Prop :=
   ∃ k, 1 ≤ k ∧ k ≤ ℓ ∧ Trav P Face k x y
 
-/-- A legitimate experimental context for the part: passages avoid its interior and are positive. -/
+/-- A context for the part: its passages avoid its interior and are positive. -/
 structure Context (In : V → Prop) where
   rel : WRel V
   avoids : CtxOf rel In
   pos : Pos rel
 
-/-- **The three quotients form a chain**: equal weighted ports have equal least weights, and equal least
-weights have equal Boolean ports. -/
 theorem minEq_of_eq {F G : WRel V} (h : ∀ j x y, F j x y ↔ G j x y) : MinEq F G :=
   ⟨fun j x y hf => ⟨j, le_refl _, (h j x y).1 hf⟩, fun j x y hg => ⟨j, le_refl _, (h j x y).2 hg⟩⟩
 
@@ -147,48 +99,31 @@ theorem exact_sound (hP : PartOf P In Face) (hP' : PartOf P' In Face) (hC : CtxO
   · rintro ⟨a, c, ha, hc, w⟩
     exact ⟨a, c, ha, hc, (plug_congr hP hP' hC h (hS a ha) (hT c hc)).2 w⟩
 
-private theorem bounded_sound_dir (hP : PartOf P In Face) (hP' : PartOf P' In Face)
-    (hC : CtxOf C In) (hCp : Pos C) (hpos' : Pos P')
-    (h : ∀ j x y, Trav P Face j x y → ∃ j' ≤ j, Trav P' Face j' x y) {S T : V → Prop}
-    (hS : ∀ a, S a → ¬ In a) (hT : ∀ c, T c → ¬ In c) {ℓ : Nat}
-    (r : RouteW (union C P) S T ℓ) : RouteW (union C P') S T ℓ := by
-  obtain ⟨a, c, k, ha, hc, h1, h2, w⟩ := r
-  rw [plug hP hC (hS a ha) (hT c hc)] at w
-  obtain ⟨k', hk', hpos, w'⟩ := dominate (G := union C (Trav P' Face)) (by
-    rintro j x y (hx | hx)
-    · exact ⟨j, le_refl _, Or.inl hx⟩
-    · obtain ⟨j', hj', ht⟩ := h j x y hx
-      exact ⟨j', hj', Or.inr ht⟩) w
-  have : 0 < k' := hpos (by omega) (pos_union hCp (pos_trav hpos'))
-  exact ⟨a, c, k', ha, hc, by omega, by omega, (plug hP' hC (hS a ha) (hT c hc)).2 w'⟩
-
 theorem bounded_sound (hP : PartOf P In Face) (hP' : PartOf P' In Face) (hC : CtxOf C In)
-    (hCp : Pos C) (hpos : Pos P) (hpos' : Pos P') (h : MinEq (Trav P Face) (Trav P' Face))
+    (hpos : Pos P) (hpos' : Pos P') (h : MinEq (Trav P Face) (Trav P' Face))
     {S T : V → Prop} (hS : ∀ a, S a → ¬ In a) (hT : ∀ c, T c → ¬ In c) (ℓ : Nat) :
-    RouteW (union C P) S T ℓ ↔ RouteW (union C P') S T ℓ :=
-  ⟨bounded_sound_dir hP hP' hC hCp hpos' h.1 hS hT, bounded_sound_dir hP' hP hC hCp hpos h.2 hS hT⟩
-
-private theorem reach_sound_dir (hP : PartOf P In Face) (hP' : PartOf P' In Face)
-    (hC : CtxOf C In) (hCp : Pos C) (hpos' : Pos P')
-    (h : ∀ x y, (∃ j, Trav P Face j x y) → ∃ j, Trav P' Face j x y) {S T : V → Prop}
-    (hS : ∀ a, S a → ¬ In a) (hT : ∀ c, T c → ¬ In c) (r : Reach (union C P) S T) :
-    Reach (union C P') S T := by
-  obtain ⟨a, c, k, ha, hc, h1, w⟩ := r
-  rw [plug hP hC (hS a ha) (hT c hc)] at w
-  obtain ⟨k', hpos, w'⟩ := forget (G := union C (Trav P' Face)) (by
-    rintro j x y (hx | hx)
-    · exact ⟨j, Or.inl hx⟩
-    · obtain ⟨j', ht⟩ := h x y ⟨j, hx⟩
-      exact ⟨j', Or.inr ht⟩) w
-  have : 0 < k' := hpos (by omega) (pos_union hCp (pos_trav hpos'))
-  exact ⟨a, c, k', ha, hc, by omega, (plug hP' hC (hS a ha) (hT c hc)).2 w'⟩
+    RouteW (union C P) S T ℓ ↔ RouteW (union C P') S T ℓ := by
+  have key {P P' : WRel V} (hP : PartOf P In Face) (hpos' : Pos P')
+      (h : ∀ j x y, Trav P Face j x y → ∃ j' ≤ j, Trav P' Face j' x y) :
+      RouteW (union C P) S T ℓ → RouteW (union C P') S T ℓ := fun ⟨a, c, k, ha, hc, h1, h2, w⟩ =>
+    let ⟨k', hk, w⟩ := replace_walk (P' := P') noLonger (fun _ => ⟨le_rfl, id⟩) hP hC (fun j x y t =>
+      let ⟨j', hj, t⟩ := h j x y t
+      ⟨j', ⟨hj, fun _ => pos_trav hpos' _ _ _ t⟩, wsteps_union_right (trav_walk t)⟩) (hS a ha) (hT c hc) w
+    ⟨a, c, k', ha, hc, hk.2 h1, hk.1.trans h2, w⟩
+  exact ⟨key hP hpos' h.1, key hP' hpos h.2⟩
 
 theorem reach_sound (hP : PartOf P In Face) (hP' : PartOf P' In Face) (hC : CtxOf C In)
-    (hCp : Pos C) (hpos : Pos P) (hpos' : Pos P') (h : BoolEq (Trav P Face) (Trav P' Face))
+    (hpos : Pos P) (hpos' : Pos P') (h : BoolEq (Trav P Face) (Trav P' Face))
     {S T : V → Prop} (hS : ∀ a, S a → ¬ In a) (hT : ∀ c, T c → ¬ In c) :
-    Reach (union C P) S T ↔ Reach (union C P') S T :=
-  ⟨reach_sound_dir hP hP' hC hCp hpos' (fun x y => (h x y).1) hS hT,
-    reach_sound_dir hP' hP hC hCp hpos (fun x y => (h x y).2) hS hT⟩
+    Reach (union C P) S T ↔ Reach (union C P') S T := by
+  have key {P P' : WRel V} (hP : PartOf P In Face) (hpos' : Pos P')
+      (h : ∀ x y, (∃ j, Trav P Face j x y) → ∃ j, Trav P' Face j x y) :
+      Reach (union C P) S T → Reach (union C P') S T := fun ⟨a, c, k, ha, hc, h1, w⟩ =>
+    let ⟨k', hk, w⟩ := replace_walk (P' := P') staysPositive (fun _ => id) hP hC (fun j x y t =>
+      let ⟨j', t⟩ := h x y ⟨j, t⟩
+      ⟨j', fun _ => pos_trav hpos' _ _ _ t, wsteps_union_right (trav_walk t)⟩) (hS a ha) (hT c hc) w
+    ⟨a, c, k', ha, hc, hk h1, w⟩
+  exact ⟨key hP hpos' fun x y => (h x y).1, key hP' hpos fun x y => (h x y).2⟩
 
 end Soundness
 
@@ -203,7 +138,6 @@ theorem none_pos : Pos (none : WRel V) := fun _ _ _ h => h.elim
 theorem walk_none_iff {k : Nat} {a b : V} : WSteps (union none P) k a b ↔ WSteps P k a b :=
   ⟨fun w => w.mono fun _ _ _ h => h.resolve_left id, fun w => w.mono fun _ _ _ h => Or.inr h⟩
 
-/-- A nonempty walk of the part between interface vertices is a port traversal. -/
 theorem trav_of_walk {k : Nat} {x y : V} (hx : Face x) (hy : Face y) (hk : 1 ≤ k)
     (w : WSteps P k x y) : Trav P Face k x y := by
   cases w with
@@ -244,6 +178,18 @@ variable {In Face : V → Prop} {P P' : WRel V}
 /-- Interface vertices are not interior. -/
 def Disjoint (In Face : V → Prop) : Prop := ∀ x, Face x → ¬ In x
 
+theorem background_iff (M : AddSubmonoid (ℕ × ℕ)) (hM : ∀ k, (k, k) ∈ M) {C₀ : WRel V} {K : Set (WRel V)}
+    (h₀ : C₀ ∈ K) (hK : ∀ C ∈ K, CtxOf C In ∧ ∀ j x y, C₀ j x y → C j x y) (hd : Interfaces.Disjoint In Face)
+    (hP : PartOf P In Face) :
+    (∀ C ∈ K, ∀ a b, ¬ In a → ¬ In b → ∀ k, WSteps (union C P) k a b →
+        ∃ k', (k, k') ∈ M ∧ WSteps (union C P') k' a b) ↔
+      ∀ x y, Face x → Face y → ∀ k, WSteps (union C₀ P) k x y →
+        ∃ k', (k, k') ∈ M ∧ WSteps (union C₀ P') k' x y :=
+  ⟨fun h x y hx hy => h C₀ h₀ x y (hd x hx) (hd y hy), fun h C hC _ _ ha hb _ =>
+    replace_walk M hM hP (hK C hC).1 (fun j x y t =>
+      (h x y t.1 t.2.1 j (wsteps_union_right (trav_walk t))).imp fun _ ⟨hj, w⟩ =>
+        ⟨hj, w.mono fun _ _ _ e => e.imp ((hK C hC).2 _ _ _) id⟩) ha hb⟩
+
 theorem exact_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf P In Face)
     (hP' : PartOf P' In Face) (hpos : Pos P) (hpos' : Pos P') :
     (∀ C : Context In, ∀ S T : V → Prop, (∀ a, S a → ¬ In a) → (∀ c, T c → ¬ In c) → ∀ k,
@@ -256,18 +202,17 @@ theorem exact_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf P
       have ⟨hx, hy, _⟩ := ht
       have hj := pos_trav hpos j x y ht
       exact (exact_empty_iff hx hy hj).1 ((h ⟨none, none_ctx In, none_pos⟩ (· = x) (· = y)
-        (fun a (ha : a = x) => ha ▸ hd x hx) (fun c (hc : c = y) => hc ▸ hd y hy) j).1 ((exact_empty_iff hx hy hj).2 ht))
+        (fun a (ha : a = x) => ha ▸ hd x hx) (fun c (hc : c = y) => hc ▸ hd y hy) j).1
+          ((exact_empty_iff hx hy hj).2 ht))
     · intro ht
       have ⟨hx, hy, _⟩ := ht
       have hj := pos_trav hpos' j x y ht
       exact (exact_empty_iff hx hy hj).1 ((h ⟨none, none_ctx In, none_pos⟩ (· = x) (· = y)
-        (fun a (ha : a = x) => ha ▸ hd x hx) (fun c (hc : c = y) => hc ▸ hd y hy) j).2 ((exact_empty_iff hx hy hj).2 ht))
+        (fun a (ha : a = x) => ha ▸ hd x hx) (fun c (hc : c = y) => hc ▸ hd y hy) j).2
+          ((exact_empty_iff hx hy hj).2 ht))
   · intro h C S T hS hT k
     exact exact_sound hP hP' C.avoids h hS hT k
 
-/-- **Bounded-route full abstraction**: a hidden part is indistinguishable from another by every
-bounded exterior route question in every context iff the two have the same least-weight port
-relation. -/
 theorem bounded_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf P In Face)
     (hP' : PartOf P' In Face) (hpos : Pos P) (hpos' : Pos P') :
     (∀ C : Context In, ∀ S T : V → Prop, (∀ a, S a → ¬ In a) → (∀ c, T c → ¬ In c) → ∀ ℓ,
@@ -290,7 +235,7 @@ theorem bounded_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf
       obtain ⟨k, -, hk, ht'⟩ := (key x y hx hy j).2 ⟨j, pos_trav hpos' j x y ht, le_refl _, ht⟩
       exact ⟨k, hk, ht'⟩
   · intro h C S T hS hT ℓ
-    exact bounded_sound hP hP' C.avoids C.pos hpos hpos' h hS hT ℓ
+    exact bounded_sound hP hP' C.avoids hpos hpos' h hS hT ℓ
 
 theorem reach_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf P In Face)
     (hP' : PartOf P' In Face) (hpos : Pos P) (hpos' : Pos P') :
@@ -311,11 +256,11 @@ theorem reach_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf P
       exact (h ⟨none, none_ctx In, none_pos⟩ _ _ (fun a (ha : a = x) => ha ▸ hd x hx)
         (fun c (hc : c = y) => hc ▸ hd y hy)).2 ((reach_empty_iff hx hy hpos').2 ⟨j, ht⟩)
   · intro h C S T hS hT
-    exact reach_sound hP hP' C.avoids C.pos hpos hpos' h hS hT
+    exact reach_sound hP hP' C.avoids hpos hpos' h hS hT
 
 end FullAbstraction
 
-/-! ## Hidden conditions: what exterior experimentation can establish -/
+/-! ## Exterior experiments on a part with a hidden configuration -/
 
 section Hidden
 variable {Cfg : Type} {In Face : V → Prop} (part : Cfg → WRel V)
@@ -358,8 +303,6 @@ theorem minEq_iff_portBound {P P' : WRel V} (hpos : Pos P) (hpos' : Pos P') :
       obtain ⟨k, -, hk, ht'⟩ := this
       exact ⟨k, hk, ht'⟩
 
-/-- **The least-weight port record restates the canonical record of all bounded exterior
-experiments** (`Cascade.Agreement.view`), on any family of configurations. -/
 theorem bounded_restates (hd : Interfaces.Disjoint In Face) (hP : ∀ c, PartOf (part c) In Face)
     (hpos : ∀ c, Pos (part c)) (Γ : Set Cfg) :
     Restates Γ (fun c => portBound (part c) Face) (Cascade.Agreement.view (outcome (In := In) part)) := by
@@ -374,25 +317,10 @@ theorem bounded_restates (hd : Interfaces.Disjoint In Face) (hP : ∀ c, PartOf 
   · intro h C S T hS hT ℓ
     exact iff_of_eq (congrFun h ⟨C, S, T, hS, hT, ℓ⟩)
 
-/-- **Concealment.**  Any question about the hidden configuration that bounded exterior
-experimentation settles on a family is already settled by the least-weight port record. -/
-theorem concealment (hd : Interfaces.Disjoint In Face) (hP : ∀ c, PartOf (part c) In Face)
-    (hpos : ∀ c, Pos (part c)) {Γ : Set Cfg} {A : Type} {q : Cfg → A}
-    (h : Resolves Γ (Cascade.Agreement.view (outcome (In := In) part)) q) :
-    Resolves Γ (fun c => portBound (part c) Face) q :=
-  (bounded_restates part hd hP hpos Γ).1.trans h
-
-/-- …and the port record is itself exterior-recoverable. -/
-theorem port_recoverable (hd : Interfaces.Disjoint In Face) (hP : ∀ c, PartOf (part c) In Face)
-    (hpos : ∀ c, Pos (part c)) (Γ : Set Cfg) :
-    Resolves Γ (Cascade.Agreement.view (outcome (In := In) part)) (fun c => portBound (part c) Face) :=
-  (bounded_restates part hd hP hpos Γ).2
-
 end Hidden
 
 /-! ## Separations and a hidden trap -/
 
-/-- The end of a walk is its start or the target of some passage. -/
 theorem walk_end {F : WRel V} {Q : V → Prop} (hQ : ∀ j a b, F j a b → Q b) {k : Nat} {a b : V}
     (w : WSteps F k a b) : a = b ∨ Q b := by
   induction w with
@@ -412,7 +340,6 @@ def Face : Fin 4 → Prop := fun x => x = 0 ∨ x = 1
 def short : WRel (Fin 4) := fun j x y => j = 1 ∧ x = 0 ∧ y = 1
 /-- A passage `0 → 2 → 1` through the interior. -/
 def long : WRel (Fin 4) := fun j x y => j = 1 ∧ ((x = 0 ∧ y = 2) ∨ (x = 2 ∧ y = 1))
-/-- Both. -/
 def both : WRel (Fin 4) := union short long
 
 theorem short_no_out {j : Nat} {y : Fin 4} : ¬ short j 1 y := by
@@ -442,8 +369,6 @@ theorem trav_long_pos {k : Nat} {x y : Fin 4} (h : Trav long Face k x y) : 2 ≤
 theorem short_pos : Pos short := fun _ _ _ h => h.1.ge
 theorem long_pos : Pos long := fun _ _ _ h => h.1.ge
 
-/-- **Same Boolean port relation, different least weights**: unbounded reachability cannot separate a
-direct passage from a passage through the hidden interior; a bound of one can. -/
 theorem short_long :
     BoolEq (Trav short Face) (Trav long Face) ∧ ¬ MinEq (Trav short Face) (Trav long Face) := by
   constructor
@@ -471,8 +396,6 @@ theorem short_long :
     have := trav_long_pos ht
     omega
 
-/-- **Same least weights, different exact weights**: every bounded exterior question treats `short`
-and `both` alike, while the exact-length question "a route of exactly two?" separates them. -/
 theorem short_both :
     MinEq (Trav short Face) (Trav both Face) ∧
       ¬ (∀ j x y, Trav short Face j x y ↔ Trav both Face j x y) := by
@@ -532,17 +455,15 @@ theorem portBound_wet {d : Nat} (hd : d ≠ 0) : portBound (part d) Face = fun _
     exact hd h
   · exact False.elim
 
-/-- Evaporation: depth falls by one per step (a declared loss law). -/
+/-- Evaporation: depth falls by one per step. -/
 def evaporate (d : Nat) (_ : Unit) : Nat := d - 1
-/-- The present question: does gas pass? -/
+/-- Gas passes the trap at depth `d`. -/
 def passes (d : Nat) : Bool := decide (d = 0)
 
-/-- **The same answer to every exterior experiment now, different answers later.**  Depths `1` and `2`
-have the same port record, so (by `bounded_restates`) every bounded exterior experiment in every
-context answers alike; under evaporation, A10's future equivalence separates them. -/
 theorem same_exterior_now_different_future :
     portBound (part 1) Face = portBound (part 2) Face ∧
-      Cascade.Agreement.view (outcome (In := EvaporatingTrap.In) part) 1 = Cascade.Agreement.view (outcome (In := EvaporatingTrap.In) part) 2 ∧
+      Cascade.Agreement.view (outcome (In := EvaporatingTrap.In) part) 1 =
+        Cascade.Agreement.view (outcome (In := EvaporatingTrap.In) part) 2 ∧
       ¬ Withdrawal.Ledgers.EntryLedger.Fut evaporate passes Set.univ 1 2 := by
   have hport : portBound (part 1) Face = portBound (part 2) Face := by
     rw [portBound_wet (by decide), portBound_wet (by decide)]
@@ -551,17 +472,6 @@ theorem same_exterior_now_different_future :
   · intro h
     have := h [()] (by simp)
     simp [Withdrawal.Ledgers.EntryLedger.runOps, evaporate, passes] at this
-
-/-- Within a horizon of one step, depths `2` and `3` agree.  (Over all horizons they do not: the
-critic's `TrapTime.trap_fut_iff` shows future equivalence is equality of depth.) -/
-theorem two_three_one_step :
-    ∀ w : List Unit, w.length ≤ 1 →
-      passes (Withdrawal.Ledgers.EntryLedger.runOps evaporate 2 w) =
-        passes (Withdrawal.Ledgers.EntryLedger.runOps evaporate 3 w) := by
-  intro w hw
-  match w, hw with
-  | [], _ => rfl
-  | [()], _ => rfl
 
 end Examples.EvaporatingTrap
 

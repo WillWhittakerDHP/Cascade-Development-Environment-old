@@ -1,14 +1,13 @@
 import Mathlib
 
 /-!
-# B035: admitted-only messages need not compose
+# Admitted-only messages need not compose
 
 Two Boolean parts, admitted family `Γ = {(0,0),(1,1)}`, verdict `Q (a,b) = a`.
-Each part alone may send a constant message: against every admitted partner, its two
-states never need to be told apart (no exterior admits both).  Yet no decoder from the
-pair of constant messages gives the verdict on `Γ`.  With inadmissibility kept as a
-distinct outcome the two states of each part have different profiles, and the constant
-message is not adequate.
+Beside the full state of the other part, each part may send a constant message (`const_left_adequate`,
+`const_right_adequate`).  Yet no decoder from the pair of constant messages gives the verdict on `Γ`
+(`const_pair_not_adequate`).  With inadmissibility kept as a distinct outcome the two states of a part have
+different profiles (`markedProfile_injective`).
 -/
 
 namespace Cascade.Form.Splits.PromiseCut
@@ -31,7 +30,6 @@ theorem const_left_adequate : AdequateLeft (fun _ : Bool => ()) :=
 theorem const_right_adequate : AdequateRight (fun _ : Bool => ()) :=
   ⟨fun a _ => a, by intro a b h; simp [Q]⟩
 
-/-- The two individually adequate constant messages do not jointly decide `Q` on `Γ`. -/
 theorem const_pair_not_adequate :
     ¬ ∃ d : Unit → Unit → Bool, ∀ a b, Γ a b → d () () = Q a b := by
   rintro ⟨d, hd⟩
@@ -41,7 +39,7 @@ theorem const_pair_not_adequate :
   rw [h0] at h1
   exact Bool.false_ne_true h1
 
-/-- Marked profile: inadmissibility as a distinct outcome (`none`). -/
+/-- The response profile of `a` with inadmissibility as a distinct outcome (`none`). -/
 def markedProfile (a : Bool) : Bool → Option Bool :=
   fun b => if a = b then some (Q a b) else none
 

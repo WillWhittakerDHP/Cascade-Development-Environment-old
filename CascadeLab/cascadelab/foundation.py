@@ -3,7 +3,8 @@
 Inside the Cascade repository the Lab asks the repository's resolver (`scripts/foundation.py`, which reads
 VERSIONS.json): by default the source of `cascade.active_release`; `cascadelab --foundation ID ...` (or $CASCADE_FOUNDATION) selects
 another registered one explicitly, e.g. original N for historical reproduction.  A standalone copy of the Lab, with
-no repository beside it, works with the original-N archive it ships in INPUTS/.
+no repository beside it, names original N and holds no archive of it: its archive is looked for at `sources/N/` beside
+the Lab.
 
 Everything source-dependent in the Lab reads this context: the scratch source location, native verification, the
 Lean client's project, the runtime lock passed to CascadeRuntime, directory identities and experiment records.
@@ -72,7 +73,7 @@ def current():
             raise FoundationUnavailable(f"foundation {_EXPLICIT}: this standalone Lab only carries original N")
         ctx = {"id": "N", "label": "Cascade Books I and II, canonical Version N", "standing": "standalone Lab default",
                "adopted": None, "is_adopted": None, "selected_by": "standalone Lab (no repository VERSIONS.json)",
-               "archive_path": str(LAB_ROOT / "INPUTS" / N_ARCHIVE), "archive_sha256": N_ARCHIVE_SHA256,
+               "archive_path": str(REPO / "sources" / "N" / N_ARCHIVE), "archive_sha256": N_ARCHIVE_SHA256,
                "native_manifest_sha256": N_MANIFEST_SHA256, "native_files": N_NATIVE_FILES, "lock_path": None,
                "build_key": None, "receipt": None}
     else:

@@ -2,30 +2,24 @@ import Cascade.Answer.Readings
 import CascadeMemory.Supply.RetainedImage.Fields
 import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 
-open Cascade.Supply.RetainedImage (fixed_image_exact_iff forced_iff forced_lower_unattained)
-
-
 /-!
-# RR-91, A1: RR-06 supply-field forcing and the Chapter 8 invariance criterion
+# Reading spaces as retained images
 
-Retrospective adjudication. Nothing here is adopted or published.
+A reading space (`Cascade.Answer.Readings.Space`) is an instance of `Supply/RetainedImage/Fields.lean`: the sources are
+the (member, reading) pairs within the contract, the view is `Prod.fst`, the retained image is the stratum, and
+`R (x, σ) = {ans x σ}` if the constraints hold under `σ`, else `∅`.
 
-* RR-06's definitions and the three theorems used (`outputs`, `forced_iff`, `fixed_image_exact_iff`,
-  `forced_lower_unattained`) are imported from `Supply/RetainedImage/Fields.lean`.  (When this file
-  was written that file was not importable from its workspace, and a section `RR06` restated them
-  verbatim, re-elaborated against Cascade 1.0.1.)
-* `T1` is the translation of a Chapter 8 reading space into an RR-06 instance:
-  sources = (member, reading) pairs within the contract, view = `Prod.fst`, retained image = the
-  stratum, `R (x, σ) = {ans x σ}` if the constraints hold under `σ`, else `∅`.
-* An `example` derives Book I §8.2's `Space.invariant_iff` from RR-06's
-  `fixed_image_exact_iff` through `T1` (plus the section lemmas below).  Hence Chapter 8's criterion
-  is a specialization of RR-06's.
-* `lower_unattained`, `forced_iff_mem_all`: the secondary question.
+* The field of a reading is the output of its graph (`outputs_graph`).  If `Sig` is nonempty and every relative
+  reading whose graph lies in a given subfamily of `D S` with the full image has field `F`, the output of that
+  subfamily is `F` (`outputs_eq_of_sections`).
+* `forced_iff_mem_all`: the forced answers are the intersection of the fields of the relative readings, if there is
+  any function from members to readings, relative or not.  `lower_unattained`: that intersection need not itself be a
+  field.
 -/
 
 set_option autoImplicit false
 
-/-! ## T1: a reading space as an RR-06 instance -/
+/-! ## A reading space as an instance -/
 
 namespace Cascade.Supply.RetainedImage.ForcedFields
 open Cascade.Answer.Readings
@@ -38,12 +32,10 @@ def St (S : Space X Sig A) : Set X := {x | S.base x}
 /-- Outputs of a source: the answer under that reading, if the constraints hold. -/
 def R (S : Space X Sig A) (p : X × Sig) : Set A := {a | S.cons p.1 p.2 ∧ S.ans p.1 p.2 = a}
 
-/-- Under T1 every source has at most one output: this is the special shape of Chapter 8. -/
 theorem R_subsingleton (S : Space X Sig A) (p : X × Sig) : (R S p).Subsingleton := by
   rintro a ⟨-, ha⟩ b ⟨-, hb⟩
   exact ha.symm.trans hb
 
-/-- Possible = RR-06's "a ∈ R m at a represented m". -/
 theorem possible_iff (S : Space X Sig A) (a : A) :
     S.Possible a ↔ ∃ m ∈ D S, Prod.fst m ∈ St S ∧ a ∈ R S m := by
   constructor
@@ -52,7 +44,6 @@ theorem possible_iff (S : Space X Sig A) (a : A) :
   · rintro ⟨⟨x, σ⟩, ⟨hb, hw⟩, -, hc, he⟩
     exact ⟨x, hb, σ, hw, hc, he⟩
 
-/-- Forced = RR-06's "inevitable in at least one represented fibre". -/
 theorem forced_iff (S : Space X Sig A) (a : A) :
     S.Forced a ↔ ∃ v ∈ St S, ∀ n ∈ D S, Prod.fst n = v → a ∈ R S n := by
   constructor
@@ -83,7 +74,6 @@ theorem graph_image (S : Space X Sig A) (M : X → Sig) : Prod.fst '' graph S M 
   · intro hb
     exact ⟨(x, M x), mem_graph hb, rfl⟩
 
-/-- **A reading's field is the RR-06 output of its graph.** -/
 theorem outputs_graph (S : Space X Sig A) (M : X → Sig) :
     Sufficiency.PointDetermination.ext (R S) (graph S M) = S.field M := by
   ext a
@@ -97,10 +87,6 @@ theorem outputs_graph (S : Space X Sig A) (M : X → Sig) :
     exact ⟨(x, M x), mem_graph hb, hc, he⟩
 
 open Classical in
-/-- **A full-image subfamily is covered by the graphs of its sections**: if every relative reading
-whose graph lies in `G` has field `F`, then `G`'s output is `F`.  This is where RR-06's subsets and
-Chapter 8's one-meaning-per-member choices meet: outputs are unions, and a union of equal fields
-is that field. -/
 theorem outputs_eq_of_sections {S : Space X Sig A} (hne : Nonempty Sig) {G : Set (X × Sig)}
     (hG : G ⊆ D S) (img : Prod.fst '' G = St S) {F : Set A}
     (h : ∀ M, S.Relative M → graph S M ⊆ G → S.field M = F) : Sufficiency.PointDetermination.ext (R S) G = F := by
@@ -144,97 +130,38 @@ theorem outputs_eq_of_sections {S : Space X Sig A} (hne : Nonempty Sig) {G : Set
     obtain ⟨p, hp, hap⟩ := ha
     exact ⟨p, g0 hp, hap⟩
 
-/-- **Chapter 8's invariance criterion derived from RR-06's fixed-image criterion** through `T1`.
-The statement is exactly `Cascade.Answer.Readings.Space.invariant_iff`; the proof uses
-`Cascade.Supply.RetainedImage.fixed_image_exact_iff` and the section lemmas, and not the adopted proof.  (Kept
-as an `example`: the statement is the adopted theorem's; this file first named it
-`invariant_iff_via_RR06`.) -/
-example (S : Space X Sig A) :
-    S.Invariant ↔ ∀ a, S.Possible a → S.Forced a := by
-  classical
-  by_cases hne : Nonempty Sig
-  swap
-  · -- No readings at all: nothing is possible, and any two readings have empty fields.
-    constructor
-    · rintro - a ⟨x, -, σ, -⟩
-      exact absurd ⟨σ⟩ hne
-    · intro _ M M' _ _
-      ext a
-      rw [Space.field_mem_iff, Space.field_mem_iff]
-      constructor
-      · rintro ⟨x, -⟩; exact absurd ⟨M x⟩ hne
-      · rintro ⟨x, -⟩; exact absurd ⟨M' x⟩ hne
-  by_cases hfeas : ∀ x, S.base x → ∃ σ, S.within x σ
-  swap
-  · -- Some member has an empty contract: both sides hold vacuously.
-    push Not at hfeas
-    obtain ⟨x0, hb0, hno⟩ := hfeas
-    constructor
-    · intro _ a _
-      exact ⟨x0, hb0, fun σ hw => absurd hw (hno σ)⟩
-    · intro _ M M' hM _
-      exact absurd (hM x0 hb0) (hno (M x0))
-  -- The feasible case: RR-06 applies.
-  have feas : St S ⊆ Prod.fst '' D S := by
-    intro x hb
-    obtain ⟨σ, hw⟩ := hfeas x hb
-    exact ⟨(x, σ), ⟨hb, hw⟩, rfl⟩
-  have key := RetainedImage.fixed_image_exact_iff (D S) Prod.fst (St S) (R S) feas
-  have rhs : (∀ m ∈ D S, Prod.fst m ∈ St S → ∀ a ∈ R S m,
-      ∃ v ∈ St S, ∀ n ∈ D S, Prod.fst n = v → a ∈ R S n) ↔ ∀ a, S.Possible a → S.Forced a := by
-    constructor
-    · intro h a hp
-      obtain ⟨m, hm, hv, ha⟩ := (possible_iff S a).1 hp
-      exact (ForcedFields.forced_iff S a).2 (h m hm hv a ha)
-    · intro h m hm hv a ha
-      exact (ForcedFields.forced_iff S a).1 (h a ((possible_iff S a).2 ⟨m, hm, hv, ha⟩))
-  rw [← rhs, ← key]
-  constructor
-  · intro hi G hG H hH pG pH
-    let Ms : X → Sig := fun x =>
-      if hb : S.base x then Classical.choose (hfeas x hb) else Classical.choice hne
-    have rs : S.Relative Ms := by
-      intro x hb
-      have e : Ms x = Classical.choose (hfeas x hb) := by simp [Ms, hb]
-      rw [e]
-      exact Classical.choose_spec (hfeas x hb)
-    rw [outputs_eq_of_sections hne hG pG (F := S.field Ms) (fun M hM _ => hi M Ms hM rs),
-      outputs_eq_of_sections hne hH pH (F := S.field Ms) (fun M hM _ => hi M Ms hM rs)]
-  · intro same M M' hM hM'
-    rw [← outputs_graph, ← outputs_graph]
-    exact same _ (graph_sub hM) _ (graph_sub hM') (graph_image S M) (graph_image S M')
+/-! ## The lower intersection -/
 
-/-! ## Secondary question: the lower intersection -/
-
-/-- **With some relative reading, the forced answers are exactly the intersection of all relative
-fields** (the Chapter 8 counterpart of RR-06's `forced_iff`). -/
-theorem forced_iff_mem_all {S : Space X Sig A} (h : ∃ M, S.Relative M) (a : A) :
+theorem forced_iff_mem_all [h : Nonempty (X → Sig)] {S : Space X Sig A} (a : A) :
     S.Forced a ↔ ∀ M, S.Relative M → a ∈ S.field M := by
   constructor
   · intro hf M hM
     exact Space.mem_of_forced hM hf
   · intro hall
-    obtain ⟨M, hM⟩ := h
+    obtain ⟨M₀⟩ := h
     by_contra hf
-    obtain ⟨M1, M2, -, h2, -, hn⟩ := Space.contested (Space.possible_of_mem hM (hall M hM)) hf
-    exact hn (hall M2 h2)
+    have hbad : ∀ x, ∃ σ, S.base x → S.within x σ ∧ ¬ (S.cons x σ ∧ S.ans x σ = a) := by
+      intro x
+      by_cases hb : S.base x
+      · by_contra hn
+        push Not at hn
+        exact hf ⟨x, hb, fun σ hw => (hn σ).2 hw⟩
+      · exact ⟨M₀ x, fun h => absurd h hb⟩
+    choose M hM using hbad
+    obtain ⟨x, hb, hc, he⟩ := S.field_mem_iff.mp (hall M fun x hb => (hM x hb).1)
+    exact (hM x hb).2 ⟨hc, he⟩
 
-/-- RR-06's Boolean example read back through `T1`: one member, two readings, answer = reading. -/
+/-- One member, two readings, answer = reading: the example of `RetainedImage.forced_lower_unattained`. -/
 def exLower : Space Unit Bool Bool where
   base := fun _ => True
   within := fun _ _ => True
   cons := fun _ _ => True
   ans := fun _ σ => σ
 
-/-- Under `T1`, `exLower`'s sources output singletons, exactly RR-06's `R b = {b}`. -/
 theorem exLower_R (b : Bool) : R exLower ((), b) = {b} := by
   ext a
   simp [R, exLower, eq_comm]
 
-/-- **The secondary question, formally.**  In a Chapter 8 space, every single answer can be
-avoided by some relative reading (`contested`'s per-answer separation), the forced set is empty,
-and yet no relative reading has the forced set as its field.  Per-answer avoidance (∀ a ∃ M) does
-not give simultaneous avoidance (∃ M ∀ a). -/
 theorem lower_unattained :
     (∀ b : Bool, ∃ M, exLower.Relative M ∧ b ∉ exLower.field M) ∧
     {a | exLower.Forced a} = ∅ ∧

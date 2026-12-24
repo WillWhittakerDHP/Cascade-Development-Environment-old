@@ -8,29 +8,27 @@ open Cascade.Organization.Containment (Faithful PairLaw mem_unionF unionF)
 
 
 /-!
-# Critic witnesses for B019 (union containment, pair law, exchange)
+# Limits of the pair law
 
-Definitions `Faithful`, `unionF`, `PairLaw` are verbatim copies of those in workspace
-`b019-wholes`, `Research/B019/UnionContainment.lean` and `ConstrainedContainment.lean`
-(copied so that this file stands alone).
-
-1. `LeastGap`: `law_cover` leaves one case undecided: the empty cover of a least name.
-2. `JointUnderLaw`: under the pair law, the joint-negation decomposition (`joint_negations_iff`)
-   fails: two negations each lawfully realizable with `Φ`, but not together.
-3. `exchange_iff_middleExchange`: B019's `Exchange` is the release's
-   `Cascade.Relational.MiddleExchange` with the target tagged by the class value.
+1. `LeastGap`: the cover of a least name by the empty union, which `law_cover` does not decide, holds in one faithful
+   lawful realization and fails in another.
+2. `JointUnderLaw`: under the pair law, separately realizable negations need not be jointly realizable, as they are over
+   all faithful realizations (`joint_negations_iff_of_sum_closed`): two negations are each realizable with
+   `Φ` by a lawful faithful realization, and no lawful realization, faithful or not, has both
+   (`joint_negations_fail_under_law`).
+3. `exchange_iff_middleExchange`: `Exchange` is `Cascade.Relational.MiddleExchange` with the target tagged by the class
+   value.
 -/
 
 namespace Cascade.Organization.Containment.Counterexamples
 
 universe u
 
-/-! ## 1. The empty cover of a least name is not decided under the law -/
+/-! ## 1. The empty cover of a least name -/
 
 namespace LeastGap
 
-/-- `false < true` in `Bool`. Both realizations are faithful and lawful; the cover of `false`
-by the empty union holds in one and fails in the other. -/
+/-- The least name `false` has an empty fibre in `F₁` and a point in `F₂`. -/
 def F₁ : Bool → Set (Fin 2) := fun b => if b then {0, 1} else ∅
 def F₂ : Bool → Set (Fin 2) := fun b => if b then {0, 1} else {0}
 
@@ -83,7 +81,6 @@ def Φ : Set (Set N5 × Set N5) := {({T}, {A, B}), ({T}, {D, E})}
 def ψ₁ : Set N5 × Set N5 := ({T}, {A, D})
 def ψ₂ : Set N5 × Set N5 := ({T}, {A, E})
 
-/-- The impossibility uses only the law and `T ≠ B` (faithfulness is not needed). -/
 theorem not_joint {U : Type} (F : N5 → Set U) (hL : PairLaw F)
     (hΦ : ∀ φ ∈ Φ, unionF F φ.1 ⊆ unionF F φ.2)
     (h₁ : ¬ unionF F ψ₁.1 ⊆ unionF F ψ₁.2) (h₂ : ¬ unionF F ψ₂.1 ⊆ unionF F ψ₂.2) : False := by
@@ -153,8 +150,6 @@ theorem X₂_not_ψ₂ : ¬ unionF (fun g => (X₂ g : Set (Fin 6))) ψ₂.1 ⊆
   have := h ((union_coe X₂ _ 1).2 ⟨T, rfl, by decide⟩)
   rw [union_coe] at this; simp [ψ₂] at this; revert this; decide
 
-/-- Under the law, the decomposition of `joint_negations_iff` fails: each negation is lawfully and
-faithfully realizable with `Φ`, but no lawful realization (faithful or not) has both. -/
 theorem joint_negations_fail_under_law :
     (∃ (U : Type) (F : N5 → Set U), Faithful F ∧ PairLaw F ∧
         (∀ φ ∈ Φ, unionF F φ.1 ⊆ unionF F φ.2) ∧ ¬ unionF F ψ₁.1 ⊆ unionF F ψ₁.2) ∧

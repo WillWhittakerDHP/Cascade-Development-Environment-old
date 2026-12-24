@@ -4,31 +4,31 @@ import Inquiry.Closure
 
 open Inquiry (separated_of_sepCheck)
 
-
 /-!
-# A005 — the relevance closure's separation step in the language of support theory
+# Separated constraints: which can support an exclusion
 
-The ground constraints `cs` of `Inquiry.Locality` are read as a premise catalogue
-(`Cascade.Support`):
+The ground constraints `cs` of `Inquiry.Locality` are read as a premise catalogue (`Cascade.Support`): situations are
+assignments `GV → Nat`, the background `base vs dom` keeps every listed variable in its domain, the premise `c` holds
+at `w` when `c.eval w = true`, the question is the value of `u0`, and the catalogue `cat cs` is the list read as a set.
+What it admits are the solutions `Inquiry.Sol vs dom cs`, by definition (`mem_fam_cat`).
 
-* situations `M := GV → Nat` (assignments), background `base vs dom` = the assignments that put every
-  listed variable in its domain;
-* premise `c : G` holds at `w` when `c.eval w = true`;
-* the question is `w ↦ w u0`;
-* the catalogue is `cat cs = {c | c ∈ cs}` (a list read as a set: duplicates collapse).
-
-Then `fam (base vs dom) prem (cat cs) w ↔ Inquiry.Sol vs dom cs w` holds by definition (`mem_fam_cat`).
-
-**Common theorem** (`Gluable.support_subset`, `Gluable.not_relevant`): if any situation admitted by the
-`I`-part of a sub-catalogue can be glued to one admitted by the whole sub-catalogue with the same answer,
-every support lies in `I` and no premise outside `I` is relevant.  Both the separation step and the
-polarity-certificate step are instances.
+* **Gluing** (`Gluable.support_subset`, `Gluable.not_relevant`).  If any situation admitted by the `I`-part of a
+  sub-catalogue can be glued to one that the whole sub-catalogue admits, with the same answer, every support lies in `I`
+  and no premise outside `I` is relevant.
+* **Separation.**  When every constraint lies inside `P` or outside it, `u0` inside, and the outside part is
+  satisfiable, the inside part is gluable (`gluable_sep`).  When the outside part is not satisfiable, some support of
+  every exclusion consists of outside constraints only (`outside_support`), and over a nonempty background some outside
+  constraint is relevant to "no admissible situation" (`outside_relevant_iff`);
+  `Examples.UncertifiedRelevance.drop_remote` is an instance.
+* **Fixed bits.**  The same holds when the constraints are separated only after some bits are fixed, if a polarity
+  certificate allows the fixing in every constraint whose reduced form is inside (`gluable_fix`).  Without the
+  certificate it can fail (`Examples.UncertifiedRelevance.uncertified_relevant`).
 -/
 
 namespace Cascade.Support.Separation
 open Cascade Cascade.Support Cascade.Answer _root_.Inquiry
 
-/-! ## 1. Abstract: a gluable part of a catalogue carries every support -/
+/-! ## A gluable part of a catalogue carries every support -/
 
 section Abstract
 variable {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A} {X : Set A}
@@ -46,7 +46,6 @@ theorem Gluable.excludes_iff {C I S : Set P} (hg : Gluable base prem q C I) (hS 
     rw [← he]; exact h m' hm'
   · intro h; exact h.mono Set.inter_subset_left
 
-/-- **Every support lies in the gluable part.** -/
 theorem Gluable.support_subset {C I S : Set P} (hg : Gluable base prem q C I)
     (hS : IsSupport base prem q X C S) : S ⊆ I := by
   intro p hp
@@ -55,14 +54,13 @@ theorem Gluable.support_subset {C I S : Set P} (hg : Gluable base prem q C I)
   exact hS.2.2 (S ∩ I) (Set.ssubset_iff_subset_ne.2
     ⟨Set.inter_subset_left, fun e => hpI ((Set.ext_iff.mp e p).2 hp).2⟩) hx
 
-/-- **No premise outside the gluable part is relevant.** -/
 theorem Gluable.not_relevant {C I : Set P} (hg : Gluable base prem q C I) {p : P} (hp : p ∉ I) :
     ¬ Relevant base prem q X C p := by
   rintro ⟨S, hS, hpS⟩; exact hp (hg.support_subset hS hpS)
 
 end Abstract
 
-/-! ## 2. The ground constraints as a premise catalogue -/
+/-! ## The ground constraints as a premise catalogue -/
 
 /-- Situations: assignments putting every listed variable in its domain. -/
 def base (vs : List GV) (dom : GV → List Nat) : Set (GV → Nat) := {w | ∀ u ∈ vs, w u ∈ dom u}
@@ -86,17 +84,15 @@ def OutsideSat (vs : List GV) (dom : GV → List Nat) (cs : List G) (P : GV → 
 theorem mem_fam_cat {vs : List GV} {dom : GV → List Nat} {cs : List G} {w : GV → Nat} :
     w ∈ fam (base vs dom) prem (cat cs) ↔ Sol vs dom cs w := Iff.rfl
 
-
 theorem cat_inter_ins (cs : List G) (P : GV → Bool) :
     cat cs ∩ ins P = cat (cs.filter (inside P)) := by
   ext c; simp [cat, ins, List.mem_filter]
 
-/-! ## 3. Claim (1): with the outside satisfiable, supports lie inside -/
+/-! ## With the outside satisfiable, supports lie inside -/
 
 section Inside
 variable (vs : List GV) (dom : GV → List Nat) (cs : List G) (P : GV → Bool)
 
-/-- **Separation as gluing.** -/
 theorem gluable_sep (hsep : Separated P cs) (u0 : GV) (hu0 : P u0 = true)
     (hout : OutsideSat vs dom cs P) :
     Gluable (base vs dom) prem (qv u0) (cat cs) (ins P) := by
@@ -125,19 +121,16 @@ theorem gluable_sep (hsep : Separated P cs) (u0 : GV) (hu0 : P u0 = true)
 
 variable {vs dom cs P}
 
-/-- **(1a) Every support lies within the inside constraints.** -/
 theorem support_inside (hsep : Separated P cs) {u0 : GV} (hu0 : P u0 = true)
     (hout : OutsideSat vs dom cs P) {X : Set Nat} {S : Set G}
     (hS : IsSupport (base vs dom) prem (qv u0) X (cat cs) S) : ∀ c ∈ S, inside P c = true :=
   fun _ hc => (gluable_sep vs dom cs P hsep u0 hu0 hout).support_subset hS hc
 
-/-- **(1b) No outside constraint is relevant**, to the exclusion of any answer set. -/
 theorem outside_not_relevant (hsep : Separated P cs) {u0 : GV} (hu0 : P u0 = true)
     (hout : OutsideSat vs dom cs P) (X : Set Nat) {c : G} (hc : inside P c = false) :
     ¬ Relevant (base vs dom) prem (qv u0) X (cat cs) c :=
   (gluable_sep vs dom cs P hsep u0 hu0 hout).not_relevant (by simp [ins, hc])
 
-/-- **(1c) The catalogue excludes exactly what its inside part excludes.** -/
 theorem excludes_iff_inside (hsep : Separated P cs) {u0 : GV} (hu0 : P u0 = true)
     (hout : OutsideSat vs dom cs P) (X : Set Nat) :
     Excludes (base vs dom) prem (qv u0) X (cat cs) ↔
@@ -147,7 +140,7 @@ theorem excludes_iff_inside (hsep : Separated P cs) {u0 : GV} (hu0 : P u0 = true
 
 end Inside
 
-/-! ## 4. Claim (2): with the outside unsatisfiable, an outside-only support excludes everything -/
+/-! ## With the outside unsatisfiable, some support lies outside -/
 
 section Outside
 variable {vs : List GV} {dom : GV → List Nat} {cs : List G} {P : GV → Bool}
@@ -157,8 +150,6 @@ theorem outside_excludes (hunsat : ¬ OutsideSat vs dom cs P) (u0 : GV) (X : Set
   intro w hw _
   exact hunsat ⟨w, fun u hu => hw.1 u (List.mem_filter.mp hu).1, fun c hc => hw.2 c hc⟩
 
-/-- **(2) Some support consists of outside constraints only** (for every answer set `X`, in
-particular `Set.univ`: no admissible situation).  Needs neither separation nor `P u0`. -/
 theorem outside_support (hunsat : ¬ OutsideSat vs dom cs P) (u0 : GV) (X : Set Nat) :
     ∃ S : Finset G, (∀ c ∈ S, c ∈ cs ∧ inside P c = false) ∧
       IsSupport (Separation.base vs dom) Separation.prem (qv u0) X (cat cs) ↑S := by
@@ -175,9 +166,6 @@ theorem outside_support (hunsat : ¬ OutsideSat vs dom cs P) (u0 : GV) (X : Set 
   simp only [T, List.mem_toFinset, List.mem_filter, Bool.not_eq_true'] at this
   exact this
 
-/-- **(2') When the inside part is satisfiable, every support of "no admissible situation" meets the
-outside.**  (The abstract form of `Inquiry.Examples.drop_remote_unsound`: dropping the outside loses
-the exclusion of every answer.) -/
 theorem support_univ_meets_outside (hin : ∃ w, Sol vs dom (cs.filter (inside P)) w) {u0 : GV}
     {S : Set G} (hS : IsSupport (base vs dom) prem (qv u0) Set.univ (cat cs) S) :
     ∃ c ∈ S, inside P c = false := by
@@ -189,9 +177,6 @@ theorem support_univ_meets_outside (hin : ∃ w, Sol vs dom (cs.filter (inside P
   obtain ⟨w, hd, hc⟩ := hin
   exact hS.2.1 w ⟨hd, fun c hcS => hc c (List.mem_filter.mpr ⟨hS.1 hcS, h' c hcS⟩)⟩ trivial
 
-/-- **Dichotomy.**  Over a nonempty background, with a separated system and the answer variable
-inside, some outside constraint is relevant to "no admissible situation" iff the outside part is
-unsatisfiable. -/
 theorem outside_relevant_iff (hsep : Separated P cs) {u0 : GV} (hu0 : P u0 = true)
     (hbase : (base vs dom).Nonempty) :
     (∃ c, c ∈ cs ∧ inside P c = false ∧
@@ -214,12 +199,11 @@ theorem outside_relevant_iff (hsep : Separated P cs) {u0 : GV} (hu0 : P u0 = tru
 
 end Outside
 
-/-! ## 5. Claim (3): polarity certificates
+/-! ## Polarity certificates
 
-A fixing `σ` is applied *syntactically* (`fixG σ`); the separation is checked on the reduced
-constraints, but the catalogue is the **original** constraints.  A constraint whose reduced form is
-outside `P` couples to the answer block (if at all) only through fixed bits.  The certificate is
-needed only for the constraints whose reduced form is inside. -/
+A fixing `σ` is applied *syntactically* (`fixG σ`); the separation is checked on the reduced constraints, but the
+catalogue is the **original** constraints.  The certificate is asked only of the constraints whose reduced form is
+inside `P`. -/
 
 section Polarity
 variable (vs : List GV) (dom : GV → List Nat) (cs : List G) (P : GV → Bool) (σ : Fixing)
@@ -294,7 +278,6 @@ theorem gluable_fix (hbool : ∀ u k, σ u = some k → dom u = [0, 1] ∧ k ≤
 
 variable {vs dom cs P σ}
 
-/-- **(3a) Every support consists of constraints whose reduced form is inside.** -/
 theorem fix_support_inside (hbool : ∀ u k, σ u = some k → dom u = [0, 1] ∧ k ≤ 1)
     (hcov : ∀ c ∈ cs, ∀ u ∈ c.vars, u ∈ vs)
     (hm : ∀ c ∈ cs, inside P (fixG σ c) = true → monoOK σ true c = true)
@@ -304,8 +287,6 @@ theorem fix_support_inside (hbool : ∀ u k, σ u = some k → dom u = [0, 1] �
     ∀ c ∈ S, inside P (fixG σ c) = true :=
   fun _ hc => (gluable_fix vs dom cs P σ hbool hcov hm hsep u0 hu0 hσ0 hout).support_subset hS hc
 
-/-- **(3b) A constraint coupled to the answer block only through certified fixed bits is not
-relevant** to the exclusion of any answer set. -/
 theorem fix_not_relevant (hbool : ∀ u k, σ u = some k → dom u = [0, 1] ∧ k ≤ 1)
     (hcov : ∀ c ∈ cs, ∀ u ∈ c.vars, u ∈ vs)
     (hm : ∀ c ∈ cs, inside P (fixG σ c) = true → monoOK σ true c = true)
@@ -316,7 +297,6 @@ theorem fix_not_relevant (hbool : ∀ u k, σ u = some k → dom u = [0, 1] ∧ 
   (gluable_fix vs dom cs P σ hbool hcov hm hsep u0 hu0 hσ0 hout).not_relevant
     (by simp [insFix, hc])
 
-/-- **(3c) The catalogue excludes exactly what its reduced-inside constraints exclude.** -/
 theorem fix_excludes_iff (hbool : ∀ u k, σ u = some k → dom u = [0, 1] ∧ k ≤ 1)
     (hcov : ∀ c ∈ cs, ∀ u ∈ c.vars, u ∈ vs)
     (hm : ∀ c ∈ cs, inside P (fixG σ c) = true → monoOK σ true c = true)
@@ -331,7 +311,7 @@ theorem fix_excludes_iff (hbool : ∀ u k, σ u = some k → dom u = [0, 1] ∧ 
 
 end Polarity
 
-/-! ## 6. Examples and boundary cases -/
+/-! ## Examples -/
 
 namespace Examples.UncertifiedRelevance
 
@@ -357,7 +337,6 @@ theorem sepR : Separated Pans csR := by
   · left; intro u hu; simp [good, G.vars] at hu; subst hu; rfl
   · right; intro u hu; simp [bad, G.vars] at hu; subst hu; rfl
 
-/-- The same through the executable check. -/
 theorem sepCheckR : sepCheck csR Pans = true := by decide
 
 theorem outR_unsat : ¬ OutsideSat vsR dom2 csR Pans := by
@@ -368,8 +347,6 @@ theorem outR_unsat : ¬ OutsideSat vsR dom2 csR Pans := by
 theorem baseR_nonempty : (base vsR dom2).Nonempty :=
   ⟨fun _ => 0, fun u _ => by simp [dom2]⟩
 
-/-- **The abstract `drop_remote_unsound`.**  In the full catalogue the remote constraint `bad` is
-relevant to "no admissible situation", which holds; dropping it, the answer is determined as 1. -/
 theorem drop_remote :
     Relevant (base vsR dom2) prem (qv .ans) Set.univ (cat csR) bad ∧
     fam (base vsR dom2) prem (cat csR) = ∅ ∧
@@ -414,9 +391,6 @@ theorem sepE : Separated Pans ([c1, c2].map (fixG σE)) :=
 theorem sepE' : Separated Pans ([c1', c2].map (fixG σE)) :=
   (separated_of_sepCheck (by decide)).1
 
-/-- **Boundary case: without the certificate, (3) fails.**  Every other hypothesis of
-`fix_not_relevant` holds, the reduced form of `c2` is outside, and yet `c2` is relevant to excluding
-the answer 0: `{c1, c2}` is a support. -/
 theorem uncertified_relevant :
     Relevant (base vsE dom2) prem (qv .ans) {0} (cat [c1, c2]) c2 := by
   classical
@@ -446,8 +420,6 @@ theorem uncertified_relevant :
     · simp [prem, c1, G.eval]
     · exact absurd rfl h
 
-/-- **Positive control: with the certificate, (3) applies** and `c2` is not relevant to excluding
-any answer set. -/
 theorem certified_not_relevant (X : Set Nat) :
     ¬ Relevant (base vsE dom2) prem (qv .ans) X (cat [c1', c2]) c2 := by
   refine fix_not_relevant (vs := vsE) (dom := dom2) (cs := [c1', c2]) (P := Pans) (σ := σE)

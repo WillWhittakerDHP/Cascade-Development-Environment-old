@@ -1,25 +1,13 @@
-import CascadeMemory.Inquiry.ChangeVersusRevision.Change
-import CascadeMemory.Inquiry.ChangeVersusRevision.Characterizations
-import CascadeMemory.Inquiry.ChangeVersusRevision.PriorRestriction
 import CascadeMemory.Inquiry.ChangeVersusRevision.PresentSufficiency
-import CascadeMemory.Organization.Occupancy.Replacement.InstallBoundaries
-
-open Cascade.Inquiry.ChangeVersusRevision (before lawful pred present)
-
 
 /-!
-# RR-17 critic-2: probes on present sufficiency (w6bdvzf5, b2r4p929)
+# Present effects of grounds about the past
 
-Nothing here is adopted.  Statements on `Cascade.Inquiry.ChangeVersusRevision`'s own definitions.
-
-* `ground_effects_determine`: for ANY two history attributions (no law, no equal-present
-  hypothesis), agreeing on the present effect of every ground about the past is the same as being
-  equal, because `present (H ∩ before {w})` is the set of `H`-successors of `w`.  So the equivalence
-  "sufficiency for all grounds = injectivity of `present`" in w6bdvzf5 already holds pair by pair;
-  the law condition only says when equal presents force it.
-* `backward_not_forward`: a backward-deterministic law that is not a function (so the condition is
-  injectivity of the relation, not reversibility in the bijective sense), with sufficiency holding.
-* Boundary checks of the joint theorem: `Ψ = ∅` and `A₀ = ∅` make both sides trivially true.
+* Two history attributions, under no law and with no assumption that their presents agree, are equal as soon as every
+  ground about the past has the same present effect on both, because `present (H ∩ before {w})` is the set of
+  `H`-successors of `w` (`ground_effects_determine`).
+* A backward-deterministic law need not be a function (`backward_not_forward`): the condition is that no two states have
+  a common successor, not that the law is reversible.
 -/
 
 set_option autoImplicit false
@@ -37,7 +25,6 @@ theorem present_before_singleton (H : Set (W × W)) (w : W) :
     subst ha; exact hab
   · intro h; exact ⟨(w, w'), ⟨h, rfl⟩, rfl⟩
 
-/-- Pairwise: the present effects of all past grounds determine the history attribution. -/
 theorem ground_effects_determine (H H' : Set (W × W)) :
     (∀ ψ : Set W, present (H ∩ before ψ) = present (H' ∩ before ψ)) ↔ H = H' := by
   constructor
@@ -60,32 +47,4 @@ theorem backward_not_forward :
   · have := h false true false rfl rfl; simp at this
   · exact (present_sufficient_iff _).mpr fun w v w' hw hv => hw.trans hv.symm
 
-/-- Boundary: the empty family of grounds. -/
-theorem joint_empty_family (τ : W → W → Prop) (A₀ : Set W) :
-    (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ →
-        present H = present H' →
-        ∀ ψ ∈ (∅ : Set (Set W)), present (H ∩ before ψ) = present (H' ∩ before ψ)) ∧
-      (∀ ψ ∈ (∅ : Set (Set W)), ∀ w', A₀ ∩ pred τ w' ⊆ ψ ∨ A₀ ∩ pred τ w' ∩ ψ = ∅) :=
-  ⟨fun _ _ _ _ _ ψ h => absurd h (Set.notMem_empty ψ), fun ψ h => absurd h (Set.notMem_empty ψ)⟩
-
-/-- Boundary: the empty prior. -/
-theorem joint_empty_prior (τ : W → W → Prop) (Ψ : Set (Set W)) :
-    ∀ ψ ∈ Ψ, ∀ w', (∅ : Set W) ∩ pred τ w' ⊆ ψ ∨ (∅ : Set W) ∩ pred τ w' ∩ ψ = ∅ :=
-  fun _ _ _ => Or.inl (by simp)
-
 end Cascade.Inquiry.ChangeVersusRevision
-
-#print axioms Cascade.Inquiry.ChangeVersusRevision.ground_effects_determine
-#print axioms Cascade.Inquiry.ChangeVersusRevision.backward_not_forward
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_grounds_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_ground_fixed
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_linear_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_linear_on_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.Examples.MagazineTable.present_sufficient_magazine
-#print axioms Cascade.Inquiry.ChangeVersusRevision.Table.present_sufficient_on_A
-#print axioms Cascade.Inquiry.ChangeVersusRevision.Table.onlyBook_not_backward
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_grounds_iff_eq_joint

@@ -1,11 +1,13 @@
 import CascadeMemory.Abstraction.Bridges.Examples.FiniteControls
 
 /-!
-# A006 (D): labelled (multigraph) quotient — no uniqueness clause
+# The labelled (multigraph) quotient needs no uniqueness clause
 
-Keep the crossings: a coarse step `b ⟶ c` is labelled by a fine edge `p — q` with
-`f p = b`, `f q = c`. The fine edge `e` is a *labelled-quotient bridge* if `f u` cannot reach
-`f v` by coarse steps labelled by fine edges other than `e`.
+A coarse step `b ⟶ c` of the labelled quotient is labelled by a fine edge `p — q` with `f p = b`, `f q = c`.  With
+connected blocks, an edge `u — v` between different blocks is a bridge iff `f u` cannot reach `f v` by coarse steps
+labelled by other fine edges (`isBridge_iff_labelled`).  In the example `C1` the coarse edge is a bridge and the second
+crossing `0 — 2` still joins the blocks (`C1_labelled_not_bridge`).  In `C3`, where an endpoint block is disconnected,
+the fine edge is a bridge and the crossing `2 — 1` joins the blocks (`C3_labelled_not_bridge`).
 -/
 
 namespace Cascade.Abstraction.Bridges
@@ -15,13 +17,10 @@ open Relation
 universe u w
 variable {V : Type u} {β : Type w}
 
-/-- Coarse steps labelled by fine edges other than `e` (in-block edges give harmless loops). -/
+/-- Coarse steps labelled by fine edges other than `e` (in-block edges give loops). -/
 def LabStep (G : SimpleGraph V) (f : V → β) (e : Sym2 V) (b c : β) : Prop :=
   ∃ p q, f p = b ∧ f q = c ∧ G.Adj p q ∧ s(p, q) ≠ e
 
-/-- (D) With all blocks connected and `f u ≠ f v`, the fine edge is a bridge iff it is a bridge
-of the labelled quotient. Direction `←` (labelled bridge ⇒ bridge) uses no hypothesis at all
-beyond the statement; `→` uses block connectivity and `f u ≠ f v`. -/
 theorem isBridge_iff_labelled {G : SimpleGraph V} {f : V → β} {u v : V}
     (hne : f u ≠ f v) (hall : ∀ b, BlockStrong G.Adj f b) :
     G.IsBridge s(u, v) ↔ ¬ ReflTransGen (LabStep G f s(u, v)) (f u) (f v) := by
@@ -57,14 +56,10 @@ theorem isBridge_iff_labelled {G : SimpleGraph V} {f : V → β} {u v : V}
       ⟨a, c, rfl, rfl, (SimpleGraph.deleteEdges_adj.1 h).1, by
         simpa using (SimpleGraph.deleteEdges_adj.1 h).2⟩) _ _ hr
 
-/-- C1 again (triangle, blocks {0},{1,2}): the simple quotient's edge is a bridge, but the
-labelled quotient sees the second crossing `0 — 2`, so the fine edge is not a labelled bridge. -/
 theorem C1_labelled_not_bridge :
     ReflTransGen (LabStep (⊤ : SimpleGraph (Fin 3)) f1 s(0, 1)) (f1 0) (f1 1) :=
   ReflTransGen.single ⟨0, 2, rfl, by decide, by decide, by decide⟩
 
-/-- C3 (blocks {0,2},{1}, edges 0—1, 2—1, endpoint block disconnected): the labelled quotient
-also sees `2 — 1`, although the fine edge is a bridge; block connectivity is needed for `→`. -/
 theorem C3_labelled_not_bridge :
     ReflTransGen (LabStep G3 f3 s(0, 1)) (f3 0) (f3 1) :=
   ReflTransGen.single ⟨2, 1, by decide, rfl, by decide, by decide⟩

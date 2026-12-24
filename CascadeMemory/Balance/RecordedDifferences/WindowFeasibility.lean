@@ -1,9 +1,7 @@
 import Mathlib
 
 /-!
-# Window feasibility for recorded differences with capped omissions (Commission B054)
-
-Self-contained (imports only Mathlib).
+# Window feasibility for recorded differences with capped omissions
 
 Cuts are `0, …, m`; intervals are `1, …, m` (interval `i` runs from cut `i-1` to cut `i`).
 Data: bands `L i ≤ s i ≤ U i` at cuts, recorded differences `r i` and caps `cap i` on intervals.
@@ -12,15 +10,18 @@ A history is `s, h : ℕ → F` with `L i ≤ s i ≤ U i` (`i ≤ m`), `0 ≤ h
 
 `R r a b = ∑_{a < i ≤ b} r i`; the cap sum `C a b` is `R cap a b`.
 
-Main results:
-* `Cascade.Balance.RecordedDifferences.window_feasibility` : a history exists iff `WindowCondition`
-  (pointwise `L i ≤ U i` and, for `a < b ≤ m`, `L b - U a ≤ R a b ≤ U b - L a + C a b`),
-  assuming `0 ≤ cap i` on intervals.
-* `Cascade.Balance.RecordedDifferences.least_omitted`, `Cascade.Balance.RecordedDifferences.isLeast_omitted` : when a history exists, the least
-  total omission `∑ h` is `max 0 (max_{a<b≤m} (R a b + L a - U b))`, and it is attained.
-* `Cascade.Balance.RecordedDifferences.card_inf_ge`, `Cascade.Balance.RecordedDifferences.exists_sharp_intersection` : contributor intersection bound
-  and its sharpness.
-* Concrete instance in `Examples.FourIntervals`.
+* If `0 ≤ cap i` on the intervals, a history exists iff `WindowCondition` holds: `L i ≤ U i` at every cut and
+  `L b - U a ≤ R a b ≤ U b - L a + C a b` for `a < b ≤ m` (`window_feasibility`).  Necessity holds for any caps
+  (`windowCondition_of_history`).  Neither the nonnegative caps nor the condition at single
+  cuts can be left out (`cap_nonneg_needed`, `pointwise_band_needed`).
+* When a history exists, the least total omission `∑ h` is `max 0 (max_{a<b≤m} (R a b + L a - U b))`, and it is
+  attained (`least_omitted`, `isLeast_omitted`).  This value does not involve the caps.
+* Sets `A i` of the `k` contributors have at least `∑ |A i| - (m - 1) k` in common, `m` the number of sets
+  (`card_inf_ge`), and for `m` given sizes, each at most `k`, some sets attain this or `0`, whichever is greater
+  (`exists_sharp_inter`).
+* `Examples.FourIntervals` works one record through.  With the first level known, every history, whatever the caps,
+  omits `1` over the two middle intervals and nothing outside them, and ends at `0` (`fixed_start_located`); with it
+  free, the last two levels and the last omission are still fixed (`free_start`).
 -/
 
 namespace Cascade.Balance.RecordedDifferences
@@ -36,12 +37,16 @@ variable {F : Type*} [Field F] [LinearOrder F] [IsStrictOrderedRing F]
 /-- `R r a b = ∑_{a < i ≤ b} r i`. -/
 def R (r : ℕ → F) (a b : ℕ) : F := ∑ i ∈ Ioc a b, r i
 
-/-- A history for the data `m, L, U, r, cap`. -/
+/-- A history for the data `m, L, U, r, cap`: `s i` is the level of a single store at cut `i`, `r i` the recorded
+inflow less the recorded outflow of interval `i`, and `h i` an outward transfer that went unrecorded, at most `cap i`
+(`k * c i` for `k` branches each passing at most `c i`; unrestricted outflow is `cap = h`). The records `r` are taken
+as accurate. -/
 structure IsHistory (m : ℕ) (L U r cap s h : ℕ → F) : Prop where
   band : ∀ i, i ≤ m → L i ≤ s i ∧ s i ≤ U i
   step : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ h i ∧ h i ≤ cap i ∧ r i = s i - s (i - 1) + h i
 
-/-- The window condition of target (1). -/
+/-- Levels fit the bands at every cut, and the recorded change over every window fits the bands at its ends and the
+caps. -/
 def WindowCondition (m : ℕ) (L U r cap : ℕ → F) : Prop :=
   (∀ i, i ≤ m → L i ≤ U i) ∧
   ∀ a b, a < b → b ≤ m → L b - U a ≤ R r a b ∧ R r a b ≤ U b - L a + R cap a b
@@ -81,7 +86,6 @@ lemma IsHistory.diff (H : IsHistory m L U r cap s h) {a b : ℕ} (hab : a ≤ b)
   have := (H.step i (by omega) (by omega)).2.2
   linarith
 
-/-- Necessity in target (1). -/
 theorem windowCondition_of_history (H : IsHistory m L U r cap s h) :
     WindowCondition m L U r cap := by
   refine ⟨fun i hi => le_trans (H.band i hi).1 (H.band i hi).2, fun a b hab hb => ?_⟩
@@ -189,16 +193,13 @@ theorem history_of_windowCondition (hW : WindowCondition m L U r cap)
     have hm2 := le_max_right (lowEnv m L r (k + 1)) (fwd m L r cap k + r (k + 1) - cap (k + 1))
     refine ⟨by linarith, by linarith, by ring⟩
 
-/-- **Target (1): window feasibility.** With nonnegative caps on the intervals, a history exists
-iff `L i ≤ U i` at every cut and `L b - U a ≤ R a b ≤ U b - L a + C a b` for all `a < b ≤ m`. -/
 theorem window_feasibility (hcap : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ cap i) :
     (∃ s h : ℕ → F, IsHistory m L U r cap s h) ↔ WindowCondition m L U r cap :=
   ⟨fun ⟨_, _, H⟩ => windowCondition_of_history H,
    fun hW => ⟨_, _, history_of_windowCondition hW hcap⟩⟩
 
-/-! ### Target (2): least total omitted volume -/
+/-! ### Least total omitted volume -/
 
-/-- Shifted positions `t i = s i - R r 0 i` are nonincreasing along a history. -/
 lemma IsHistory.shift_anti (H : IsHistory m L U r cap s h) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ m) :
     s j - R r 0 j ≤ s i - R r 0 i := by
   have hd := H.diff hij hj
@@ -220,7 +221,6 @@ lemma IsHistory.pair_le_omitted (H : IsHistory m L U r cap s h) {a b : ℕ} (ha 
   have h4 := (H.band b hb).2
   linarith
 
-/-- Lower bounds: every history has `0 ≤ ∑ h` and `R a b + L a - U b ≤ ∑ h` for `a < b ≤ m`. -/
 theorem IsHistory.omitted_lower (H : IsHistory m L U r cap s h) :
     0 ≤ R h 0 m ∧ ∀ a b, a < b → b ≤ m → R r a b + L a - U b ≤ R h 0 m := by
   refine ⟨R_nonneg (fun k h1 h2 => (H.step k h1 h2).1) le_rfl, fun a b hab hb => ?_⟩
@@ -243,12 +243,10 @@ noncomputable def topLow (m : ℕ) (L r : ℕ → F) : F :=
 noncomputable def botUp (m : ℕ) (U r : ℕ → F) : F :=
   (range (m + 1)).inf' ⟨0, by simp⟩ (fun i => U i - R r 0 i)
 
-/-- Attainment: from any history, clamping its shifted positions into `[min M N, M]` gives a
-history whose total omission is `M - min M N = max 0 (M - N)`. Caps are only used through the
-given history. -/
 theorem exists_history_omitted (H : IsHistory m L U r cap s h) :
     ∃ s' h' : ℕ → F, IsHistory m L U r cap s' h' ∧
       R h' 0 m = topLow m L r - min (topLow m L r) (botUp m U r) := by
+  -- clamp the shifted positions of the given history into `[min M N, M]`
   set M := topLow m L r with hM
   set N := botUp m U r with hN
   set c : ℕ → F := fun i => max (min M N) (min M (s i - R r 0 i)) with hc
@@ -294,9 +292,6 @@ theorem exists_history_omitted (H : IsHistory m L U r cap s h) :
       simp only [hc]; exact max_eq_left (min_le_min le_rfl tm)
     simp only [c0, cm]; ring
 
-/-- **Target (2): least total omitted volume, attained.** If some history exists, then every
-history has `0 ≤ ∑ h` and `R a b + L a - U b ≤ ∑ h` for all `a < b ≤ m`, and some history attains
-one of these lower bounds with equality. The caps play no role in the value. -/
 theorem least_omitted (hfeas : ∃ s h : ℕ → F, IsHistory m L U r cap s h) :
     (∀ s h : ℕ → F, IsHistory m L U r cap s h →
         0 ≤ R h 0 m ∧ ∀ a b, a < b → b ≤ m → R r a b + L a - U b ≤ R h 0 m) ∧
@@ -333,12 +328,12 @@ theorem least_omitted (hfeas : ∃ s h : ℕ → F, IsHistory m L U r cap s h) :
 def pairSet (m : ℕ) : Finset (ℕ × ℕ) :=
   ((range (m + 1)) ×ˢ (range (m + 1))).filter (fun p => p.1 < p.2)
 
-/-- The window bound `max(0, max_{a<b≤m} (R a b + L a - U b))`. It does not involve the caps. -/
+/-- The window bound `max(0, max_{a<b≤m} (R a b + L a - U b))`. It does not involve the caps. The surplus
+`R a b + L a - U b` of a window is the recorded net arrival beyond the room the bands leave. -/
 noncomputable def omittedBound (m : ℕ) (L U r : ℕ → F) : F :=
   (insert 0 ((pairSet m).image fun p => R r p.1 p.2 + L p.1 - U p.2)).max'
     (Finset.insert_nonempty _ _)
 
-/-- **Target (2), `IsLeast` form.** When feasible, `omittedBound` is the least total omission. -/
 theorem isLeast_omitted (hfeas : ∃ s h : ℕ → F, IsHistory m L U r cap s h) :
     IsLeast {x | ∃ s h : ℕ → F, IsHistory m L U r cap s h ∧ x = R h 0 m}
       (omittedBound m L U r) := by
@@ -366,12 +361,10 @@ theorem isLeast_omitted (hfeas : ∃ s h : ℕ → F, IsHistory m L U r cap s h)
 
 end Window
 
-/-! ### Boundary cases for target (1) -/
+/-! ### The assumptions of window feasibility -/
 
 section Boundary
 
-/-- Without `L i ≤ U i` at single cuts the pair condition alone does not suffice:
-`m = 1, L0 = 2, U0 = 1, L1 = 0, U1 = 10, r1 = 1, K1 = 10`. -/
 theorem pointwise_band_needed :
     let L : ℕ → ℚ := fun i => if i = 0 then 2 else 0
     let U : ℕ → ℚ := fun i => if i = 0 then 1 else 10
@@ -388,8 +381,6 @@ theorem pointwise_band_needed :
     simp [L, U] at this
     linarith
 
-/-- Nonnegative caps are needed for sufficiency: `m = 2`, bands `[0,10]`, `r = 0`,
-`cap 1 = -1`, `cap 2 = 5` satisfy `WindowCondition` but admit no history. -/
 theorem cap_nonneg_needed :
     let L : ℕ → ℚ := fun _ => 0
     let U : ℕ → ℚ := fun _ => 10
@@ -413,12 +404,10 @@ theorem cap_nonneg_needed :
 
 end Boundary
 
-/-! ### Target (3): contributor intersection bound -/
+/-! ### Contributor intersection bound -/
 
 section Intersection
 
-/-- For any finite family of subsets of `Fin k` indexed by `s`,
-`|⋂_{i∈s} A i| ≥ ∑_{i∈s} |A i| - (|s| - 1) k` (in `ℤ`; for `s = ∅` this reads `k ≤ k`). -/
 theorem card_inf_ge {ι : Type*} {k : ℕ} (s : Finset ι) (A : ι → Finset (Fin k)) :
     (∑ i ∈ s, ((A i).card : ℤ)) - ((s.card : ℤ) - 1) * k ≤ (s.inf A).card := by
   classical
@@ -436,19 +425,6 @@ theorem card_inf_ge {ι : Type*} {k : ℕ} (s : Finset ι) (A : ι → Finset (F
     push_cast
     linarith
 
-/-- **Target (3), bound.** `m` sets `A i ⊆ Fin k` with `|A i| ≥ q i` have
-`|⋂ A i| ≥ ∑ q i - (m - 1) k`. -/
-theorem card_iInter_ge {m k : ℕ} (A : Fin m → Finset (Fin k)) (q : Fin m → ℕ)
-    (hq : ∀ i, q i ≤ (A i).card) :
-    (∑ i, (q i : ℤ)) - ((m : ℤ) - 1) * k ≤ (Finset.univ.inf A).card := by
-  have := card_inf_ge Finset.univ A
-  have hs : ∑ i, (q i : ℤ) ≤ ∑ i, ((A i).card : ℤ) :=
-    Finset.sum_le_sum fun i _ => by exact_mod_cast hq i
-  simp only [Finset.card_univ, Fintype.card_fin] at this
-  linarith
-
-/-- One step of sharpness: given `X ⊆ Fin k` and `q ≤ k`, some `A` with `|A| = q` meets `X` in
-exactly `max 0 (|X| + q - k)` points. -/
 lemma exists_card_inter (k q : ℕ) (hq : q ≤ k) (X : Finset (Fin k)) :
     ∃ A : Finset (Fin k), A.card = q ∧
       ((A ∩ X).card : ℤ) = max 0 ((X.card : ℤ) + q - k) := by
@@ -482,62 +458,29 @@ lemma exists_card_inter (k q : ℕ) (hq : q ≤ k) (X : Finset (Fin k)) :
       rw [this, hcard, max_eq_right (by omega)]
       omega
 
-/-- **Target (3), sharpness (ℕ-indexed form).** For `q i ≤ k` (`i < m`) there are sets
-`A 0, …, A (m-1) ⊆ Fin k` with `|A i| = q i` and `|⋂ A i| = max 0 (∑ q i - (m-1) k)`. -/
-theorem exists_sharp_range (k : ℕ) (q : ℕ → ℕ) : ∀ m : ℕ, (∀ i < m, q i ≤ k) →
-    ∃ A : ℕ → Finset (Fin k), (∀ i < m, (A i).card = q i) ∧
-      (((range m).inf A).card : ℤ) =
-        max 0 ((∑ i ∈ range m, (q i : ℤ)) - ((m : ℤ) - 1) * k)
-  | 0, _ => ⟨fun _ => ∅, by simp, by simp⟩
-  | m + 1, hq => by
-    classical
-    obtain ⟨A, hA, hcard⟩ := exists_sharp_range k q m (fun i hi => hq i (by omega))
-    obtain ⟨B, hB, hBc⟩ := exists_card_inter k (q m) (hq m (by omega)) ((range m).inf A)
-    refine ⟨Function.update A m B, ?_, ?_⟩
-    · intro i hi
-      rcases (show i < m ∨ i = m by omega) with h | rfl
-      · rw [Function.update_of_ne h.ne]; exact hA i h
-      · rw [Function.update_self]; exact hB
-    · rw [Finset.range_add_one, Finset.inf_insert]
-      have e : (range m).inf (Function.update A m B) = (range m).inf A :=
-        Finset.inf_congr rfl fun i hi => by
-          rw [Finset.mem_range] at hi; rw [Function.update_of_ne hi.ne]
-      rw [e, Function.update_self]
-      change ((B ∩ (range m).inf A).card : ℤ) = _
-      rw [hBc, hcard, Finset.sum_insert Finset.notMem_range_self]
-      have hqk : (q m : ℤ) ≤ k := by exact_mod_cast hq m (by omega)
-      have e : ((m + 1 : ℕ) : ℤ) - 1 = m := by push_cast; ring
-      have e2 : ∀ S : ℤ, S - ((m : ℤ) - 1) * k = S - m * k + k := fun S => by ring
-      rw [e, e2]
-      generalize (∑ i ∈ range m, (q i : ℤ)) = S
-      generalize ((m : ℤ) * k) = P
-      rcases le_total 0 (S - P + k) with h | h
-      · rw [max_eq_right h]; congr 1; ring
-      · rw [max_eq_left h, max_eq_left (by linarith), max_eq_left (by linarith)]
-
-lemma univ_inf_fin {α : Type*} [Lattice α] [OrderTop α] (m : ℕ) (f : ℕ → α) :
-    (Finset.univ : Finset (Fin m)).inf (fun i => f i) = (range m).inf f := by
-  rw [← Nat.Iio_eq_range, ← Fin.map_valEmbedding_univ, Finset.inf_map]
-  rfl
-
-/-- **Target (3), sharpness (`Fin m`-indexed form).** -/
-theorem exists_sharp_intersection {m k : ℕ} (q : Fin m → ℕ) (hq : ∀ i, q i ≤ k) :
-    ∃ A : Fin m → Finset (Fin k), (∀ i, (A i).card = q i) ∧
-      ((Finset.univ.inf A).card : ℤ) = max 0 ((∑ i, (q i : ℤ)) - ((m : ℤ) - 1) * k) := by
+theorem exists_sharp_inter {ι : Type*} {k : ℕ} (I : Finset ι) (q : ι → ℕ) (hq : ∀ i ∈ I, q i ≤ k) :
+    ∃ A : ι → Finset (Fin k), (∀ i ∈ I, #(A i) = q i) ∧ #(I.inf A) = ∑ i ∈ I, q i + k - #I * k := by
   classical
-  let q' : ℕ → ℕ := fun i => if h : i < m then q ⟨i, h⟩ else 0
-  obtain ⟨A, hA, hcard⟩ := exists_sharp_range k q' m fun i hi => by
-    simp only [q', dif_pos hi]; exact hq _
-  refine ⟨fun i => A i, fun i => by rw [hA i i.2]; simp [q'], ?_⟩
-  rw [univ_inf_fin m A, hcard]
-  congr 2
-  rw [← Fin.sum_univ_eq_sum_range (fun i => (q' i : ℤ)) m]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simp [q']
+  induction I using Finset.induction_on with
+  | empty => exact ⟨fun _ => ∅, by simp, by simp⟩
+  | insert j I hj ih =>
+    obtain ⟨A, hA, e⟩ := ih fun i hi => hq i (mem_insert_of_mem hi)
+    obtain ⟨B, hB, hB'⟩ := exists_card_inter k (q j) (hq j (mem_insert_self _ _)) (I.inf A)
+    have hu : ∀ i ∈ I, Function.update A j B i = A i := fun i hi =>
+      Function.update_of_ne (by rintro rfl; exact hj hi) _ _
+    refine ⟨Function.update A j B, fun i hi => ?_, ?_⟩
+    · rcases mem_insert.1 hi with rfl | hi
+      · simpa using hB
+      · rw [hu i hi, hA i hi]
+    · rw [inf_insert, Function.update_self, inf_congr rfl hu, sum_insert hj, card_insert_of_notMem hj, add_mul, one_mul]
+      change #(B ∩ I.inf A) = _
+      have := hq j (mem_insert_self _ _)
+      generalize #I * k = P at *
+      omega
 
 end Intersection
 
-/-! ### Target (4): the concrete instance -/
+/-! ### Four intervals -/
 
 namespace Examples.FourIntervals
 
@@ -563,59 +506,30 @@ lemma R_h_04 (h : ℕ → ℚ) : R h 0 4 = h 1 + h 2 + h 3 + h 4 := by
     Finset.sum_Ioc_succ_top (show 0 ≤ 0 by norm_num), Finset.Ioc_self, Finset.sum_empty]
   ring
 
-/-- **Target (4a).** With `s 0 = 1`: every history has total omission `1` and `s 4 = 0`. -/
-theorem fixed_start {s h : ℕ → ℚ} (H : IsHistory 4 La Ua r cap s h) :
-    R h 0 4 = 1 ∧ s 4 = 0 := by
+theorem fixed_start_located {cap s h : ℕ → ℚ} (H : IsHistory 4 La Ua r cap s h) :
+    h 1 = 0 ∧ h 2 + h 3 = 1 ∧ h 4 = 0 ∧ s 4 = 0 := by
   have b0 := H.band 0 (by norm_num)
   have b1 := H.band 1 (by norm_num)
   have b3 := H.band 3 (by norm_num)
-  have b4 := H.band 4 (by norm_num)
+  have b4 := H.band 4 le_rfl
   have t1 := H.step 1 (by norm_num) (by norm_num)
-  have t2 := H.step 2 (by norm_num) (by norm_num)
-  have t3 := H.step 3 (by norm_num) (by norm_num)
-  have t4 := H.step 4 (by norm_num) (by norm_num)
-  simp only [La, Ua, r, cap] at b0 b1 b3 b4 t1 t2 t3 t4
-  norm_num at b0 b1 b3 b4 t1 t2 t3 t4
-  rw [R_h_04]
-  obtain ⟨b00, b01⟩ := b0
-  obtain ⟨b10, b11⟩ := b1
-  obtain ⟨b30, b31⟩ := b3
-  obtain ⟨b40, b41⟩ := b4
-  obtain ⟨t10, t11, t12⟩ := t1
-  obtain ⟨t20, t21, t22⟩ := t2
-  obtain ⟨t30, t31, t32⟩ := t3
-  obtain ⟨t40, t41, t42⟩ := t4
-  constructor <;> linarith
+  have t2 := (H.step 2 (by norm_num) (by norm_num)).2.2
+  have t3 := (H.step 3 (by norm_num) (by norm_num)).2.2
+  have t4 := H.step 4 (by norm_num) le_rfl
+  norm_num [La, Ua, r] at b0 b1 b3 b4 t1 t2 t3 t4
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
 
-/-- **Target (4b).** With `s 0` free in `[0,3]`: every history has `s 3 = 3`, `s 4 = 0`,
-`h 4 = 0`. -/
-theorem free_start {s h : ℕ → ℚ} (H : IsHistory 4 Lb Ub r cap s h) :
-    s 3 = 3 ∧ s 4 = 0 ∧ h 4 = 0 := by
-  have b0 := H.band 0 (by norm_num)
-  have b1 := H.band 1 (by norm_num)
-  have b3 := H.band 3 (by norm_num)
-  have b4 := H.band 4 (by norm_num)
-  have t1 := H.step 1 (by norm_num) (by norm_num)
-  have t2 := H.step 2 (by norm_num) (by norm_num)
-  have t3 := H.step 3 (by norm_num) (by norm_num)
-  have t4 := H.step 4 (by norm_num) (by norm_num)
-  simp only [Lb, Ub, r, cap] at b0 b1 b3 b4 t1 t2 t3 t4
-  norm_num at b0 b1 b3 b4 t1 t2 t3 t4
-  obtain ⟨b00, b01⟩ := b0
-  obtain ⟨b10, b11⟩ := b1
-  obtain ⟨b30, b31⟩ := b3
-  obtain ⟨b40, b41⟩ := b4
-  obtain ⟨t10, t11, t12⟩ := t1
-  obtain ⟨t20, t21, t22⟩ := t2
-  obtain ⟨t30, t31, t32⟩ := t3
-  obtain ⟨t40, t41, t42⟩ := t4
-  refine ⟨by linarith, by linarith, by linarith⟩
+theorem free_start {cap s h : ℕ → ℚ} (H : IsHistory 4 Lb Ub r cap s h) : s 3 = 3 ∧ s 4 = 0 ∧ h 4 = 0 := by
+  have b3 := (H.band 3 (by norm_num)).2
+  have b4 := (H.band 4 le_rfl).1
+  have t := H.step 4 (by norm_num) le_rfl
+  norm_num [r, Lb, Ub] at b3 b4 t
+  refine ⟨?_, ?_, ?_⟩ <;> linarith
 
 /-- The witness history `s = (1,0,2,3,0)`, `h = (·,0,0,1,0)`. -/
 def sw : ℕ → ℚ := fun i => if i = 0 then 1 else if i = 2 then 2 else if i = 3 then 3 else 0
 def hw : ℕ → ℚ := fun i => if i = 3 then 1 else 0
 
-/-- Both variants are feasible (the theorems above are not vacuous). -/
 theorem witness_a : IsHistory 4 La Ua r cap sw hw := by
   constructor
   · intro i hi
@@ -629,13 +543,6 @@ theorem witness_b : IsHistory 4 Lb Ub r cap sw hw := by
     interval_cases i <;> norm_num [Lb, Ub, sw]
   · intro i h1 hi
     interval_cases i <;> norm_num [r, cap, sw, hw]
-
-/-- Cross-check with target (2): in variant (a) the window bound is attained at value 1. -/
-theorem omittedBound_a : omittedBound 4 La Ua r = 1 := by
-  have hL := (isLeast_omitted (⟨sw, hw, witness_a⟩ :
-    ∃ s h : ℕ → ℚ, IsHistory 4 La Ua r cap s h))
-  obtain ⟨s, h, H, hx⟩ := hL.1
-  rw [hx]; exact (fixed_start H).1
 
 end Examples.FourIntervals
 

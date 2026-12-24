@@ -2,34 +2,24 @@ import Cascade.Answer.Field
 import Cascade.Family
 
 /-!
-# Cascade.Family.Restriction — when a change of guidance is silent about the house
+# Restricting one coordinate of a family
 
-Recovered from the pre-Gen 9 planning discussion (`Post_ASI_Pre_Gen9_Plan.md`, "There are several kinds of change
-here", in the material Will brought in): physical change, evidential change, interpretive change, guidance
-change and requirement change are distinct; *"The roof does not undergo a physical transition merely because
-guidance changes.  Nevertheless, the conclusions we can responsibly draw about it may change."*  And the
-readiness test: *whether a new source can change an applicable requirement, an operating assumption or our
-confidence without forcing us to rebuild the entire physical account — or silently changing what its existing
-statements mean.*
+A situation is a pair: a physical account and a body of guidance.  A guidance act (`guidanceAct`) restricts a family of
+situations by a condition on the guidance coordinate alone, a physical act (`physicalAct`) by one on the physical
+coordinate alone.
 
-Take a situation to be a pair: a physical account and a body of guidance (requirements, editions, professional
-recommendations).  A family of situations is what the record leaves possible.  A **guidance act** restricts the
-family by a condition on the guidance coordinate alone.  Over Version N:
-
-* `physical_fields_iff` — a guidance act leaves the answer field of **every** physical question unchanged iff it
-  removes no physical account from the family (`Prod.fst '' Γ' = Prod.fst '' Γ`).
-* `rectangle_silent` — if physical account and guidance are independent in the family (a rectangle), every
-  guidance act that leaves some guidance standing is silent about the house.
-* `Correlated.guidance_act_changes_physics` — if they are correlated (which edition applies is itself evidence
-  about the building), a guidance act can settle a physical question: the readiness test can fail without any
-  statement changing its meaning.
-* `Compliance.silent_and_conclusion_changes` — a question that reads both coordinates (compliance) can be
-  settled by a silent guidance act: conclusions change, the house does not.
-* `physical_act_silent_iff` — the mirror statement for evidence about the house and questions about guidance.
-
-This is the family-level content of "conservative" in Version N (`Cascade.Family.expand_all_questions_iff`,
-`Cascade.Supply`), read for two coordinates.  It needs no time: dating the two kinds of change separately is a
-further, Book III, matter.
+* `fields_through_iff`: two families have the same answer field for every question that reads a situation only through
+  a map `α` iff they have the same image under `α`.  So a guidance act leaves the answer field of every physical
+  question unchanged iff it removes no physical account from the family, and the same holds for physical acts and
+  questions about guidance.
+* `rectangle_silent`: on a product of accounts and guidance, every guidance act that leaves some guidance standing
+  removes no physical account.
+* `rectangle_physical_silent`: the same for physical acts and guidance.
+* `Examples.Correlated.guidance_act_changes_physics`: on a family that is not a product, a guidance act can settle a
+  physical question.
+* `fixed_guidance_settles`: when the physical account is known, fixing any guidance still open leaves it unchanged and
+  settles every question about the pair, at the answer that guidance gives.  So a guidance act that removes no physical
+  account can settle a question that reads both coordinates.
 -/
 
 namespace Cascade.Family.Restriction
@@ -38,24 +28,17 @@ open Cascade.Answer
 variable {P G A : Type}
 
 /-- Restrict a family by a condition on the guidance coordinate alone. -/
-def guidanceAct (Γ : Set (P × G)) (g : G → Prop) : Set (P × G) := {s | s ∈ Γ ∧ g s.2}
+def guidanceAct (Γ : Set (P × G)) (g : G → Prop) : Set (P × G) := restrict Γ fun s => g s.2
 
 /-- Restrict a family by a condition on the physical coordinate alone. -/
-def physicalAct (Γ : Set (P × G)) (p : P → Prop) : Set (P × G) := {s | s ∈ Γ ∧ p s.1}
+def physicalAct (Γ : Set (P × G)) (p : P → Prop) : Set (P × G) := restrict Γ fun s => p s.1
 
 theorem guidanceAct_subset (Γ : Set (P × G)) (g : G → Prop) : guidanceAct Γ g ⊆ Γ := fun _ h => h.1
 
-/-- **A guidance act is silent about the house iff it removes no physical account.** -/
-theorem physical_fields_iff (Γ : Set (P × G)) (g : G → Prop) :
-    (∀ (B : Type) (q : P → B), Field (guidanceAct Γ g) (q ∘ Prod.fst) = Field Γ (q ∘ Prod.fst)) ↔
-      Prod.fst '' guidanceAct Γ g = Prod.fst '' Γ := by
+theorem fields_through_iff {M V : Type} (Γ Δ : Set M) (α : M → V) :
+    (∀ (B : Type) (q : V → B), Field Δ (q ∘ α) = Field Γ (q ∘ α)) ↔ α '' Δ = α '' Γ := by
   simp only [Field.comp]; exact Field.eq_iff_forall
 
-/-- It never adds a possible physical answer. -/
-theorem physical_field_sub (Γ : Set (P × G)) (g : G → Prop) (q : P → A) :
-    Field (guidanceAct Γ g) (q ∘ Prod.fst) ⊆ Field Γ (q ∘ Prod.fst) := Field.mono (guidanceAct_subset Γ g) _
-
-/-- **Independence makes every surviving guidance act silent.** -/
 theorem rectangle_silent (S : Set P) (T : Set G) (g : G → Prop) (hg : ∃ t ∈ T, g t) :
     Prod.fst '' guidanceAct (S ×ˢ T) g = Prod.fst '' (S ×ˢ T) := by
   obtain ⟨t, ht, hgt⟩ := hg
@@ -64,22 +47,31 @@ theorem rectangle_silent (S : Set P) (T : Set G) (g : G → Prop) (hg : ∃ t �
   · rintro _ ⟨⟨p, t'⟩, ⟨hp, -⟩, rfl⟩
     exact ⟨(p, t), ⟨⟨hp, ht⟩, hgt⟩, rfl⟩
 
-/-- The mirror statement: evidence about the house is silent about guidance iff it removes no guidance. -/
-theorem physical_act_silent_iff (Γ : Set (P × G)) (p : P → Prop) :
-    (∀ (B : Type) (q : G → B), Field (physicalAct Γ p) (q ∘ Prod.snd) = Field Γ (q ∘ Prod.snd)) ↔
-      Prod.snd '' physicalAct Γ p = Prod.snd '' Γ := by
-  simp only [Field.comp]; exact Field.eq_iff_forall
+theorem rectangle_physical_silent (S : Set P) (T : Set G) (p : P → Prop) (hp : ∃ s ∈ S, p s) :
+    Prod.snd '' physicalAct (S ×ˢ T) p = Prod.snd '' (S ×ˢ T) := by
+  obtain ⟨s, hs, hps⟩ := hp
+  refine Set.Subset.antisymm (Set.image_mono fun _ (h : _ ∧ _) => h.1) ?_
+  rintro _ ⟨⟨_, t⟩, ⟨-, ht⟩, rfl⟩
+  exact ⟨(s, t), ⟨⟨hs, ht⟩, hps⟩, rfl⟩
+
+theorem fixed_guidance_settles {P G A : Type} {Γ : Set (P × G)} {p : P} (hp : ∀ s ∈ Γ, s.1 = p) {g : G}
+    (hg : (p, g) ∈ Γ) (q : P × G → A) :
+    Prod.fst '' guidanceAct Γ (· = g) = Prod.fst '' Γ ∧ Field.Determined (guidanceAct Γ (· = g)) q (q (p, g)) := by
+  refine ⟨(Set.image_mono (guidanceAct_subset Γ _)).antisymm ?_, ⟨_, hg, rfl⟩, ?_⟩
+  · rintro _ ⟨s, hs, rfl⟩
+    exact ⟨_, ⟨hg, rfl⟩, (hp s hs).symm⟩
+  · rintro ⟨a, b⟩ ⟨hs, rfl⟩
+    rw [show a = p from hp _ hs]
 
 /-! ## Correlated account and guidance -/
 
 namespace Examples.Correlated
 
 /-- Physical account: built before (`false`) or after (`true`) a change of practice.  Guidance: which edition
-applies, old (`false`) or new (`true`).  The record leaves two situations: old building under the old edition,
+applies, old (`false`) or new (`true`).  There are two situations: old building under the old edition,
 new building under the new one. -/
 def Γ : Set (Bool × Bool) := {s | s.1 = s.2}
 
-/-- **Learning which edition applies settles a physical question** that was open. -/
 theorem guidance_act_changes_physics :
     Field.Underdetermined Γ (id ∘ Prod.fst) ∧
       Field.Determined (guidanceAct Γ (fun e => e = true)) (id ∘ Prod.fst) true := by
@@ -90,44 +82,6 @@ theorem guidance_act_changes_physics :
   show a = true
   rw [h1']; exact h2'
 
-/-- So this act is not silent, although no statement about the building changed meaning. -/
-theorem not_silent : Prod.fst '' guidanceAct Γ (fun e => e = true) ≠ Prod.fst '' Γ := by
-  intro h
-  have : false ∈ Prod.fst '' Γ := ⟨(false, false), rfl, rfl⟩
-  rw [← h] at this
-  obtain ⟨⟨a, b⟩, ⟨h1, h2⟩, h3⟩ := this
-  have h1' : a = b := h1
-  have h2' : b = true := h2
-  have h3' : a = false := h3
-  rw [h1', h2'] at h3'
-  exact Bool.noConfusion h3'
-
 end Examples.Correlated
-
-/-! ## A silent act can still change a conclusion -/
-
-namespace Examples.Compliance
-
-/-- One definite physical account; the applicable edition is open, old (`false`) or new (`true`). -/
-def Γ : Set (Unit × Bool) := Set.univ
-
-/-- "The installation meets the applicable edition": it meets the old one only. -/
-def complies : Unit × Bool → Bool := fun s => !s.2
-
-/-- **The house is untouched and the conclusion changes**: fixing the edition removes no physical account, and
-settles a compliance question that was open. -/
-theorem silent_and_conclusion_changes :
-    Prod.fst '' guidanceAct Γ (fun e => e = true) = Prod.fst '' Γ ∧
-      Field.Underdetermined Γ complies ∧
-      Field.Determined (guidanceAct Γ (fun e => e = true)) complies false := by
-  refine ⟨?_, ⟨((), false), trivial, ((), true), trivial, by decide⟩, ⟨((), true), trivial, rfl⟩, ?_⟩
-  · ext u
-    exact ⟨fun _ => ⟨((), false), trivial, rfl⟩, fun _ => ⟨((), true), ⟨trivial, rfl⟩, rfl⟩⟩
-  · rintro ⟨u, b⟩ ⟨-, hb⟩
-    have hb' : b = true := hb
-    show (!b) = false
-    rw [hb']; rfl
-
-end Examples.Compliance
 
 end Cascade.Family.Restriction

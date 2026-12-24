@@ -1,18 +1,25 @@
 import Cascade.Sufficiency
 import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 
-/-! RR-06, retrospective of the November 29 Supply investigation.
-A retained image need not determine the original or the admitted question.
-Describe all possible resulting fields, including relational future outcomes. -/
+/-!
+# The fields possible at a retained image
+
+The families are the `G ⊆ D` with view image `S`; each source `m` contributes the set of outputs `R m`, so relational
+outcomes are included, and the field of `G` is `Sufficiency.PointDetermination.ext R G`.  Which fields are attained
+(`attainable_iff`), which answers are in all of them (`forced_iff`) and when there is only one (`fixed_image_exact_iff`)
+is read off the fibres of the view.  The intersection of the attained fields need not be attained
+(`forced_lower_unattained`).  At every retained image at once, equal images give equal fields iff `R` is constant on the
+view fibres in `D` (`Sufficiency.PointDetermination.ext_descent_iff`).  The answers of a question after admission by `e`
+are the field of one such `R` (`admitted_output`).
+-/
 namespace Cascade.Supply.RetainedImage
 
 variable {M V A : Type}
 
-
+/-- The largest subfamily of `D` over `S` with no outcome outside `T`. -/
 def compatible (D : Set M) (view : M → V) (S : Set V) (R : M → Set A) (T : Set A) : Set M :=
   {m | m ∈ D ∧ view m ∈ S ∧ R m ⊆ T}
 
-/-- The largest source family avoiding all outcomes outside T suffices to test attainability. -/
 theorem attainable_iff (D : Set M) (view : M → V) (S : Set V) (R : M → Set A) (T : Set A) :
     (∃ G ⊆ D, view '' G = S ∧ Sufficiency.PointDetermination.ext R G = T) ↔
       (∀ v ∈ S, ∃ m ∈ compatible D view S R T, view m = v) ∧
@@ -36,8 +43,6 @@ theorem attainable_iff (D : Set M) (view : M → V) (S : Set V) (R : M → Set A
       Set.Subset.antisymm (fun _ ⟨_, h, eq⟩ => eq ▸ h.2.1) cov,
       Set.Subset.antisymm (fun _ ⟨_, h, h'⟩ => h.2.2 h') reach⟩
 
-/-- A possible answer is forced across every source with a given image exactly when some
-visible fibre forces that answer in every source member of the fibre. -/
 theorem forced_iff (D : Set M) (view : M → V) (S : Set V) (R : M → Set A) (a : A) :
     (∀ G ⊆ D, view '' G = S → a ∈ Sufficiency.PointDetermination.ext R G) ↔
       ∃ v ∈ S, ∀ m ∈ D, view m = v → a ∈ R m := by
@@ -60,11 +65,10 @@ theorem forced_iff (D : Set M) (view : M → V) (S : Set V) (R : M → Set A) (a
     obtain ⟨m, hm, eq⟩ := proj.symm ▸ hv
     exact ⟨m, hm, h m (sub hm) eq⟩
 
-/-- A fixed retained image determines the entire field exactly when every possible
-output is forced on at least one represented fibre. No query factorization is assumed. -/
 theorem fixed_image_exact_iff (D : Set M) (view : M → V) (S : Set V) (R : M → Set A)
     (feasible : S ⊆ view '' D) :
-    (∀ G ⊆ D, ∀ H ⊆ D, view '' G = S → view '' H = S → Sufficiency.PointDetermination.ext R G = Sufficiency.PointDetermination.ext R H) ↔
+    (∀ G ⊆ D, ∀ H ⊆ D, view '' G = S → view '' H = S →
+      Sufficiency.PointDetermination.ext R G = Sufficiency.PointDetermination.ext R H) ↔
       ∀ m ∈ D, view m ∈ S → ∀ a ∈ R m, ∃ v ∈ S, ∀ n ∈ D, view n = v → a ∈ R n := by
   constructor
   · intro same m hm hv a ha
@@ -81,14 +85,13 @@ theorem fixed_image_exact_iff (D : Set M) (view : M → V) (S : Set V) (R : M �
     have heq := same H (fun _ h => h.1) G hG img proj
     exact heq ▸ (show a ∈ Sufficiency.PointDetermination.ext R H from ⟨m, ⟨hm, hv⟩, ha⟩)
   · intro forces G hG H hH pG pH
-    have incl : ∀ X ⊆ D, ∀ Y ⊆ D, view '' X = S → view '' Y = S → Sufficiency.PointDetermination.ext R X ⊆ Sufficiency.PointDetermination.ext R Y := by
+    have incl : ∀ X ⊆ D, ∀ Y ⊆ D, view '' X = S → view '' Y = S →
+        Sufficiency.PointDetermination.ext R X ⊆ Sufficiency.PointDetermination.ext R Y := by
       rintro X hX Y hY pX pY a ⟨m, hm, ha⟩
       apply (forced_iff D view S R a).2 _ Y hY pY
       exact forces m (hX hm) (pX ▸ Set.mem_image_of_mem _ hm) a ha
     exact Set.Subset.antisymm (incl G hG H hH pG pH) (incl H hH G hG pH pG)
 
-/-- Post-admission answer fields are a particular relation, even for a question
-that was not previously answerable from the view. -/
 theorem admitted_output (e : M → Prop) (q : M → A) (G : Set M) :
     Sufficiency.PointDetermination.ext (fun m => {a | e m ∧ q m = a}) G =
       Cascade.Answer.Field (Cascade.Family.restrict G e) q := by
@@ -99,18 +102,6 @@ theorem admitted_output (e : M → Prop) (q : M → A) (G : Set M) :
   · rintro ⟨m, ⟨hm, he⟩, eq⟩
     exact ⟨m, hm, he, eq⟩
 
-/-! At every retained image, testing singleton source families forces pointwise
-equality of all contributed output sets on each view fibre:
-
-    (∀ G ⊆ D, ∀ H ⊆ D, view '' G = view '' H → ext R G = ext R H) ↔
-      ∀ m ∈ D, ∀ n ∈ D, view m = view n → R m = R n.
-
-This is `Cascade.Sufficiency.PointDetermination.ext_descent_iff`
-(`Sufficiency/PointDetermination/AdditiveOperations.lean`), whose right-hand side
-`Resolves D view R` unfolds to the one above. -/
-
-/-- Even when all represented source sites must contribute an answer, no particular
-answer need be forced. The intersection of attainable fields can be unattainable. -/
 theorem forced_lower_unattained :
     let v : Bool → Unit := fun _ => ()
     let R : Bool → Set Bool := fun b => {b}

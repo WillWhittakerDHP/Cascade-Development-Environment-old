@@ -1,35 +1,27 @@
 import Cascade.Support
 import Cascade.Substitution
-import CascadeMemory.Withdrawal.Exclusion
+import CascadeMemory.Withdrawal.Reopening
 
 /-!
-# RR-13: relations among the adopted results of Book I Chapter 9 (Cascade 1.0.1)
+# Replaceability, essential premises and repeated premises
 
-Research corollaries, not adopted mathematics.
-
-* The support statements this file first proved (deletion keeps an exclusion iff some support avoids the
-  deleted premises, loses it iff the deleted set meets every support; a subcatalogue determines the same
-  answer iff a support lies inside it; a subcatalogue cannot determine another answer) are maintained in the
-  withdrawal subject: `Cascade.Withdrawal.Recovers.rr13_delete_keeps_iff`, `rr13_delete_loses_iff`,
-  `rr13_determined_sub_iff_support` and `Cascade.Withdrawal.determined_sub_eq`.  They are not restated here.
-* `replaceable_top_iff`, `essential_iff_indispensable_top`: with only the true fact as grammar,
-  replaceability is determination by the enlarged family; single-premise essentiality for a determination
-  is indispensability relative to the trivial grammar.
-* `replaceable_of_coarser`, `replaceable_id`: replaceability (full grammar) is monotone in the fineness of
-  the view; under the identity view every determined deletion is replaceable.
-* `withdraw_duplicate`: withdrawal on a premise record removes one occurrence; a premise accepted twice is
-  not withdrawn by one withdrawal, although the family ignores multiplicity.
+* `replaceable_top_iff`, `essential_iff_indispensable_top`: with only the true fact as grammar, a deletion that leaves a
+  larger family than a nonempty one is replaceable exactly when the larger family determines the question; so a premise
+  is essential to a determination exactly when it is indispensable relative to the trivial grammar.
+* `replaceable_of_coarser`, `replaceable_id`: with the full grammar, a finer view replaces whatever a coarser one does,
+  and the identity view replaces every deletion from a family that determines the question.
+* `withdraw_duplicate`: withdrawal on a premise record removes one occurrence, so one withdrawal of a premise that the
+  record lists twice leaves the family unchanged.
 -/
 
 namespace Cascade.Support.Relevance
 open Cascade.Support Cascade.Answer
-open Withdrawal (determined_sub_eq)
+open Withdrawal.Reopening (no_reversal_of_withdraw)
 
 section Substitution
 open Cascade.Substitution
 variable {M A P V : Type} {q : M → A}
 
-/-- **The trivial grammar replaces exactly when the enlarged family already determines.** -/
 theorem replaceable_top_iff {Γ Rest : Set M} {v : M → V} (hΓ : Γ ⊆ Rest) (hne : Γ.Nonempty) :
     Replaceable ({fun _ => True} : Set (V → Prop)) Γ Rest v q ↔ ∃ a, Field.Determined Rest q a := by
   have e : withFact Rest v (fun _ => True) = Rest := by ext s; simp [withFact]
@@ -42,8 +34,6 @@ theorem replaceable_top_iff {Γ Rest : Set M} {v : M → V} (hΓ : Γ ⊆ Rest) 
   · rintro ⟨a, ha⟩
     exact ⟨fun _ => True, ⟨rfl, fun _ _ => trivial⟩, a, e.symm ▸ ha⟩
 
-/-- **Single-premise essentiality for a determination is indispensability relative to the trivial
-grammar**: with `Γ` the catalogue's family and `Rest` the family without `p`. -/
 theorem essential_iff_indispensable_top {base : Set M} {prem : P → M → Prop} (v : M → V)
     {C : Set P} {p : P} {a : A} (hp : p ∈ C) (hd : Field.Determined (fam base prem C) q a) :
     Essential base prem q {b | b ≠ a} C p ↔
@@ -54,20 +44,18 @@ theorem essential_iff_indispensable_top {base : Set M} {prem : P → M → Prop}
   have hx : Excludes base prem q {b | b ≠ a} C := (determined_iff_excludes.1 hd).2
   constructor
   · rintro ⟨-, -, hn⟩ ⟨b, hb⟩
-    have hba : b = a := determined_sub_eq Set.diff_subset hd hb
+    have hba : b = a := no_reversal_of_withdraw hd hsub hb
     subst hba
     exact hn (determined_iff_excludes.1 hb).2
   · intro h
     exact ⟨hp, hx, fun hx' => h ⟨a, determined_iff_excludes.2 ⟨hd.1.mono hsub, hx'⟩⟩⟩
 
-/-- **A finer view replaces whatever a coarser one does** (full grammars). -/
 theorem replaceable_of_coarser {W : Type} {Γ Rest : Set M} {w : M → W} (f : W → V)
     (h : Replaceable (Set.univ : Set (V → Prop)) Γ Rest (f ∘ w) q) :
     Replaceable (Set.univ : Set (W → Prop)) Γ Rest w q := by
   obtain ⟨hΓ, hne, φ, ⟨-, hφ⟩, a, ha⟩ := h
   exact ⟨hΓ, hne, φ ∘ f, ⟨trivial, hφ⟩, a, ha⟩
 
-/-- **Under the identity view every determined deletion is replaceable.** -/
 theorem replaceable_id {Γ Rest : Set M} {a : A} (hΓ : Γ ⊆ Rest) (hd : Field.Determined Γ q a) :
     Replaceable (Set.univ : Set (M → Prop)) Γ Rest id q :=
   (replaceable_univ_iff hΓ hd).2 fun s _ ⟨t, ht, e⟩ => by
@@ -80,8 +68,6 @@ end Substitution
 section Withdrawal
 variable {M : Type}
 
-/-- **One withdrawal does not withdraw a premise accepted twice**: the premise record keeps
-multiplicity, the family does not. -/
 theorem withdraw_duplicate [DecidableEq (M → Prop)] (base : Set M) (p : M → Prop)
     (ps : List (M → Prop)) :
     Cascade.Supply.famOf base ((p :: p :: ps).erase p) = Cascade.Supply.famOf base (p :: p :: ps) := by

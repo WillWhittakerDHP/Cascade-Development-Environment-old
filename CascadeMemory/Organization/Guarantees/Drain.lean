@@ -1,63 +1,41 @@
 import Mathlib.Data.Fintype.Prod
 import Cascade.Assembly
 import Cascade.Abstraction
+import CascadeMemory.DutyAssignment.Services.Division
 import CascadeMemory.Inspection.HiddenConditions.SealAndCheckValve
 
-open Cascade.Inspection.HiddenConditions.SealAndCheckValve (Inside Org Part allPartsOK isolates orgIn orgOut organization_decides passes trapOK xs Γ)
-
-
 /-!
-# The drain model of mf6y7y54: organization decides what part-compliance guarantees (B059)
+# Part-compliance and isolation of a drain under two organizations
 
-Definitions are imported unchanged from `Inspection/HiddenConditions/SealAndCheckValve.lean`, a
-verbatim copy of `B3A05.Redundant` (COMMISSIONS/B3-A05/exterior/Redundant.lean at
-exp:3559da1cc73d3a95e9812e4c0c7be7614f429560): configurations `Inside`, passage laws `passes`,
-organizations `orgOut` / `orgIn`, the whole condition `isolates`, and the local rule `allPartsOK`.
+The configurations `Inside`, the passage laws `passes`, the organizations `orgOut` and `orgIn`, the whole condition
+`isolates` and the local rule `allPartsOK` are those of `Cascade.Inspection.HiddenConditions.SealAndCheckValve`.
 
-New here:
-* `allPartsOK_orgIn_fails` — every part-compliant configuration fails to isolate under `orgIn`
-  (the argued paragraph of mf6y7y54, now decided);
-* `allPartsOK_orgOut_isolates` — conjunct 1 of `organization_decides`, restated alone;
-* §2: the abstract reading.  `Sound Γ W D := Γ ∩ ⋂ j, D j ⊆ W` has the body of
-  `Cascade.DutyAssignment.Services.Division.Sound` (je8trn4m, exp:71f0da6c), stated here for an arbitrary carrier
-  (B055 states it for Π-type histories; `Inside` is a structure).  With Γ = all configurations,
-  duties = the four part conditions of `allPartsOK` (each reading only its own part), and
-  W = isolation, the guarantee holds for `orgOut`, fails for `orgIn`, and the compliant failures
-  under `orgIn` are exactly the `allPartsOK` configurations.
+* Under `orgIn` every part-compliant configuration fails to isolate (`allPartsOK_orgIn_fails`), under `orgOut` every
+  one isolates (`allPartsOK_orgOut_isolates`), and there are such configurations.
+* A division of duties is sound (`Cascade.DutyAssignment.Services.Division.Sound`) exactly when it has no compliant
+  failures (`sound_iff_compliantFailures_empty`).  With `Γ` all configurations, the four part conditions of
+  `allPartsOK` as duties, each reading only its own part, and isolation as `W`, the guarantee holds for `orgOut` and
+  fails for `orgIn`, where the compliant failures are the `allPartsOK` configurations.
 -/
 
 namespace Cascade.Organization.Guarantees.Drain
 
 open Inspection.HiddenConditions.SealAndCheckValve
+open DutyAssignment.Services.Division (Sound)
 
 /-! ## 1. The two organizations, decided over all 64 configurations -/
 
-/-- (a) Under the indoor organization, every part-compliant configuration fails isolation. -/
 theorem allPartsOK_orgIn_fails :
     ∀ x : Inside, allPartsOK x = true → isolates orgIn x = «false» := by decide
 
-/-- (b) Under the outdoor organization, every part-compliant configuration isolates
-(conjunct 1 of `Cascade.Inspection.HiddenConditions.SealAndCheckValve.organization_decides`). -/
 theorem allPartsOK_orgOut_isolates :
     ∀ x : Inside, allPartsOK x = true → isolates orgOut x = «true» :=
   organization_decides.1
 
-/-- Part-compliant configurations exist (so (a) is not vacuous). -/
 theorem allPartsOK_nonempty : ∃ x : Inside, allPartsOK x = «true» :=
   ⟨xs 2 .closes .seated .clear .quiet, by decide⟩
 
-/-- There are exactly 4 part-compliant configurations (depth ∈ {2,3}, sewer free, the other
-parts fixed), out of 64. -/
-theorem card_allPartsOK :
-    (Finset.univ.filter (fun x : Inside => allPartsOK x = true)).card = 4 ∧
-      Fintype.card Inside = 64 := by decide
-
 /-! ## 2. The abstract setting: soundness of a duty division -/
-
-/-- Soundness of a duty assignment `D` for a service `W` on an admitted family `Γ`: every
-admitted configuration meeting every duty has the service.  Same body as
-`Cascade.DutyAssignment.Services.Division.Sound`, on an arbitrary carrier. -/
-def Sound {α J : Type*} (Γ W : Set α) (D : J → Set α) : Prop := Γ ∩ ⋂ j, D j ⊆ W
 
 /-- The compliant failures: admitted configurations meeting every duty and lacking the service. -/
 def compliantFailures {α J : Type*} (Γ W : Set α) (D : J → Set α) : Set α :=
@@ -81,12 +59,10 @@ def AgreeOnPart : Part → Inside → Inside → Prop
   | .cleanout, x, y => x.plug = y.plug
   | .vent, x, y => x.vent = y.vent
 
-/-- Each duty reads only its own part (window-locality with singleton windows). -/
 theorem duty_windowLocal (j : Part) (x y : Inside) (h : AgreeOnPart j x y) :
     x ∈ duty j ↔ y ∈ duty j := by
   cases j <;> simp only [AgreeOnPart] at h <;> simp [duty, trapOK, h]
 
-/-- Meeting every duty is `allPartsOK`. -/
 theorem mem_iInter_duty (x : Inside) : x ∈ (⋂ j, duty j) ↔ allPartsOK x = «true» := by
   simp only [Set.mem_iInter]
   constructor
@@ -101,20 +77,16 @@ theorem mem_iInter_duty (x : Inside) : x ∈ (⋂ j, duty j) ↔ allPartsOK x = 
 /-- The service: isolation under an organization. -/
 def W (org : Inspection.HiddenConditions.SealAndCheckValve.Org) : Set Inside := {x | isolates org x = true}
 
-/-- (c1) With Γ = all configurations, the part duties are a sound division of isolation under
-`orgOut`. -/
 theorem sound_orgOut : Sound Set.univ (W orgOut) duty := by
   rintro x ⟨-, hx⟩
   exact allPartsOK_orgOut_isolates x ((mem_iInter_duty x).1 hx)
 
-/-- (c2) The same duties are not sound under `orgIn`. -/
 theorem not_sound_orgIn : ¬ Sound Set.univ (W orgIn) duty := by
   intro h
   obtain ⟨x, hx⟩ := allPartsOK_nonempty
   have := h ⟨Set.mem_univ x, (mem_iInter_duty x).2 hx⟩
   simp [W, allPartsOK_orgIn_fails x hx] at this
 
-/-- (c3) Under `orgIn` the compliant failures are exactly the part-compliant configurations. -/
 theorem compliantFailures_orgIn :
     compliantFailures Set.univ (W orgIn) duty = {x | allPartsOK x = true} := by
   ext x
@@ -123,17 +95,5 @@ theorem compliantFailures_orgIn :
   constructor
   · exact fun h => h.1
   · intro hx; exact ⟨hx, by simp [allPartsOK_orgIn_fails x hx]⟩
-
-/-- Under `orgOut` there are no compliant failures. -/
-theorem compliantFailures_orgOut : compliantFailures Set.univ (W orgOut) duty = ∅ :=
-  (sound_iff_compliantFailures_empty _ _ _).1 sound_orgOut
-
-/-- Packaged: one and the same window-local duty assignment is a sound division of isolation
-under the outdoor organization and fails under the indoor one, where every compliant
-configuration is a failure. -/
-theorem organization_decides_soundness :
-    Sound Set.univ (W orgOut) duty ∧ ¬ Sound Set.univ (W orgIn) duty ∧
-      compliantFailures Set.univ (W orgIn) duty = {x | allPartsOK x = true} :=
-  ⟨sound_orgOut, not_sound_orgIn, compliantFailures_orgIn⟩
 
 end Cascade.Organization.Guarantees.Drain

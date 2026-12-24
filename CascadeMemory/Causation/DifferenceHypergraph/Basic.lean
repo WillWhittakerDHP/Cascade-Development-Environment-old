@@ -1,15 +1,13 @@
 import Mathlib
 import CascadeMemory.DutyAssignment.Contribution.ButFor
 
-open Cascade.DutyAssignment.Contribution (JointButFor OnlyOn)
-
+open Cascade.DutyAssignment.Contribution (JointButFor MinimalCause OnlyOn)
 
 /-!
 # Joint defeating changes and positive certificates are edges and transversals of one hypergraph
 
-Card eba3qr2p (B3-A08).  `OnlyOn`, `JointButFor` and `MinimalCause` are copied verbatim from
-`B3A08.Contribution` (lab/rr15-a08 6507490, Contribution.lean, sha256 a6ccfc62…).  Fix `x ∈ Γ ∩ C`; for
-`y ∈ Γ \ C` the difference set is `Δ x y = {i | x i ≠ y i}`.
+Fix `x ∈ Γ ∩ C`; for `y ∈ Γ \ C` the difference set is `Δ x y = {i | x i ≠ y i}`.  Joint but-for sets and minimal
+causes are those of `DutyAssignment.Contribution`.
 
 * `jointButFor_iff`: `S` is a joint but-for set at `x` iff it contains some `Δ x y`.
 * `minimalCause_iff`: minimal joint but-for sets are exactly the inclusion-minimal difference sets.
@@ -26,10 +24,6 @@ namespace Cascade.Causation.DifferenceHypergraph
 
 variable {ι : Type} {X : ι → Type}
 
-
-def MinimalCause (Γ C : Set (∀ i, X i)) (S : Set ι) (x : ∀ i, X i) : Prop :=
-  JointButFor Γ C S x ∧ ∀ S', S' ⊂ S → ¬ JointButFor Γ C S' x
-
 /-- The difference set. -/
 def Δ (x y : ∀ i, X i) : Set ι := {i | x i ≠ y i}
 
@@ -44,7 +38,6 @@ theorem jointButFor_iff {Γ C : Set (∀ i, X i)} {x : ∀ i, X i} (hx : x ∈ �
   · rintro ⟨-, -, y, hy, hS, hyC⟩; exact ⟨y, hy, hyC, (onlyOn_iff _ _ _).1 hS⟩
   · rintro ⟨y, hy, hyC, hS⟩; exact ⟨hx.1, hx.2, y, hy, (onlyOn_iff _ _ _).2 hS, hyC⟩
 
-/-- **Minimal joint but-for sets are the inclusion-minimal difference sets.** -/
 theorem minimalCause_iff {Γ C : Set (∀ i, X i)} {x : ∀ i, X i} (hx : x ∈ Γ ∩ C) (S : Set ι) :
     MinimalCause Γ C S x ↔
       (∃ y ∈ Γ, y ∉ C ∧ Δ x y = S) ∧ ∀ y ∈ Γ, y ∉ C → ¬ Δ x y ⊂ S := by
@@ -64,7 +57,6 @@ theorem minimalCause_iff {Γ C : Set (∀ i, X i)} {x : ∀ i, X i} (hx : x ∈ 
 def Certifies (Γ C : Set (∀ i, X i)) (T : Set ι) (x : ∀ i, X i) : Prop :=
   ∀ y ∈ Γ, (∀ i ∈ T, y i = x i) → y ∈ C
 
-/-- **Positive certificates are transversals of the difference sets.** -/
 theorem certifies_iff (Γ C : Set (∀ i, X i)) (T : Set ι) (x : ∀ i, X i) :
     Certifies Γ C T x ↔ ∀ y ∈ Γ, y ∉ C → (Δ x y ∩ T).Nonempty := by
   constructor

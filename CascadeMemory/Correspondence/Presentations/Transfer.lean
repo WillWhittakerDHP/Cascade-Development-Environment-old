@@ -1,26 +1,29 @@
 import Mathlib
 import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 
-open Cascade.Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons runOps_append Fut fut_univ_equivalence fut_univ_runOps)
-
+open Cascade.Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons runOps_append Fut fut_equivalence
+  fut_univ_runOps)
 
 /-!
-# Preservation of answers across two presentations (B015, Part B)
+# Preservation of answers across two presentations
 
-Two deterministic presentations `(S₁, Op₁, act₁, Q₁, A₁, obs₁)` and `(S₂, …)`, with a
+Two deterministic presentations `(S₁, Op₁, act₁, Q₁, A₁, obs₁)` and `(S₂, Op₂, act₂, Q₂, A₂, obs₂)`, with a
 correspondence `σ : Q₁ → Q₂`, `ρ : A₁ → A₂`, `ω : Op₁ → List Op₂`, `τ : S₁ → S₂`.
 
-* `Fut act obs Set.univ s s'` (`Cascade.Withdrawal.Ledgers.EntryLedger.Fut` at the whole repertoire, with the observation
-  `obs : S → Q → A` valued in answer functions): full future equivalence (every word, every question).
-* `FutR act₂ obs₂ σ ω t t'`: restricted future equivalence: only words of the form `ω* w`
-  (= `w.flatMap ω`, concatenations of translated operations) and only questions `σ q`.
+* `Fut act obs Set.univ s s'` (`Cascade.Withdrawal.Ledgers.EntryLedger.Fut` at the whole repertoire, with the
+  observation `obs : S → Q → A` valued in answer functions): full future equivalence (every word, every question).
+* `FutR act₂ obs₂ σ ω t t'`: restricted future equivalence: only words of the form `w.flatMap ω`, written `ω* w`
+  (concatenations of translated operations), and only questions `σ q`.
+* `HObs`: the translated question at the translated state has the translated answer.
 * `HStrong`: `τ (act₁ s o) = runOps act₂ (τ s) (ω o)`.
-* `HWeak`: the two sides are `FutR`-equivalent.
+* `HWeak`: the two sides are `FutR`-equivalent; `HWeakFull`: they are `Fut`-equivalent.
 
-B1 `hweak_of_hstrong`; B2 `obs_transfer`; B3 `fut_iff_futR`; B4 the example `Ex` separates
-`HWeak` from `HStrong`, and a native question or native operation detects the difference.
-Also: `HWeakFull` (full `Fut` instead of `FutR`) makes the translated run future-equivalent to the
-translation of the source run for the whole native repertoire (`futFull_transfer`).
+`HStrong` gives `HWeak` (`hweak_of_hstrong`).  Under `HObs` and `HWeak` all translated answers agree after every source
+word (`obs_transfer`), and `τ` preserves future equivalence, on the target side restricted to translated questions and
+words (`futR_of_fut`); with `ρ` injective it also reflects it (`fut_iff_futR`).  `Examples.WeakNotStrong` separates
+`HWeak` from `HStrong`: there a native question, or a native operation followed by a translated question, detects the
+difference (`native_question_distinguishes`, `native_op_distinguishes`).  Under `HWeakFull` the translated run is
+future-equivalent to the translation of the source run for the whole native repertoire (`futFull_transfer`).
 -/
 
 namespace Cascade.Correspondence.Presentations.Transfer
@@ -51,7 +54,6 @@ def HStrong : Prop := ∀ s o, τ (act₁ s o) = runOps act₂ (τ s) (ω o)
 /-- Full-repertoire version of `HWeak`. -/
 def HWeakFull : Prop := ∀ s o, Fut act₂ obs₂ Set.univ (τ (act₁ s o)) (runOps act₂ (τ s) (ω o))
 
-/-- B1. -/
 theorem hweak_of_hstrong (h : HStrong act₁ act₂ ω τ) : HWeak act₁ act₂ obs₂ σ ω τ := by
   intro s o w q; rw [h s o]
 
@@ -61,8 +63,6 @@ theorem hweakFull_of_hstrong (h : HStrong act₁ act₂ ω τ) : HWeakFull act�
 theorem hweak_of_hweakFull (h : HWeakFull act₁ act₂ obs₂ ω τ) : HWeak act₁ act₂ obs₂ σ ω τ := by
   intro s o w q; exact congrFun (h s o _ (fun _ _ => Set.mem_univ _)) _
 
-/-- B2. Under `HObs` and `HWeak`, all observable answers agree after every sequence of source
-operations run on the source and, translated, on the target. -/
 theorem obs_transfer (hobs : HObs obs₁ obs₂ σ ρ τ) (hw : HWeak act₁ act₂ obs₂ σ ω τ)
     (w : List Op₁) (s : S₁) (q : Q₁) :
     obs₂ (runOps act₂ (τ s) (w.flatMap ω)) (σ q) = ρ (obs₁ (runOps act₁ s w) q) := by
@@ -72,15 +72,12 @@ theorem obs_transfer (hobs : HObs obs₁ obs₂ σ ρ τ) (hw : HWeak act₁ act
     rw [List.flatMap_cons, runOps_append, ← hw s o w q, ih (act₁ s o)]
     rfl
 
-/-- B3 (preservation, no injectivity needed). -/
 theorem futR_of_fut (hobs : HObs obs₁ obs₂ σ ρ τ) (hw : HWeak act₁ act₂ obs₂ σ ω τ)
     {s s' : S₁} (h : Fut act₁ obs₁ Set.univ s s') : FutR act₂ obs₂ σ ω (τ s) (τ s') := by
   intro w q
   rw [obs_transfer act₁ act₂ obs₁ obs₂ σ ρ ω τ hobs hw, obs_transfer act₁ act₂ obs₁ obs₂ σ ρ ω τ hobs hw,
     h w (fun _ _ => Set.mem_univ _)]
 
-/-- B3. With `ρ` injective, `τ` preserves and reflects future equivalence (target side restricted
-to `σ`-questions and `ω*`-words). -/
 theorem fut_iff_futR (hobs : HObs obs₁ obs₂ σ ρ τ) (hw : HWeak act₁ act₂ obs₂ σ ω τ)
     (hρ : Function.Injective ρ) (s s' : S₁) :
     Fut act₁ obs₁ Set.univ s s' ↔ FutR act₂ obs₂ σ ω (τ s) (τ s') := by
@@ -89,20 +86,18 @@ theorem fut_iff_futR (hobs : HObs obs₁ obs₂ σ ρ τ) (hw : HWeak act₁ act
     ← obs_transfer act₁ act₂ obs₁ obs₂ σ ρ ω τ hobs hw]
   exact h w q
 
-/-- With `HWeakFull`, after any source word the translated run is fully future-equivalent
-(every native word, every native question) to the translation of the source run. -/
 theorem futFull_transfer (hw : HWeakFull act₁ act₂ obs₂ ω τ) (w : List Op₁) (s : S₁) :
     Fut act₂ obs₂ Set.univ (runOps act₂ (τ s) (w.flatMap ω)) (τ (runOps act₁ s w)) := by
   induction w generalizing s with
   | nil => intro u _; rfl
   | cons o w ih =>
     rw [List.flatMap_cons, runOps_append, runOps_cons]
-    exact fut_univ_equivalence.trans (fut_univ_runOps (fun u hu => (hw s o u hu).symm) _)
+    exact (fut_equivalence _).trans (fut_univ_runOps (fun u hu => (hw s o u hu).symm) _)
       (ih (act₁ s o))
 
 end
 
-/-! ## B4: separation -/
+/-! ## The weak hypothesis does not give the strong one -/
 
 namespace Examples.WeakNotStrong
 
@@ -134,7 +129,6 @@ theorem hobs : HObs obs₁ obs₂ σ ρ τ := fun _ _ => rfl
 
 theorem hrho : Function.Injective ρ := fun _ _ h => h
 
-/-- Under `ω*` words only `raise` occurs, so a raised visible bit stays raised. -/
 theorem vis_true (w : List Unit) : ∀ p : Bool × Bool, p.1 = true →
     (runOps act₂ p (w.flatMap ω)).1 = «true» := by
   induction w with
@@ -151,17 +145,13 @@ theorem hweak : HWeak act₁ act₂ obs₂ σ ω τ := by
 
 theorem not_hstrong : ¬ HStrong act₁ act₂ ω τ := fun h => absurd (h false ()) (by decide)
 
-/-- The native operation `swap` is not in the image of `ω`; the native question `hidden` is not in
-the image of `σ`. -/
 theorem swap_not_translated : ∀ o, Op₂.swap ∉ ω o := by decide
 
 theorem hidden_not_translated : ∀ q, σ q ≠ Q₂.hidden := by decide
 
-/-- A native question distinguishes the translated-after state from the run of the translation. -/
 theorem native_question_distinguishes :
     obs₂ (τ (act₁ false ())) .hidden ≠ obs₂ (runOps act₂ (τ false) (ω ())) .hidden := by decide
 
-/-- A native operation followed by a translated question distinguishes them too. -/
 theorem native_op_distinguishes :
     obs₂ (runOps act₂ (τ (act₁ false ())) [.swap]) (σ ()) ≠
       obs₂ (runOps act₂ (runOps act₂ (τ false) (ω ())) [.swap]) (σ ()) := by decide
@@ -170,24 +160,12 @@ theorem not_hweakFull : ¬ HWeakFull act₁ act₂ obs₂ ω τ :=
   fun h => native_op_distinguishes
     (congrFun (h false () [.swap] (fun _ _ => Set.mem_univ _)) (σ ()))
 
-/-- The full separation statement. -/
 theorem separation :
     HObs obs₁ obs₂ σ ρ τ ∧ HWeak act₁ act₂ obs₂ σ ω τ ∧ Function.Injective ρ ∧
       ¬ HStrong act₁ act₂ ω τ ∧ ¬ HWeakFull act₁ act₂ obs₂ ω τ :=
   ⟨hobs, hweak, hrho, not_hstrong, not_hweakFull⟩
 
-/-- B2 applies in the example: all translated answers agree after every source word. -/
-theorem transfer_holds (w : List Unit) (s : Bool) :
-    obs₂ (runOps act₂ (τ s) (w.flatMap ω)) (σ ()) = ρ (obs₁ (runOps act₁ s w) ()) :=
-  obs_transfer act₁ act₂ obs₁ obs₂ σ ρ ω τ hobs hweak w s ()
-
 end Examples.WeakNotStrong
 
-#print axioms hweak_of_hstrong
-#print axioms obs_transfer
-#print axioms fut_iff_futR
-#print axioms futFull_transfer
-#print axioms Examples.WeakNotStrong.separation
-#print axioms Examples.WeakNotStrong.native_question_distinguishes
 
 end Cascade.Correspondence.Presentations.Transfer

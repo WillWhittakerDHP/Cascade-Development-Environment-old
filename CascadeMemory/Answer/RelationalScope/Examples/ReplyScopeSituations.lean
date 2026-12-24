@@ -1,22 +1,22 @@
 import CascadeMemory.Answer.RelationalScope.SupportBridge
 
 /-!
-# RR-13 Target B: hand-built cases for the scope bridge
+# Small cases of the scope report and its supports
 
-The three listed situations of `tests/ReplyScope.lean` (restated): `Ta` has `R(0)`, `Tb` has `S(0)`, `Tc`
-has neither; the question is "`R(0)`?".  The reports are computed by `decide` on the actual
-`Setting.askScoped relationalCatalogue`; the support statements follow from
-`Cascade.Answer.RelationalScope.SupportBridge`.
+There are three listed situations: `Ta` has `R(0)`, `Tb` has `S(0)`, `Tc`
+has neither; the question is "`R(0)`?".  The reports are computed by `decide` on
+`Setting.askScoped relationalCatalogue`; the location of the supports follows from
+`Cascade.Answer.Scope.Converse.label_iff` at `relationalFamCat`, as in `qE_bridge`.
 
-* **emptied by added supply** (adverse: the reply is *no admissible situation*, outside the nonempty
-  hypothesis of `Cascade.Withdrawal.Recovers.rr13_determined_sub_iff_support`): recorded `R(0)`, hypothetical `¬R(0)`;
-* **alternative supports**: two hypothetical copies of `¬S(0)` with recorded `R(0) ∨ S(0)`;
+* **emptied by added supply** (the reply is *no admissible situation*, and the family is empty (`qE_empty`), outside the
+  nonempty hypothesis of `Cascade.Withdrawal.determined_sub_iff`): recorded `R(0)`, hypothetical `¬R(0)`;
 * **warranted**: recorded `R(0)` with an idle hypothesis;
-* **untagged**: untagged `R(0)`, recorded `⊤`.
+* **untagged**: untagged `R(0)`, recorded `⊤`;
+* **no premises**: the reply is underdetermined and the label is `onlyWarranted`.
 -/
 
 namespace Cascade.Answer.RelationalScope.SupportBridge.Examples.ReplyScopeSituations
-open Cascade Cascade.Answer Cascade.Language SupportBridge
+open Cascade Cascade.Answer Cascade.Language Cascade.Support Cascade.Answer.Scope.Converse
 
 def ar : ℕ → List ℕ := fun _ => [0]
 def R (c : ℕ) : Formula (codedSig ar) := .rel (0 : ℕ) [.const c]
@@ -40,33 +40,18 @@ def tE : List Status := [.recorded, .hypothetical]
 theorem qE_reply : Setting.relational.askWith dflt qE = .answered .noAdmissible .listed := by decide
 theorem qE_scope : (Setting.askScoped relationalCatalogue dflt qE tE).scope =
     .restsOnAdded (.determined .yes) := by decide
-theorem qE_unadded : kept qE (unaddedSet tE) = {0} := by decide
+theorem qE_unadded : keptSet (C := relationalCatalogue) qE (unaddedSet tE) = {0} := by decide
 
-/-- No support of the exclusion of every answer lies inside `{0}`. -/
-theorem qE_bridge : ∀ T, Supp qE T → ¬ T ⊆ ({0} : Set ℕ) := by
-  have h := restsOnAdded_no_support qE_reply qE_scope
-  rw [qE_unadded] at h
-  simpa using h
+theorem qE_bridge : ∀ T, IsSupport (relationalFamCat.base qE) (relationalFamCat.prem qE) qE.q.answer
+    (relationalFamCat.fullField qE)ᶜ ↑(Finset.range (relationalCatalogue.size qE)) T → ¬ T ⊆ ({0} : Set ℕ) := by
+  intro T hT hs
+  refine restsOnAdded_not_suppIn relationalFamCat qE_reply qE_scope ⟨T, hT, ?_⟩
+  rw [← coe_keptSet (C := relationalCatalogue), qE_unadded]
+  simpa using hs
 
-/-- The reply's family is empty, so the determined-answer form needs its nonempty hypothesis here. -/
 theorem qE_empty : qE.family.denote = ∅ := by
   have h : Setting.relational.Correct qE .noAdmissible := Setting.askWith_sound qE_reply
   exact (Question.verdict_noAdmissible_iff _ _).1 h.symm
-
-/-! ### Alternative supports -/
-
-def qA := ask3 [.not (S 0), .not (S 0), .or (R 0) (S 0)]
-def tA : List Status := [.hypothetical, .hypothetical, .recorded]
-
-theorem qA_reply : Setting.relational.askWith dflt qA = .answered (.determined .yes) .listed := by decide
-theorem qA_scope : (Setting.askScoped relationalCatalogue dflt qA tA).scope =
-    .restsOnAdded (.underdetermined ⟨true, true, false⟩) := by decide
-theorem qA_unadded : kept qA (unaddedSet tA) = {2} := by decide
-
-theorem qA_bridge : ∀ T, Supp qA T → ¬ T ⊆ ({2} : Set ℕ) := by
-  have h := restsOnAdded_no_support qA_reply qA_scope
-  rw [qA_unadded] at h
-  simpa using h
 
 /-! ### Warranted -/
 
@@ -75,12 +60,6 @@ def tW : List Status := [.recorded, .hypothetical]
 
 theorem qW_reply : Setting.relational.askWith dflt qW = .answered (.determined .yes) .listed := by decide
 theorem qW_scope : (Setting.askScoped relationalCatalogue dflt qW tW).scope = .warranted := by decide
-theorem qW_warranted : kept qW (warrantedSet tW) = {0} := by decide
-
-theorem qW_bridge : ∃ T, Supp qW T ∧ T ⊆ ({0} : Set ℕ) := by
-  have h := warranted_support qW_reply qW_scope
-  rw [qW_warranted] at h
-  simpa using h
 
 /-! ### Depends on untagged premises -/
 
@@ -91,16 +70,10 @@ theorem qU_reply : Setting.relational.askWith dflt qU = .answered (.determined .
 theorem qU_scope : (Setting.askScoped relationalCatalogue dflt qU tU).scope =
     .dependsOnUnclassified (.underdetermined ⟨true, true, false⟩) := by decide
 
-/-- Every support inside the unadded premises contains the untagged premise `0`. -/
-theorem qU_bridge : ∀ T, Supp qU T → T ⊆ ↑(kept qU (unaddedSet tU)) → 0 ∈ T := by
-  intro T hT hTU
-  obtain ⟨i, hi, hu⟩ := (dependsOnUnclassified_support qU_reply qU_scope).2.2 T hT hTU
-  have hi' : i ∈ kept qU (unaddedSet tU) := hTU hi
-  have hk : kept qU (unaddedSet tU) = {0, 1} := by decide
-  rw [hk] at hi'
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hi'
-  rcases hi' with rfl | rfl
-  · exact hi
-  · exact absurd hu (by decide)
+/-! ### No premises -/
+
+theorem _root_.Cascade.Answer.RelationalScope.SupportBridge.onlyWarranted_underdetermined :
+    Setting.askScoped relationalCatalogue dflt (ask3 []) [] =
+      ⟨.answered (.underdetermined ⟨true, true, false⟩) .listed, .onlyWarranted, []⟩ := by decide
 
 end Cascade.Answer.RelationalScope.SupportBridge.Examples.ReplyScopeSituations

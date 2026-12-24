@@ -1,42 +1,34 @@
-"""Structural candidates (CASCADE-SWEEP-1 runs and their ledger): the sweep's ranked leads, kept reproducibly, with
-what has been done about each.
+"""Structural candidates (CASCADE-SWEEP-1 runs): the sweep's ranked leads, kept reproducibly.
 
 A run sweeps the adopted build's own statements together with the research corpus of the served edition
-(edition.py; the experimental index only until one is served) and the corpus's open statements (`Cascade.Wanted`), deterministically (sweep.run): no model reads anything. Its identity is the digest of its inputs
+(edition.py; the adopted build alone until one is served) and the corpus's open statements (`Cascade.Wanted`), deterministically (sweep.run): no model reads anything. Its identity is the digest of its inputs
 (build, the population's content digest, sweep and matcher code, questions), so the same inputs never run twice and a
 run file can be reproduced from them.
 
     STATE/sweep/runs/<run>.json     inputs and every ranked candidate (kind, fingerprint, score, members, detail)
     STATE/sweep/latest.json         the newest run's id
-    STATE/sweep/ledger.json         fingerprint -> {state, first_seen, last_seen, presented_at, marks: [...]}
 
 A candidate's fingerprint is its kind and its members' names and statement keys, so a candidate whose statements
-change comes back as new, and one that does not change keeps its ledger entry: `presented` once listed, and
-`examined`, `rejected` or `promising` once someone marks it. Listing shows by default only candidates never
-presented and never marked, so nothing unchanged or rejected is offered twice. A candidate is a lead for a person to
-examine, never a finding: nothing here accepts an equivalence, changes mathematics or writes research memory.
+change comes back as new. The runs are all that is kept: everybody who asks is given the same candidates, whoever saw
+them before. A candidate is a lead for a person to examine, never a finding: nothing here accepts an equivalence, or
+changes mathematics.
 """
 from __future__ import annotations
 
-import asyncio, hashlib, json, threading, time
+import asyncio, hashlib, json
 from pathlib import Path
 
-from . import core as C, edition as ED, expindex as EX, facts as F, sweep as SW
+from . import core as C, edition as ED, facts as F, sweep as SW
 
 ROOT = C.STATE / "sweep"
 RUNS = ROOT / "runs"
 LATEST = ROOT / "latest.json"
-LEDGER = ROOT / "ledger.json"
-EDITIONS = ROOT / "editions"            # one ledger per working edition (Phase C), never production's
-STATES = ("new", "presented", "promising", "examined", "rejected")
-MARKS = ("promising", "examined", "rejected", "new")
 NOTE = ("Structural leads from a deterministic sweep of the one current population: the adopted build's own statements "
         "and the research corpus's (corpus research), and the corpus's open statements. "
         "A lead is something to read, never a finding: matching is syntactic on elaborated statements (modulo binder "
         "names and instances), nothing is unfolded, and an equivalence or generalization is a hypothesis until a "
-        "person reads both statements. Mark what you examine (sweep_mark) so it is not offered again.")
+        "person reads both statements.")
 _LOCK = asyncio.Lock()
-_LEDGER_LOCK = threading.RLock()        # every ledger read-modify-write, from the loop or a worker thread
 _READ_CACHE: dict = {}
 
 
@@ -63,28 +55,6 @@ def _code_digest():
     for f in ("sweep.py", "structure.py"):
         h.update((Path(__file__).with_name(f)).read_bytes())
     return h.hexdigest()[:16]
-
-
-def edition_ledger(name: str) -> Path:
-    """A working edition's own ledger (CE-23): a copy of the production ledger taken the first time the edition's
-    Phase C work reads the sweep. Its listing and marks change only this copy; production's ledger never sees them."""
-    path = EDITIONS / f"{name}.json"
-    with _LEDGER_LOCK:
-        if not path.exists():
-            EDITIONS.mkdir(parents=True, exist_ok=True)
-            C.atomic_json(path, {"__snapshot__": {"from": "production", "at": C.now()}, **(_cached_json(LEDGER) or {})})
-    return path
-
-
-def load_ledger(path: Path | None = None) -> dict:
-    """A private copy (callers modify it under _LEDGER_LOCK and write it back)."""
-    led = _cached_json(path or LEDGER)
-    return json.loads(json.dumps(led)) if led else {}
-
-
-def _ledger_view() -> dict:
-    """The ledger for reading only (shared, do not modify)."""
-    return _cached_json(LEDGER) or {}
 
 
 def latest_run():
@@ -122,8 +92,7 @@ def _with_facts(decls):
 
 def _inputs(ident):
     """The sweep's declaration records and what they are: the one current population (the adopted build's own and the
-    corpus's, each declaration once), or, until a corpus edition is served, the adopted build and the experimental
-    index."""
+    corpus's, each declaration once), or, until a corpus edition is served, the adopted build alone."""
     from . import inspect as I, population as PO
     idx, state = I.ref_index(ident)
     if idx is None or idx.struct is None:
@@ -143,12 +112,7 @@ def _inputs(ident):
         decls, facts = _with_facts(decls)
         return idx, decls, {"population": "current", "facts": facts, "corpus_revision": label.get("revision"),
                             "structure": (pop.meta.get("structure") or {}).get("sha256")}
-    gen, extra = EX.overlay(ident["build_id"])
-    for (corpus, name), tree, meta in extra:
-        decls.append({"corpus": corpus, "name": name, "stree": tree, "unused": meta.get("unused") or [],
-                      "kind": meta.get("kind"), "module": meta.get("module"), "type": meta.get("type"),
-                      "value_refs": meta.get("value_refs"), "source": meta.get("source"), "path": meta.get("path")})
-    return idx, decls, {"population": "adopted and experimental", "experimental_generation": list(gen or [])}
+    return idx, decls, {"population": "adopted"}
 
 
 async def run_sweep(force=False, log=print):
@@ -167,7 +131,6 @@ async def run_sweep(force=False, log=print):
                                         sort_keys=True).encode()).hexdigest()[:16]
         if not force and (RUNS / f"{rid}.json").exists():
             run = json.loads((RUNS / f"{rid}.json").read_text())
-            _record(run)                       # backfill, should an earlier run have stopped before its ledger
             C.atomic_json(LATEST, {"run": rid, "at": run["at"]})
             return summary(run, unchanged=True)
         roots = set(I.LIBRARY_ROOTS)
@@ -175,32 +138,15 @@ async def run_sweep(force=False, log=print):
         run = {"schema": SW.SCHEMA, "run": rid, "at": C.now(), "inputs": inputs, **res}
         RUNS.mkdir(parents=True, exist_ok=True)
         C.atomic_json(RUNS / f"{rid}.json", run)
-        _record(run)                           # the ledger before the run becomes the latest
         C.atomic_json(LATEST, {"run": rid, "at": run["at"]})
         log(f"sweep {rid}: {len(run['candidates'])} candidates in {res['secs']} s")
         return summary(run)
 
 
-def _record(run):
-    with _LEDGER_LOCK:
-        led = load_ledger()
-        changed = False
-        for c in run["candidates"]:
-            e = led.get(c["fingerprint"])
-            if e is None:
-                e = led[c["fingerprint"]] = {"state": "new", "kind": c["kind"], "first_seen": run["run"], "marks": []}
-            if e.get("last_seen") != run["run"]:
-                e["last_seen"], changed = run["run"], True
-        if changed:
-            C.atomic_json(LEDGER, led)
-
-
 def summary(run, unchanged=False):
-    led = _ledger_view()
-    fresh = sum(1 for c in run["candidates"] if (led.get(c["fingerprint"]) or {}).get("state", "new") == "new")
     return {"run": run["run"], "at": run["at"], "inputs": run["inputs"], "counts": run["counts"],
             "edition": ED.stamp(run["inputs"].get("build_id")),
-            "candidates": len(run["candidates"]), "not_yet_presented": fresh, "secs": run.get("secs"),
+            "candidates": len(run["candidates"]), "secs": run.get("secs"),
             **({"unchanged": True} if unchanged else {})}
 
 
@@ -212,74 +158,33 @@ def _matches(c, query):
         q in json.dumps(c.get("detail") or {}).lower()
 
 
-def list_candidates(kind=None, state="new", query=None, limit=20, offset=0, present=True, by=None, ledger=None):
-    """Ranked candidates of the latest run. state: new (never presented or marked; the default), presented,
-    promising, examined, rejected, or all. Listing new candidates marks them presented (present=False doesn't)."""
+def list_candidates(kind=None, query=None, limit=20, offset=0):
+    """Ranked candidates of the latest run."""
     run = latest_run()
     if run is None:
         return {"run": None, "results": [], "note": "no sweep has run yet on this server"}
-    if state not in STATES + ("all",):
-        raise C.GatewayError(f"state: one of {', '.join(STATES + ('all',))}")
     if kind is not None and kind not in SW.KIND_WEIGHT:
         raise C.GatewayError(f"kind: one of {', '.join(SW.KIND_WEIGHT)}")
     limit = max(1, min(int(limit or 20), 100))
     offset = max(0, int(offset or 0))
-    path = ledger or LEDGER
-    with _LEDGER_LOCK:
-        led = load_ledger(path)
-        rows = [c for c in run["candidates"]
-                if (kind is None or c["kind"] == kind)
-                and (state == "all" or (led.get(c["fingerprint"]) or {}).get("state", "new") == state)
-                and _matches(c, query)]
-        page = rows[offset:offset + limit]
-        if present and state == "new" and page:
-            for c in page:
-                e = led.setdefault(c["fingerprint"], {"state": "new", "kind": c["kind"], "marks": []})
-                e["state"], e["presented_at"], e["presented_to"] = "presented", C.now(), by
-            C.atomic_json(path, led)
-    out = []
-    for c in page:
-        e = led.get(c["fingerprint"]) or {}
-        out.append({**c, "members": [{k: v for k, v in m.items() if v is not None} for m in c["members"]],
-                    "ledger": {"state": e.get("state", "new"), "marks": e.get("marks", [])[-3:]}})
+    rows = [c for c in run["candidates"] if (kind is None or c["kind"] == kind) and _matches(c, query)]
     return {"run": run["run"], "at": run["at"], "inputs": run["inputs"], "edition": ED.stamp(run["inputs"].get("build_id")),
-            "kind": kind, "state": state,
-            "total": len(rows), "offset": offset, "results": out, "note": NOTE,
-            **({"ledger": f"edition:{path.stem}"} if path != LEDGER else {})}
-
-
-def mark(fingerprint, state, note, by, ledger=None):
-    if state not in MARKS:
-        raise C.GatewayError(f"state: one of {', '.join(MARKS)}")
-    if not isinstance(note, str) or not note.strip() or len(note) > 2000:
-        raise C.GatewayError("note: what was examined and why this state, 1-2000 characters")
-    path = ledger or LEDGER
-    with _LEDGER_LOCK:
-        led = load_ledger(path)
-        if fingerprint not in led:
-            raise C.NotFound(f"no candidate {fingerprint} in the ledger")
-        e = led[fingerprint]
-        e["state"] = state
-        e.setdefault("marks", []).append({"state": state, "note": note.strip(), "by": by, "at": C.now()})
-        C.atomic_json(path, led)
-    return {"fingerprint": fingerprint, **e, **({"ledger": f"edition:{path.stem}"} if path != LEDGER else {})}
+            "kind": kind, "total": len(rows), "offset": offset,
+            "results": [{**c, "members": [{k: v for k, v in m.items() if v is not None} for m in c["members"]]}
+                        for c in rows[offset:offset + limit]],
+            "note": NOTE}
 
 
 def for_names(names, limit=5):
-    """New or promising candidates of the latest run that involve any of `names` (for surfacing beside a
-    declaration, a commission or a concept); never marks them presented."""
+    """Candidates of the latest run that involve any of `names` (for surfacing beside a declaration)."""
     run = latest_run()
     if run is None or not names:
         return []
     want = set(names)
-    led = _ledger_view()
     out = []
     for c in run["candidates"]:
-        st = (led.get(c["fingerprint"]) or {}).get("state", "new")
-        if st in ("rejected", "examined"):
-            continue
         if any(m["name"] in want for m in c["members"]):
-            out.append({"kind": c["kind"], "fingerprint": c["fingerprint"], "score": c["score"], "state": st,
+            out.append({"kind": c["kind"], "fingerprint": c["fingerprint"], "score": c["score"],
                         "members": [f"{m['name']} ({m['corpus'].split(':')[0]})" for m in c["members"]][:6]})
             if len(out) >= limit:
                 break
@@ -288,7 +193,7 @@ def for_names(names, limit=5):
 
 def for_text(text, limit=5):
     """Candidates whose members' names contain a word of `text` that names a declaration component (≥ 4 letters),
-    for surfacing at commission preparation and research_on; new or promising only, never marked presented."""
+    for surfacing at commission preparation."""
     import re
     run = latest_run()
     if run is None or not text:
@@ -296,16 +201,12 @@ def for_text(text, limit=5):
     words = {w.lower() for w in re.findall(r"[A-Za-z][A-Za-z0-9_]{3,}", text)} - STOP
     if not words:
         return []
-    led = _ledger_view()
     out = []
     for c in run["candidates"]:
-        st = (led.get(c["fingerprint"]) or {}).get("state", "new")
-        if st in ("rejected", "examined"):
-            continue
         comps = {p.lower() for m in c["members"] for p in re.split(r"[._]", m["name"]) if p}
         hit = sorted(words & comps)
         if hit:
-            out.append({"kind": c["kind"], "fingerprint": c["fingerprint"], "score": c["score"], "state": st,
+            out.append({"kind": c["kind"], "fingerprint": c["fingerprint"], "score": c["score"],
                         "matched": hit[:5],
                         "members": [f"{m['name']} ({m['corpus'].split(':')[0]})" for m in c["members"]][:6]})
             if len(out) >= limit:

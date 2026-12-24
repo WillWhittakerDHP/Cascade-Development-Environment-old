@@ -1,0 +1,196 @@
+{
+ "schema": "CASCADE-REMOVALS-1",
+ "removals": [
+  {
+   "names": [
+    "Cascade.Choice.Describability.Examples.DoubledFourPoint.conjecture_only_if_fails"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Choice.Describability.Examples.DoubledFourPoint.not_describable_without_subsingleton_cells"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.DutyAssignment.Services.WarrantedComparison.WarrantedViolation"
+   ],
+   "kind": "duplicate",
+   "by": [
+    "Cascade.Answer.Polar.Statuses.Excluded"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.DutyAssignment.Services.WarrantedComparison.located_by_elimination"
+   ],
+   "kind": "consequence",
+   "by": [
+    "Cascade.DutyAssignment.Services.Division.located_by_elimination_iff"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Histories.Records.Consequences.derivation_preserves_families_iff"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Inquiry.Revision.Justification.derivation_preserves_families_iff"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Inquiry.Issues.MentionSome.pairwiseWitnessed_iff"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Inquiry.Issues.ObstructionBreaking.pairwiseWitnessed_iff"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Inquiry.Revision.Redesignation.BPrivate"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Histories.JointReturns.DeterministicComposition.BPrivate"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Inquiry.Revision.Redesignation.BShared"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Histories.JointReturns.DeterministicComposition.BShared"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Inquiry.WarrantedDates.diagonal_fixed"
+   ],
+   "kind": "consequence",
+   "by": [
+    "Cascade.Inquiry.WarrantedDates.warranted"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Inquiry.WarrantedDates.warranted_persists"
+   ],
+   "kind": "consequence",
+   "by": [
+    "Cascade.Inquiry.WarrantedDates.warranted_anti"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Observation.Views.JointImageMarginals.St",
+    "Preservation.Basis.Snap"
+   ],
+   "kind": "unused",
+   "by": [],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Organization.Lift.Passage.agree_class_iff_profileEq_A008"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Organization.Lift.Passage.agree_class_iff_profileEq"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Organization.Occupancy.Replacement.Examples.Free.coordGlue"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Organization.Views.Examples.Free.coordGlue"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Organization.Occupancy.Replacement.Examples.Pinned.coordGlue"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Organization.Views.Examples.Pinned.coordGlue"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Organization.Occupancy.Replacement.Examples.Pinned.coords_separate"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Organization.Views.Examples.Pinned.coords_separate"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.RankedRuns.Field.Parsimony.librarian_witness"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.RankedRuns.Field.Parsimony.exists_best_not_best_additive"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Settling.Remedies.Counterexamples.oneWay_settles_two"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Settling.Remedies.Examples.TwoSwitchParity.oneWay_settles_two"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  }
+ ]
+}

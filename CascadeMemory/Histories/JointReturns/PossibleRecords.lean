@@ -5,36 +5,30 @@ import CascadeMemory.Histories.JointReturns.CommonHistory
 /-!
 # When the possible records of several observers combine
 
-Of each of finitely many observers we know only a set `R i` of records they may have made.  Suppose every
-possible record of one observer agrees, on what both watch, with some possible record of any other
-(`PossiblePairwise`).  Does every possible record belong to one history compatible with everybody
-(`PossibleCombine`)?
+Of each of finitely many observers a set `R i` of possible records is given.  They agree in pairs when every possible
+record of one observer agrees, on what both watch, with some possible record of any other (`PossiblePairwise`); they
+combine when every possible record belongs to one history compatible with everybody (`PossibleCombine`).
 
-**`possiblePairsSuffice_iff`.**  This holds for all such `R` exactly when the observers can be ordered so that
-each shares with the earlier ones only kinds watched by a single earlier one: running intersection
-(`Form.Glue.Windows.JoinDependency.RunningIntersection`).
-
-* *Enough*: add the observers one at a time; each step is the two-observer merge `exists_merge_iff`.
-* *Needed* (`exists_no_history_of_no_order`): otherwise there are finite sets of possible records that agree in
-  pairs and leave no history compatible with everybody (below).
+**The criterion.**  Possible records that agree in pairs always combine exactly when the observers can be ordered so
+that each shares with the earlier ones only kinds watched by a single earlier one (`possiblePairsSuffice_iff`): running
+intersection (`Form.Glue.Windows.JoinDependency.RunningIntersection`).  Otherwise there are finite nonempty sets of
+possible records that agree in pairs and leave no history compatible with everybody (`exists_no_history`), so the
+criterion is the same if every `R i` is finite (`possiblePairsSuffice_iff_finite`).
 
 **By kinds.**  Join two kinds when some observer watches both (`Together`).  Running intersection holds for some
 order exactly when this graph has no induced cycle of length at least 4 and any two or more kinds that are
 pairwise watched together are all watched by one observer (`exists_order_iff_cliques`): the theorem of Beeri,
 Fagin, Maier and Yannakakis (1983) that a hypergraph is acyclic exactly when it is chordal and conformal.
-Observers to be added last are found from a kind whose neighbours are pairwise joined (`exists_simplicial`).
+`exists_simplicial` is Dirac's lemma on graphs with no induced cycle of length at least 4.
 
-So possible records ask more than known ones, for which `pairwise_suffices_iff` looks only at cycles and
-triangles: in addition, any four or more kinds pairwise watched together must be watched whole by one observer
-(`possiblePairsSuffice_iff_known`).  `Examples.FourRecords` satisfies the criterion for known records and fails
-this one, with two possible records each.  With three observers the two agree
-(`Examples.possiblePairsSuffice_three`).
-
-**The counterexamples.**  On a cycle or a triangle nobody watches whole, single known records already fail.
-Otherwise there are four or more kinds, each all but one of them watched by one observer and all of them by
-nobody, and the possible records are chosen by their length modulo a number
-(`exists_finite_no_history_of_missing_one`).  So the condition is needed even if every `R i` is finite
-(`possiblePairsSuffice_iff_finite`).
+**Known records.**  Possible records that agree in pairs always combine exactly when known records that agree in pairs
+always have a common history (`pairwise_suffices_iff`) and any four or more kinds pairwise watched together are
+watched whole by one observer (`possiblePairsSuffice_iff_known`).  For `n ≥ 4` observers, each watching all but one of
+`n` kinds, a different one each, known records that agree in pairs have a common history
+(`Examples.pairwise_suffices_missing_one`) and possible records that agree in pairs need not combine
+(`Examples.not_possiblePairsSuffice_missing_one`); `Examples.FourRecords` shows this for `n = 4` with two possible
+records each.  With three observers the two criteria agree (`Examples.possiblePairsSuffice_three`).  A further
+observer can make the criterion hold (`Examples.possiblePairsSuffice_triangle_with_witness`).
 -/
 
 set_option autoImplicit false
@@ -60,19 +54,17 @@ recorded. -/
 def PossibleCombine (A : ι → L → Prop) [∀ i, DecidablePred (A i)] (R : ι → Set (List L)) : Prop :=
   ∀ i, ∀ u ∈ R i, ∃ w, proj (A i) w = u ∧ ∀ j, proj (A j) w ∈ R j
 
-/-- The covers for which pairwise agreement always suffices. -/
+/-- Possible records that agree in pairs always combine. -/
 def PossiblePairsSuffice (A : ι → L → Prop) [∀ i, DecidablePred (A i)] : Prop :=
   ∀ R, PossibleWithin A R → PossiblePairwise A R → PossibleCombine A R
 
 /-- The kinds each observer watches, as sets. -/
 abbrev watched (A : ι → L → Prop) (i : ι) : Set L := {x | A i x}
 
-/-! ## The condition is enough -/
+/-! ## Running intersection suffices -/
 
 section Enough
 
-/-- One more observer `e`, sharing with those of `S` only kinds that `k ∈ S` watches, can be merged
-into a history of `S` as soon as their record agrees with that of `k`. -/
 theorem exists_extend {A : ι → L → Prop} [∀ i, DecidablePred (A i)] {e k : ι} {S : Set ι}
     (hk : k ∈ S) (hear : ∀ j ∈ S, ∀ x, A e x → A j x → A k x) {w t : List L}
     (hw : ∀ x ∈ w, ∃ j ∈ S, A j x) (ht : ∀ x ∈ t, A e x)
@@ -94,8 +86,6 @@ theorem exists_extend {A : ι → L → Prop} [∀ i, DecidablePred (A i)] {e k 
   · rw [proj_proj_of_imp _ _ fun x _ hx => Or.inr ⟨j, hj, hx⟩, ← hmU,
       proj_proj_of_imp _ _ fun x _ hx => ⟨j, hj, hx⟩]
 
-/-- Along a running intersection, every possible record of an observer before `k` extends to a
-history of all the observers before `k`. -/
 theorem exists_history_before {n : ℕ} {A : Fin n → L → Prop} [∀ i, DecidablePred (A i)]
     {R : Fin n → Set (List L)} (hA : RunningIntersection (watched A)) (hR : PossibleWithin A R)
     (hp : PossiblePairwise A R) : ∀ k ≤ n, ∀ i : Fin n, i.val < k → ∀ u ∈ R i,
@@ -143,8 +133,6 @@ theorem exists_history_before {n : ℕ} {A : Fin n → L → Prop} [∀ i, Decid
       obtain ⟨w', h1, -, h3, h4⟩ := finish w hwl hwR t ht hmt
       exact ⟨w', h1, (h3 i hi).trans hwi, h4⟩
 
-/-- **Enough.**  If the observers can be ordered with running intersection, pairwise agreement
-suffices. -/
 theorem possiblePairsSuffice_of_runningIntersection {A : ι → L → Prop} [∀ i, DecidablePred (A i)] {n : ℕ}
     (σ : Fin n ≃ ι) (hA : RunningIntersection fun k => watched A (σ k)) : PossiblePairsSuffice A := by
   intro R hR hp i u hu
@@ -163,7 +151,6 @@ section Ears
 
 variable {A : ι → L → Prop}
 
-/-- An observer sharing with the earlier ones only what one of them watches can be put last. -/
 theorem runningIntersection_snoc {n : ℕ} {U : Fin (n + 1) → Set L}
     (h : RunningIntersection fun k : Fin n => U k.castSucc) {m : Fin n}
     (hm : ∀ j : Fin n, ∀ x ∈ U (Fin.last n), x ∈ U j.castSucc → x ∈ U m.castSucc) :
@@ -178,8 +165,6 @@ theorem runningIntersection_snoc {n : ℕ} {U : Fin (n + 1) → Set L}
     refine ⟨m'.castSucc, hm', fun x hx ⟨j, hj, hjx⟩ => hmem x hx ⟨⟨j.val, ?_⟩, hj, hjx⟩⟩
     exact lt_trans hj k.isLt
 
-/-- If a property of sets of observers always gives one who can be added last, and passes to the set without
-them, then it gives an order with running intersection. -/
 theorem exists_order_of_ears {P : Finset ι → Prop} [DecidableEq ι]
     (ear : ∀ s, P s → s.Nontrivial → ∃ i ∈ s, ∃ k ∈ s, k ≠ i ∧ ∀ j ∈ s, j ≠ i → ∀ x, A i x → A j x → A k x)
     (erase : ∀ s, P s → ∀ i, ∀ k ∈ s, k ≠ i → (∀ j ∈ s, j ≠ i → ∀ x, A i x → A j x → A k x) → P (s.erase i)) :
@@ -210,7 +195,6 @@ theorem exists_order_of_ears {P : Finset ι → Prop} [DecidableEq ι]
       simp only [Fin.snoc_castSucc, Fin.snoc_last] at hx hjx ⊢
       exact hear (e j) (hmem j).1 (hmem j).2 x hx hjx
 
-/-- Finitely many kinds already decide every inclusion `A i ∩ A j ⊆ A k`. -/
 theorem exists_test_kinds [Finite ι] (A : ι → L → Prop) : ∃ V : Finset L,
     ∀ i j k, (∀ x ∈ V, A i x → A j x → A k x) → ∀ x, A i x → A j x → A k x := by
   classical
@@ -228,13 +212,12 @@ theorem exists_test_kinds [Finite ι] (A : ι → L → Prop) : ∃ V : Finset L
 
 end Ears
 
-/-! ## First consequences -/
+/-! ## An observer of all shared kinds; known records -/
 
 section Consequences
 
 variable {A : ι → L → Prop} [∀ i, DecidablePred (A i)]
 
-/-- If one observer watches every kind that two others share, pairwise agreement suffices. -/
 theorem possiblePairsSuffice_of_hub [Finite ι] (k : ι)
     (hk : ∀ i j, i ≠ j → ∀ x, A i x → A j x → A k x) : PossiblePairsSuffice A := by
   classical
@@ -248,8 +231,6 @@ theorem possiblePairsSuffice_of_hub [Finite ι] (k : ι)
   have := hk _ _ (fun e => hj.ne' (congrArg Fin.val (Equiv.injective _ e))) x hx hjx
   simpa using this
 
-/-- If possible records that agree in pairs always combine, then known records that agree in pairs always
-have a common history. -/
 theorem PossiblePairsSuffice.known (h : PossiblePairsSuffice A) :
     ∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ := by
   intro u hu ha
@@ -301,8 +282,6 @@ private theorem Path.snoc {n : ℕ} {p : ℕ → L} (h : Path G N x y n p) (hy :
     · rwa [h1]
     · exact h3 t ht h
 
-/-- Two places joined through `N`, not neighbours, and both neighbours of a vertex `u` that has no neighbour in
-`N`, lie with `u` on an induced cycle of length at least 4. -/
 private theorem exists_induced_cycle {u : L} (hN : ∀ a, N a → a ≠ u ∧ ¬ G.Adj u a) (hx : G.Adj u x)
     (hy : G.Adj u y) (hxy : x ≠ y) (hna : ¬ G.Adj x y) (h : ∃ n p, Path G N x y n p) :
     ∃ n ≥ 4, Nonempty (SimpleGraph.cycleGraph n ↪g G) := by
@@ -373,8 +352,6 @@ private theorem exists_induced_cycle {u : L} (hN : ∀ a, N a → a ≠ u ∧ ¬
     simp
   · rw [SimpleGraph.adj_comm, cadj j i h i.isLt, SimpleGraph.adj_comm, cyc j i h]
 
-/-- **Dirac's lemma.**  In a graph with no induced cycle of length at least 4, among finitely many vertices: if `u`
-is not joined to every other one, then some `v ≠ u` not joined to `u` has its neighbours pairwise joined. -/
 theorem exists_simplicial (hG : ∀ n ≥ 4, IsEmpty (SimpleGraph.cycleGraph n ↪g G)) (V : Finset L) :
     ∀ u ∈ V, (∃ w ∈ V, w ≠ u ∧ ¬ G.Adj u w) →
       ∃ v ∈ V, v ≠ u ∧ ¬ G.Adj u v ∧ G.IsClique {x | x ∈ V ∧ G.Adj v x} := by
@@ -537,7 +514,6 @@ private theorem Covered.erase [DecidableEq ι] {s : Finset ι} (h : Covered A s)
       exact ⟨j, hj, h1⟩
     · exact ⟨j, Finset.mem_erase.2 ⟨hji, hj⟩, hjK⟩
 
-/-- Along a running intersection, kinds that are pairwise watched together are all watched by one observer. -/
 theorem exists_watcher_of_runningIntersection {n : ℕ} {A : Fin n → L → Prop}
     (hA : RunningIntersection (watched A)) {K : Set L} (hK : K.Nontrivial)
     (h : (Together A).IsClique K) : ∃ i, ∀ x ∈ K, A i x := by
@@ -576,8 +552,6 @@ end Covered
 section Cliques
 variable {A : ι → L → Prop}
 
-/-- If kinds pairwise watched together are watched whole by nobody, some finite set `W` of at least three of them
-is watched whole by nobody, while each `W` without one kind is watched by one observer. -/
 theorem exists_minimal_unwatched [Finite ι] {K : Set L} (hK : K.Nontrivial) (hcl : (Together A).IsClique K)
     (h : ¬ ∃ i, ∀ x ∈ K, A i x) : ∃ W : Finset L, ↑W ⊆ K ∧ 3 ≤ W.card ∧ (∀ i, ∃ x ∈ W, ¬ A i x) ∧
       ∀ x ∈ W, ∃ i, ∀ y ∈ W, y ≠ x → A i y := by
@@ -613,10 +587,6 @@ theorem exists_minimal_unwatched [Finite ι] {K : Set L} (hK : K.Nontrivial) (hc
     exact ⟨y, Finset.mem_erase.2 ⟨hyx, hy⟩, hiy⟩⟩ (Finset.erase_subset x W)
   exact Finset.notMem_erase x W (this hx)
 
-/-- **Running intersection in terms of the graph of kinds watched together** (Beeri, Fagin, Maier and
-Yannakakis 1983: a hypergraph is acyclic exactly when it is chordal and conformal).  Finitely many observers can
-be ordered with running intersection exactly when this graph has no induced cycle of length at least 4 and any
-two or more kinds that are pairwise watched together are all watched by one observer. -/
 theorem exists_order_iff_cliques [Finite ι] :
     (∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => watched A (σ k)) ↔
       (∀ n ≥ 4, IsEmpty (SimpleGraph.cycleGraph n ↪g Together A)) ∧
@@ -643,7 +613,7 @@ theorem exists_order_iff_cliques [Finite ι] :
 
 end Cliques
 
-/-! ## The condition is needed -/
+/-! ## Running intersection is needed -/
 
 section Needed
 
@@ -679,15 +649,14 @@ theorem count_tally [DecidableEq L] {V : List L} (hV : V.Nodup) (f : L → ℕ) 
     · have : a ≠ x := fun h => ha (h ▸ hx)
       simp [ih hV hx, this]
 
-/-- Three or more kinds `W`, watched whole by nobody while each `W` without one kind is watched by one observer.
-Let the possible records of an observer show each kind fewer than `|W| - 1` times, those of an observer watching all
-of `W` but `x` having total length `0` modulo `|W| - 1`, except `1` for one chosen `x`.  Two different observers
-leave a count free on which to adjust the total, so the records agree in pairs.  In a common history the lengths,
-added over `x`, count every kind of `W` exactly `|W| - 1` times, so `0 = 1` modulo `|W| - 1`. -/
 theorem exists_finite_no_history_of_missing_one {W : Finset L} (hc : 3 ≤ W.card) (hW : ∀ i, ∃ x ∈ W, ¬ A i x)
     (hmiss : ∀ x ∈ W, ∃ i, ∀ y ∈ W, y ≠ x → A i y) :
     ∃ R, (∀ i, (R i).Finite) ∧ PossibleWithin A R ∧ PossiblePairwise A R ∧ (∀ i, (R i).Nonempty) ∧
       ¬ ∃ w, ∀ j, proj (A j) w ∈ R j := by
+  -- The possible records of an observer show each kind fewer than `|W| - 1` times, those of an observer watching all
+  -- of `W` but `x` having total length `0` modulo `|W| - 1`, except `1` for one chosen `x`.  Two different observers
+  -- leave a count free on which to adjust the total, so the records agree in pairs.  In a common history the lengths,
+  -- added over `x`, count every kind of `W` exactly `|W| - 1` times, so `0 = 1` modulo `|W| - 1`.
   classical
   obtain ⟨d, hd⟩ : ∃ d, W.card = d + 1 := ⟨W.card - 1, by omega⟩
   have : Fact (1 < d) := ⟨by omega⟩
@@ -769,8 +738,6 @@ theorem PossibleCombine.exists_history {R : ι → Set (List L)} (h : PossibleCo
     obtain ⟨w, -, hw⟩ := h i u hu
     exact ⟨w, hw⟩
 
-/-- **Needed.**  If no order has running intersection, some finite, nonempty, pairwise agreeing sets of possible
-records admit no compatible history at all. -/
 theorem exists_no_history_of_no_order [Finite ι]
     (h : ¬ ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => watched A (σ k)) :
     ∃ R, (∀ i, (R i).Finite) ∧ PossibleWithin A R ∧ PossiblePairwise A R ∧ (∀ i, (R i).Nonempty) ∧
@@ -797,9 +764,6 @@ section Characterization
 
 variable {A : ι → L → Prop} [∀ i, DecidablePred (A i)]
 
-/-- **When pairwise agreement of possible records is enough.**  It always suffices exactly when the
-observers can be ordered so that each shares with the earlier ones only kinds watched by a single
-earlier one. -/
 theorem possiblePairsSuffice_iff_exists_order [Finite ι] :
     PossiblePairsSuffice A ↔ ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => watched A (σ k) := by
   refine ⟨fun h => ?_, fun ⟨_, σ, hσ⟩ => possiblePairsSuffice_of_runningIntersection σ hσ⟩
@@ -807,8 +771,6 @@ theorem possiblePairsSuffice_iff_exists_order [Finite ι] :
   obtain ⟨R, -, hR, hp, hne, hw⟩ := exists_no_history_of_no_order hno
   exact hw ((h R hR hp).exists_history hne)
 
-/-- `possiblePairsSuffice_iff_exists_order` for observers `0, …, n - 1`: some reordering has running
-intersection. -/
 theorem possiblePairsSuffice_iff {n : ℕ} {A : Fin n → L → Prop} [∀ i, DecidablePred (A i)] :
     PossiblePairsSuffice A ↔ ∃ σ : Fin n ≃ Fin n, RunningIntersection fun k => watched A (σ k) := by
   refine possiblePairsSuffice_iff_exists_order.trans ⟨?_, fun ⟨σ, hσ⟩ => ⟨n, σ, hσ⟩⟩
@@ -816,18 +778,11 @@ theorem possiblePairsSuffice_iff {n : ℕ} {A : Fin n → L → Prop} [∀ i, De
   obtain rfl : m = n := Fin.equiv_iff_eq.1 ⟨σ⟩
   exact ⟨σ, hσ⟩
 
-/-- **When pairwise agreement of possible records is enough, by kinds.**  It always suffices exactly when the graph
-of kinds watched together has no induced cycle of length at least 4 and any two or more kinds that are pairwise
-watched together are all watched by one observer.  For known records `pairwise_suffices_iff` asks this last of
-three kinds only. -/
 theorem possiblePairsSuffice_iff_cliques [Finite ι] :
     PossiblePairsSuffice A ↔ (∀ n ≥ 4, IsEmpty (SimpleGraph.cycleGraph n ↪g Together A)) ∧
       ∀ K : Set L, K.Nontrivial → (Together A).IsClique K → ∃ i, ∀ x ∈ K, A i x :=
   possiblePairsSuffice_iff_exists_order.trans exists_order_iff_cliques
 
-/-- **What possible records ask beyond known ones.**  Possible records that agree in pairs always combine exactly
-when known records that agree in pairs always have a common history and any four or more kinds that are pairwise
-watched together are all watched by one observer. -/
 theorem possiblePairsSuffice_iff_known [Finite ι] :
     PossiblePairsSuffice A ↔
       (∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ) ∧
@@ -849,15 +804,11 @@ theorem possiblePairsSuffice_iff_known [Finite ι] :
   obtain ⟨x, hx, hix⟩ := hW i
   exact hix (hi x hx)
 
-/-- **Failure is total, and finite sets show it.**  When pairwise agreement does not always suffice, some finite,
-nonempty, pairwise agreeing sets of possible records admit no compatible history at all. -/
 theorem exists_no_history [Finite ι] (h : ¬ PossiblePairsSuffice A) :
     ∃ R, (∀ i, (R i).Finite) ∧ PossibleWithin A R ∧ PossiblePairwise A R ∧ (∀ i, (R i).Nonempty) ∧
       ¬ ∃ w, ∀ j, proj (A j) w ∈ R j :=
   exists_no_history_of_no_order (mt possiblePairsSuffice_iff_exists_order.2 h)
 
-/-- **Finite sets of possible records ask as much.**  If pairwise agreement always suffices when every observer
-has finitely many possible records, it always suffices. -/
 theorem possiblePairsSuffice_iff_finite [Finite ι] :
     PossiblePairsSuffice A ↔ ∀ R, (∀ i, (R i).Finite) → PossibleWithin A R → PossiblePairwise A R →
       PossibleCombine A R := by
@@ -872,25 +823,19 @@ end Characterization
 
 namespace Examples
 
-/-- No observers: nothing to combine. -/
 theorem possiblePairsSuffice_of_isEmpty [IsEmpty ι] (A : ι → L → Prop) [∀ i, DecidablePred (A i)] :
     PossiblePairsSuffice A := fun _ _ _ i => isEmptyElim i
 
-/-- Two observers always suffice, whatever they watch. -/
 theorem possiblePairsSuffice_two (A : Fin 2 → L → Prop) [∀ i, DecidablePred (A i)] : PossiblePairsSuffice A :=
   possiblePairsSuffice_of_hub 0 fun i j hij x hi hj => by
     fin_cases i <;> fin_cases j <;> simp_all
 
-/-- Observers who watch nothing in common always suffice; observers watching nothing are a case. -/
 theorem possiblePairsSuffice_of_disjoint [Finite ι] (A : ι → L → Prop) [∀ i, DecidablePred (A i)]
     (h : ∀ i j, i ≠ j → ∀ x, A i x → ¬ A j x) : PossiblePairsSuffice A := by
   rcases isEmpty_or_nonempty ι with _ | ⟨⟨k⟩⟩
   · exact possiblePairsSuffice_of_isEmpty A
   · exact possiblePairsSuffice_of_hub k fun i j hij x hi hj => absurd hj (h i j hij x hi)
 
-/-- `n ≥ 3` observers, each missing one kind of their own among `n`: pairwise agreement does not
-suffice.  For `n = 3` this is the triangle.  For `n ≥ 4` any three kinds are watched together by one observer, so
-there is no `Circuit` of length at least 3 and known records that agree in pairs do have a common history. -/
 theorem not_possiblePairsSuffice_missing_one {n : ℕ} (hn : 3 ≤ n) :
     ¬ PossiblePairsSuffice (fun i x : Fin n => x ≠ i) := by
   intro h
@@ -898,15 +843,31 @@ theorem not_possiblePairsSuffice_missing_one {n : ℕ} (hn : 3 ≤ n) :
     (W := Finset.univ) (by simpa using hn) (fun i => ⟨i, by simp⟩) fun x _ => ⟨x, fun _ _ h => h⟩
   exact hw ((h R hR hp).exists_history hne)
 
-/-- **Adding an observer can repair the failure.**  The triangle fails
-(`not_possiblePairsSuffice_missing_one`); with a fourth observer watching everything it suffices.  So the
-property does not pass to a subset of the observers. -/
+theorem pairwise_suffices_missing_one {n : ℕ} (hn : 4 ≤ n) (u : Fin n → List (Fin n))
+    (hu : RecordsWithin (fun i x : Fin n => x ≠ i) u) (ha : PairwiseAgree (fun i x : Fin n => x ≠ i) u) :
+    HasCommonHistory (fun i x : Fin n => x ≠ i) u Set.univ := by
+  have h3 : ∀ x y z : Fin n, ∃ i, x ≠ i ∧ y ≠ i ∧ z ≠ i := fun x y z => by
+    obtain ⟨i, -, hi⟩ := Finset.exists_mem_notMem_of_card_lt_card (s := {x, y, z}) (t := Finset.univ)
+      (Finset.card_le_three.trans_lt (by rw [Finset.card_univ, Fintype.card_fin]; omega))
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
+    exact ⟨i, Ne.symm hi.1, Ne.symm hi.2.1, Ne.symm hi.2.2⟩
+  have htog : ∀ x y : Fin n, x ≠ y → (Together fun i x : Fin n => x ≠ i).Adj x y := fun x y h =>
+    ⟨h, let ⟨i, hx, hy, _⟩ := h3 x y y; ⟨i, hx, hy⟩⟩
+  refine pairwise_suffices_iff.2 ⟨fun k hk => ⟨fun φ => ?_⟩, fun x y z _ _ _ => h3 x y z⟩ u hu ha
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 4 := ⟨k - 4, by omega⟩
+  -- the kinds at places `0` and `2` of the cycle would be neighbours
+  have h : (SimpleGraph.cycleGraph (m + 4)).Adj ⟨0, by omega⟩ ⟨2, by omega⟩ :=
+    φ.map_rel_iff.1 (htog _ _ fun e => absurd (congrArg Fin.val (φ.injective e)) (by simp))
+  rw [SimpleGraph.cycleGraph_adj'] at h
+  simp only [Fin.sub_def] at h
+  rw [Nat.mod_eq_of_lt (by omega), show m + 4 - 0 + 2 = 2 + (m + 4) by omega, Nat.add_mod_right,
+    Nat.mod_eq_of_lt (by omega)] at h
+  omega
+
 theorem possiblePairsSuffice_triangle_with_witness :
     PossiblePairsSuffice (fun (i : Option (Fin 3)) (x : Fin 3) => ∀ j ∈ i, x ≠ j) :=
   possiblePairsSuffice_of_hub none fun _ _ _ _ _ _ => by simp
 
-/-- With three observers, possible records that agree in pairs always combine exactly when known ones do, and
-exactly when some observer `m` watches every kind that two observers share. -/
 theorem possiblePairsSuffice_three {A : Fin 3 → L → Prop} [∀ i, DecidablePred (A i)] :
     (PossiblePairsSuffice A ↔
       ∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ) ∧
@@ -943,31 +904,11 @@ def Watches (i x : Fin 4) : Prop := x ≠ i
 
 instance (i : Fin 4) : DecidablePred (Watches i) := fun x => inferInstanceAs (Decidable (x ≠ i))
 
-/-- Any two kinds are watched together, and any three by one observer: records that agree in pairs have a
-common history. -/
-theorem pairwise_suffices (u : Fin 4 → List (Fin 4)) (hu : RecordsWithin Watches u)
-    (ha : PairwiseAgree Watches u) : HasCommonHistory Watches u Set.univ := by
-  have htog : ∀ x y : Fin 4, x ≠ y → (Together Watches).Adj x y := fun x y h =>
-    ⟨h, (by unfold Watches; decide : ∀ x y : Fin 4, ∃ i, Watches i x ∧ Watches i y) x y⟩
-  refine pairwise_suffices_iff.2 ⟨fun n hn => ⟨fun φ => ?_⟩, fun x y z _ _ _ => ?_⟩ u hu ha
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    -- the kinds at places `0` and `2` of the cycle would be neighbours
-    have h : (SimpleGraph.cycleGraph (m + 4)).Adj ⟨0, by omega⟩ ⟨2, by omega⟩ :=
-      φ.map_rel_iff.1 (htog _ _ fun e => absurd (congrArg Fin.val (φ.injective e)) (by simp))
-    rw [SimpleGraph.cycleGraph_adj'] at h
-    simp only [Fin.sub_def] at h
-    rw [Nat.mod_eq_of_lt (by omega), show m + 4 - 0 + 2 = 2 + (m + 4) by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt (by omega)] at h
-    omega
-  · exact (by unfold Watches; decide : ∀ x y z : Fin 4, ∃ i, Watches i x ∧ Watches i y ∧ Watches i z) x y z
-
 /-- Each kind occurs once, and each observer knows only which of the three kinds it watches came in the
 middle. -/
 def middle : Fin 4 → List (List (Fin 4)) :=
   ![[[1, 2, 3], [3, 2, 1]], [[2, 3, 0], [0, 3, 2]], [[3, 0, 1], [1, 0, 3]], [[0, 1, 2], [2, 1, 0]]]
 
-/-- **Possible records that agree in pairs and do not combine.**  Whatever came first is the middle of some
-observer's three. -/
 theorem middle_pairwise_no_history : PossibleWithin Watches (fun i => {u | u ∈ middle i}) ∧
     PossiblePairwise Watches (fun i => {u | u ∈ middle i}) ∧
     ¬ ∃ w, ∀ i, proj (Watches i) w ∈ middle i := by

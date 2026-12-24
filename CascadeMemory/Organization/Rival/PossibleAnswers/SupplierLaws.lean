@@ -1,9 +1,17 @@
 import Cascade.Examples.SuppliedLanding
 
-/-! RR-09. Hold the six report/input premises in place and vary all three supplier laws. -/
+/-!
+# Deleting laws on suppliers
+
+The six premises on reports and inputs are held in place, and all three laws on suppliers vary (`laws`).  Over the
+family the landing is determined only when all three laws are kept, and the upper end gives the same answer; the
+organization `baseOrg` gives the answer yes under all eight selections (`fixed_and_family`).  So it agrees with the
+family exactly when no law is deleted (`base_agrees_iff`).
+-/
 namespace Cascade.Organization.Rival.PossibleAnswers.SupplierLaws
 open Cascade Cascade.Reference Cascade.Examples.SuppliedLanding
 
+/-- The full premises with each of the three laws on classifications kept or deleted. -/
 def laws (a l b : Bool) : Premises :=
   { Premises.full with perspA := a, lawA := l, perspB := b }
 

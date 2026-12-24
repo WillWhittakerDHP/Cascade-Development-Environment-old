@@ -3,38 +3,22 @@ import Cascade.Family
 
 
 /-!
-# B3-A10 · Joint histories: what shared witnesses supply, and what marginals lose
+# Joint histories and shared occurrences
 
-Nothing here is adopted.  This module imports locked N-r2 (through `Runs`) and Mathlib.
+System `S` takes part in the labels satisfying `A`, system `T` in those satisfying `B`; a label in both alphabets is a
+**shared occurrence** that both perform together, and a label in only one leaves the other where it is (`sync`).
+For words over the two alphabets this is the synchronous parallel composition of Hoare's *Communicating Sequential
+Processes* (1985, ch. 2).
 
-Two systems present together act on a common stock of labels.  System `S` takes part in the labels
-satisfying `A`, system `T` in those satisfying `B`; a label in both alphabets is a **shared
-occurrence** that both must perform together, and a label in only one leaves the other where it is.
-This is the synchronous parallel composition of Hoare's *Communicating Sequential Processes* (1985,
-ch. 2): composition is defined on the systems, not on their separately described histories.
-
-**The trace theorem of synchronous composition** (`run_sync_iff`): a joint run along `w` is exactly
-a pair of component runs along the two projections of `w`.  Composition is therefore *exact* when
-the joint history is retained, with nothing about endpoints or intermediate keys to supply.
-
-**When separately realized histories can be joined** (`exists_merge_iff`, `joinable_iff`): two
-component histories `u` and `v` come from one joint history exactly when they agree on the shared
-occurrences, in order: `u` projected to `B` equals `v` projected to `A`.  That agreement is the
-shared witness.  Neither endpoint agreement nor agreement of an interface key at every observed
-stage supplies it (`Swap.endpoints_agree_no_joint`).
-
-**Marginals lose correlation** (`Swap.marginals_lose_correlation`): the pairs of component histories
-that some joint history projects to form a strict subset of the product of the two component fields.
-Reasoning from each system's possibilities separately admits impossible combinations (PA-B03).
-
-**Unrecorded occurrences** (`postObs`, `Examples.HiddenSteps.hidden_steps_grow`): when only some
-occurrences are recorded, even deterministic dynamics entered from a known beginning can leave
-several presents open.
-
-What this does not do.  It is untimed: the clock-aligned joint histories of the Dynamics18 replay
-(`TimedInput/Joint.lean`) remain historical, unproved on N-r2.  It takes the alphabets, and so the
-identification of shared occurrences, as supplied (`Histories/Records/Alignments.lean` studies
-supplied alignments).
+* `run_sync_iff`: a joint run along `w` is exactly a pair of component runs along the two projections of `w`
+  (Hoare's trace law, for words whose labels all lie in `A` or `B`).
+* `exists_merge_iff`, `joinable_iff`: component histories `u` over `A` and `v` over `B` come from one joint history
+  exactly when `u` projected to `B` equals `v` projected to `A`.  Agreement of the endpoints and of an interface key at
+  every stage does not give this (`Swap.endpoints_agree_no_joint`).
+* `Swap.marginals_lose_correlation`: the pairs of component histories of the joint histories can be a strict subset of
+  the product of the two component fields.
+* `postObs`, `Examples.HiddenSteps.hidden_steps_grow`: when only some occurrences are recorded, a deterministic system
+  entered from a known beginning can have several possible presents.
 -/
 
 set_option autoImplicit false
@@ -42,13 +26,15 @@ set_option autoImplicit false
 namespace Cascade.Histories.JointReturns
 
 open Cascade.Answer
+open Dynamics.Bisimulation (LTS)
 
-variable {X Y L : Type}
+variable {X Y : Type} {L : Type*}
 
-/-- Synchronous composition over the alphabets `A` and `B`. -/
-def sync (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A B : L → Prop) : Dynamics.Runs.LTS (X × Y) L where
-  step p a q := (A a → S.step p.1 a q.1) ∧ (¬ A a → q.1 = p.1) ∧
-    (B a → T.step p.2 a q.2) ∧ (¬ B a → q.2 = p.2)
+/-- Synchronous composition over the alphabets `A` and `B`.  A label in neither alphabet is a step at which both parts
+stand still, so it can be inserted anywhere in a word. -/
+def sync (S : LTS X L) (T : LTS Y L) (A B : L → Prop) : LTS (X × Y) L where
+  step a p q := (A a → S.step a p.1 q.1) ∧ (¬ A a → q.1 = p.1) ∧
+    (B a → T.step a p.2 q.2) ∧ (¬ B a → q.2 = p.2)
 
 /-- Projection of a word onto an alphabet. -/
 def proj (A : L → Prop) [DecidablePred A] (w : List L) : List L := w.filter (fun a => decide (A a))
@@ -64,10 +50,33 @@ theorem proj_cons_neg (A : L → Prop) [DecidablePred A] {a : L} (h : ¬ A a) (w
 theorem proj_append (A : L → Prop) [DecidablePred A] (u v : List L) :
     proj A (u ++ v) = proj A u ++ proj A v := List.filter_append u v
 
-/-- **The trace theorem of synchronous composition.** -/
-theorem run_sync_iff (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A B : L → Prop) [DecidablePred A]
+namespace OrderedCuts
+
+theorem mem_proj (A : L → Prop) [DecidablePred A] {a : L} {w : List L} :
+    a ∈ proj A w ↔ a ∈ w ∧ A a := by simp [proj]
+
+theorem proj_congr (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] {w : List L}
+    (h : ∀ a ∈ w, P a ↔ Q a) : proj P w = proj Q w :=
+  List.filter_congr fun a ha => by simp [h a ha]
+
+theorem proj_proj_of_imp (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] {w : List L}
+    (hPQ : ∀ a ∈ w, P a → Q a) : proj P (proj Q w) = proj P w := by
+  unfold proj
+  rw [List.filter_filter]
+  exact List.filter_congr fun a ha => by simpa using hPQ a ha
+
+theorem proj_take_prefix (P : L → Prop) [DecidablePred P] (w : List L) {k l : ℕ} (h : k ≤ l) :
+    proj P (w.take k) <+: proj P (w.take l) := by
+  have : w.take k = (w.take l).take k := by rw [List.take_take, min_eq_left h]
+  rw [this]
+  exact (List.take_prefix k _).filter _
+
+end OrderedCuts
+
+theorem run_sync_iff {L : Type} (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x x' : X} {y y' : Y} {w : List L} :
-    Dynamics.Runs.Run (sync S T A B) (x, y) w (x', y') ↔ Dynamics.Runs.Run S x (proj A w) x' ∧ Dynamics.Runs.Run T y (proj B w) y' := by
+    Dynamics.Runs.Run (sync S T A B) (x, y) w (x', y') ↔
+      Dynamics.Runs.Run S x (proj A w) x' ∧ Dynamics.Runs.Run T y (proj B w) y' := by
   induction w generalizing x y with
   | nil => simp [Dynamics.Runs.Run.nil_iff, Prod.ext_iff]
   | cons a w ih =>
@@ -112,7 +121,6 @@ theorem run_sync_iff (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A 
         exact ⟨(x, y), ⟨fun h' => absurd h' hA, fun _ => rfl, fun h' => absurd h' hB, fun _ => rfl⟩,
           ih.2 h⟩
 
-/-- Projections of projections commute. -/
 theorem proj_proj (A B : L → Prop) [DecidablePred A] [DecidablePred B] (w : List L) :
     proj B (proj A w) = proj A (proj B w) := by
   induction w with
@@ -124,8 +132,6 @@ theorem proj_proj (A B : L → Prop) [DecidablePred A] [DecidablePred B] (w : Li
 theorem proj_of_all (A : L → Prop) [DecidablePred A] {w : List L} (h : ∀ a ∈ w, A a) : proj A w = w :=
   List.filter_eq_self.2 fun a ha => by simpa using h a ha
 
-/-- **Two separately described histories interleave into one joint word exactly when they agree on
-the shared occurrences, in order.** -/
 theorem exists_merge_iff (A B : L → Prop) [DecidablePred A] [DecidablePred B] :
     ∀ (u v : List L), (∀ a ∈ u, A a) → (∀ b ∈ v, B b) →
       ((∃ w, proj A w = u ∧ proj B w = v) ↔ proj B u = proj A v)
@@ -168,9 +174,7 @@ theorem proj_eq_nil_iff (A : L → Prop) [DecidablePred A] {w : List L} :
   List.filter_eq_nil_iff.trans ⟨fun h a ha => by simpa using h a ha, fun h a ha => by simpa using h a ha⟩
 
 
-/-- **Joinability of separately realized histories.**  Component runs along `u` and `v` are the two
-projections of one joint run exactly when the shared occurrences agree in order. -/
-theorem joinable_iff (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A B : L → Prop) [DecidablePred A]
+theorem joinable_iff {L : Type} (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x x' : X} {y y' : Y} {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (r₁ : Dynamics.Runs.Run S x u x') (r₂ : Dynamics.Runs.Run T y v y') :
     (∃ w, Dynamics.Runs.Run (sync S T A B) (x, y) w (x', y') ∧ proj A w = u ∧ proj B w = v) ↔
@@ -186,11 +190,10 @@ theorem joinable_iff (S : Dynamics.Runs.LTS X L) (T : Dynamics.Runs.LTS Y L) (A 
 
 /-- The presents possible after an observed word `u`, from an unknown beginning in `A`, when only the
 occurrences satisfying `Obs` are recorded. -/
-def postObs (S : Dynamics.Runs.LTS X L) (Obs : L → Prop) [DecidablePred Obs] (A : Set X) (u : List L) : Set X :=
+def postObs {L : Type} (S : LTS X L) (Obs : L → Prop) [DecidablePred Obs] (A : Set X) (u : List L) : Set X :=
   {z | ∃ x ∈ A, ∃ w, proj Obs w = u ∧ Dynamics.Runs.Run S x w z}
 
-/-- With every occurrence recorded, this is the post-image of `Dynamics/Runs/Returns.lean`. -/
-theorem postObs_all (S : Dynamics.Runs.LTS X L) (A : Set X) (u : List L) :
+theorem postObs_all {L : Type} (S : LTS X L) (A : Set X) (u : List L) :
     postObs S (fun _ => True) A u = Dynamics.Runs.post S A u := by
   ext z
   simp only [postObs, Dynamics.Runs.post, Set.mem_ofPred_eq, proj_of_all (fun _ => True) (fun _ _ => trivial)]
@@ -202,11 +205,8 @@ namespace Examples.HiddenSteps
 
 /-- A deterministic toggle: the unrecorded `tick` (`false`) flips the present, the recorded `look`
 (`true`) keeps it. -/
-def S : Dynamics.Runs.LTS Bool Bool := ⟨fun x a y => y = if a then x else !x⟩
+def S : LTS Bool Bool := ⟨fun a x y => y = if a then x else !x⟩
 
-/-- **Unrecorded occurrences defeat the monotonicity of deterministic dynamics.**  From a known beginning,
-having recorded nothing, both presents are possible: the number of unrecorded ticks is unknown.  With
-every occurrence recorded the present would be known (`post_ncard_le` would apply). -/
 theorem hidden_steps_grow : postObs S (fun a => a = true) {false} [] = Set.univ := by
   ext z
   simp only [postObs, Set.mem_singleton_iff, exists_eq_left, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
@@ -218,13 +218,12 @@ end Examples.HiddenSteps
 
 namespace Examples.Swap
 
-/-! Two valves sharing two occurrences, `c` (close) and `d` (drain), each able to do them in either
-order.  Labels: `0 = c`, `1 = d`; both are shared.  Each component's present is the number of shared
-occurrences it has performed, read through a common interface key. -/
+/-! Two components sharing two occurrences, `c` and `d`, each able to do them in either order.
+Labels: `0 = c`, `1 = d`. -/
 
 /-- A component: from `0` either order of `c` and `d`, ending at `3`.  `1` is "after c", `2` is "after
 d". -/
-def C : Dynamics.Runs.LTS (Fin 4) (Fin 2) := ⟨fun x a y =>
+def C : LTS (Fin 4) (Fin 2) := ⟨fun a x y =>
   (x = 0 ∧ a = 0 ∧ y = 1) ∨ (x = 0 ∧ a = 1 ∧ y = 2) ∨ (x = 1 ∧ a = 1 ∧ y = 3) ∨ (x = 2 ∧ a = 0 ∧ y = 3)⟩
 
 /-- Every label is shared. -/
@@ -235,16 +234,14 @@ instance : DecidablePred all := fun _ => isTrue trivial
 /-- The interface key: how many shared occurrences have happened. -/
 def key : Fin 4 → ℕ := fun x => if x = 0 then 0 else if x = 3 then 2 else 1
 
-theorem run_cd : Dynamics.Runs.Run C 0 [0, 1] 3 := Dynamics.Runs.Run.cons (Or.inl ⟨rfl, rfl, rfl⟩) (Dynamics.Runs.Run.single (Or.inr (Or.inr
-  (Or.inl ⟨rfl, rfl, rfl⟩))))
+theorem run_cd : Dynamics.Runs.Run C 0 [0, 1] 3 :=
+  Dynamics.Runs.Run.cons (Or.inl ⟨rfl, rfl, rfl⟩)
+    (Dynamics.Runs.Run.single (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))
 
-theorem run_dc : Dynamics.Runs.Run C 0 [1, 0] 3 := Dynamics.Runs.Run.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) (Dynamics.Runs.Run.single (Or.inr
-  (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))))
+theorem run_dc : Dynamics.Runs.Run C 0 [1, 0] 3 :=
+  Dynamics.Runs.Run.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))
+    (Dynamics.Runs.Run.single (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))))
 
-/-- **Endpoints and the interface key agree, and still no joint history exists.**  One component does
-`c` then `d`, the other `d` then `c`.  They start together and end together, and at every stage both
-have performed the same number of shared occurrences.  The shared words differ, so there is no joint
-run with these parts. -/
 theorem endpoints_agree_no_joint :
     (key 0 = key 0 ∧ key 3 = key 3) ∧ (key 1 = key 2) ∧
       ¬ ∃ w, Dynamics.Runs.Run (sync C C all all) (0, 0) w (3, 3) ∧ proj all w = [0, 1] ∧ proj all w = [1, 0] := by
@@ -252,11 +249,9 @@ theorem endpoints_agree_no_joint :
   rw [joinable_iff C C all all (fun _ _ => trivial) (fun _ _ => trivial) run_cd run_dc]
   simp [proj_of_all all (fun a (_ : a ∈ _) => trivial)]
 
-/-- The joint cases: joint runs from `(0,0)` to `(3,3)`. -/
+/-- The joint histories: words of joint runs from `(0,0)` to `(3,3)`. -/
 def joint : Set (List (Fin 2)) := {w | Dynamics.Runs.Run (sync C C all all) (0, 0) w (3, 3)}
 
-/-- **Marginals lose correlation.**  Each component field contains both orders; the joint field of the
-pair contains only matching pairs. -/
 theorem marginals_lose_correlation :
     ([0, 1], [1, 0]) ∈ Field joint (fun w => proj all w) ×ˢ Field joint (fun w => proj all w) ∧
       ([0, 1], [1, 0]) ∉ Field joint (fun w => (proj all w, proj all w)) := by

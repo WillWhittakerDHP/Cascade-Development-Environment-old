@@ -10,15 +10,18 @@ import Mathlib.Tactic.FinCases
 `S : Set H` is a set of possible joint histories; `πA`, `πB` project a history to what A and
 B record.  Records `(a, b)` are *one-trial explicable* when a single history yields both, and
 *two-trial explicable* when some history yields `a` and some (possibly other) history
-yields `b`.
+yields `b`.  The first implies the second (`OneTrial.twoTrial`), and the converse holds for all records iff the
+joint image of the histories is the product of its marginals (`twoTrial_imp_oneTrial_iff_rectangle`).
 -/
 
 namespace Cascade.JointIdentification.Trials
 
 variable {H α β : Type*} (S : Set H) (πA : H → α) (πB : H → β)
 
+/-- One history yields both records. -/
 def OneTrial (a : α) (b : β) : Prop := ∃ h ∈ S, πA h = a ∧ πB h = b
 
+/-- Each record comes from some history, possibly not the same one. -/
 def TwoTrial (a : α) (b : β) : Prop := (∃ h ∈ S, πA h = a) ∧ ∃ h' ∈ S, πB h' = b
 
 /-- Joint image of the histories. -/
@@ -32,7 +35,6 @@ theorem twoTrial_iff_mem_prod (a : α) (b : β) :
     TwoTrial S πA πB a b ↔ (a, b) ∈ (πA '' S) ×ˢ (πB '' S) := by
   simp [TwoTrial]
 
-/-- Any one-trial explanation yields a two-trial explanation (use the same history twice). -/
 theorem OneTrial.twoTrial {a : α} {b : β} (h : OneTrial S πA πB a b) :
     TwoTrial S πA πB a b := by
   obtain ⟨h, hS, ha, hb⟩ := h
@@ -43,8 +45,6 @@ theorem jointImage_subset_prod : jointImage S πA πB ⊆ (πA '' S) ×ˢ (πB '
   exact (twoTrial_iff_mem_prod S πA πB a b).1
     (((oneTrial_iff_mem_jointImage S πA πB a b).2 hab).twoTrial)
 
-/-- The converse holds for every record iff the joint image is the full rectangle of its
-marginals. -/
 theorem twoTrial_imp_oneTrial_iff_rectangle :
     (∀ a b, TwoTrial S πA πB a b → OneTrial S πA πB a b) ↔
       jointImage S πA πB = (πA '' S) ×ˢ (πB '' S) := by
@@ -57,22 +57,6 @@ theorem twoTrial_imp_oneTrial_iff_rectangle :
   · intro H a b h
     rw [oneTrial_iff_mem_jointImage, H, ← twoTrial_iff_mem_prod]
     exact h
-
-/-- Records can favour two trials over one (two-trial explicable, one-trial inexplicable)
-exactly when the joint image is not a rectangle. -/
-theorem exists_twoTrial_not_oneTrial_iff :
-    (∃ a b, TwoTrial S πA πB a b ∧ ¬ OneTrial S πA πB a b) ↔
-      jointImage S πA πB ≠ (πA '' S) ×ˢ (πB '' S) := by
-  rw [Ne, ← twoTrial_imp_oneTrial_iff_rectangle]
-  push Not
-  rfl
-
-/-- No record refutes the two-trial reading while admitting a one-trial reading:
-there is no `(a, b)` with a one-trial explanation and no two-trial explanation. -/
-theorem not_exists_oneTrial_not_twoTrial :
-    ¬ ∃ a b, OneTrial S πA πB a b ∧ ¬ TwoTrial S πA πB a b := by
-  rintro ⟨a, b, h1, h2⟩
-  exact h2 h1.twoTrial
 
 /-! ## Concrete instance
 
@@ -103,6 +87,6 @@ theorem example_not_rectangle :
   have h1 : ¬ OneTrial Set.univ exA exB 1 1 := by
     rintro ⟨h, -, ha, hb⟩
     fin_cases h <;> simp_all [exA, exB]
-  exact ⟨h2, h1, (exists_twoTrial_not_oneTrial_iff _ _ _).1 ⟨1, 1, h2, h1⟩⟩
+  exact ⟨h2, h1, fun e => h1 ((twoTrial_imp_oneTrial_iff_rectangle _ _ _).2 e 1 1 h2)⟩
 
 end Cascade.JointIdentification.Trials

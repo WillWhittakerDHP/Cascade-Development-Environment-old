@@ -1,24 +1,21 @@
 import Mathlib
+import CascadeMemory.RankedRuns.Field.Basic
 import CascadeMemory.RankedRuns.PenalizedField.LeastRecord
 import CascadeMemory.Answer.Field.Persistence.Levels
 
 /-!
-# B067 Part 1 against B049's penalized field (`field_eq_iff_sameRecord`, card h2b364e9)
+# Answers under added costs as a penalized field
 
 Take answers `Q = α`, values `B = H` and the fibre table
 `fibreTable π f q h = f h` if `π h = q`, else `⊤`. Then
 
+* `ans_eq_field`: `ans π f` is the answer field `RankedRuns.Field.field` of `π` for the ranking `f`, read in `ℕ∞`;
 * `field_fibreTable`: `field (fibreTable π f) (↑g) = ans π (f + g)` for every finite penalty `g`;
 * `m_fibreTable`, `S_fibreTable`: the least cost at `h` is `f h` and its argmin set is `{π h}`;
-* `sameRecord_fibreTable_iff`: under `Sep π`, `SameRecord` of the two fibre tables is exactly
-  "`f - f'` is constant".
-
-So (1b)'s sufficiency is the B049 sufficiency theorem read through the bridge
-(`ans_persist_of_shift_via_B049`). B049's necessity uses penalties with value `⊤` (point and pair
-penalties); (1b)'s necessity (`ans_persist_iff`) uses only finite penalties, so it is not an
-instance of B049's necessity, but a strengthening of it on fibre tables: `finite_iff_enat` shows
-that agreement under all finite penalties and under all `ℕ∞` penalties coincide here (no finiteness
-of `H` is used: the tie penalty replaces `⊤` by a large finite value).
+* `sameRecord_fibreTable_iff`: for nonempty `H` and under `Sep π`, `SameRecord` of the two fibre tables is exactly
+  "`f - f'` is constant";
+* `finite_iff_enat`: for nonempty `H` and under `Sep π`, agreement of the fields under all finite penalties, agreement
+  under all `ℕ∞` penalties and a constant difference of the costs are equivalent.
 -/
 
 namespace Cascade.Answer.Field.Persistence.PenalizedFieldBridge
@@ -26,6 +23,10 @@ namespace Cascade.Answer.Field.Persistence.PenalizedFieldBridge
 open Set RankedRuns.PenalizedField Persistence
 
 variable {H : Type*} {α : Type*}
+
+theorem ans_eq_field (π : H → α) (f : H → ℕ) :
+    ans π f = RankedRuns.Field.field (fun h => (f h : ℕ∞)) π := by
+  simp [ans, best, RankedRuns.Field.field, RankedRuns.Field.Best, RankedRuns.Field.Feasible]
 
 open Classical in
 /-- The fibre table of a cost and a projection. -/
@@ -39,8 +40,6 @@ lemma fibreTable_ne (π : H → α) (f : H → ℕ) {h : H} {q : α} (hq : π h 
     fibreTable π f q h = ⊤ := by
   simp [fibreTable, hq]
 
-/-- **Bridge.** The B049 penalized field of the fibre table under a finite penalty is the present
-answer set of `f + g`. -/
 theorem field_fibreTable (π : H → α) (f g : H → ℕ) :
     field (fibreTable π f) (fun h => (g h : ℕ∞)) = ans π (f + g) := by
   ext q
@@ -89,8 +88,6 @@ lemma S_fibreTable (π : H → α) (f : H → ℕ) (h : H) : S (fibreTable π f)
     exact ENat.top_ne_natCast _ he
   · rintro rfl; rw [fibreTable_self]
 
-/-- Under `Sep π` (and `H` nonempty), B049's least record of two fibre tables agrees exactly when
-the costs differ by a constant. -/
 theorem sameRecord_fibreTable_iff [Nonempty H] (π : H → α) (hs : Sep π) (f f' : H → ℕ) :
     SameRecord (fibreTable π f) (fibreTable π f') ↔ ShiftEq f f' := by
   have hd : ∃ b₁ b₂, Feas (fibreTable π f) b₁ ∧ Feas (fibreTable π f) b₂ ∧
@@ -111,16 +108,6 @@ theorem sameRecord_fibreTable_iff [Nonempty H] (π : H → α) (hs : Sep π) (f 
       fun b _ => by rw [S_fibreTable, S_fibreTable], fun _ => ⟨k, fun b _ => ?_⟩⟩
     simpa [m_fibreTable] using hk b
 
-/-- **(1b) sufficiency as a corollary of B049.** A constant shift gives equal answer sets under
-every finite continuation, via `field_eq_iff_sameRecord` and the bridge. -/
-theorem ans_persist_of_shift_via_B049 [Nonempty H] (π : H → α) (hs : Sep π) {f f' : H → ℕ}
-    (hc : ShiftEq f f') (g : H → ℕ) : ans π (f + g) = ans π (f' + g) := by
-  rw [← field_fibreTable, ← field_fibreTable]
-  exact (field_eq_iff_sameRecord _ _).2 ((sameRecord_fibreTable_iff π hs f f').2 hc) _
-
-/-- **Finite penalties suffice.** For fibre tables (under `Sep π`), agreement of fields under all
-finite penalties, agreement under all `ℕ∞` penalties, and a constant shift are equivalent. The
-first ↔ third is `ans_persist_iff` (tie penalties, finite); the second ↔ third is B049. -/
 theorem finite_iff_enat [Nonempty H] (π : H → α) (hs : Sep π) (f f' : H → ℕ) :
     ((∀ g : H → ℕ, ans π (f + g) = ans π (f' + g)) ↔
         ∀ ρ : H → ℕ∞, field (fibreTable π f) ρ = field (fibreTable π f') ρ) ∧

@@ -1,76 +1,50 @@
 import CascadeMemory.Assembly.Ports.Translation
 
 /-!
-# B018 critic-1: checks on the pressure-report translation account (cv6sa43z)
+# Limits of translating pressure reports into allocations
 
-A. Possibility polarity: when `z ∉ Tot` and `∃ t ∈ Tot, t ≠ z` coincide.
-B. Negating the midpoint report against the valve total, under withdrawal of
-   each endpoint report separately.
-C. Future equivalence of latent families (no withdrawal) is equality.
-D. Future equivalence of labelled report states with permanent unlabelled
-   acceptances/negations and withdrawal by label is equality of
-   `W ↦ Fam (S without the labels in W)`.
-E. Occasion coupling (nk57zfda §6): equal drops alone do not carry a
-   midpoint reading from a second occasion back to the first.
+* `z ∉ T` and `∃ t ∈ T, t ≠ z` agree iff `T = {z}`, or `T` is nonempty without `z` (`polarity_coincide_iff`).  They
+  agree for every `z` iff `T` is a singleton (`polarity_coincide_iff_singleton`).
+* The negated midpoint report against the total of the valve block, with one endpoint report withdrawn: they agree with
+  the outlet report alone (`negMid_eq_valve_outlet_only`) and differ with the inlet report alone
+  (`negMid_ne_valve_inlet_only`).
+* Latent families that answer every sequence of acceptances and negations alike are equal (`future_equiv_iff_eq`).
+* If labelled reports can also be withdrawn, and acceptances and negations are permanent and unlabelled, two report
+  states behave alike iff their families agree after every set of withdrawals (`future_equiv_withdraw_iff`).
+* Equal drops on two occasions do not carry a midpoint reading from the second back to the first
+  (`equalDrops_valve_open`); equal supply as well does (`equalDrops_equalSupply_valve`).
 -/
 
 namespace Cascade.Assembly.Ports.Limits
 
 open Ports
 
-/-! ## A. Polarity -/
+/-! ## Polarity -/
 
-/-- At reference value 0 the empty family separates the two polarities,
-although it has at most one element. -/
-theorem polarity_empty :
-    (0 : ℝ) ∉ (∅ : Set ℝ) ∧ ¬ ∃ t ∈ (∅ : Set ℝ), t ≠ 0 := by
-  simp
+theorem polarity_coincide_iff {α : Type*} (T : Set α) (z : α) :
+    (z ∉ T ↔ ∃ t ∈ T, t ≠ z) ↔ T = {z} ∨ z ∉ T ∧ T.Nonempty := by
+  by_cases hz : z ∈ T
+  · simp only [hz, not_true, false_iff, false_and, or_false, Set.eq_singleton_iff_unique_mem, true_and]
+    push Not; rfl
+  · have : T ≠ {z} := fun h => hz (h ▸ rfl)
+    simp only [hz, not_false_iff, true_iff, this, true_and, false_or]
+    exact exists_congr fun t => and_iff_left_of_imp fun h e => hz (e ▸ h)
 
-/-- At reference value 0 the two polarities coincide on the two-element family `{1, 2}`. -/
-theorem polarity_coincide_two :
-    ((0 : ℝ) ∉ ({1, 2} : Set ℝ) ↔ ∃ t ∈ ({1, 2} : Set ℝ), t ≠ 0) := by
-  constructor
-  · intro _
-    exact ⟨1, by simp, one_ne_zero⟩
-  · intro _
-    norm_num
-
-/-- Uniformly in the reference value, `z ∉ Tot` and `∃ t ∈ Tot, t ≠ z`
-coincide iff `Tot` is a singleton (exactly one possible total). -/
-theorem polarity_coincide_iff_singleton (Tot : Set ℝ) :
-    (∀ z : ℝ, (z ∉ Tot ↔ ∃ t ∈ Tot, t ≠ z)) ↔ ∃ t, Tot = {t} := by
+theorem polarity_coincide_iff_singleton {α : Type*} [Nonempty α] (Tot : Set α) :
+    (∀ z, (z ∉ Tot ↔ ∃ t ∈ Tot, t ≠ z)) ↔ ∃ t, Tot = {t} := by
+  simp only [polarity_coincide_iff]
   constructor
   · intro h
-    by_cases hne : Tot.Nonempty
-    · obtain ⟨t, ht⟩ := hne
-      refine ⟨t, ?_⟩
-      ext s
-      constructor
-      · intro hs
-        by_contra hst
-        exact ((h t).not.mp (not_not.mpr ht)) ⟨s, hs, hst⟩
-      · intro hs
-        rw [Set.mem_singleton_iff] at hs
-        subst hs
-        exact ht
-    · exfalso
-      rw [Set.not_nonempty_iff_eq_empty] at hne
-      subst hne
-      have := (h 0).mp (by simp)
-      simp at this
+    obtain ⟨z⟩ := ‹Nonempty α›
+    obtain ⟨t, ht⟩ : Tot.Nonempty := (h z).elim (fun e => e ▸ Set.singleton_nonempty z) (·.2)
+    exact ⟨t, (h t).resolve_right fun k => k.1 ht⟩
   · rintro ⟨t, rfl⟩ z
-    constructor
-    · intro hz
-      refine ⟨t, rfl, fun h => hz ?_⟩
-      rw [h]; rfl
-    · rintro ⟨u, hu, hne⟩ hz
-      rw [Set.mem_singleton_iff] at hu hz
-      exact hne (hu.trans hz.symm)
+    by_cases e : z = t
+    · exact .inl (by rw [e])
+    · exact .inr ⟨e, t, rfl⟩
 
-/-! ## B. Negation of the midpoint report under withdrawal of one endpoint -/
+/-! ## Negation of the midpoint report under withdrawal of one endpoint -/
 
-/-- With only the outlet report (node3 = 8) standing, `¬(node2 = 20)` and
-`valve ≠ 12` still restrict to the same family. -/
 theorem negMid_eq_valve_outlet_only :
     acceptNot (accept base ⟨3, 8⟩) ⟨2, 20⟩ =
       {x | x ∈ accept base ⟨3, 8⟩ ∧ x.2 2 ≠ 12} := by
@@ -82,7 +56,6 @@ theorem negMid_eq_valve_outlet_only :
   · rintro ⟨⟨hb, h3⟩, h2⟩
     exact ⟨⟨hb, h3⟩, fun h => h2 (by linarith)⟩
 
-/-- With only the inlet report (node0 = 60) standing, they come apart. -/
 theorem negMid_ne_valve_inlet_only :
     acceptNot (accept base ⟨0, 60⟩) ⟨2, 20⟩ ≠
       {x | x ∈ accept base ⟨0, 60⟩ ∧ x.2 2 ≠ 12} := by
@@ -98,7 +71,7 @@ theorem negMid_ne_valve_inlet_only :
   simp only [pressure_two, Matrix.cons_val_zero, Matrix.cons_val_one]
   norm_num
 
-/-! ## C. Future equivalence without withdrawal -/
+/-! ## Future equivalence without withdrawal -/
 
 theorem alloc_accept_node0_slice (F : Set Latent) (r : ℝ) :
     alloc (accept F ⟨0, r⟩) = {d | (r, d) ∈ F} := by
@@ -111,8 +84,6 @@ theorem alloc_accept_node0_slice (F : Set Latent) (r : ℝ) :
   · intro hd
     exact ⟨(r, d), ⟨hd, rfl⟩, rfl⟩
 
-/-- Two latent families give the same allocation answer after every finite
-sequence of acceptances and negations iff they are equal (cv6sa43z §5, first bullet). -/
 theorem future_equiv_iff_eq (F G : Set Latent) :
     (∀ ss, alloc (applySteps F ss) = alloc (applySteps G ss)) ↔ F = G := by
   constructor
@@ -124,7 +95,7 @@ theorem future_equiv_iff_eq (F G : Set Latent) :
   · rintro rfl _
     rfl
 
-/-! ## D. Future equivalence with withdrawal by label -/
+/-! ## Future equivalence with withdrawal by label -/
 
 /-- Operations: accept or negate an (unlabelled, permanent) raw report, or withdraw a label. -/
 inductive Op
@@ -202,10 +173,6 @@ lemma cons_map_append (L : List Label) (os : List Op) :
   | nil => simp
   | cons l L ih => simp only [List.map_cons, List.cons_append, cons, ih]
 
-/-- cv6sa43z §5 second bullet, made formal in this model: with permanent
-unlabelled acceptances and negations and withdrawal by label, two labelled
-states are future equivalent for the allocation observation iff they have
-the same family after every withdrawal set. -/
 theorem future_equiv_withdraw_iff (S S' : Finset LReport) :
     (∀ os, obs (run (S, Set.univ) os) = obs (run (S', Set.univ) os)) ↔
       ∀ W : Finset Label, Fam (strip S W) = Fam (strip S' W) := by
@@ -225,15 +192,13 @@ theorem future_equiv_withdraw_iff (S S' : Finset LReport) :
   · intro h os
     simp only [obs, run_eq, h]
 
-/-! ## E. Occasion coupling (nk57zfda §6) -/
+/-! ## Two occasions -/
 
-/-- Two occasions: inlet 60 and outlet 8 on the first, midpoint 20 on the
-second, drops equal on both. -/
+/-- Two occasions: inlet 60 and outlet 8 on the first, midpoint 20 on the second, drops equal on both. -/
 def twoOcc : Set (Latent × Latent) :=
   {u | u.1 ∈ base ∧ u.2 ∈ base ∧ pressure u.1 0 = 60 ∧ pressure u.1 3 = 8 ∧
     pressure u.2 2 = 20 ∧ u.1.2 = u.2.2}
 
-/-- Equal drops alone leave the first occasion's valve drop open (0 or 12). -/
 theorem equalDrops_valve_open :
     ∃ u ∈ twoOcc, ∃ v ∈ twoOcc, u.1.2 2 ≠ v.1.2 2 := by
   refine ⟨((60, ![52, 0, 0]), (72, ![52, 0, 0])), ?_, ((60, ![40, 0, 12]), (60, ![40, 0, 12])), ?_, ?_⟩
@@ -251,7 +216,6 @@ theorem equalDrops_valve_open :
     · simp; norm_num
   · simp
 
-/-- Equal drops and equal supply together fix the valve drop at 12. -/
 theorem equalDrops_equalSupply_valve (u : Latent × Latent) (hu : u ∈ twoOcc)
     (hs : u.1.1 = u.2.1) : u.1.2 2 = 12 := by
   obtain ⟨-, -, h0, h3, h2, hd⟩ := hu

@@ -1,14 +1,14 @@
 /-!
-# Independent census of rival AND/OR roots on two Boolean cuts (B061 critic-1)
+# Census of rival AND/OR roots on two Boolean cuts
 
 Points of {0,1}^n are numbers < 2^n; families are bitmasks over points.
 Cut P = P1 | P2 (AND root, coordinate mask p1), Q = Q1 | Q2 (OR root, mask q1).
 A table is (Y, N): admitted successes and failures. It is a *rival* when
 N ∩ H_P(Y) = ∅, Y ∩ H_Q(N) = ∅ and every coordinate i has x ∈ Y, x xor e_i ∈ N.
 
-Indispensability is computed DIRECTLY: a hole x is indispensable when both
+Indispensability is computed directly: a hole x is indispensable when both
 (Y ∪ {x}, N) and (Y, N ∪ {x}) fail the two-hull test. Separately the forced-verdict
-formulas of vtv682xs §2 (type I, type II) are evaluated and compared with the
+formulas of `Form/Splits/RivalRoots.lean` (type I, type II) are evaluated and compared with the
 direct computation.
 -/
 namespace Cascade.Form.Splits.CrossedCuts.Census
@@ -128,74 +128,12 @@ def census (n p1 q1 : Nat) : Result := Id.run do
         bothTypes := res.bothTypes + (if tI != 0 && tII != 0 then 1 else 0) }
   return res
 
-/-- Square AB|CD (AND) vs AC|BD (OR), coordinates A=bit0,B=bit1,C=bit2,D=bit3.
-Enumerate quadruples (f,g,p,q) of 2-bit tests; keep those whose agreement set
-carries a flip witness in every bit. Returns (#quadruples, #distinct (F,G) masks,
-hole histogram (index = #holes), #2-hole sets, #2-hole sets that are complementary
-and both type I (F passes, G fails at both holes), set of complementary pairs seen
-(as a 16-bit mask of the smaller point)). -/
-def squarePairs : Nat × Nat × List Nat × Nat × Nat × Nat := Id.run do
-  let mut quads := 0
-  let mut seen : Array (Nat × Nat) := #[]
-  let mut hist : Array Nat := Array.replicate 17 0
-  let mut two := 0
-  let mut twoGood := 0
-  let mut pairsSeen := 0
-  for f in [0:16] do
-   for g in [0:16] do
-    for p in [0:16] do
-     for q in [0:16] do
-      let mut F := 0
-      let mut G := 0
-      for x in [0:16] do
-        let a := x % 2
-        let b := (x / 2) % 2
-        let c := (x / 4) % 2
-        let d := (x / 8) % 2
-        let fv := (f >>> (a + 2*b)) % 2 == 1 && (g >>> (c + 2*d)) % 2 == 1
-        let gv := (p >>> (a + 2*c)) % 2 == 1 || (q >>> (b + 2*d)) % 2 == 1
-        if fv then F := F ||| (1 <<< x)
-        if gv then G := G ||| (1 <<< x)
-      let agreeM := 65535 ^^^ (F ^^^ G)
-      let mut flipsOk := true
-      for i in [0:4] do
-        let mut found := false
-        for x in [0:16] do
-          let y := x ^^^ (1 <<< i)
-          if (agreeM >>> x) % 2 == 1 && (agreeM >>> y) % 2 == 1 &&
-             ((F >>> x) % 2) != ((F >>> y) % 2) then found := true
-        if !found then flipsOk := false
-      if flipsOk then
-        quads := quads + 1
-        if !(seen.contains (F, G)) then seen := seen.push (F, G)
-        let holes := F ^^^ G
-        let h := popcount holes
-        hist := hist.set! h (hist[h]! + 1)
-        if h == 2 then
-          two := two + 1
-          let mut xs : List Nat := []
-          for x in [0:16] do
-            if (holes >>> x) % 2 == 1 then xs := xs ++ [x]
-          match xs with
-          | [x, y] =>
-            if x ^^^ y == 15 && (F >>> x) % 2 == 1 && (F >>> y) % 2 == 1 &&
-               (G >>> x) % 2 == 0 && (G >>> y) % 2 == 0 then
-              twoGood := twoGood + 1
-              pairsSeen := pairsSeen ||| (1 <<< x)
-          | _ => pure ()
-  return (quads, seen.size, hist.toList, two, twoGood, popcount pairsSeen)
-
 end Cascade.Form.Splits.CrossedCuts.Census
 
 open Cascade.Form.Splits.CrossedCuts.Census in
 #eval (census 2 1 1, census 3 1 2, census 3 1 1, census 3 1 6)
 
-open Cascade.Form.Splits.CrossedCuts.Census in
-#eval squarePairs
-
-/- Every pair of two-block cuts on 4 bits (each cut named by its block containing bit 0).
-Recorded result (check d1d4bda9..., 226 s): all 49 pairs have noIndisp = 0 and
-formulaMismatch = 0; rival counts 0 / 1536 / 7808 / 20352 / 25032 by arrangement. -/
+/- Every pair of two-block cuts on 4 bits (each cut named by its block containing bit 0). -/
 open Cascade.Form.Splits.CrossedCuts.Census in
 #eval Id.run do
   let mut out : List (Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat) := []

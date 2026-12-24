@@ -1,35 +1,39 @@
 import Mathlib
 import CascadeMemory.Assembly.Ports.Translation
+import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 
 open Cascade.Assembly.Ports (Latent Quantity Quantity.eval base pressure)
-
+open Cascade.Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons)
 
 /-!
-# B018: the least translation of labelled report states (future equivalence)
-
-Mathlib-only.
+# The least translation of labelled report states (future equivalence)
 
 A report state is a finite list of labelled literals over a type `X` of latent
 points; its family is the set of points of a fixed base `B` satisfying every
 literal; its observation is the image of the family under a fixed `π : X → Y`.
 Operations: accept a content (`acc`), accept its negation (`neg`), withdraw a
-label (`wd`, removes every literal carrying that label). Future equivalence
-(`Fut`, as in card pg9r8kkf: equal observation after every finite word over an
-alphabet; restated locally) is characterized:
+label (`wd`, removes every literal carrying that label).  Future equivalence
+(`Fut`) is equal observation after every finite word over an alphabet: `Withdrawal.Ledgers.EntryLedger.Fut` for the
+operations `step`.
 
-* A1 `fut_accNeg_iff`: over accept/negate words, `Fut` is equality of families;
-* A2 `fut_full_iff`: with withdrawal, `Fut` is equality of the families after
-  removing every finite set of labels.
+* `fut_iff_withdrawals`: if the finite conjunctions of the sets that the alphabet lets one add (`tests`) separate
+  families (`Separating`), `Fut` is equality of the families after every finite withdrawal that the alphabet allows;
+  that equal families give `Fut` needs no separation (`fut_of_withdrawals`).
+* `fut_iff_obs_withdrawals`: if these sets speak only of what is observed, `Fut` is equality of the observations after
+  the withdrawals.
+* `fut_menu_iff`, `fut_menu_iff_obs`: the same when contents are accepted or denied from one set `C` under any label and
+  the labels in `Λ` can be withdrawn (`Menu C Λ`).
 
-The pressure instance (`Latent`, `pressure`, `base` copied verbatim from
-`Research/B018/PortTranslation.lean`, workspace `formal-b018-ports`, commit
-2a5117b4, namespace `B018.Ports`) satisfies the separation hypothesis with node
-reports and `π = Prod.snd`; item 5 of that file is revisited in section C.
+Contents separate latent families exactly when every point of the base satisfies one that no other point of the base
+with the same observation satisfies (`separating_iff`); so contents that include every fibre of a map injective
+together with `π` separate (`separating_of_fibres`).  On the pressure path of `Cascade.Assembly.Ports` readings of any
+one node do, with `π = Prod.snd` (`pressure_node_separating`).  Repeating a literal under its own label changes no
+future (`fut_cons_of_dup`).
 -/
 
 namespace Cascade.Dynamics.FutureEquivalence.LeastTranslation
 
-/-! ## A. General setting -/
+/-! ## General setting -/
 
 section General
 
@@ -67,27 +71,32 @@ def step : Op L X → State L X → State L X
   | .neg l φ, S => ⟨l, φ, false⟩ :: S
   | .wd l, S => S.filter (fun t => decide (t.label ≠ l))
 
+theorem step_acc (l : L) (φ : Set X) (S : State L X) : step (.acc l φ) S = ⟨l, φ, true⟩ :: S := rfl
+
+theorem step_neg (l : L) (φ : Set X) (S : State L X) : step (.neg l φ) S = ⟨l, φ, false⟩ :: S := rfl
+
+theorem step_wd (l : L) (S : State L X) : step (.wd l) S = S.filter (fun t => decide (t.label ≠ l)) := rfl
+
 /-- Run a word, left to right. -/
-def run : List (Op L X) → State L X → State L X
-  | [], S => S
-  | o :: w, S => run w (step o S)
+abbrev run (w : List (Op L X)) (S : State L X) : State L X := runOps (fun S o => step o S) S w
 
-/-- Future equivalence for the alphabet `A` (restated from card pg9r8kkf):
+/-- Future equivalence for the alphabet `A`:
 every finite word over `A` yields equal observations. -/
-def Fut (B : Set X) (π : X → Y) (A : Op L X → Prop) (S S' : State L X) : Prop :=
-  ∀ w : List (Op L X), (∀ o ∈ w, A o) → obs B π (run w S) = obs B π (run w S')
+abbrev Fut (B : Set X) (π : X → Y) (A : Op L X → Prop) (S S' : State L X) : Prop :=
+  Withdrawal.Ledgers.EntryLedger.Fut (fun S o => step o S) (obs B π) {o | A o} S S'
 
-/-- Accept/negate operations with contents in `C`, any label; no withdrawal. -/
-def AccNeg (C : Set (Set X)) : Op L X → Prop
+/-- Accept or deny contents in `C` under any label; withdraw labels in `Λ`. -/
+def Menu (C : Set (Set X)) (Λ : Set L) : Op L X → Prop
   | .acc _ φ => φ ∈ C
   | .neg _ φ => φ ∈ C
-  | .wd _ => False
+  | .wd l => l ∈ Λ
 
-/-- Accept/negate with contents in `C`, any label; withdrawal of any label. -/
-def Full (C : Set (Set X)) : Op L X → Prop
-  | .acc _ φ => φ ∈ C
-  | .neg _ φ => φ ∈ C
-  | .wd _ => True
+/-- The sets on which some literal that `A` lets one add holds. -/
+def tests (A : Op L X → Prop) : Set (Set X) := {φ | ∃ l, A (.acc l φ) ∨ A (.neg l φᶜ)}
+
+/-- The conjunctions of finitely many contents. -/
+def FiniteMeets (C : Set (Set X)) : Set (Set X) :=
+  {φ | ∃ s : List (Set X), (∀ ψ ∈ s, ψ ∈ C) ∧ φ = {x | ∀ ψ ∈ s, x ∈ ψ}}
 
 /-- `C` separates families through `π`: the `π`-images of `F ∩ φ`, `φ ∈ C`,
 determine any family `F ⊆ B`. -/
@@ -117,16 +126,14 @@ def added : List (Op L X) → State L X
   | .neg l φ :: w => (if l ∈ wdSet w then [] else [⟨l, φ, false⟩]) ++ added w
   | .wd _ :: w => added w
 
-/-- Normal form of a run: a word removes the labels it withdraws from the
-starting state and adds a list of literals that does not depend on the state. -/
 theorem mem_run (w : List (Op L X)) (S : State L X) (t : Lit L X) :
     t ∈ run w S ↔ (t ∈ S ∧ t.label ∉ wdSet w) ∨ t ∈ added w := by
   induction w generalizing S with
-  | nil => simp [run, wdSet, added]
+  | nil => simp [runOps_nil, wdSet, added]
   | cons o w ih =>
     cases o with
     | acc l φ =>
-      simp only [run, step, ih, wdSet, added, List.mem_cons, List.mem_append]
+      simp only [runOps_cons, step_acc, ih, wdSet, added, List.mem_cons, List.mem_append]
       by_cases hl : l ∈ wdSet w
       · simp only [hl, if_true, List.not_mem_nil, false_or]
         constructor
@@ -148,7 +155,7 @@ theorem mem_run (w : List (Op L X)) (S : State L X) (t : Lit L X) :
           · exact Or.inl ⟨Or.inl rfl, hl⟩
           · exact Or.inr h
     | neg l φ =>
-      simp only [run, step, ih, wdSet, added, List.mem_cons, List.mem_append]
+      simp only [runOps_cons, step_neg, ih, wdSet, added, List.mem_cons, List.mem_append]
       by_cases hl : l ∈ wdSet w
       · simp only [hl, if_true, List.not_mem_nil, false_or]
         constructor
@@ -170,7 +177,7 @@ theorem mem_run (w : List (Op L X)) (S : State L X) (t : Lit L X) :
           · exact Or.inl ⟨Or.inl rfl, hl⟩
           · exact Or.inr h
     | wd l =>
-      simp only [run, step, ih, wdSet, added, List.mem_filter, Finset.mem_insert,
+      simp only [runOps_cons, step_wd, ih, wdSet, added, List.mem_filter, Finset.mem_insert,
         decide_eq_true_eq]
       tauto
 
@@ -196,102 +203,113 @@ lemma Fam_subset (B : Set X) (S : State L X) : Fam B S ⊆ B := fun _ hx => hx.1
 @[simp] lemma remove_empty (S : State L X) : remove S ∅ = S := by
   simp [remove]
 
-lemma wdSet_eq_empty_of_accNeg (C : Set (Set X)) :
-    ∀ w : List (Op L X), (∀ o ∈ w, AccNeg C o) → wdSet w = ∅
-  | [], _ => rfl
-  | .acc _ _ :: w, h => wdSet_eq_empty_of_accNeg C w (fun o ho => h o (by simp [ho]))
-  | .neg _ _ :: w, h => wdSet_eq_empty_of_accNeg C w (fun o ho => h o (by simp [ho]))
-  | .wd l :: _, h => by
-    have := h (.wd l) List.mem_cons_self
-    simp [AccNeg] at this
+section Futures
+variable {B : Set X} {π : X → Y} {A : Op L X → Prop} {S S' : State L X}
 
-omit [DecidableEq L] in
-lemma Fam_cons_acc (B : Set X) (S : State L X) (l : L) (φ : Set X) :
-    Fam B (⟨l, φ, true⟩ :: S) = Fam B S ∩ φ := by
-  ext x
-  simp only [Fam, Set.mem_inter_iff, Set.mem_setOf_eq, List.mem_cons, forall_eq_or_imp,
-    Lit.holds, if_true]
-  tauto
+theorem wd_of_mem_wdSet {w : List (Op L X)} (hw : ∀ o ∈ w, A o) {l : L} (h : l ∈ wdSet w) : A (.wd l) := by
+  induction w with
+  | nil => simp [wdSet] at h
+  | cons o w ih =>
+    have ih := ih fun o ho => hw o (.tail _ ho)
+    cases o with
+    | wd a =>
+      rcases Finset.mem_insert.1 h with rfl | h
+      exacts [hw _ (.head _), ih h]
+    | _ => exact ih h
 
-/-- Sufficiency for any alphabet: equal families after every finite removal
-give future equivalence (no separation needed). -/
-theorem fut_of_remove (B : Set X) (π : X → Y) (A : Op L X → Prop) {S S' : State L X}
-    (h : ∀ W : Finset L, Fam B (remove S W) = Fam B (remove S' W)) :
-    Fut B π A S S' := by
-  intro w _
-  simp only [obs, Fam_run, h]
+theorem fut_of_withdrawals (h : ∀ W : Finset L, (∀ l ∈ W, A (.wd l)) → Fam B (remove S W) = Fam B (remove S' W)) :
+    Fut B π A S S' := fun w hw => by simp only [obs, Fam_run, h _ fun _ => wd_of_mem_wdSet hw]
 
-/-- A1, easy half: over accept/negate words, equal families are future equivalent. -/
-theorem fut_accNeg_of_Fam (B : Set X) (π : X → Y) (C : Set (Set X)) {S S' : State L X}
-    (h : Fam B S = Fam B S') : Fut B π (AccNeg C) S S' := by
-  intro w hw
-  simp only [obs, Fam_run, wdSet_eq_empty_of_accNeg C w hw, remove_empty, h]
+theorem fut_iff_withdrawals (hsep : Separating B (FiniteMeets (tests A)) π) :
+    Fut B π A S S' ↔ ∀ W : Finset L, (∀ l ∈ W, A (.wd l)) → Fam B (remove S W) = Fam B (remove S' W) := by
+  refine ⟨fun h W hW => hsep _ _ (Fam_subset B _) (Fam_subset B _) ?_, fut_of_withdrawals⟩
+  rintro _ ⟨s, hs, rfl⟩
+  obtain ⟨w, hw, h₀, h₁⟩ : ∃ w : List (Op L X), (∀ o ∈ w, A o) ∧ wdSet w = ∅ ∧ addedSet w = {x | ∀ ψ ∈ s, x ∈ ψ} := by
+    clear h; induction s with
+    | nil => exact ⟨[], by simp, rfl, by simp [addedSet, added]⟩
+    | cons φ s ih =>
+      obtain ⟨w, hw, h₀, h₁⟩ := ih fun ψ hψ => hs ψ (.tail _ hψ)
+      obtain ⟨l, hl | hl⟩ := hs φ (.head _)
+      · refine ⟨.acc l φ :: w, List.forall_mem_cons.2 ⟨hl, hw⟩, h₀, ?_⟩
+        ext x; have := Set.ext_iff.1 h₁ x; simp [addedSet, added, h₀, Lit.holds] at this ⊢
+        rw [this]; exact fun _ => Iff.rfl
+      · refine ⟨.neg l φᶜ :: w, List.forall_mem_cons.2 ⟨hl, hw⟩, h₀, ?_⟩
+        ext x; have := Set.ext_iff.1 h₁ x; simp [addedSet, added, h₀, Lit.holds] at this ⊢
+        rw [this]; exact fun _ => Iff.rfl
+  have h₂ (ls : List L) : wdSet (ls.map .wd ++ w) = ls.toFinset ∧ added (ls.map .wd ++ w) = added w := by
+    induction ls with
+    | nil => simp [h₀]
+    | cons a ls ih => simp [wdSet, added, ih]
+  have := h (W.toList.map .wd ++ w) (by
+    simp only [List.mem_append, List.mem_map, Finset.mem_toList]
+    rintro _ (⟨a, ha, rfl⟩ | ho)
+    exacts [hW a ha, hw _ ho])
+  have e : addedSet (W.toList.map .wd ++ w) = {x | ∀ ψ ∈ s, x ∈ ψ} := by rw [← h₁]; simp [addedSet, h₂]
+  simpa [obs, Fam_run, h₂, e] using this
 
-/-- A1. Without withdrawal, and with `C` separating, future equivalence over
-accept/negate words with contents in `C` is equality of latent families. -/
-theorem fut_accNeg_iff [Nonempty L] {B : Set X} {π : X → Y} {C : Set (Set X)}
-    (hsep : Separating B C π) (S S' : State L X) :
-    Fut B π (AccNeg C) S S' ↔ Fam B S = Fam B S' := by
-  refine ⟨fun h => ?_, fut_accNeg_of_Fam B π C⟩
-  obtain ⟨l⟩ := ‹Nonempty L›
-  apply hsep _ _ (Fam_subset B S) (Fam_subset B S')
-  intro φ hφ
-  have := h [Op.acc l φ] (by simpa [AccNeg] using hφ)
-  simpa [obs, run, step, Fam_cons_acc] using this
+theorem fut_iff_obs_withdrawals (hC : ∀ φ ∈ tests A, ∃ ψ, φ = π ⁻¹' ψ) :
+    Fut B π A S S' ↔ ∀ W : Finset L, (∀ l ∈ W, A (.wd l)) → obs B π (remove S W) = obs B π (remove S' W) := by
+  constructor
+  · intro h W hW
+    have h₁ (ls : List L) : wdSet (ls.map (.wd (X := X))) = ls.toFinset ∧ added (ls.map (.wd (X := X))) = [] := by
+      induction ls with
+      | nil => simp [wdSet, added]
+      | cons a ls ih => simp [wdSet, added, ih]
+    have := h (W.toList.map .wd) (by simpa using hW)
+    simpa [obs, Fam_run, h₁, addedSet] using this
+  · intro h w hw
+    have mem (t) (ht : t ∈ added w) : t.holds ∈ tests A := by
+      clear h; induction w with
+      | nil => cases ht
+      | cons o w ih =>
+        have ih := ih fun o ho => hw o (.tail _ ho)
+        have ho := hw o (.head _)
+        cases o <;> simp only [added, List.mem_append] at ht
+        case wd => exact ih ht
+        all_goals
+          rcases ht with ht | ht
+          · split_ifs at ht
+            · cases ht
+            · obtain rfl := List.mem_singleton.1 ht
+              first | exact ⟨_, .inl ho⟩ | exact ⟨_, .inr (by simpa [Lit.holds] using ho)⟩
+          · exact ih ht
+    have hψ : addedSet w = π ⁻¹' (π '' addedSet w) :=
+      (Set.subset_preimage_image _ _).antisymm fun y ⟨x, hx, e⟩ t ht => by
+        obtain ⟨ψ, hψ⟩ := hC _ (mem t ht)
+        have := hx t ht
+        rw [hψ] at this ⊢; exact (e ▸ this : π y ∈ ψ)
+    simp only [obs, Fam_run] at h ⊢
+    rw [hψ, Set.image_inter_preimage, Set.image_inter_preimage, h _ fun _ => wd_of_mem_wdSet hw]
 
-lemma wdSet_wds_acc (ls : List L) (l : L) (φ : Set X) :
-    wdSet (ls.map Op.wd ++ [Op.acc l φ]) = ls.toFinset := by
-  induction ls with
-  | nil => simp [wdSet]
-  | cons a ls ih => simp [wdSet, ih]
+theorem subset_finiteMeets (C : Set (Set X)) : C ⊆ FiniteMeets C := fun φ hφ => ⟨[φ], by simpa using hφ, by simp⟩
 
-lemma added_wds_acc (ls : List L) (l : L) (φ : Set X) :
-    added (ls.map Op.wd ++ [Op.acc l φ]) = [⟨l, φ, true⟩] := by
-  induction ls with
-  | nil => simp [added, wdSet]
-  | cons a ls ih => simpa [added] using ih
+theorem finiteMeets_mono {C C' : Set (Set X)} (h : C ⊆ C') : FiniteMeets C ⊆ FiniteMeets C' :=
+  fun _ ⟨s, hs, e⟩ => ⟨s, fun ψ hψ => h (hs ψ hψ), e⟩
 
-/-- A2. With withdrawal of any label (state labels and fresh ones alike), and
-`C` separating, future equivalence over the full alphabet is equality of the
-families after removing every finite set of labels. No freshness assumption on
-the labels used by `acc`/`neg` is needed. -/
-theorem fut_full_iff [Nonempty L] {B : Set X} {π : X → Y} {C : Set (Set X)}
-    (hsep : Separating B C π) (S S' : State L X) :
-    Fut B π (Full C) S S' ↔
-      ∀ W : Finset L, Fam B (remove S W) = Fam B (remove S' W) := by
-  refine ⟨fun h W => ?_, fut_of_remove B π _⟩
-  obtain ⟨l⟩ := ‹Nonempty L›
-  apply hsep _ _ (Fam_subset B _) (Fam_subset B _)
-  intro φ hφ
-  have hw : ∀ o ∈ W.toList.map Op.wd ++ [Op.acc l φ], Full C o := by
-    intro o ho
-    simp only [List.mem_append, List.mem_map, List.mem_singleton] at ho
-    rcases ho with ⟨a, -, rfl⟩ | rfl
-    · trivial
-    · exact hφ
-  have := h _ hw
-  simp only [obs, Fam_run, wdSet_wds_acc, Finset.toList_toFinset] at this
-  have hA : addedSet (X := X) (W.toList.map Op.wd ++ [Op.acc l φ]) = φ := by
-    ext x; simp [addedSet, added_wds_acc, Lit.holds]
-  rwa [hA] at this
+theorem Separating.mono {C C' : Set (Set X)} (h : Separating B C π) (hC : C ⊆ C') : Separating B C' π :=
+  fun F F' hF hF' H => h F F' hF hF' fun φ hφ => H φ (hC hφ)
 
-/-- Corollary: full-alphabet future equivalence implies the accept/negate one. -/
-theorem fut_accNeg_of_full {B : Set X} {π : X → Y} {C : Set (Set X)} {S S' : State L X}
-    (h : Fut B π (Full C) S S') : Fut B π (AccNeg C) S S' := by
-  intro w hw
-  apply h w
-  intro o ho
-  have := hw o ho
-  cases o <;> simp_all [AccNeg, Full]
+variable {C : Set (Set X)} {Λ : Set L}
 
-/-- Adding a literal that is implied by a literal already present under the
-same label changes nothing, for any alphabet. -/
+theorem fut_menu_iff [Nonempty L] (hsep : Separating B (FiniteMeets C) π) :
+    Fut B π (Menu C Λ) S S' ↔ ∀ W : Finset L, ↑W ⊆ Λ → Fam B (remove S W) = Fam B (remove S' W) :=
+  fut_iff_withdrawals (hsep.mono (finiteMeets_mono fun _ hφ => ⟨Classical.arbitrary L, .inl hφ⟩))
+
+theorem fut_menu_iff_obs (hC : ∀ φ ∈ C, ∃ ψ, φ = π ⁻¹' ψ) :
+    Fut B π (Menu C Λ) S S' ↔ ∀ W : Finset L, ↑W ⊆ Λ → obs B π (remove S W) = obs B π (remove S' W) :=
+  fut_iff_obs_withdrawals fun φ ⟨_, h⟩ => h.elim (hC φ) fun h =>
+    (hC _ h).imp' compl fun ψ e => by rw [Set.preimage_compl, ← e, compl_compl]
+
+theorem fut_menu_empty (h : Fam B S = Fam B S') : Fut B π (Menu C ∅) S S' :=
+  fut_of_withdrawals fun W hW => by obtain rfl := Finset.eq_empty_of_forall_notMem hW; simpa using h
+
+end Futures
+
 theorem fut_cons_of_dup (B : Set X) (π : X → Y) (A : Op L X → Prop) (S : State L X)
     (t : Lit L X) (h : ∃ t' ∈ S, t'.label = t.label ∧ t'.holds ⊆ t.holds) :
     Fut B π A S (t :: S) := by
   obtain ⟨t', ht', hl, hsub⟩ := h
-  apply fut_of_remove
-  intro W
+  refine fut_of_withdrawals fun W _ => ?_
   ext x
   simp only [Fam, Set.mem_setOf_eq, mem_remove, List.mem_cons]
   constructor
@@ -303,62 +321,61 @@ theorem fut_cons_of_dup (B : Set X) (π : X → Y) (A : Op L X → Prop) (S : St
   · rintro ⟨hB, hx⟩
     exact ⟨hB, fun u ⟨hu, hW⟩ => hx u ⟨Or.inr hu, hW⟩⟩
 
-/-- Separation from fibres: if `C` contains every fibre of a map `σ` such that
-`(σ, π)` is injective, then `C` separates through `π`. -/
+theorem separating_iff {B : Set X} {C : Set (Set X)} {π : X → Y} :
+    Separating B C π ↔ ∀ x ∈ B, ∃ φ ∈ C, x ∈ φ ∧ ∀ y ∈ B, y ∈ φ → π y = π x → y = x := by
+  constructor
+  · intro h x hx
+    by_contra! H
+    have : {y | y ∈ B ∧ π y = π x} = {y | (y ∈ B ∧ π y = π x) ∧ y ≠ x} := by
+      refine h _ _ (fun _ h => h.1) (fun _ h => h.1.1) fun φ hφ => (Set.Subset.antisymm ?_
+        (Set.image_mono fun y hy => ⟨hy.1.1, hy.2⟩))
+      rintro _ ⟨y, ⟨hy, hyφ⟩, rfl⟩
+      by_cases e : y = x
+      · obtain ⟨z, hz, hzφ, hπ, hne⟩ := H φ hφ (e ▸ hyφ)
+        exact ⟨z, ⟨⟨⟨hz, hπ⟩, hne⟩, hzφ⟩, hπ.trans hy.2.symm⟩
+      · exact ⟨y, ⟨⟨hy, e⟩, hyφ⟩, rfl⟩
+    exact (this.subset ⟨hx, rfl⟩ : _ ∧ x ≠ x).2 rfl
+  · intro H F F' hF hF' h
+    have key : ∀ G G' : Set X, G ⊆ B → G' ⊆ B → (∀ φ ∈ C, π '' (G ∩ φ) = π '' (G' ∩ φ)) → G ⊆ G' := by
+      intro G G' hG hG' h x hx
+      obtain ⟨φ, hφ, hxφ, hu⟩ := H x (hG hx)
+      obtain ⟨y, ⟨hy, hyφ⟩, hπ⟩ := (h φ hφ).subset ⟨x, ⟨hx, hxφ⟩, rfl⟩
+      exact hu y (hG' hy) hyφ hπ ▸ hy
+    exact (key F F' hF hF' h).antisymm (key F' F hF' hF fun φ hφ => (h φ hφ).symm)
+
 theorem separating_of_fibres {Z : Type*} (B : Set X) (C : Set (Set X)) (π : X → Y)
     (σ : X → Z) (hinj : ∀ x y, σ x = σ y → π x = π y → x = y)
-    (hC : ∀ z, {x | σ x = z} ∈ C) : Separating B C π := by
-  intro F F' _ _ h
-  have key : ∀ G G' : Set X, (∀ φ ∈ C, π '' (G ∩ φ) = π '' (G' ∩ φ)) → G ⊆ G' := by
-    intro G G' hG x hx
-    have hm : π x ∈ π '' (G ∩ {y | σ y = σ x}) := ⟨x, ⟨hx, rfl⟩, rfl⟩
-    rw [hG _ (hC (σ x))] at hm
-    obtain ⟨y, ⟨hy, hσ⟩, hπ⟩ := hm
-    rwa [← hinj y x hσ hπ]
-  exact Set.Subset.antisymm (key F F' h) (key F' F (fun φ hφ => (h φ hφ).symm))
+    (hC : ∀ z, {x | σ x = z} ∈ C) : Separating B C π :=
+  separating_iff.2 fun x _ => ⟨_, hC (σ x), rfl, fun y _ h h' => hinj y x h h'⟩
 
 end General
 
-/-! ## B. The pressure instance -/
+/-! ## The pressure instance -/
 
 section Pressure
-
 
 /-- Node-report contents `{pressure x k = r}`, together with `True`. -/
 def nodeReports : Set (Set Latent) :=
   insert Set.univ {φ | ∃ k r, φ = {x | pressure x k = r}}
 
-/-- B. Node reports separate latent families through `Prod.snd`: accepting
-`node0 = r` for every `r` recovers each slice. -/
+theorem pressure_node_separating (k : Fin 4) : Separating base {φ | ∃ r, φ = {x | pressure x k = r}} Prod.snd :=
+  separating_of_fibres _ _ _ (pressure · k) (fun x y h₁ h₂ => Prod.ext (by fin_cases k <;> simpa [h₂] using h₁) h₂)
+    fun r => ⟨r, rfl⟩
+
 theorem pressure_separating : Separating base nodeReports Prod.snd :=
-  separating_of_fibres base nodeReports Prod.snd (fun x => pressure x 0)
-    (fun x y h1 h2 => Prod.ext (by simpa [pressure] using h1) h2)
-    (fun r => Set.mem_insert_of_mem _ ⟨0, r, rfl⟩)
-
-/-- B, without withdrawal: for labelled report states over `base` (any label
-type), future equivalence over node-report acceptances/negations is equality
-of latent families. -/
-theorem pressure_fut_accNeg_iff {L : Type*} [DecidableEq L] [Nonempty L]
-    (S S' : State L Latent) :
-    Fut base Prod.snd (AccNeg nodeReports) S S' ↔ Fam base S = Fam base S' :=
-  fut_accNeg_iff pressure_separating S S'
-
-/-- B, with withdrawal: the A2 characterization in the pressure setting. -/
-theorem pressure_fut_full_iff {L : Type*} [DecidableEq L] [Nonempty L]
-    (S S' : State L Latent) :
-    Fut base Prod.snd (Full nodeReports) S S' ↔
-      ∀ W : Finset L, Fam base (remove S W) = Fam base (remove S' W) :=
-  fut_full_iff pressure_separating S S'
+  (pressure_node_separating 0).mono fun _ ⟨r, h⟩ => .inr ⟨0, r, h⟩
 
 end Pressure
 
-/-! ## C. Item 5 of `Cascade.Assembly.Ports` revisited -/
+/-! ## Two states with one family
 
-section Item5
+On the pressure path `R` and `R''`, which repeats a report under a new label, have the same family.  Without withdrawal
+they are future equivalent, and once labels can be withdrawn they are not. -/
 
-inductive Label | a | b | c | e | f
+section PressureStates
+
+inductive Label | a | b | c | f
   deriving DecidableEq
-
 
 /-- A positive labelled report `q = v`. -/
 def rep (l : Label) (q : Quantity) (v : ℝ) : Lit Label Latent :=
@@ -367,28 +384,14 @@ def rep (l : Label) (q : Quantity) (v : ℝ) : Lit Label Latent :=
 def ra : Lit Label Latent := rep .a (.node 0) 60
 def rb : Lit Label Latent := rep .b (.node 2) 20
 def rc : Lit Label Latent := rep .c (.node 3) 8
-def re : Lit Label Latent := rep .e .valveDrop 12
 def rf : Lit Label Latent := rep .f (.node 0) 60
 
 def R : State Label Latent := [ra, rb, rc]
-/-- `R` plus `e : valve drop = 12`. -/
-def R' : State Label Latent := re :: R
 /-- `R` plus `f : node0 = 60` (duplicate support under a new label). -/
 def R'' : State Label Latent := rf :: R
-/-- `R` plus `a : node0 = 60` (duplicate under the same label `a`). -/
-def Ra : State Label Latent := ra :: R
 
 lemma mem_Fam_iff (S : State Label Latent) (x : Latent) :
     x ∈ Fam base S ↔ (∀ i, 0 ≤ x.2 i) ∧ ∀ t ∈ S, x ∈ t.holds := Iff.rfl
-
-theorem Fam_R_eq_R' : Fam base R = Fam base R' := by
-  ext x
-  simp only [mem_Fam_iff, R, R', ra, rb, rc, re, rep, Lit.holds, if_true,
-    List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-    Set.mem_setOf_eq, Quantity.eval, pressure, Matrix.cons_val]
-  constructor
-  · rintro ⟨hb, h0, h2, h3⟩; exact ⟨hb, by linarith, h0, h2, h3⟩
-  · rintro ⟨hb, -, h0, h2, h3⟩; exact ⟨hb, h0, h2, h3⟩
 
 theorem Fam_R_eq_R'' : Fam base R = Fam base R'' := by
   ext x
@@ -399,33 +402,12 @@ theorem Fam_R_eq_R'' : Fam base R = Fam base R'' := by
   · rintro ⟨hb, h0, h2, h3⟩; exact ⟨hb, h0, h0, h2, h3⟩
   · rintro ⟨hb, -, h0, h2, h3⟩; exact ⟨hb, h0, h2, h3⟩
 
-/-- `R` and `R'` are not future equivalent: withdraw `b`. -/
-theorem not_fut_R_R' : ¬ Fut base Prod.snd (Full nodeReports) R R' := by
+theorem not_fut_R_R'' : ¬ Fut base Prod.snd (Menu nodeReports Set.univ) R R'' := by
   intro h
-  have hw := h [Op.wd .b] (by simp [Full])
-  have hm : (![52, 0, 0] : Fin 3 → ℝ) ∈ obs base Prod.snd (run [Op.wd .b] R) := by
-    refine ⟨(60, ![52, 0, 0]), ?_, rfl⟩
-    simp only [run, step, R, mem_Fam_iff, List.mem_filter, List.mem_cons,
-      List.not_mem_nil, or_false]
-    refine ⟨fun i => by fin_cases i <;> simp, ?_⟩
-    rintro t ⟨rfl | rfl | rfl, ht⟩
-    · simp [ra, rep, Lit.holds, Quantity.eval, pressure]
-    · simp [rb, rep] at ht
-    · simp [rc, rep, Lit.holds, Quantity.eval, pressure]; norm_num
-  rw [hw] at hm
-  obtain ⟨y, hy, hyd⟩ := hm
-  have he : y ∈ re.holds := hy.2 re (by simp [run, step, R', re, rep])
-  simp only [re, rep, Lit.holds, if_true, Set.mem_setOf_eq, Quantity.eval] at he
-  rw [hyd] at he
-  norm_num at he
-
-/-- `R` and `R''` are not future equivalent: withdraw `a`. -/
-theorem not_fut_R_R'' : ¬ Fut base Prod.snd (Full nodeReports) R R'' := by
-  intro h
-  have hw := h [Op.wd .a] (by simp [Full])
+  have hw := h [Op.wd .a] (by simp [Menu])
   have hm : (![50, 30, 12] : Fin 3 → ℝ) ∈ obs base Prod.snd (run [Op.wd .a] R) := by
     refine ⟨(100, ![50, 30, 12]), ?_, rfl⟩
-    simp only [run, step, R, mem_Fam_iff, List.mem_filter, List.mem_cons,
+    simp only [runOps_cons, runOps_nil, step, R, mem_Fam_iff, List.mem_filter, List.mem_cons,
       List.not_mem_nil, or_false]
     refine ⟨fun i => by fin_cases i <;> simp, ?_⟩
     rintro t ⟨rfl | rfl | rfl, ht⟩
@@ -434,26 +416,17 @@ theorem not_fut_R_R'' : ¬ Fut base Prod.snd (Full nodeReports) R R'' := by
     · simp [rc, rep, Lit.holds, Quantity.eval, pressure]; norm_num
   rw [hw] at hm
   obtain ⟨y, hy, hyd⟩ := hm
-  have hf : y ∈ rf.holds := hy.2 rf (by simp [run, step, R'', rf, rep])
-  have hb : y ∈ rb.holds := hy.2 rb (by simp [run, step, R'', R, rb, rep])
+  have hf : y ∈ rf.holds := hy.2 rf (by simp [runOps_cons, runOps_nil, step, R'', rf, rep])
+  have hb : y ∈ rb.holds := hy.2 rb (by simp [runOps_cons, runOps_nil, step, R'', R, rb, rep])
   simp only [rf, rb, rep, Lit.holds, if_true, Set.mem_setOf_eq, Quantity.eval,
     pressure] at hf hb
   rw [hyd] at hf hb
   simp at hf hb
   linarith
 
-/-- `R` and `R ∪ {a : node0 = 60}` (duplicate under the same label) are future
-equivalent, for every alphabet. -/
-theorem fut_R_Ra (A : Op Label Latent → Prop) : Fut base Prod.snd A R Ra :=
-  fut_cons_of_dup base Prod.snd A R ra ⟨ra, by simp [R], rfl, le_rfl⟩
+theorem fut_accNeg_R_R'' : Fut base Prod.snd (Menu nodeReports ∅) R R'' :=
+  fut_menu_empty Fam_R_eq_R''
 
-/-- Contrast: without withdrawal, `R` and `R'` (and `R`, `R''`) are future equivalent. -/
-theorem fut_accNeg_R_R' : Fut base Prod.snd (AccNeg nodeReports) R R' :=
-  fut_accNeg_of_Fam _ _ _ Fam_R_eq_R'
-
-theorem fut_accNeg_R_R'' : Fut base Prod.snd (AccNeg nodeReports) R R'' :=
-  fut_accNeg_of_Fam _ _ _ Fam_R_eq_R''
-
-end Item5
+end PressureStates
 
 end Cascade.Dynamics.FutureEquivalence.LeastTranslation

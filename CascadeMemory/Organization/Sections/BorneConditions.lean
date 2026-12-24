@@ -3,40 +3,19 @@ import Mathlib.Logic.Equiv.Basic
 import Mathlib.Data.Set.Basic
 
 /-!
-# Typed conditions over varying organizations: absence is not a value, regrouping is lossless
-(B3-A08, on N-r2)
+# Conditions on the members of varying organizations
 
-Nothing here is adopted.  Books I–II are imported, not changed.
+Participants `b : B` carry heterogeneous condition types `St b`.  An organization supplies a membership `m : Set B`; a
+*borne condition* of it is a dependent assignment `Asg St m := ∀ b, b ∈ m → St b`, without a coordinate for a
+non-member.
 
-Participants `b : B` carry heterogeneous condition types `St b`.  An organization supplies a
-membership `m : Set B`; a **borne condition** of that organization is a dependent assignment
-`Asg St m := ∀ b, b ∈ m → St b` — a non-member has *no* coordinate.  (This is the replay's
-`ASIMath.Move.Asg`, re-stated on N-r2.)
-
-* `sigma_equiv_padded` (the standard encoding, made explicit): organization-with-
-  condition pairs `Σ m, Asg St m` are in bijection with option-padded total assignments
-  `∀ b, Option (St b)`, *provided* the support of the padding is read as membership.  So absence can
-  be encoded as a value — `none` — without loss, as long as the encoding is not confused with a value of
-  the condition type itself.
-* `Flatten.conflates`, `Flatten.membership_open`: when a condition type already has an absence-like
-  value (a sensor that can report "no reading": `St b = Option V`), flattening `Option (Option V)` to
-  `Option V` identifies *non-member* with *member reporting nothing*; the question "is `b` a member?"
-  is then unsettled (N-r2 `Field.Underdetermined`) on two configurations with the same flattened value.
-  Absence of a coordinate and absence of a reading are different facts.
-* `res`, `res_id`, `res_comp`: restriction along an inclusion of memberships is functorial (a presheaf
-  on memberships).  Organizational inclusion acts contravariantly on borne conditions.
-* `regroup` (**nesting is lossless**): a total assignment over participants is equivalent to an
-  assignment over groups of assignments over each group's members (Harel depth; Book II grouping).
-  Regrouping creates and destroys no configuration *of a free product*; it carries no admissibility
-  and does not route shared assignments (the replay's `valid3_iff_nested` is the substantive,
-  wire-aware regrouping).  What a grouping changes is which criteria are conjunctions of group-local
-  conditions.  Groupings are representational, but the *finest* conjunctive splitting of a criterion is
-  a fact about the criterion (`Form.Splits.Closure.exists_finest`) — so a non-splitting verdict
-  along one chosen grouping is not yet a fact about the whole.  (Reconciled after critic finding
-  10.)
-* Not here: a gluing (sheaf) condition for borne conditions over overlapping memberships.  Its failure
-  — compatible local conditions that do not glue into an admitted joint one — is where correlation lost
-  by projecting first lives; N-r2's join trees give the positive case.
+* `sigma_equiv_padded`: pairs of an organization and a condition, `Σ m, Asg St m`, are in bijection with option-padded
+  total assignments `∀ b, Option (St b)`, the support of the padding being the membership.
+* `Flatten.membership_open`: when a condition type itself has a value for absence
+  (`St b = Option V`), flattening `Option (Option V)` to `Option V` identifies a non-member with a member that reports
+  nothing, and membership is unsettled (`Field.Underdetermined`) among configurations with the same flattened value.
+* `regroup`: a total assignment over participants is equivalent to an assignment, to each group, of an assignment over
+  its members.
 -/
 
 set_option autoImplicit false
@@ -70,7 +49,7 @@ theorem sigma_eq {m m' : Set B} (e : m' = m) (a' : Asg St m') (a : Asg St m)
   exact h b hb
 
 open Classical in
-/-- **Absence encoded as `none`, with its support read as membership, loses nothing.** -/
+/-- An organization with a condition as a padded assignment: `none` exactly outside the membership. -/
 noncomputable def sigma_equiv_padded : (Σ m : Set B, Asg St m) ≃ Padded St where
   toFun x := pad St x.2
   invFun := unpad St
@@ -106,31 +85,16 @@ def flat : Cfg → Option Bool := Option.join
 def nonMember : Cfg := none
 def silentMember : Cfg := some none
 
-/-- **Flattening conflates non-membership with a member reporting nothing.** -/
-theorem conflates : flat nonMember = flat silentMember ∧ nonMember ≠ silentMember :=
-  ⟨rfl, by simp [nonMember, silentMember]⟩
-
-/-- **Membership is then unsettled** among configurations agreeing on the flattened value. -/
 theorem membership_open :
     Field.Underdetermined {c : Cfg | flat c = none} (fun c => c.isSome) :=
   ⟨nonMember, rfl, silentMember, rfl, by simp [nonMember, silentMember]⟩
 
 end Flatten
 
-/-! ## Restriction along organizational inclusion -/
-
-/-- Restrict a borne condition to a smaller membership. -/
-def res {m m' : Set B} (h : m ⊆ m') (a : Asg St m') : Asg St m := fun b hb => a b (h hb)
-
-theorem res_id {m : Set B} (a : Asg St m) : res St (subset_refl m) a = a := rfl
-
-theorem res_comp {m m' m'' : Set B} (h : m ⊆ m') (h' : m' ⊆ m'') (a : Asg St m'') :
-    res St h (res St h' a) = res St (h.trans h') a := rfl
-
 /-! ## Regrouping -/
 
-/-- **Nesting is lossless**: participants grouped by `g` — an assignment to all participants is an
-assignment, to each group, of an assignment to its members. -/
+/-- Participants grouped by `g`: an assignment to all participants is an assignment, to each group, of an assignment to
+its members. -/
 def regroup {G : Type} (g : B → G) : (∀ b, St b) ≃ ∀ k : G, ∀ b : {b // g b = k}, St b where
   toFun x k b := x b
   invFun y b := y (g b) ⟨b, rfl⟩

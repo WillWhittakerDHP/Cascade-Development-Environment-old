@@ -5,13 +5,9 @@ import Mathlib.Data.Finset.Insert
 /-!
 # Admitting and withdrawing named items of a finite set
 
-The one small vocabulary shared by the lines of work that edit a finite set of named items one at a
-time: an operation admits (accepts) an item or withdraws it, and a list of operations is run from
-left to right.  B027 uses it for the admitted grounds of a history record
-(`Histories/Records/Retention.lean`, item 10) and B020 for the active reports of a boundary
-(`Withdrawal/Partners/BoundaryEdits.lean`, 2d); both first declared it for themselves.
-
-Nothing here is adopted.
+An operation admits (accepts) an item or withdraws it, and a list of operations is run from left to right.  The items
+are the admitted grounds of a history record in `Histories/Records/Retention.lean` and the active reports of a boundary
+in `Withdrawal/Partners/BoundaryEdits.lean`.
 -/
 
 namespace Cascade.Withdrawal.Ledgers.Operations

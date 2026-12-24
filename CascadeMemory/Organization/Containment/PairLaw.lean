@@ -5,13 +5,13 @@ import CascadeMemory.Organization.Containment.Union
 
 * `PairLaw F`: two distinct members shared by two wholes identify them.
 * With inherited membership (fibres faithful to the order), a name lying strictly below another has
-  at most one member (`subsingleton_of_law`), so a cover of it by a union is decided by the order
-  (`law_cover`): the possibility/necessity gap closes at such names.
+  at most one member (`subsingleton_of_law`), so if it is not a least name the order decides whether a union covers it
+  (`law_cover`): the gap between possible and forced closes at such names. For a least name it can stay open
+  (`Counterexamples.LeastGap`).
 * The four-name order `C < P` (A, B isolated): `C ⊆ A ∪ B` is possible and not forced without the
   law, excluded with it, and the law is still satisfiable faithfully.
-* Co-occurrence: in the same order, `A ⊆ C ∪ B` entails `A ⊆ P ∪ B` over all faithful realizations,
-  though the latter is not forced: the two representatives, which decide every single inclusion,
-  do not decide inclusion after restricting by an accepted answer.
+* Co-occurrence: in the same order, `A ⊆ C ∪ B` is possible and `A ⊆ P ∪ B` is not forced, but the first entails the
+  second over all faithful realizations (`phi_entails_psi`), and not conversely (`psi_not_entails_phi`).
 -/
 
 universe u
@@ -31,7 +31,6 @@ theorem subsingleton_of_law {U : Type u} {F : G → Set U} (hF : Faithful F) (hL
   have hsub := (hF g p).1 hgp
   exact hne (hL g p a b hab ha hb (hsub ha) (hsub hb))
 
-/-- Under the law, a cover of a name lying strictly below another is decided by the order. -/
 theorem law_cover {U : Type u} {F : G → Set U} (hF : Faithful F) (hL : PairLaw F)
     {g p : G} (hgp : g ≤ p) (hne : g ≠ p) {R : Set G} (hcov : F g ⊆ unionF F R) :
     (∃ r ∈ R, g ≤ r) ∨ ∀ h, g ≤ h := by
@@ -118,7 +117,7 @@ theorem lawFib_law : PairLaw (fun g => (lawFib g : Set (Fin 4))) := by
   revert g h a b
   decide
 
-/-! ## Co-occurrence: single answers decided, conditional answers not -/
+/-! ## Co-occurrence of two inclusions -/
 
 theorem phi_possible :
     ∃ (U : Type) (F : FourNames → Set U), Faithful F ∧ unionF F {A} ⊆ unionF F {C, B} := by
@@ -136,7 +135,6 @@ theorem psi_not_forced :
   simp at hr
   rcases hr with rfl | rfl <;> exact absurd har (by decide)
 
-/-- Accepting `A ⊆ C ∪ B` forces `A ⊆ P ∪ B`. -/
 theorem phi_entails_psi (U : Type) (F : FourNames → Set U) (hF : Faithful F)
     (hφ : unionF F {A} ⊆ unionF F {C, B}) : unionF F {A} ⊆ unionF F {P, B} := by
   intro x hx
@@ -145,13 +143,6 @@ theorem phi_entails_psi (U : Type) (F : FourNames → Set U) (hF : Faithful F)
   rcases hg with rfl | rfl
   · exact mem_unionF.2 ⟨P, by simp, (hF C P).1 C_lt_P.1 hxg⟩
   · exact mem_unionF.2 ⟨B, by simp, hxg⟩
-
-/-- Hence `φ ∧ ¬ψ` is impossible although each of `φ` and `¬ψ` is possible (the latter in `downRep`). -/
-theorem phi_and_not_psi_impossible :
-    ¬ ∃ (U : Type) (F : FourNames → Set U), Faithful F ∧ unionF F {A} ⊆ unionF F {C, B} ∧
-      ¬ unionF F {A} ⊆ unionF F {P, B} := by
-  rintro ⟨U, F, hF, hφ, hψ⟩
-  exact hψ (phi_entails_psi U F hF hφ)
 
 end Examples.FourNames
 

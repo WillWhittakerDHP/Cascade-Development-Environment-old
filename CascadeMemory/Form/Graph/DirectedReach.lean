@@ -1,24 +1,23 @@
 import Mathlib.Logic.Relation
 
 /-!
-# How much can one question about a directed network reveal?
+# Reachability of a directed network, tested by adding and deleting arcs
 
-The network is a binary relation on a fixed set of labels. Reachability
-allows paths of length zero. Adding a link already present has no effect.
+A network is a binary relation on a type of labels; reachability allows paths of length zero.
 
-* `returnLink` and `togetherFutures` use finite words of individual additions.
-  The observation is the partition into strongly connected components.
-* `oneBit` and `oneBitFutures` use a single yes/no question about the whole.
-  Any relation may be overlaid. On finite carriers all such changes can be
-  implemented by finitely many individual insertions.
-* `redundant_iff_reach` identifies which additional arcs can never change
-  that answer under further additions.
-* `mixedTest` permits a deletion mask followed by an overlay. A single
-  Boolean report can then test every non-loop arc.
+* Adding an arc `y → x` puts `x` and `y` in one strongly connected component exactly when `y` was reachable from `x`
+  (`returnLink`). Two networks have the same strongly connected components after every finite word of single additions
+  exactly when they have the same reachability (`togetherFutures`).
+* Overlaying `probe x y` makes the whole network strongly connected exactly when `y` was reachable from `x` (`oneBit`).
+  Two networks agree on strong connectedness under every overlay exactly when they have the same reachability
+  (`oneBitFutures`).
+* An additional arc `x → y` leaves reachability as it is exactly when `y` was reachable from `x` (`reach_add_eq_iff`),
+  and exactly then it changes the answer of `oneBit` under no overlay (`redundant_iff_reach`).  In
+  particular a loop never does, and no deletion mask followed by an overlay detects one (`loops_invisible`).
+* Deleting all arcs but one pair of distinct points and then overlaying `probe` tests whether that pair is an arc
+  (`mixedTest`).
 
-The proofs work for arbitrary carriers with the operations as stated.
-On infinite carriers an arbitrary overlay or mask can change infinitely
-many links. A loop never affects reflexive reachability.
+The carrier is arbitrary, and on an infinite one an overlay or a mask can change infinitely many arcs.
 -/
 
 open Relation
@@ -28,8 +27,7 @@ namespace Cascade.Form.Graph.DirectedReach
 variable {V : Type*}
 
 abbrev Graph (V : Type*) := V → V → Prop
-/-- `G` with the arc `u → v` added.  For a free internal step between two ports this is port
-contraction (`Form/Graph/Certificates/TranslatedObservation.lean`, D4). -/
+/-- `G` with the arc `u → v` added. -/
 def add (G : Graph V) (u v : V) : Graph V := fun i j => G i j ∨ i = u ∧ j = v
 abbrev reach (G : Graph V) := ReflTransGen G
 def together (G : Graph V) (x y : V) := reach G x y ∧ reach G y x
@@ -43,7 +41,6 @@ theorem noNewFromTarget (G : Graph V) (y x z : V) (h : reach (add G y x) x z) :
     · exact ih.tail e
     · exact .refl
 
-/-- An arc back from y to x closes a circuit exactly when x could already reach y. -/
 theorem returnLink (G : Graph V) (x y : V) :
     together (add G y x) x y ↔ reach G x y := by
   constructor
@@ -109,7 +106,6 @@ theorem probeBound (G : Graph V) (x y z : V) (h : reach (overlay G (probe x y)) 
       · exact Or.inr hi
     · exact Or.inr hi
 
-/-- The whole network can now communicate precisely if the original route existed. -/
 theorem oneBit (G : Graph V) (x y : V) :
     allConnected (overlay G (probe x y)) ↔ reach G x y := by
   constructor
@@ -143,24 +139,18 @@ theorem oneBitFutures (G H : Graph V) :
     exact ⟨fun g i j => overlay_reach_mono G H K (by rw [h]; exact fun _ _ e => e) i j (g i j),
            fun g i j => overlay_reach_mono H G K (by rw [h]; exact fun _ _ e => e) i j (g i j)⟩
 
-/-- An extra arc is invisible in all addition contexts exactly when it is implied. -/
+theorem reach_add_eq_iff (G : Graph V) (x y : V) : reach (add G x y) = reach G ↔ reach G x y := by
+  refine ⟨fun h => h ▸ .single (.inr ⟨rfl, rfl⟩), fun h => ?_⟩
+  funext i j
+  refine propext ⟨ReflTransGen.lift' (p := G) id ?_ i j, ReflTransGen.mono (fun _ _ e => Or.inl e) i j⟩
+  rintro i j (e | ⟨rfl, rfl⟩)
+  · exact .single e
+  · exact h
+
 theorem redundant_iff_reach (G : Graph V) (x y : V) :
     (∀ K, allConnected (overlay (add G x y) K) ↔ allConnected (overlay G K)) ↔
-    reach G x y := by
-  rw [oneBitFutures]
-  constructor
-  · intro h
-    rw [← h]
-    exact .single (Or.inr ⟨rfl,rfl⟩)
-  · intro h
-    have hsub : reach (add G x y) ≤ reach G := by
-      apply ReflTransGen.lift' (p := G) id
-      intro i j e
-      rcases e with e | ⟨rfl, rfl⟩
-      · exact ReflTransGen.single e
-      · exact h
-    funext i j
-    exact propext ⟨hsub i j, ReflTransGen.mono (fun _ _ e => Or.inl e) i j⟩
+    reach G x y :=
+  (oneBitFutures ..).trans (reach_add_eq_iff G x y)
 
 def keep (G D : Graph V) : Graph V := fun i j => G i j ∧ D i j
 def only (x y : V) : Graph V := fun i j => i = x ∧ j = y
@@ -173,17 +163,33 @@ theorem onlyBound (G : Graph V) (x y z : V) (h : reach (keep G (only x y)) x z) 
     rcases e with ⟨e, rfl, rfl⟩
     exact .inr e
 
-/-- Delete all arcs except the tested pair, then apply the one-bit probe. -/
 theorem mixedTest (G : Graph V) (x y : V) (ne : x ≠ y) :
     allConnected (overlay (keep G (only x y)) (probe x y)) ↔ G x y := by
   rw [oneBit]
   exact ⟨fun h => (onlyBound G x y y h).resolve_left ne, fun h => .single ⟨h,rfl,rfl⟩⟩
 
-#print axioms returnLink
-#print axioms togetherFutures
-#print axioms oneBit
-#print axioms oneBitFutures
-#print axioms redundant_iff_reach
-#print axioms mixedTest
+theorem loops_invisible (G D K : Graph V) :
+    allConnected (overlay (keep G D) K) ↔
+      allConnected (overlay (keep (fun i j => G i j ∧ i ≠ j) D) K) := by
+  have key : ∀ i j, reach (overlay (keep G D) K) i j →
+      reach (overlay (keep (fun i j => G i j ∧ i ≠ j) D) K) i j := by
+    intro i j h
+    induction h with
+    | refl => exact .refl
+    | tail _ e ih =>
+      rename_i b c _
+      by_cases hbc : b = c
+      · subst hbc; exact ih
+      · rcases e with ⟨g, d⟩ | k
+        · exact ih.tail (Or.inl ⟨⟨g, hbc⟩, d⟩)
+        · exact ih.tail (Or.inr k)
+  have back : ∀ i j, reach (overlay (keep (fun i j => G i j ∧ i ≠ j) D) K) i j →
+      reach (overlay (keep G D) K) i j := by
+    intro i j h
+    refine Relation.ReflTransGen.mono ?_ i j h
+    rintro a b (⟨⟨g, -⟩, d⟩ | k)
+    · exact Or.inl ⟨g, d⟩
+    · exact Or.inr k
+  exact ⟨fun h u v => key u v (h u v), fun h u v => back u v (h u v)⟩
 
 end Cascade.Form.Graph.DirectedReach

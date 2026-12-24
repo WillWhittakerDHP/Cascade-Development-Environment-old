@@ -1,20 +1,23 @@
 import Mathlib
 
 /-!
-# B023 Target D: the order of a listing does not determine contact (circle versus line)
+# Chained unit intervals on the line and on a circle
 
-Tiles `T i = [i, i+1]` for `i < n` in `ℝ`, and their images in the circle `ℝ / nℤ`
-(`AddCircle (n : ℝ)`). Both tilings come from the *same* list of lifted tiles, listed by
-the same strictly increasing left endpoints `0, 1, …, n-1`. Contact of closed tiles is
-intersection.
+The tiles `[i, i + 1]` for `i < n` in `ℝ`, and their images in a circle `ℝ / Lℤ`, have the same increasing left
+endpoints `0, 1, …, n - 1`.  Contact of closed tiles is intersection.
 
-* On the line, tiles `i, j` meet iff `i ≤ j + 1 ∧ j ≤ i + 1`; in particular first and last
-  (`0` and `n-1`) do not meet when `n ≥ 3`.
-* On the circle, first and last tiles meet (at the image of `0 = n`).
-* Both families cover their space (`[0, n]`, resp. the whole circle).
-
-A discrete stand-in (path versus cycle adjacency on `Fin n`) is included for comparison.
+* On the line, tiles `i`, `j` meet iff `i ≤ j + 1 ∧ j ≤ i + 1` (`lineTile_meet_iff`), and for `n ≥ 1` the tiles cover
+  `[0, n]` (`lineTiles_cover`).
+* On a circle of length `L`, arcs `i`, `j` meet iff `i - j` is within 1 of an integer multiple of `L` (`arc_meet_iff`).
+  On the circle of length `n ≥ 3`, contact is contact on the line together with the pair of the first and the last tile
+  (`circle_meet_iff`), so the order of the listing does not determine contact (`order_does_not_determine_contact`).
+* For `L > 0` the `n` arcs have the arc from `0` to `n` as their union if `n ≥ 1` (`iUnion_arc`), and it is not the
+  whole circle exactly when `n < L` (`iUnion_arc_ne_univ_iff`).  For `n ≥ 3` contact is adjacency in the chain exactly
+  then (`path_contact_iff`).  The hypothesis `3 ≤ n` is needed: for `n = 2` and `L = 3 / 2` contact is adjacency
+  although `n < L` fails (`path_contact_two`).
 -/
+
+set_option autoImplicit false
 
 namespace Cascade.Contact.Tilings.Circle
 
@@ -24,13 +27,6 @@ def lineTile (i : ℕ) : Set ℝ := Set.Icc (i : ℝ) (i + 1)
 /-- The `i`-th tile on the circle of length `n`: the image of the `i`-th line tile. -/
 def circleTile (n i : ℕ) : Set (AddCircle (n : ℝ)) := (fun x : ℝ => (x : AddCircle (n : ℝ))) '' lineTile i
 
-/-- The listing data agree: left endpoints are `i` in both, strictly increasing. -/
-theorem leftEndpoint_strictMono : StrictMono (fun i : ℕ => (i : ℝ)) :=
-  fun a b h => show (a : ℝ) < b by exact_mod_cast h
-
-theorem left_mem_lineTile (i : ℕ) : (i : ℝ) ∈ lineTile i := ⟨le_rfl, by linarith⟩
-
-/-- Contact on the line is exactly the path adjacency of indices. -/
 theorem lineTile_meet_iff (i j : ℕ) :
     (lineTile i ∩ lineTile j).Nonempty ↔ i ≤ j + 1 ∧ j ≤ i + 1 := by
   constructor
@@ -47,37 +43,6 @@ theorem lineTile_meet_iff (i j : ℕ) :
     · exact max_le (by linarith) h2'
     · exact max_le h1' (by linarith)
 
-/-- **D, line half.** For `n ≥ 3` the first and last line tiles do not meet. -/
-theorem line_first_last_disjoint {n : ℕ} (hn : 3 ≤ n) :
-    lineTile 0 ∩ lineTile (n - 1) = ∅ := by
-  rw [← Set.not_nonempty_iff_eq_empty, lineTile_meet_iff]
-  omega
-
-/-- **D, circle half.** For `n ≥ 1` the first and last circle tiles meet (at `0 = n`). -/
-theorem circle_first_last_meet {n : ℕ} (hn : 1 ≤ n) :
-    (circleTile n 0 ∩ circleTile n (n - 1)).Nonempty := by
-  refine ⟨((0 : ℝ) : AddCircle (n : ℝ)), ⟨0, ⟨by simp, by simp⟩, rfl⟩, ⟨(n : ℝ), ?_, ?_⟩⟩
-  · simp only [lineTile, Set.mem_Icc]
-    rw [Nat.cast_sub hn]
-    constructor <;> simp
-  · simp only
-    rw [AddCircle.coe_period]
-    simp
-
-/-- **D.** The combined statement: same listing, different contact of first and last tile. -/
-theorem order_does_not_determine_contact {n : ℕ} (hn : 3 ≤ n) :
-    (lineTile 0 ∩ lineTile (n - 1) = ∅) ∧ (circleTile n 0 ∩ circleTile n (n - 1)).Nonempty :=
-  ⟨line_first_last_disjoint hn, circle_first_last_meet (by omega)⟩
-
-/-- Consecutive tiles meet on the line (and hence on the circle). -/
-theorem lineTile_succ_meet (i : ℕ) : (lineTile i ∩ lineTile (i + 1)).Nonempty :=
-  (lineTile_meet_iff _ _).2 ⟨by omega, by omega⟩
-
-theorem circleTile_succ_meet (n i : ℕ) : (circleTile n i ∩ circleTile n (i + 1)).Nonempty := by
-  obtain ⟨x, h1, h2⟩ := lineTile_succ_meet i
-  exact ⟨_, ⟨x, h1, rfl⟩, ⟨x, h2, rfl⟩⟩
-
-/-- The line tiles with `i < n` cover `[0, n]`. -/
 theorem lineTiles_cover {n : ℕ} (hn : 1 ≤ n) (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) n) :
     ∃ i < n, x ∈ lineTile i := by
   obtain ⟨h0, hn'⟩ := hx
@@ -88,64 +53,129 @@ theorem lineTiles_cover {n : ℕ} (hn : 1 ≤ n) (x : ℝ) (hx : x ∈ Set.Icc (
     · rw [Nat.cast_sub hn]; push_cast; linarith
     · rw [Nat.cast_sub hn]; push_cast; linarith
 
-/-- The circle tiles with `i < n` cover the circle. -/
-theorem circleTiles_cover {n : ℕ} (hn : 1 ≤ n) (z : AddCircle (n : ℝ)) :
-    ∃ i < n, z ∈ circleTile n i := by
-  have hp : (0 : ℝ) < n := by exact_mod_cast hn
-  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective z
-  set y := toIcoMod hp 0 x with hy
-  have hmem : y ∈ Set.Ico (0 : ℝ) (0 + n) := toIcoMod_mem_Ico hp 0 x
-  obtain ⟨i, hi, hyi⟩ := lineTiles_cover hn y ⟨hmem.1, by linarith [hmem.2]⟩
-  refine ⟨i, hi, y, hyi, ?_⟩
-  show ((y : ℝ) : AddCircle (n : ℝ)) = (x : AddCircle (n : ℝ))
-  rw [hy, ← self_sub_toIcoDiv_zsmul hp 0 x]
-  rw [AddCircle.coe_sub, AddCircle.coe_zsmul, AddCircle.coe_period, smul_zero, sub_zero]
+/-- The unit arc from `i` on the circle of length `L`; `circleTile n` is the case `L = n`. -/
+def arc (L : ℝ) (i : ℕ) : Set (AddCircle L) := (fun x : ℝ => (x : AddCircle L)) '' lineTile i
 
-/-- Away from the last tile, circle contact agrees with line contact: if neither tile is the
-last (`i + 1 < n`, `j + 1 < n`) they meet on the circle iff they meet on the line. So the
-only discrepancy between the two contacts involves the wrap at the last tile. -/
-theorem circle_meet_iff_line_of_not_last {n i j : ℕ} (hi : i + 1 < n) (hj : j + 1 < n) :
-    (circleTile n i ∩ circleTile n j).Nonempty ↔ (lineTile i ∩ lineTile j).Nonempty := by
-  have hp : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have : Fact ((0 : ℝ) < n) := ⟨hp⟩
-  have hi' : (i : ℝ) + 1 < n := by exact_mod_cast hi
-  have hj' : (j : ℝ) + 1 < n := by exact_mod_cast hj
+variable {L : ℝ} {n : ℕ}
+
+theorem arc_meet_iff (i j : ℕ) : (arc L i ∩ arc L j).Nonempty ↔ ∃ k : ℤ, |(i : ℝ) - j - k * L| ≤ 1 := by
+  simp only [abs_le]
   constructor
-  · rintro ⟨_, ⟨x, hx, rfl⟩, ⟨y, hy, hxy⟩⟩
-    have hx0 : x ∈ Set.Ico (0 : ℝ) (0 + n) :=
-      ⟨le_trans (Nat.cast_nonneg i) hx.1, by linarith [hx.2]⟩
-    have hy0 : y ∈ Set.Ico (0 : ℝ) (0 + n) :=
-      ⟨le_trans (Nat.cast_nonneg j) hy.1, by linarith [hy.2]⟩
-    have : y = x := (AddCircle.coe_eq_coe_iff_of_mem_Ico hy0 hx0).1 hxy
-    subst this
-    exact ⟨y, hx, hy⟩
-  · rintro ⟨x, h1, h2⟩
-    exact ⟨_, ⟨x, h1, rfl⟩, ⟨x, h2, rfl⟩⟩
+  · rintro ⟨_, ⟨x, ⟨h1, h2⟩, rfl⟩, y, ⟨h3, h4⟩, e⟩
+    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 ((QuotientAddGroup.eq (s := AddSubgroup.zmultiples L)).1 e)
+    rw [zsmul_eq_mul] at hk
+    exact ⟨k, by linarith, by linarith⟩
+  · rintro ⟨k, h1, h2⟩
+    refine ⟨_, ⟨max (i : ℝ) (j + k * L), ⟨le_max_left _ _, max_le (by linarith) (by linarith)⟩, rfl⟩,
+      max (i : ℝ) (j + k * L) - k * L, ⟨?_, ?_⟩, ?_⟩
+    · linarith [le_max_right (i : ℝ) (j + k * L)]
+    · linarith [max_le (show (i : ℝ) ≤ j + k * L + 1 by linarith) (show (j : ℝ) + k * L ≤ j + k * L + 1 by linarith)]
+    · rw [← zsmul_eq_mul]; simp [AddCircle.coe_period]
 
-/-- Example: on the circle of length 4, tiles 0 and 2 do not meet (circle contact is not
-trivial; it is cyclic adjacency here, not "everything touches"). -/
+theorem circle_meet_iff {n i j : ℕ} (hn : 3 ≤ n) (hi : i < n) (hj : j < n) :
+    (circleTile n i ∩ circleTile n j).Nonempty ↔
+      (lineTile i ∩ lineTile j).Nonempty ∨ (i = 0 ∧ j = n - 1) ∨ (i = n - 1 ∧ j = 0) := by
+  rw [lineTile_meet_iff]
+  refine (arc_meet_iff (L := n) i j).trans ⟨fun ⟨k, h⟩ => ?_, fun h => ?_⟩
+  · have h' : |(i : ℤ) - j - k * n| ≤ 1 := by exact_mod_cast h
+    rw [abs_le] at h'
+    have h1 : k < 2 := by nlinarith
+    have h2 : -2 < k := by nlinarith
+    obtain rfl | rfl | rfl : k = -1 ∨ k = 0 ∨ k = 1 := by omega
+    all_goals omega
+  · have : ∃ k : ℤ, |(i : ℤ) - j - k * n| ≤ 1 := by
+      simp only [abs_le]
+      rcases h with h | h | h
+      exacts [⟨0, by omega⟩, ⟨-1, by omega⟩, ⟨1, by omega⟩]
+    exact this.imp fun k hk => by exact_mod_cast hk
+
+theorem order_does_not_determine_contact {n : ℕ} (hn : 3 ≤ n) :
+    (lineTile 0 ∩ lineTile (n - 1) = ∅) ∧ (circleTile n 0 ∩ circleTile n (n - 1)).Nonempty :=
+  ⟨by rw [← Set.not_nonempty_iff_eq_empty, lineTile_meet_iff]; omega,
+    (circle_meet_iff hn (by omega) (by omega)).2 (by omega)⟩
+
+/-- On the circle of length 4, tiles 0 and 2 do not meet. -/
 example : ¬ (circleTile 4 0 ∩ circleTile 4 2).Nonempty := by
-  rw [circle_meet_iff_line_of_not_last (by norm_num) (by norm_num), lineTile_meet_iff]
+  rw [circle_meet_iff (by norm_num) (by norm_num) (by norm_num), lineTile_meet_iff]
   omega
 
-/-! ## Discrete stand-in -/
+theorem iUnion_arc (hn : 1 ≤ n) : ⋃ i < n, arc L i = (fun x : ℝ => (x : AddCircle L)) '' Set.Icc 0 n := by
+  ext z
+  simp only [Set.mem_iUnion, exists_prop]
+  constructor
+  · rintro ⟨i, hi, x, ⟨h1, h2⟩, rfl⟩
+    have : (i : ℝ) + 1 ≤ n := by exact_mod_cast hi
+    exact ⟨x, ⟨by linarith [(Nat.cast_nonneg i : (0 : ℝ) ≤ i)], by linarith⟩, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    obtain ⟨i, hi, hx⟩ := lineTiles_cover hn x hx
+    exact ⟨i, hi, x, hx, rfl⟩
 
-/-- Path adjacency on indices `Fin n` (reflexive). -/
-def pathAdj {n : ℕ} (i j : Fin n) : Prop := (i : ℕ) ≤ j + 1 ∧ (j : ℕ) ≤ i + 1
+theorem iUnion_arc_ne_univ_iff (hL : 0 < L) : ⋃ i < n, arc L i ≠ Set.univ ↔ (n : ℝ) < L := by
+  obtain rfl | hn := n.eq_zero_or_pos
+  · simpa [Set.empty_ne_univ] using hL
+  have : Fact (0 < L) := ⟨hL⟩
+  rw [iUnion_arc hn]
+  constructor
+  · intro h
+    by_contra! hc
+    refine h (Set.eq_univ_of_univ_subset ((AddCircle.coe_image_Icc_eq L 0).symm.trans_subset ?_))
+    exact Set.image_mono (Set.Icc_subset_Icc_right (by simpa using hc))
+  · intro h hu
+    obtain ⟨x, hx, e⟩ := hu.symm.subset (Set.mem_univ (((n + L) / 2 : ℝ) : AddCircle L))
+    have h0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+    have := (AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0) (p := L) ⟨hx.1, by linarith [hx.2]⟩
+      ⟨by linarith, by linarith⟩).1 e
+    linarith [hx.2]
 
-/-- Cycle adjacency on indices `Fin n` (reflexive): path adjacency plus the wrap edge. -/
-def cycAdj {n : ℕ} (i j : Fin n) : Prop :=
-  pathAdj i j ∨ ((i : ℕ) = 0 ∧ (j : ℕ) = n - 1) ∨ ((j : ℕ) = 0 ∧ (i : ℕ) = n - 1)
+theorem path_contact_iff (hL : 0 < L) (hn : 3 ≤ n) :
+    (∀ i < n, ∀ j < n, (arc L i ∩ arc L j).Nonempty ↔ i ≤ j + 1 ∧ j ≤ i + 1) ↔ (n : ℝ) < L := by
+  simp only [arc_meet_iff]
+  constructor
+  · intro h
+    by_contra! hc
+    have key : ∃ j < n, 2 ≤ j ∧ ∃ k : ℤ, |((0 : ℕ) : ℝ) - j - k * L| ≤ 1 := by
+      simp only [Nat.cast_zero, abs_le]
+      by_cases h2 : L ≤ 2
+      · have h1 := (div_le_iff₀ hL).1 (Int.le_ceil (1 / L))
+        have h3 := mul_lt_mul_of_pos_right (Int.ceil_lt_add_one (1 / L)) hL
+        rw [add_mul, div_mul_cancel₀ _ hL.ne'] at h3
+        exact ⟨2, hn, le_rfl, -⌈1 / L⌉, by push_cast; linarith, by push_cast; linarith⟩
+      · have h3 : 3 ≤ ⌈L⌉₊ := Nat.lt_ceil.2 (by push_cast; linarith)
+        have h4 := Nat.ceil_le.2 hc
+        have h5 := Nat.le_ceil L
+        have h6 := Nat.ceil_lt_add_one hL.le
+        refine ⟨⌈L⌉₊ - 1, by omega, by omega, -1, ?_⟩
+        rw [Nat.cast_sub (by omega)]; push_cast
+        constructor <;> linarith
+    obtain ⟨j, hj, h2, hk⟩ := key
+    have := ((h 0 (by omega) j hj).1 hk).2
+    omega
+  · intro h i hi j hj
+    have hi' : (i : ℝ) + 1 ≤ n := by exact_mod_cast hi
+    have hj' : (j : ℝ) + 1 ≤ n := by exact_mod_cast hj
+    have hi0 : (0 : ℝ) ≤ i := Nat.cast_nonneg i
+    have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+    simp only [abs_le]
+    constructor
+    · rintro ⟨k, h1, h2⟩
+      have hk : k = 0 := by
+        have h3 : (k : ℝ) < 1 := by by_contra! hc; nlinarith
+        have h4 : (-1 : ℝ) < k := by by_contra! hc; nlinarith
+        have h3' : k < 1 := by exact_mod_cast h3
+        have h4' : -1 < k := by exact_mod_cast h4
+        omega
+      subst hk
+      simp only [Int.cast_zero, zero_mul, sub_zero] at h1 h2
+      exact ⟨by exact_mod_cast (by linarith : (i : ℝ) ≤ j + 1), by exact_mod_cast (by linarith : (j : ℝ) ≤ i + 1)⟩
+    · rintro ⟨h1, h2⟩
+      have h1' : (i : ℝ) ≤ j + 1 := by exact_mod_cast h1
+      have h2' : (j : ℝ) ≤ i + 1 := by exact_mod_cast h2
+      exact ⟨0, by push_cast; linarith, by push_cast; linarith⟩
 
-theorem discrete_first_last {n : ℕ} (hn : 3 ≤ n) :
-    ¬ pathAdj (⟨0, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ ∧
-      cycAdj (⟨0, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ := by
-  refine ⟨fun h => ?_, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
-  have := h.2; simp at this; omega
-
-/-- The discrete path adjacency is exactly line contact of the tiles. -/
-theorem pathAdj_iff_line {n : ℕ} (i j : Fin n) :
-    pathAdj i j ↔ (lineTile i ∩ lineTile j).Nonempty :=
-  (lineTile_meet_iff _ _).symm
+theorem path_contact_two :
+    (∀ i < 2, ∀ j < 2, (arc (3 / 2) i ∩ arc (3 / 2) j).Nonempty ↔ i ≤ j + 1 ∧ j ≤ i + 1) ∧
+      ¬ ((2 : ℕ) : ℝ) < 3 / 2 := by
+  refine ⟨fun i hi j hj => ⟨fun _ => ⟨by omega, by omega⟩, fun _ => (arc_meet_iff i j).2 ⟨0, ?_⟩⟩, by norm_num⟩
+  interval_cases i <;> interval_cases j <;> norm_num
 
 end Cascade.Contact.Tilings.Circle

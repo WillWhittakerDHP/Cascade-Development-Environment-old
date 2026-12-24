@@ -1,39 +1,37 @@
 import Cascade.Family
 import Cascade.Supply
+import Organization.Incidence
 import CascadeMemory.Answer.Polar.Statuses
 
 /-!
-# Cascade.Family.Expansion — introducing a distinction: the regularity law and the no-information law
+# Introducing a distinction: the regularity law and the no-information law
 
-Recovered result (Gen 9, 1March10, `CascadeGen9.BookI.Distinctions` r1; "Owner regularity hypothesis H-I" as
-the Steward's freeze names it): adding a distinction that only adds information within a fixed joint family
-leaves every settled verdict of an unrelated question settled the same way.  Gen 9 proved, for a projection
-`π : σ' → σ` and the four statuses of yes/no questions:
+Adding a distinction that only adds information within a fixed joint family leaves every settled verdict of an old
+question settled the same way.  Let `π : M' → M` take each new situation to the old one it refines.  The laws hold for
+questions with any answer type:
 
-* `introduction_only_adds_information` — under `Extends π F F'` and an inhabited `F'`, entailed stays entailed,
-  excluded stays excluded, nothing new becomes possible;
-* `pullback_statuses_iff_covers` — **given** `Extends`, every question keeps all four statuses iff `CoversOld`.
-
-Over Version N both are consequences of two laws of the answer field — the trace law `Field.comp` and
-`Field.eq_iff_forall` — and hold for questions with **any** answer type:
-
-* `Cascade.Supply.restricting_iff`, `determined_of_restricting` — the regularity law.  Gen 9's `Extends π Γ Γ'`
-  ("every new situation projects to an old one") is Version N's `Cascade.Supply.Restricting Γ Γ' π`, which is
-  the definition used below.
+* `Cascade.Supply.restricting_iff`, `determined_of_restricting` — the regularity law.  When every new situation
+  projects to an old one (`Cascade.Supply.Restricting Γ Γ' π`), no answer is added, and a settled answer stays
+  settled as long as some situation remains.
 * `Cascade.Supply.conservative_iff` — the no-information law: every question read through `π` keeps its field iff
-  `π '' Γ' = Γ`, i.e. iff `Restricting ∧ CoversOld` (`image_eq_iff_restricting_covers`).
-* `polar_fields_eq_iff_image` — yes/no questions already suffice, and `Extends` need **not** be assumed:
-  it follows.  (Gen 9's iff assumed it.)
-* `statuses_iff_image` — the Gen 9 statement itself, four statuses, without the `Extends` hypothesis.
-* `img`, `fields_eq_iff_img`, `img_comp` — the **relational** form Gen 9 left open (CP03: "the status laws were
-  never lifted to relations"): for a relation between new and old situations the same law holds with the
-  relational image, and images compose.
-* `expand_restricting` — introducing a distinction with constraint `I` is N's
-  `Cascade.Family.expand`; the no-information law there is N's `Cascade.Family.expand_all_questions_iff`.
+  `π '' Γ' = Γ`, that is, iff `Restricting` holds and every old situation has a new one above it.
+* `polar_fields_eq_iff_image` — yes/no questions already suffice, and `Restricting` need **not** be assumed:
+  it follows.
+* `statuses_iff_image` — the same with the four statuses of a yes/no question (inconsistent, entailed, excluded,
+  mixed) in place of its field.
+* The relational form, for a relation `ρ` between new and old situations with the image
+  `Organization.Incidence.exImg ρ Γ'` in place of `π '' Γ'`: the related old situations answer every question as the
+  old family does iff they are the old family (`Cascade.Answer.Field.eq_iff_forall`); if all of them are admissible, no
+  answer is added (`Cascade.Answer.Field.mono`); and images compose (`img_comp`).
+* Introducing a distinction with constraint `I` is `Cascade.Family.expand`, which is restricting
+  (`Cascade.Family.fst_image_expand`); the no-information law there is `Cascade.Family.expand_all_questions_iff`: every
+  old question keeps its field iff every old situation admits some answer of the introduced distinction.
+* `expand_fixed_iff` — one question keeps its field iff every old situation shares its answer with one that admits some
+  answer of the introduced distinction.
 * `witnessed_fields_iff` — witnessing the answer `r` of the introduced distinction keeps every field iff
-  every old situation admits `r` (Gen 9 `witnessed_statuses_iff`).
+  every old situation admits `r`.
 
-The Gen 9 countermodels are already Version N's: necessity needs the full question vocabulary
+Necessity needs all questions: one fixed question may keep its field although the family changes
 (`Cascade.Answer.Field.fixed_question_blind`, `Cascade.Family.expand_fixed_not_necessary`).
 -/
 
@@ -43,29 +41,10 @@ open Cascade.Supply (Restricting)
 
 variable {M M' A : Type} {π : M' → M} {Γ : Set M} {Γ' : Set M'}
 
-/-- Every old situation has a new one above it (Gen 9 `CoversOld`). -/
-def CoversOld (π : M' → M) (Γ : Set M) (Γ' : Set M') : Prop := ∀ s, s ∈ Γ → ∃ t, t ∈ Γ' ∧ π t = s
-
-theorem coversOld_iff : CoversOld π Γ Γ' ↔ Γ ⊆ π '' Γ' := Iff.rfl
-
-theorem image_eq_iff_restricting_covers :
-    π '' Γ' = Γ ↔ Restricting Γ Γ' π ∧ CoversOld π Γ Γ' := by
-  rw [coversOld_iff]; exact Set.Subset.antisymm_iff
-
-/-! **Regularity.**  Introducing a distinction never adds a possible answer to an old question:
-`Restricting Γ Γ' π → Field Γ' (q ∘ π) ⊆ Field Γ q` is the forward half of Version N's
-`Cascade.Supply.restricting_iff`. -/
-
-/-- **A settled answer stays settled the same way**, as long as some situation remains. -/
 theorem determined_of_restricting (h : Restricting Γ Γ' π) (hne : Γ'.Nonempty) {q : M → A} {a : A}
     (hd : Field.Determined Γ q a) : Field.Determined Γ' (q ∘ π) a :=
   ⟨hne, fun t ht => hd.2 (π t) (h (Set.mem_image_of_mem π ht))⟩
 
-/-! **The no-information law, for every answer type**: every question read through `π` keeps its
-field iff `π '' Γ' = Γ`.  This is Version N's `Cascade.Supply.conservative_iff`
-(`Cascade.Supply.Conservative Γ Γ' π` is `π '' Γ' = Γ`). -/
-
-/-- **Yes/no questions suffice, and nothing need be assumed about the projection.** -/
 theorem polar_fields_eq_iff_image :
     (∀ φ : M → Prop, Field Γ' (φ ∘ π) = Field Γ φ) ↔ π '' Γ' = Γ := by
   constructor
@@ -85,7 +64,6 @@ theorem polar_fields_eq_iff_image :
   · intro h φ
     rw [Field.comp, h]
 
-/-- **The Gen 9 statement**, on the four statuses, without assuming `Extends`. -/
 theorem statuses_iff_image :
     (∀ φ : M → Prop, (Inconsistent Γ ↔ Inconsistent Γ') ∧ (Entailed Γ φ ↔ Entailed Γ' (φ ∘ π)) ∧
         (Excluded Γ φ ↔ Excluded Γ' (φ ∘ π)) ∧ (Mixed Γ φ ↔ Mixed Γ' (φ ∘ π))) ↔ π '' Γ' = Γ := by
@@ -113,55 +91,35 @@ theorem statuses_iff_image :
 
 /-! ## The relational form -/
 
-/-- The old situations related to some new situation of the family. -/
-def img (ρ : M' → M → Prop) (Γ' : Set M') : Set M := {s | ∃ t, t ∈ Γ' ∧ ρ t s}
+open Organization.Incidence (exImg)
 
-theorem img_graph (π : M' → M) (Γ' : Set M') : img (fun t s => π t = s) Γ' = π '' Γ' := rfl
-
-/-- **The no-information law for a relation**: the related old situations answer every question as the old
-family does iff they are the old family. -/
-theorem fields_eq_iff_img {ρ : M' → M → Prop} :
-    (∀ (B : Type) (q : M → B), Field (img ρ Γ') q = Field Γ q) ↔ img ρ Γ' = Γ := Field.eq_iff_forall
-
-/-- Regularity for a relation: if every related old situation is admissible, no answer is added. -/
-theorem field_img_sub {ρ : M' → M → Prop} (h : img ρ Γ' ⊆ Γ) (q : M → A) : Field (img ρ Γ') q ⊆ Field Γ q :=
-  Field.mono h q
-
-/-- Relational images compose. -/
 theorem img_comp {M'' : Type} (ρ : M' → M → Prop) (ρ' : M'' → M' → Prop) (Γ'' : Set M'') :
-    img (fun u s => ∃ t, ρ' u t ∧ ρ t s) Γ'' = img ρ (img ρ' Γ'') := by
+    exImg (fun u s => ∃ t, ρ' u t ∧ ρ t s) Γ'' = exImg ρ (exImg ρ' Γ'') := by
   ext s
   constructor
   · rintro ⟨u, hu, t, hut, hts⟩; exact ⟨t, ⟨u, hu, hut⟩, hts⟩
   · rintro ⟨t, ⟨u, hu, hut⟩, hts⟩; exact ⟨u, hu, t, hut, hts⟩
 
-/-! ## Introduction by a constraint is Version N's expansion -/
+/-! ## Introduction by a constraint -/
 
 variable {R : Type}
 
-theorem expand_restricting (Γ : Set M) (I : M → Set R) : Restricting Γ (expand Γ I) Prod.fst := by
-  rintro _ ⟨t, h, rfl⟩; exact h.1
-
-/-! Gen 9 `extend_statuses_iff`, as Version N has it: every old question keeps its field iff every
-old situation admits some answer of the introduced distinction.  This is
-`Cascade.Family.expand_all_questions_iff`. -/
+theorem expand_fixed_iff (Γ : Set M) (I : M → Set R) (q : M → A) :
+    Field (expand Γ I) (q ∘ Prod.fst) = Field Γ q ↔ ∀ m ∈ Γ, ∃ m' ∈ Γ, q m' = q m ∧ (I m').Nonempty := by
+  rw [Field.comp, fst_image_expand]
+  refine ⟨fun h m hm => ?_, fun h => (Set.image_mono (Set.sep_subset Γ _)).antisymm ?_⟩
+  · obtain ⟨m', ⟨hm', hI⟩, he⟩ := h.ge ⟨m, hm, rfl⟩
+    exact ⟨m', hm', he, hI⟩
+  · rintro _ ⟨m, hm, rfl⟩
+    obtain ⟨m', hm', he, hI⟩ := h m hm
+    exact ⟨m', ⟨hm', hI⟩, he⟩
 
 /-- The family after the introduced distinction is witnessed to answer `r`. -/
 def witnessed (Γ : Set M) (I : M → Set R) (r : R) : Set (M × R) := {p | p ∈ expand Γ I ∧ p.2 = r}
 
-/-- **Witnessing an answer keeps every old field iff every old situation admits that answer.** -/
 theorem witnessed_fields_iff {I : M → Set R} {r : R} :
     (∀ (B : Type) (q : M → B), Field (witnessed Γ I r) (q ∘ Prod.fst) = Field Γ q) ↔ ∀ m ∈ Γ, r ∈ I m := by
-  rw [← Cascade.Supply.conservative_iff, Cascade.Supply.Conservative]
-  constructor
-  · intro h m hm
-    have : m ∈ Prod.fst '' witnessed Γ I r := by rw [h]; exact hm
-    obtain ⟨⟨m', r'⟩, ⟨⟨-, hI⟩, hr⟩, hfst⟩ := this
-    simp only at hI hr hfst
-    subst hr; subst hfst; exact hI
-  · intro h
-    apply Set.Subset.antisymm
-    · rintro _ ⟨p, ⟨⟨hp, -⟩, -⟩, rfl⟩; exact hp
-    · intro m hm; exact ⟨(m, r), ⟨⟨hm, h m hm⟩, rfl⟩, rfl⟩
+  have : witnessed Γ I r = expand Γ fun m => I m ∩ {r} := by ext; simp [witnessed, expand, and_assoc]
+  rw [this, ← expand_all_questions_iff]; simp
 
 end Cascade.Family.Expansion

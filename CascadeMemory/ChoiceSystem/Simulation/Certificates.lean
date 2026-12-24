@@ -1,27 +1,27 @@
-import CascadeMemory.ChoiceSystem.Simulation.Examples.DescendingChains
+import CascadeMemory.ChoiceSystem.Simulation.Basic
+import Mathlib.SetTheory.Ordinal.FixedPointApproximants
 
 /-!
-# Impossibility certificates (B068, target 6)
+# Impossibility certificates
 
 * `Q M W = admᶜ ∪ {s | ∀ c enabled, resp s c meets W}`: the dual of `P` (`compl_P`:
-  `(P D)ᶜ = Q Dᶜ`).
-* `compl_iter`: `(iter M n)ᶜ = Q^[n] admᶜ`; hence `not_mem_L_iff`: `s ∉ L` iff `s` lies in a
-  finite stage `Q^[n] admᶜ`.
+  `(P D)ᶜ = Q Dᶜ`), so `(iter M n)ᶜ = Q^[n] admᶜ` (`compl_iter`).
 * `IsCert M W r`: every admitted `w ∈ W` and every enabled choice at `w` has a response
   `w' ∈ W` with `r w' w` (non-admitted members of `W` need nothing).
-* `not_mem_V_iff_wf`: `s ∉ V` iff some `W ∋ s` is certified by a well-founded relation.
-* `not_mem_V_iff_ranking`: `s ∉ V` iff some `W ∋ s` is certified by `ρ w' < ρ w` for an ordinal
-  rank `ρ : S → Ordinal.{0}`.
-* `Examples.DescendingChains.omega_le_rank`, `Examples.DescendingChains.no_nat_ranking`: in machine
-  B every ordinal ranking that certifies the start gives it rank at least `ω`, so no `ℕ`-valued
-  ranking certifies it, though an ordinal one does (`Examples.DescendingChains.start_has_ranking`).
+* `not_mem_P_gfpApprox_iff`: `s` is lost at stage `o` of Mathlib's descending ordinal iteration
+  `gfpApprox (P M) univ` iff some `W ∋ s` is certified by `ρ w' < ρ w` for an ordinal rank
+  `ρ : S → Ordinal.{0}` with `ρ s ≤ o`.  The least such stage is `rank M s`; it certifies the complement of
+  the kernel (`rank_isRanking`), and no ranking gives `s` less (`rank_le`).
+* `not_mem_V_iff_ranking`, `not_mem_V_iff_wf`: `s ∉ V` iff some `W ∋ s` is certified by an ordinal rank,
+  or by a well-founded relation.
+* `le_of_mem_iter`: a state that survives horizon `n` has rank at least `n` in every ranking that certifies it.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.ChoiceSystem.Simulation
 
-open Predecessor Ordinal
+open Predecessor Ordinal OrdinalApprox
 
 section General
 
@@ -41,31 +41,19 @@ theorem compl_P (D : Set S) : (P M D)ᶜ = Q M Dᶜ := by
       · exact h
   · exact iff_of_true (fun h => hs h.1) (Or.inl hs)
 
-/-- **6(a).** The complement of the `n`-th horizon is the `n`-th `Q`-stage from `admᶜ`. -/
 theorem compl_iter : ∀ n, (iter M n)ᶜ = (Q M)^[n] M.admᶜ
   | 0 => rfl
   | n + 1 => by
     rw [Function.iterate_succ_apply', ← compl_iter n]
     exact compl_P M (iter M n)
 
-/-- **6(a).** A state fails `L` iff it lies in some finite `Q`-stage. -/
-theorem not_mem_L_iff (s : S) : s ∉ L M ↔ ∃ n, s ∈ (Q M)^[n] M.admᶜ := by
-  constructor
-  · intro h
-    rw [mem_L_iff] at h
-    push Not at h
-    obtain ⟨n, hn⟩ := h
-    exact ⟨n, compl_iter M n ▸ hn⟩
-  · rintro ⟨n, hn⟩ hL
-    rw [← compl_iter] at hn
-    exact hn ((mem_L_iff M).1 hL n)
-
 /-- `W` is certified losing along `r`: each admitted member, for each enabled choice, has a
 response in `W` that is `r`-below it. -/
 def IsCert (W : Set S) (r : S → S → Prop) : Prop :=
   ∀ w ∈ W, w ∈ M.adm → ∀ c, M.en w c → ∃ w' ∈ M.resp w c, w' ∈ W ∧ r w' w
 
-/-- An ordinal ranking certificate. -/
+/-- An ordinal ranking certificate: whatever choice is made at
+an admitted member of `W`, some response in `W` has smaller rank. -/
 def IsRanking (W : Set S) (ρ : S → Ordinal.{0}) : Prop := IsCert M W (fun a b => ρ a < ρ b)
 
 theorem not_mem_V_of_cert {W : Set S} {r : S → S → Prop} (hwf : WellFounded r)
@@ -77,109 +65,75 @@ theorem not_mem_V_of_cert {W : Set S} {r : S → S → Prop} (hwf : WellFounded 
   obtain ⟨w', hw', hw'W, hr'⟩ := h w hw ha c hc
   exact ih w' hr' hw'W (hr hw')
 
-/-- Losing within ordinal `o` (skolemized so that the inductive is not nested). -/
-inductive LoseAt : Ordinal.{0} → S → Prop
-  | nadm {o : Ordinal.{0}} {s : S} : s ∉ M.adm → LoseAt o s
-  | step {o : Ordinal.{0}} {s : S} : s ∈ M.adm → (f : ∀ c, M.en s c → S) →
-      (p : ∀ c, M.en s c → Ordinal.{0}) → (∀ c h, f c h ∈ M.resp s c) → (∀ c h, p c h < o) →
-      (∀ c h, LoseAt (p c h) (f c h)) → LoseAt o s
+theorem not_mem_P_gfpApprox_of_ranking {W : Set S} {ρ : S → Ordinal.{0}} (h : IsRanking M W ρ) {w : S}
+    (hw : w ∈ W) : w ∉ P M (gfpApprox (P M) Set.univ (ρ w)) := by
+  induction hρ : ρ w using WellFoundedLT.induction generalizing w with
+  | ind o ih =>
+  subst hρ
+  rintro ⟨ha, c, hc, hr⟩
+  obtain ⟨w', hw', hW, hlt⟩ := h w hw ha c hc
+  exact ih _ hlt hW rfl (gfpApprox_le_apply_gfpApprox_of_lt (P M) hlt (hr hw'))
 
-theorem exists_loseAt_of_not_mem_V {s : S} (hs : s ∉ V M) : ∃ o, LoseAt M o s := by
-  by_contra hno
-  let D : Set S := {t | ¬ ∃ o, LoseAt M o t}
-  have hD : D ⊆ P M D := by
-    intro t ht
-    have hta : t ∈ M.adm := by
-      by_contra h
-      exact ht ⟨0, LoseAt.nadm h⟩
-    refine (mem_P_iff_not_defeats M hta).2 fun hdef => ht ?_
-    have hpick : ∀ c (_ : M.en t c), ∃ w ∈ M.resp t c, ∃ o, LoseAt M o w := fun c h => by
-      obtain ⟨w, hw, hwD⟩ := hdef c h
-      exact ⟨w, hw, not_not.1 hwD⟩
-    choose f hf p hp using hpick
-    let g : {c // M.en t c} → Ordinal.{0} := fun c => p c.1 c.2
-    have hb : BddAbove (Set.range g) := bddAbove_of_small
-    exact ⟨iSup g + 1, LoseAt.step hta f p hf
-      (fun c h => lt_of_le_of_lt (le_ciSup hb ⟨c, h⟩) (lt_add_one _)) hp⟩
-  exact hs ((P M).le_gfp hD hno)
+/-- The least stage at which `s` is lost; `0` for a state of the kernel. -/
+noncomputable def rank (s : S) : Ordinal.{0} := sInf {o | s ∉ P M (gfpApprox (P M) Set.univ o)}
 
-/-- The set of states losing within some ordinal. -/
-def loseSet : Set S := {s | ∃ o, LoseAt M o s}
+theorem rank_le {W : Set S} {ρ : S → Ordinal.{0}} (h : IsRanking M W ρ) {w : S} (hw : w ∈ W) :
+    rank M w ≤ ρ w := csInf_le' (not_mem_P_gfpApprox_of_ranking M h hw)
 
-/-- The least ordinal within which `s` loses. -/
-noncomputable def rank (s : S) : Ordinal.{0} := sInf {o | LoseAt M o s}
+theorem not_mem_P_gfpApprox_rank {s : S} (hs : s ∉ V M) :
+    s ∉ P M (gfpApprox (P M) Set.univ (rank M s)) := by
+  refine csInf_mem (s := {o | s ∉ P M (gfpApprox (P M) Set.univ o)}) ?_
+  by_contra! h
+  refine hs ((gfpApprox_ord_eq_gfp (P M)).le ?_)
+  rw [gfpApprox]
+  exact ⟨trivial, by simpa using fun a _ => not_not.1 (Set.eq_empty_iff_forall_notMem.1 h a)⟩
 
-theorem loseAt_rank {s : S} (h : s ∈ loseSet M) : LoseAt M (rank M s) s :=
-  csInf_mem (s := {o | LoseAt M o s}) h
+theorem V_subset_gfpApprox (o : Ordinal.{0}) : V M ⊆ gfpApprox (P M) Set.univ o :=
+  le_gfpApprox_of_mem_fixedPoints _ (P M).map_gfp (Set.subset_univ _) _
 
-theorem rank_le {s : S} {o : Ordinal.{0}} (h : LoseAt M o s) : rank M s ≤ o := csInf_le' h
-
-theorem loseSet_isRanking : IsRanking M (loseSet M) (rank M) := by
+theorem rank_isRanking : IsRanking M (V M)ᶜ (rank M) := by
   intro w hw ha c hc
-  cases loseAt_rank M hw with
-  | nadm hna => exact absurd ha hna
-  | step _ f p hf hp hl =>
-    exact ⟨f c hc, hf c hc, ⟨_, hl c hc⟩, lt_of_le_of_lt (rank_le M (hl c hc)) (hp c hc)⟩
+  obtain ⟨t, ht, hn⟩ := (not_mem_P_iff M ha).1 (not_mem_P_gfpApprox_rank M hw) c hc
+  rw [Set.mem_compl_iff, gfpApprox] at hn
+  simp only [Set.univ_inter, Set.iInf_eq_iInter, Set.mem_iInter, not_forall] at hn
+  obtain ⟨p, hp, hn⟩ := hn
+  exact ⟨t, ht, fun hV => hn ((P M).mono (V_subset_gfpApprox M _) ((P M).map_gfp.ge hV)),
+    (csInf_le' hn).trans_lt hp⟩
 
-/-- **6(b), ordinal form.** `s ∉ V` iff an ordinal ranking certifies some `W ∋ s`. -/
+theorem not_mem_P_gfpApprox_iff (o : Ordinal.{0}) (s : S) : s ∉ P M (gfpApprox (P M) Set.univ o) ↔
+    ∃ (W : Set S) (ρ : S → Ordinal.{0}), s ∈ W ∧ IsRanking M W ρ ∧ ρ s ≤ o := by
+  refine ⟨fun h => ⟨(V M)ᶜ, rank M, fun hV => h ?_, rank_isRanking M, csInf_le' h⟩, ?_⟩
+  · exact (P M).mono (V_subset_gfpApprox M _) ((P M).map_gfp.ge hV)
+  · rintro ⟨W, ρ, hs, h, ho⟩ hP
+    exact not_mem_P_gfpApprox_of_ranking M h hs ((P M).mono (gfpApprox_anti_right _ ho) hP)
+
 theorem not_mem_V_iff_ranking (s : S) :
-    s ∉ V M ↔ ∃ (W : Set S) (ρ : S → Ordinal.{0}), s ∈ W ∧ IsRanking M W ρ := by
-  constructor
-  · intro hs
-    exact ⟨loseSet M, rank M, exists_loseAt_of_not_mem_V M hs, loseSet_isRanking M⟩
-  · rintro ⟨W, ρ, hs, h⟩
-    exact not_mem_V_of_cert M (InvImage.wf ρ wellFounded_lt) h s hs
+    s ∉ V M ↔ ∃ (W : Set S) (ρ : S → Ordinal.{0}), s ∈ W ∧ IsRanking M W ρ :=
+  ⟨fun hs => ⟨_, rank M, hs, rank_isRanking M⟩,
+    fun ⟨_, ρ, hs, h⟩ => not_mem_V_of_cert M (InvImage.wf ρ wellFounded_lt) h s hs⟩
 
-/-- **6(b), well-founded form.** `s ∉ V` iff some `W ∋ s` is certified along a well-founded
-relation. -/
 theorem not_mem_V_iff_wf (s : S) :
-    s ∉ V M ↔ ∃ (W : Set S) (r : S → S → Prop), WellFounded r ∧ s ∈ W ∧ IsCert M W r := by
-  constructor
-  · intro hs
-    obtain ⟨W, ρ, hsW, h⟩ := (not_mem_V_iff_ranking M s).1 hs
-    exact ⟨W, _, InvImage.wf ρ wellFounded_lt, hsW, h⟩
-  · rintro ⟨W, r, hwf, hs, h⟩
-    exact not_mem_V_of_cert M hwf h s hs
+    s ∉ V M ↔ ∃ (W : Set S) (r : S → S → Prop), WellFounded r ∧ s ∈ W ∧ IsCert M W r :=
+  ⟨fun hs => ⟨_, _, InvImage.wf (rank M) wellFounded_lt, hs, rank_isRanking M⟩,
+    fun ⟨_, _, hwf, hs, h⟩ => not_mem_V_of_cert M hwf h s hs⟩
+
+theorem iter_interleave_gfpApprox (n : ℕ) : P M (gfpApprox (P M) Set.univ n) ⊆ iter M n ∧
+    iter M n ⊆ gfpApprox (P M) Set.univ n := by
+  induction n with
+  | zero => exact ⟨P_sub_adm M _, by simp [gfpApprox_zero]⟩
+  | succ n ih =>
+    rw [Nat.cast_succ, gfpApprox_add_one _ (Set.subset_univ _)]
+    exact ⟨(P M).mono ih.1, (P M).mono ih.2⟩
+
+theorem le_of_mem_iter {W : Set S} {ρ : S → Ordinal.{0}} (h : IsRanking M W ρ) {s : S} (hs : s ∈ W)
+    {n : ℕ} (hn : s ∈ iter M n) : (n : Ordinal.{0}) ≤ ρ s := by
+  obtain _ | n := n
+  · simp
+  · by_contra hlt
+    rw [Nat.cast_succ, not_le, Order.lt_add_one_iff] at hlt
+    exact (not_mem_P_gfpApprox_iff M n s).2 ⟨W, ρ, hs, h, hlt⟩
+      ((P M).mono (iter_interleave_gfpApprox M n).2 hn)
 
 end General
-
-namespace Examples.DescendingChains
-
-theorem le_rank_some {W : Set (Option ℕ)} {ρ : Option ℕ → Ordinal.{0}}
-    (h : IsRanking M W ρ) : ∀ i : ℕ, some i ∈ W → (i : Ordinal.{0}) ≤ ρ (some i)
-  | 0 => fun _ => by simp
-  | i + 1 => fun hw => by
-    obtain ⟨w', hw', hw'W, hlt⟩ := h (some (i + 1)) hw trivial i rfl
-    have hw'' : w' = some i := hw'
-    subst hw''
-    have := le_rank_some h i hw'W
-    push_cast
-    exact Order.add_one_le_of_lt (lt_of_le_of_lt this hlt)
-
-/-- **6(b), machine B.** Any ordinal ranking certifying the start gives it rank at least `ω`. -/
-theorem omega_le_rank {W : Set (Option ℕ)} {ρ : Option ℕ → Ordinal.{0}}
-    (h : IsRanking M W ρ) (hs : none ∈ W) : ω ≤ ρ none := by
-  refine omega0_le.2 fun n => ?_
-  obtain ⟨w', hw', hw'W, hlt⟩ := h none hs trivial n trivial
-  have hw'' : w' = some n := hw'
-  subst hw''
-  exact le_of_lt (lt_of_le_of_lt (le_rank_some h n hw'W) hlt)
-
-/-- **6(b), machine B.** No `ℕ`-valued ranking certifies the start. -/
-theorem no_nat_ranking :
-    ¬ ∃ (W : Set (Option ℕ)) (ρ : Option ℕ → ℕ), none ∈ W ∧ IsCert M W (fun a b => ρ a < ρ b) := by
-  rintro ⟨W, ρ, hs, h⟩
-  have hR : IsRanking M W (fun s => (ρ s : Ordinal.{0})) := by
-    intro w hw ha c hc
-    obtain ⟨w', hw', hw'W, hlt⟩ := h w hw ha c hc
-    exact ⟨w', hw', hw'W, show (ρ w' : Ordinal.{0}) < ρ w from Nat.cast_lt.2 hlt⟩
-  exact absurd (omega_le_rank hR hs) (not_le.2 (natCast_lt_omega0 _))
-
-/-- The start of machine B does have an ordinal ranking certificate. -/
-theorem start_has_ranking :
-    ∃ (W : Set (Option ℕ)) (ρ : Option ℕ → Ordinal.{0}), none ∈ W ∧ IsRanking M W ρ :=
-  (not_mem_V_iff_ranking M none).1 start_not_mem_V
-
-end Examples.DescendingChains
 
 end Cascade.ChoiceSystem.Simulation

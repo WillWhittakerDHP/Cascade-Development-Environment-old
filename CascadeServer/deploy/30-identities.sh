@@ -4,7 +4,7 @@
 #   cascade-lean   owns immutable shared resources (toolchains, Mathlib, compiled foundations, indexes)
 #   cascade-gw     runs the authenticated gateway (MCP + REST); member of cascade-ws and cascade-bankclient
 #   cascade-bank   runs the case-bank service; sole owner of protected bank data
-#   cascade-research runs the research memory (CascadeResearch); sole owner of its record repository and GitHub key
+#   cascade-research runs the commission service; sole owner of the commission registry
 #   cascade-library runs the CascadeLibrary registry service; sole owner of library records and restricted texts
 #   cascade-w-*    one system user per research workspace (created by cascade-job); runs that workspace's
 #                  sandboxed jobs. A sandbox escape reaches one workspace's uid, nothing else.
@@ -14,7 +14,7 @@
 
 ensure_group cascade-ws          # gateway + workspace users: read/write workspace trees
 ensure_group cascade-bankclient  # may connect to the bank socket (gateway only)
-ensure_group cascade-researchclient  # may connect to the research memory socket (gateway only)
+ensure_group cascade-researchclient  # may connect to the commission service's socket (gateway only)
 ensure_group cascade-libraryclient  # may connect to the library socket (gateway only)
 ensure_group cascade-lessonsclient  # may connect to the lessons socket (gateway only)
 ensure_group cascade-run         # every workspace user; used for the research slice and lab access

@@ -4,9 +4,15 @@ import CascadeMemory.Inquiry.DisturbingTests.AdaptivePlans
 /-!
 # Decision counts for adaptive testing
 
-`within n D`: the position `D` can be settled by a first block of tests, then
+`Model.within n D`: the position `D` can be settled by a first block of tests, then
 `n` further blocks, each block a finite list chosen from the transcript of
 everything read so far. `within 0 = fixed`. Blocks are arbitrarily long.
+
+Over finitely many readings a position is settled by a strategy iff it is settled with some number of decisions
+(`Model.adaptive_iff_exists_within`). A fork needs exactly one (`Model.fork_within`), and the pointer chain `Pointer`
+exactly two (`Pointer.exactly_two`). In `Modes`, one instrument needs exactly one decision
+(`Modes.inst1_exactly_one`) and the other has no strategy (`Modes.inst2_not_adaptive`), though for three modes fixed
+lists give the same partitions on both (`Modes.same_partition_family`).
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
@@ -39,11 +45,6 @@ def within : ℕ → Pairs X → Prop
   | 0, D => M.fixed D
   | n + 1, D => ∃ w : List E, ∀ s, within n (M.branchList D w s)
 
-/-- State after running the list `w`. -/
-def final : List E → X → X
-  | [], x => x
-  | e :: w, x => final w (M.effect e x)
-
 theorem run_preset_cons (e : E) (w : List E) (x : X) :
     M.run (preset (e :: w)) x = M.read e x :: M.run (preset w) (M.effect e x) := rfl
 
@@ -51,7 +52,7 @@ theorem run_preset_append (w w' : List E) (x : X) :
     M.run (preset (w ++ w')) x = M.run (preset w) x ++ M.run (preset w') (M.final w x) := by
   induction w generalizing x with
   | nil => rfl
-  | cons e w ih => simp only [List.cons_append, run_preset_cons, ih, final]
+  | cons e w ih => simp only [List.cons_append, run_preset_cons, ih, final_cons]
 
 theorem separates_mono {C D : Pairs X} (h : Sub C D) {r : X → Z} (hs : separates D r) :
     separates C r := fun u v hc => hs u v (h u v hc)
@@ -101,7 +102,6 @@ theorem within_empty (n : ℕ) : M.within n (emptyPairs : Pairs X) := by
   | zero => exact M.fixed_empty
   | succ n ih => exact ⟨[], fun s => M.within_mono (M.branchList_nil_sub _ s) n ih⟩
 
-/-- (a) One more decision never hurts. -/
 theorem within_succ {n : ℕ} {D : Pairs X} (h : M.within n D) : M.within (n + 1) D :=
   ⟨[], fun s => M.within_mono (M.branchList_nil_sub D s) n h⟩
 
@@ -111,7 +111,6 @@ theorem within_le {n m : ℕ} (hnm : n ≤ m) {D : Pairs X} (h : M.within n D) :
   | refl => exact h
   | step _ ih => exact M.within_succ ih
 
-/-- A tree that reads `w` and then continues by the transcript. -/
 theorem seq_iff (D : Pairs X) (w : List E) (k : List Y → Tree E Y) :
     separates D (M.run (Tree.seq w k)) ↔
     ∀ s, separates (M.branchList D w s) (M.run (k s)) := by
@@ -134,7 +133,6 @@ theorem seq_iff (D : Pairs X) (w : List E) (k : List Y → Tree E Y) :
     · intro h y
       exact (ih _ _).mpr (fun s => h (y :: s))
 
-/-- (b) A bounded number of decisions is an adaptive strategy. -/
 theorem within_adaptive {n : ℕ} {D : Pairs X} (h : M.within n D) : M.adaptive D := by
   induction n generalizing D with
   | zero =>
@@ -146,7 +144,6 @@ theorem within_adaptive {n : ℕ} {D : Pairs X} (h : M.within n D) : M.adaptive 
     exact ⟨Tree.seq w (fun s => Classical.choose (hk s)),
       (M.seq_iff _ _ _).mpr (fun s => Classical.choose_spec (hk s))⟩
 
-/-- One test followed, after its reading, by `n` decisions. -/
 theorem within_succ_of_branch {n : ℕ} {D : Pairs X} (e : E)
     (h : ∀ y, M.within n (M.branch D e y)) : M.within (n + 1) D := by
   refine ⟨[e], fun s => ?_⟩
@@ -155,11 +152,10 @@ theorem within_succ_of_branch {n : ℕ} {D : Pairs X} (e : E)
   | [y] => exact h y
   | _ :: _ :: _ => exact M.within_empty n
 
-/-- (c) Over finitely many readings an adaptive strategy has bounded decision count. -/
 theorem adaptive_within [Finite Y] {D : Pairs X} (h : M.adaptive D) : ∃ n, M.within n D := by
   obtain ⟨t, ht⟩ := h
   induction t generalizing D with
-  | stop => exact ⟨0, [], ht⟩
+  | done => exact ⟨0, [], ht⟩
   | ask e k ih =>
     have hc : ∀ y, ∃ n, M.within n (M.branch D e y) :=
       fun y => ih y ((M.ask_iff _ _ _).mp ht y)
@@ -172,28 +168,14 @@ theorem adaptive_iff_exists_within [Finite Y] (D : Pairs X) :
     M.adaptive D ↔ ∃ n, M.within n D :=
   ⟨M.adaptive_within, fun ⟨_, h⟩ => M.within_adaptive h⟩
 
-/-- (d) Trap criterion, one level. -/
 theorem not_within_succ_iff (n : ℕ) (D : Pairs X) :
     ¬ M.within (n + 1) D ↔ ∀ w, ∃ s, ¬ M.within n (M.branchList D w s) := by
   simp only [within, not_exists, not_forall]
 
-/-- (d') Trap form: a family of positions that defeats every block at level `n+1`. -/
-theorem not_within_succ_iff_trap (n : ℕ) (D : Pairs X) :
-    ¬ M.within (n + 1) D ↔
-    ∃ L : Pairs X → Prop, L D ∧ ∀ C, L C → ∀ w, ∃ s, ¬ M.within n (M.branchList C w s) := by
-  constructor
-  · intro h
-    exact ⟨fun C => ¬ M.within (n + 1) C, h, fun C hC => (M.not_within_succ_iff n C).mp hC⟩
-  · rintro ⟨L, hD, hL⟩
-    exact (M.not_within_succ_iff n D).mpr (hL D hD)
-
-/-- (e) A fork needs exactly one decision. -/
 theorem fork_within {D : Pairs X} (h : M.fork D) : M.within 1 D ∧ ¬ M.within 0 D := by
   obtain ⟨hn, e, he⟩ := h
   exact ⟨M.within_succ_of_branch e he, hn⟩
 
-/-- The position after `w` with transcript `s` contains the final states of every
-pair of `D` both of whose `w`-transcripts are `s`. -/
 theorem branchList_of_run {D : Pairs X} {x x' : X} (hd : D x x') (w : List E) (s : List Y)
     (hx : M.run (preset w) x = s) (hx' : M.run (preset w) x' = s) :
     M.branchList D w s (M.final w x) (M.final w x') := by
@@ -207,9 +189,6 @@ theorem branchList_of_run {D : Pairs X} {x x' : X} (hd : D x x') (w : List E) (s
     rw [run_preset_cons]
     exact ih ⟨x, x', hd, rfl, hx'.1, rfl, rfl⟩ _ rfl hx'.2
 
-/-- A lower-bound tool: after `w` with transcript `s`, no second block is fixed
-if every continuation `w'` leaves some pair of `D` with transcript `s` on `w`
-undivided by `w ++ w'`. -/
 theorem not_fixed_branchList {D : Pairs X} (w : List E) (s : List Y)
     (h : ∀ w', ∃ x x', D x x' ∧ M.run (preset w) x = s ∧ M.run (preset w) x' = s ∧
       M.run (preset (w ++ w')) x = M.run (preset (w ++ w')) x') :
@@ -220,7 +199,6 @@ theorem not_fixed_branchList {D : Pairs X} (w : List E) (s : List Y)
   rw [run_preset_append, run_preset_append, hx, hx'] at heq
   exact List.append_cancel_left heq
 
-/-- Lower-bound tool for a fixed list. -/
 theorem not_fixed_of {D : Pairs X}
     (h : ∀ w, ∃ x x', D x x' ∧ M.run (preset w) x = M.run (preset w) x') :
     ¬ M.fixed D := by
@@ -228,14 +206,12 @@ theorem not_fixed_of {D : Pairs X}
   obtain ⟨x, x', hd, heq⟩ := h w
   exact hw x x' hd heq
 
-/-- One test after which every branch is empty settles a position. -/
 theorem fixed_of_branch_empty {D : Pairs X} (e : E)
     (h : ∀ y u v, ¬ M.branch D e y u v) : M.fixed D := by
   refine ⟨[e], (M.preset_cons_iff _ _ _).mpr ?_⟩
   rintro u v ⟨y, hy⟩
   exact (h y u v hy).elim
 
-/-- A diagonal pair is a lost distinction: it is never separated. -/
 theorem diagonal_trap : M.adaptiveTrap (fun C : Pairs X => ∃ x, C x x) := by
   rintro C ⟨x, hx⟩
   exact ⟨⟨x, x, hx⟩, fun e => ⟨M.read e x, M.effect e x, ⟨x, x, hx, rfl, rfl, rfl, rfl⟩⟩⟩
@@ -316,7 +292,6 @@ theorem agree_step (e : Test) (V : View) (x x' : St) (h : agree (stepV e V) x x'
   (try cases i) <;> (try cases j) <;>
   simp_all [agree, stepV, agreeB, agreeC, getB, getC, model]
 
-/-- Agreement on the revealed coordinates gives the same transcript. -/
 theorem run_eq_of_agree (v : List Test) (x x' : St) (h : agree (view v) x x' = true) :
     model.run (preset v) x = model.run (preset v) x' := by
   induction v generalizing x x' with
@@ -338,7 +313,7 @@ def st (a i vi vni j vj vnj : Bool) : St :=
   { a := a, b0 := if i then vni else vi, b1 := if i then vi else vni,
     c0 := if j then vnj else vj, c1 := if j then vj else vnj }
 
-/-- The opponent's reference state, given what the first block reveals. -/
+/-- A reference state for the lower bound, given what the first block reveals. -/
 def adv (V : View) : St :=
   match V.2.1 with
   | some i => st (!i) i false false false false false
@@ -360,7 +335,6 @@ theorem core : ∀ V V' : View,
     q (wit V (merge V V')).1 ≠ q (wit V (merge V V')).2 := by
   decide
 
-/-- Lower bound: one decision after the first block is not enough. -/
 theorem not_within_one : ¬ model.within 1 D0 := by
   rw [Model.not_within_succ_iff]
   intro w
@@ -377,7 +351,6 @@ theorem not_fixed : ¬ model.fixed D0 := fun h => not_within_one (model.within_s
 theorem getC_effectB (i j : Bool) (x : St) : getC (model.effect (.B i) x) j = getC x j := by
   cases i <;> rfl
 
-/-- Upper bound: read `a`; then read `b_a`; then read `c_{b_a}`. -/
 theorem within_two : model.within 2 D0 := by
   refine model.within_succ_of_branch .A (fun y => model.within_succ_of_branch (.B y)
     (fun y' => model.fixed_of_branch_empty (.C y') ?_))
@@ -426,8 +399,6 @@ def Dm (n : ℕ) : Pairs (Fin n × Bool) := disagreements (fun _ => True) (fun x
 theorem Dm_pair (n : ℕ) (i : Fin n) : Dm n (i, true) (i, false) :=
   ⟨trivial, trivial, by simp⟩
 
-/-- In any list, some mode's two bits give the same transcript: the mode of the
-first assay (or any mode, if none). -/
 theorem collapse (n : ℕ) [NeZero n] (destroy : Bool) (w : List (Test n)) :
     ∃ i, (inst n destroy).run (preset w) (i, true) = (inst n destroy).run (preset w) (i, false) := by
   induction w with
@@ -446,7 +417,6 @@ theorem collapse (n : ℕ) [NeZero n] (destroy : Bool) (w : List (Test n)) :
       rw [Model.run_preset_cons, Model.run_preset_cons]
       simp [inst]
 
-/-- Neither instrument has a fixed solution. -/
 theorem not_fixed (n : ℕ) [NeZero n] (destroy : Bool) : ¬ (inst n destroy).fixed (Dm n) := by
   apply Model.not_fixed_of
   intro w
@@ -461,7 +431,6 @@ theorem other_ne {n : ℕ} (i : Fin (n + 2)) : other i ≠ i := by
   · subst h; exact Fin.zero_ne_one.symm
   · exact Ne.symm h
 
-/-- After reading the mode `i`, one assay `T j` with `j ≠ i` settles that branch. -/
 theorem branch_solved (n : ℕ) (i j : Fin n) (h : j ≠ i) :
     separates ((inst n false).branch (Dm n) .M (.inl i)) ((inst n false).run (preset [.T j])) := by
   rintro u v ⟨⟨xi, xb⟩, ⟨xi', xb'⟩, ⟨-, -, hq⟩, h1, h1', rfl, rfl⟩ heq
@@ -470,18 +439,16 @@ theorem branch_solved (n : ℕ) (i j : Fin n) (h : j ≠ i) :
   simp [inst, Model.run, preset, Ne.symm h] at heq
   exact hq heq
 
-/-- Instrument 1 (modes `n + 2 ≥ 2`): reading the mode first suffices. -/
 theorem inst1_adaptive (n : ℕ) : (inst (n + 2) false).adaptive (Dm (n + 2)) := by
   refine ⟨.ask .M (fun y => match y with
     | .inl i => preset [.T (other i)]
-    | .inr _ => .stop), ?_⟩
+    | .inr _ => .done ()), ?_⟩
   rw [Model.ask_iff]
   rintro (i | b)
   · exact branch_solved (n + 2) i (other i) (other_ne i)
   · rintro u v ⟨x, x', -, h1, -⟩
     simp [inst] at h1
 
-/-- Instrument 2: no adaptive strategy, by a trap of the initial pairs and lost distinctions. -/
 theorem inst2_not_adaptive (n : ℕ) [NeZero n] : ¬ (inst n true).adaptive (Dm n) := by
   rw [Model.no_adaptive_iff]
   refine ⟨fun C => (∀ i, C (i, true) (i, false)) ∨ ∃ x, C x x, ?_, Or.inl (Dm_pair n)⟩
@@ -495,15 +462,6 @@ theorem inst2_not_adaptive (n : ℕ) [NeZero n] : ¬ (inst n true).adaptive (Dm 
   · obtain ⟨hocc, hstep⟩ := (inst n true).diagonal_trap C hC
     exact ⟨hocc, fun e => (hstep e).imp fun _ h => Or.inr h⟩
 
-/-- Target 3, instrument 1 (three modes): adaptive but not fixed. -/
-theorem three_inst1 : (inst 3 false).adaptive (Dm 3) ∧ ¬ (inst 3 false).fixed (Dm 3) :=
-  ⟨inst1_adaptive 1, not_fixed 3 false⟩
-
-/-- Target 3, instrument 2 (three modes): not adaptive. -/
-theorem three_inst2 : ¬ (inst 3 true).adaptive (Dm 3) := inst2_not_adaptive 3
-
-/-- The two instruments do not induce the same partition for every fixed list:
-`[M, T 0]` separates `(1, true)` from `(1, false)` on instrument 1 only. -/
 theorem partition_differs :
     (inst 3 false).run (preset [.M, .T 0]) (1, true) ≠
       (inst 3 false).run (preset [.M, .T 0]) (1, false) ∧
@@ -511,14 +469,15 @@ theorem partition_differs :
       (inst 3 true).run (preset [.M, .T 0]) (1, false) := by
   decide
 
-/-! ### Target 4: the obstruction to a fixed list has arity `n`. -/
+/-! ### The obstruction to a fixed list has arity `n`
+
+After the mode reading of instrument 1, for each proper subset of the branches some list settles all of its branches
+(`proper_subset_solved`), and if there is a mode no list settles all branches (`no_common_solution`). -/
 
 theorem branch_M_pair (n : ℕ) (i : Fin n) :
     (inst n false).branch (Dm n) .M (.inl i) (i, true) (i, false) :=
   ⟨_, _, Dm_pair n i, rfl, rfl, rfl, rfl⟩
 
-/-- Any set of modes missing at least one mode has a common one-test solution
-after the mode reading. -/
 theorem proper_subset_solved (n : ℕ) (S : Finset (Fin n)) (hS : S ≠ Finset.univ) :
     ∃ w : List (Test n), ∀ i ∈ S,
       separates ((inst n false).branch (Dm n) .M (.inl i)) ((inst n false).run (preset w)) := by
@@ -528,20 +487,6 @@ theorem proper_subset_solved (n : ℕ) (S : Finset (Fin n)) (hS : S ≠ Finset.u
     exact hS (Finset.eq_univ_iff_forall.mpr h)
   exact ⟨[.T j], fun i hi => branch_solved n i j (fun h => hj (h ▸ hi))⟩
 
-/-- With at least three modes, every two branches share a winning list. -/
-theorem pair_solved (n : ℕ) (hn : 3 ≤ n) (i i' : Fin n) :
-    ∃ w : List (Test n),
-      separates ((inst n false).branch (Dm n) .M (.inl i)) ((inst n false).run (preset w)) ∧
-      separates ((inst n false).branch (Dm n) .M (.inl i')) ((inst n false).run (preset w)) := by
-  have hS : ({i, i'} : Finset (Fin n)) ≠ Finset.univ := by
-    intro h
-    have h1 := Finset.card_le_two (a := i) (b := i')
-    rw [h, Finset.card_univ, Fintype.card_fin] at h1
-    omega
-  obtain ⟨w, hw⟩ := proper_subset_solved n _ hS
-  exact ⟨w, hw i (by simp), hw i' (by simp)⟩
-
-/-- But no list, however long, solves all branches at once. -/
 theorem no_common_solution (n : ℕ) [NeZero n] :
     ¬ ∃ w : List (Test n), ∀ i,
       separates ((inst n false).branch (Dm n) .M (.inl i)) ((inst n false).run (preset w)) := by
@@ -549,7 +494,6 @@ theorem no_common_solution (n : ℕ) [NeZero n] :
   obtain ⟨i, hi⟩ := collapse n false w
   exact hw i _ _ (branch_M_pair n i) hi
 
-/-- Instrument 1 needs exactly one decision. -/
 theorem inst1_exactly_one (n : ℕ) :
     (inst (n + 2) false).within 1 (Dm (n + 2)) ∧ ¬ (inst (n + 2) false).within 0 (Dm (n + 2)) := by
   refine ⟨(inst (n + 2) false).within_succ_of_branch .M (fun y => ?_), not_fixed (n + 2) false⟩
@@ -559,8 +503,10 @@ theorem inst1_exactly_one (n : ℕ) :
     rintro u v ⟨x, x', -, h1, -⟩
     simp [inst] at h1
 
-/-! ### Target 3, partitions: the two instruments realise the same eight partitions
-(as a family), though not list by list. A list's partition is fixed by whether it
+/-! ### The partitions of the two instruments
+
+With three modes the two instruments realise the same eight partitions as a family (`same_partition_family`,
+`views_distinct`), though not list by list (`partition_differs`). A list's partition is fixed by whether it
 reads the mode and which assay it effectively reads first. -/
 
 abbrev V3 := Bool × Option (Fin 3)
@@ -611,8 +557,6 @@ def canon (V : V3) : List (Test 3) :=
 
 theorem viewd_canon : ∀ (d : Bool) (V : V3), viewd d (canon V) = V := by decide
 
-/-- Every partition instrument 1 realises by a fixed list, instrument 2 realises
-by some (possibly different) fixed list, and conversely. -/
 theorem same_partition_family (d : Bool) (w : List (Test 3)) :
     ∃ w' : List (Test 3), ∀ x x',
       ((inst 3 d).run (preset w) x = (inst 3 d).run (preset w) x' ↔
@@ -620,7 +564,6 @@ theorem same_partition_family (d : Bool) (w : List (Test 3)) :
   refine ⟨canon (viewd d w), fun x x' => ?_⟩
   rw [kernel_iff, kernel_iff, viewd_canon]
 
-/-- The family has exactly eight members: distinct views give distinct partitions. -/
 theorem views_distinct : ∀ V V' : V3, V ≠ V' → ∃ x x', agree3 V x x' ≠ agree3 V' x x' := by
   decide
 

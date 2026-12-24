@@ -1,24 +1,14 @@
 import Cascade.Language.Canonical
 
 /-!
-# B1-A04 (lead) — definability on a finite listed family is upward closure
+# Definability on a finite listed family is upward closure
 
-Research Lean, not adopted.  Built on Cascade 1.0.1.
+On a finite list of visible supported tables, a sub-list is cut out by some positive existential sentence (relative to
+the list) iff it is upward closed along homomorphisms within the list (`definable_iff_upClosed`).  Over an infinite
+family it fails, as on the odd cycles together with the edge (`Cascade.Bracket.Converse.Limits.relative_not_definable`).
 
-On a finite list of visible supported tables, a sub-list is cut out by some positive existential
-sentence (relative to the list) iff it is upward closed along homomorphisms within the list.  This
-answers, for Cascade's semantics and listed visible tables, the migrated question
-`2026-12-01-definable-answer-bounds`; it is `Cascade.Language.upset_defined` read relative to the
-family.  Over an infinite family the family-relative analogue fails: `Cascade.Bracket.Converse.Limits.relative_not_definable`
-(B1-A04 critic-1, lab/critic-b1a04-c1 @ f90a8184, on the odd cycles together with the edge).
-`Cascade.Language.OddCycle.upset_not_definable` is a different statement, about definability over
-all interpretations, not relative to a family.
-
-Also here: **the unconditional bottom half of §12.5** (`bottom_posEx_iff_hull`), proposed by B1-A04
-librarian-1: for any family, a visible table decides "everywhere" for every positive existential
-sentence iff it maps into every member and satisfies every positive existential sentence true
-throughout the family.  The released `bottoms_iff_posEx_of_upset` is the case in which the second
-condition can be replaced by "some member maps into it".
+For any family, a visible supported table decides "everywhere" for every positive existential sentence iff it maps into
+every member and satisfies every positive existential sentence true throughout the family (`bottom_posEx_iff_hull`).
 -/
 
 namespace Cascade.Language.Definability.ListedFamilies
@@ -26,7 +16,6 @@ open Cascade.Language
 
 variable {σ : Signature}
 
-/-- **Positive existential definability on a listed family is upward closure within it.** -/
 theorem definable_iff_upClosed (ts : List (Table σ))
     (hts : ∀ U ∈ ts, U.Supported ∧ U.toInterp.Visible) (P : Table σ → Prop) :
     (∃ φ : Formula σ, φ.PosEx ∧ ∀ V ∈ ts, (sat V.toInterp Assign.empty φ ↔ P V)) ↔
@@ -47,11 +36,6 @@ theorem definable_iff_upClosed (ts : List (Table σ))
     · intro hPV
       exact ⟨V, List.mem_filter.2 ⟨hV, decide_eq_true hPV⟩, ⟨Hom.id _⟩⟩
 
-/-- **The unconditional bottom half of the converse of extremal decision.**  For any family `Γ` of
-interpretations over `ℕ` (no tables, no definability hypothesis), a visible supported table `B`
-decides "everywhere" for every positive existential sentence iff `B` maps into every member and
-satisfies every positive existential sentence true throughout `Γ` (`B` lies in the positive
-existential hull of `Γ`). -/
 theorem bottom_posEx_iff_hull {Γ : Set (Interp σ ℕ)} {B : Table σ} (S : B.Support)
     (hB : B.toInterp.Visible) :
     (∀ φ : Formula σ, φ.PosEx →

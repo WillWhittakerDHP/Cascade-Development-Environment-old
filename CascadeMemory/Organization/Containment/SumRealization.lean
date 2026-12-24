@@ -2,13 +2,13 @@ import CascadeMemory.Organization.Containment.Union
 import CascadeMemory.Organization.Containment.PairLaw
 
 /-!
-# Sums of realizations: why single answers decide joint negations, and where the pair law blocks it
+# Sums of realizations, and where the pair law blocks them
 
 The sum of two realizations over the same names puts their carriers side by side
 (`sumRep F₁ F₂ g = inl '' F₁ g ∪ inr '' F₂ g`). A union inclusion holds in the sum iff it holds in both
-(`sum_unionF_iff`); the sum of faithful realizations is faithful (`sum_faithful`). Hence, over all
-faithful realizations, accepted inclusions together with two negated ones are jointly realizable iff
-each negation is realizable with the accepted ones (`joint_negations_iff`).
+(`sumRep_subset_iff`); the sum of faithful realizations is faithful (`sum_faithful`). So, over all
+faithful realizations, accepted inclusions and finitely many negated ones (at least one) are jointly realizable iff
+each negation is realizable with the accepted ones (`joint_negations_iff_of_sum_closed`, `SumClosedClasses.lean`).
 
 The sum identifies same-named wholes across the two carriers, so it can create a joint witness: two
 distinct wholes each sharing one member in each summand share two members in the sum
@@ -71,28 +71,6 @@ theorem sum_faithful {U₁ U₂ : Type u} {F₁ : G → Set U₁} {F₂ : G → 
   intro g h
   rw [sumRep_single, ← h₁, ← h₂, and_self]
 
-/-- Over all faithful realizations, accepted inclusions `Φ` and two negated inclusions are jointly
-realizable iff each negation is realizable together with `Φ`. -/
-theorem joint_negations_iff (Φ : Set (Set G × Set G)) (ψ₁ ψ₂ : Set G × Set G) :
-    (∃ (U : Type u) (F : G → Set U), Faithful F ∧ (∀ φ ∈ Φ, unionF F φ.1 ⊆ unionF F φ.2) ∧
-        ¬ unionF F ψ₁.1 ⊆ unionF F ψ₁.2 ∧ ¬ unionF F ψ₂.1 ⊆ unionF F ψ₂.2) ↔
-      (∃ (U : Type u) (F : G → Set U), Faithful F ∧ (∀ φ ∈ Φ, unionF F φ.1 ⊆ unionF F φ.2) ∧
-        ¬ unionF F ψ₁.1 ⊆ unionF F ψ₁.2) ∧
-      (∃ (U : Type u) (F : G → Set U), Faithful F ∧ (∀ φ ∈ Φ, unionF F φ.1 ⊆ unionF F φ.2) ∧
-        ¬ unionF F ψ₂.1 ⊆ unionF F ψ₂.2) := by
-  constructor
-  · rintro ⟨U, F, hF, hΦ, h₁, h₂⟩
-    exact ⟨⟨U, F, hF, hΦ, h₁⟩, ⟨U, F, hF, hΦ, h₂⟩⟩
-  · rintro ⟨⟨U₁, F₁, hF₁, hΦ₁, h₁⟩, ⟨U₂, F₂, hF₂, hΦ₂, h₂⟩⟩
-    refine ⟨U₁ ⊕ U₂, sumRep F₁ F₂, sum_faithful hF₁ hF₂, fun φ hφ => ?_, ?_, ?_⟩
-    · exact (sumRep_subset_iff F₁ F₂ φ.1 φ.2).2 ⟨hΦ₁ φ hφ, hΦ₂ φ hφ⟩
-    · intro h
-      exact h₁ ((sumRep_subset_iff F₁ F₂ _ _).1 h).1
-    · intro h
-      exact h₂ ((sumRep_subset_iff F₁ F₂ _ _).1 h).2
-
-
-/-- The sum creates a joint witness: wholes sharing one member in each summand share two in the sum. -/
 theorem sum_breaks_pairLaw {U₁ U₂ : Type u} (F₁ : G → Set U₁) (F₂ : G → Set U₂) {g h : G}
     (hne : g ≠ h) {x : U₁} {y : U₂} (hx : x ∈ F₁ g ∧ x ∈ F₁ h) (hy : y ∈ F₂ g ∧ y ∈ F₂ h) :
     ¬ Containment.PairLaw (sumRep F₁ F₂) := by

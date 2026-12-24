@@ -2,11 +2,13 @@ import CascadeMemory.LawTransport.Descent.Basic
 import Cascade.Sufficiency
 
 /-!
-# The laws a description can carry
+# The laws that descend along a description
 
-Truth descent is fibrewise constancy on the background. The laws that descend along one
-description therefore form a complete Boolean algebra (relative to `Γ`), so every
-combination of descending laws descends; non-descending laws need not combine.
+Truth descent is fibrewise constancy on the background (`descends_iff_fibre`), that is, `Cascade.Sufficiency.Recognizes`
+(`descends_iff_recognizes`).  The laws that descend along one description are closed under complements and arbitrary
+intersections and unions.  A law that descends on a background need not descend on a larger one
+(`descends_background_example`).  The local hull of a relation for the two coordinate views is the product of its
+marginals (`hull_marginals`), which can be larger than the relation (`marginal_loss`).
 -/
 
 namespace Cascade.LawTransport
@@ -25,7 +27,6 @@ theorem descends_iff_fibre (Γ : Set X) (f : X → Y) (L : Set X) :
     rintro x ⟨hx, x', ⟨hx', hL⟩, e⟩
     exact (h x hx x' hx' e.symm).2 hL
 
-/-- Bridge to the release: truth descent is `Cascade.Sufficiency.Recognizes` (fibre-uniformity). -/
 theorem descends_iff_recognizes {X Y : Type} (Γ : Set X) (f : X → Y) (L : Set X) :
     Descends Γ f L ↔ Cascade.Sufficiency.Recognizes Γ f (· ∈ L) :=
   descends_iff_fibre Γ f L
@@ -49,12 +50,9 @@ theorem descends_iUnion {ι : Sort*} {L : ι → Set X} (h : ∀ i, Descends Γ 
   exact exists_congr fun i => (descends_iff_fibre Γ f (L i)).1 (h i) x hx x' hx' e
 
 /-! Descent is monotone in the description (a law descending along `f` descends along any finer
-description `g` with `f = h ∘ g`) and is inherited by every smaller background: these are
-`Descends.of_factor` and `Descends.mono` in `LawTransport/Descent/PipesOutlets.lean`, the one
-statement of each. -/
+description `g` with `f = h ∘ g`) and passes to every smaller background: `Descends.of_factor` and
+`Descends.mono` in `LawTransport/Descent/PipesOutlets.lean`. -/
 
-/-- The background can carry a law the free family cannot: on `Γ`, a law descends as soon
-as it is constant on the fibres *within `Γ`*; enlarging the background can break that. -/
 theorem descends_background_example :
     Descends ({false} : Set Bool) (fun _ => ()) {true} ∧
       ¬ Descends (univ : Set Bool) (fun _ => ()) {true} := by
@@ -62,11 +60,7 @@ theorem descends_background_example :
   have := (descends_iff_fibre _ _ _).1 h true trivial false trivial rfl
   simp at this
 
-/-! ## Marginal loss
-
-A paired description `x ↦ (f₁ x, f₂ x)` retains each case completely when the pair is
-injective; but if only the two marginal families are retained, the recombination is their
-product, which is the local hull of the joint image for the two coordinate views. -/
+/-! ## The marginals of a relation -/
 
 /-- The two marginal views of a pair. -/
 def marginals (Y₁ Y₂ : Type*) : Bool → Y₁ × Y₂ → Y₁ ⊕ Y₂ :=
@@ -78,8 +72,6 @@ theorem hull_marginals {Y₁ Y₂ : Type*} (K : Set (Y₁ × Y₂)) :
   simp only [hull, marginals, mem_iInter, mem_preimage, mem_image, mem_prod, Bool.forall_bool,
     Bool.false_eq_true, ite_false, ite_true, Sum.inl.injEq, Sum.inr.injEq]
 
-/-- Retaining only the marginal families loses which values occur together: the diagonal of
-`Bool × Bool` is not recovered from its marginals. -/
 theorem marginal_loss :
     hull (marginals Bool Bool) {p | p.1 = p.2} ≠ {p | p.1 = p.2} := by
   intro h

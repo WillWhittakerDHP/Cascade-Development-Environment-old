@@ -1,7 +1,12 @@
 import Cascade.Language.Polarity
 
 /-!
-# Where a condition sits: presupposition or body (B033)
+# A condition in the presupposition or in the body
+
+A condition `c` of a question can be asked with the body (`inBody`) or presupposed (`inPresup`).  The two forms answer
+yes in the same interpretations (`placement_yes`), and otherwise differ only where the first answers no and `c` fails:
+there the second is inapplicable (`inPresup_answer`).  So a no of the second establishes `c`, while over a family `Γ` a
+no of the first entails `c` iff the presupposition of `q` already entails `c` there (`body_no_entails_iff`).
 -/
 
 namespace Cascade.Language.Presupposition.Placement
@@ -9,45 +14,31 @@ open Cascade Cascade.Language
 
 variable {σ : Signature} {E : Type}
 
+/-- The question that asks `c` together with the body. -/
 def inBody (q : Question σ) (c : Formula σ) : Question σ :=
   { q with body := .and c q.body }
 
+/-- The question that presupposes `c` together with the presupposition of `q`. -/
 def inPresup (q : Question σ) (c : Formula σ) : Question σ :=
   { q with presup := .and q.presup c }
 
+open Classical in
+theorem inPresup_answer (q : Question σ) (c : Formula σ) (J : Interp σ E) :
+    (inPresup q c).answer J =
+      if (inBody q c).answer J = .no ∧ ¬ sat J Assign.empty c then .inapplicable else (inBody q c).answer J := by
+  by_cases hp : sat J Assign.empty q.presup <;> by_cases hc : sat J Assign.empty c <;>
+    by_cases hb : sat J Assign.empty q.body <;> simp [Question.answer, inPresup, inBody, sat, hp, hc, hb]
+
 theorem placement_yes (q : Question σ) (c : Formula σ) (J : Interp σ E) :
     (inBody q c).answer J = Ans.yes ↔ (inPresup q c).answer J = Ans.yes := by
-  rw [(Question.answer_eq_iff_cond _ J).1, (Question.answer_eq_iff_cond _ J).1]
-  simp only [Question.yesCond, inBody, inPresup, sat]
+  rw [inPresup_answer]; split_ifs with h <;> simp [h]
+
+theorem body_no_entails_iff (q : Question σ) (c : Formula σ) (Γ : Set (Interp σ E)) :
+    (∀ J ∈ Γ, (inBody q c).answer J = Ans.no → sat J Assign.empty c) ↔
+    (∀ J ∈ Γ, sat J Assign.empty q.presup → sat J Assign.empty c) := by
+  refine forall₂_congr fun J _ => ?_
+  rw [Question.answer_no_iff]
+  simp only [inBody, sat]
   tauto
-
-theorem placement_no_of_presup (q : Question σ) (c : Formula σ) (J : Interp σ E)
-    (h : (inPresup q c).answer J = Ans.no) : (inBody q c).answer J = Ans.no := by
-  rw [(Question.answer_eq_iff_cond _ J).2.1] at h ⊢
-  simp only [Question.noCond, inBody, inPresup, sat] at h ⊢
-  tauto
-
-theorem placement_no_split (q : Question σ) (c : Formula σ) (J : Interp σ E)
-    (h : (inBody q c).answer J = Ans.no) :
-    ((inPresup q c).answer J = Ans.no ∧ sat J Assign.empty c) ∨
-    ((inPresup q c).answer J = Ans.inapplicable ∧ ¬ sat J Assign.empty c) := by
-  rw [(Question.answer_eq_iff_cond _ J).2.1] at h
-  rw [(Question.answer_eq_iff_cond _ J).2.1, (Question.answer_eq_iff_cond _ J).2.2]
-  simp only [Question.noCond, Question.inapCond, inBody, inPresup, sat] at h ⊢
-  by_cases hc : sat J Assign.empty c <;> tauto
-
-theorem presup_no_establishes (q : Question σ) (c : Formula σ) (Γ : Set (Interp σ E))
-    (h : ∀ J ∈ Γ, (inPresup q c).answer J = Ans.no) : ∀ J ∈ Γ, sat J Assign.empty c := by
-  intro J hJ
-  have h1 := h J hJ
-  rw [(Question.answer_eq_iff_cond _ J).2.1] at h1
-  simp only [Question.noCond, inPresup, sat] at h1
-  exact h1.1.2
-
-theorem body_no_iff (q : Question σ) (c : Formula σ) (J : Interp σ E) :
-    (inBody q c).answer J = Ans.no ↔
-      sat J Assign.empty q.presup ∧ ¬ (sat J Assign.empty c ∧ sat J Assign.empty q.body) := by
-  rw [(Question.answer_eq_iff_cond _ J).2.1]
-  simp only [Question.noCond, inBody, sat]
 
 end Cascade.Language.Presupposition.Placement

@@ -1,30 +1,64 @@
 import CascadeMemory.Histories.JointReturns.UnavoidableCuts
-import CascadeMemory.Histories.JointReturns.Examples.TwoPartRun
 
 /-!
-# B048 · Separating the grades of warrant for a joint return
+# Separating the grades of warrant for a joint return
 
-Nothing here is adopted.  Each example fixes a joinable pair `(u, v)` and local state sequences
-`sA`, `sB`; its set of realizing words is computed by `merges` and checked by `decide` in both
-directions (`realizes_iff_of`), so every universal claim over realizing words is a claim over that
-finite list.
+None of the implications between the four grades reverses.  Each example fixes a joinable pair `(u, v)` and local
+state sequences `sA`, `sB`; its set of realizing words is computed by `merges` and checked by `decide` in both
+directions (`realizes_iff_of`), so every universal claim over realizing words is a claim over that finite list.
 
-Letters `a, s, d` are in `A`, letters `b, c, s` in `B`; `s` is the only shared letter.
+Letters `a, s, d` are in `A`, letters `b, c, s` in `B`; `s` is the only shared letter.  In Example 1 part `A` runs
+`a s d` through the states `0 1 0 1` and part `B` runs `b c s` through `0 1 2 1`; its joint words are the three of
+`TwoPartRun.admittedWords` (`ex1_realizes_iff`).  Each has a repeated joint state (`ex1_certainReturn`), but no pair of
+positions (`TwoPartRun.no_uniform_positions`) and no joint state (`ex1_not_certainState`) serves for all three.
 -/
 
 set_option autoImplicit false
 set_option synthInstance.maxSize 2048
 set_option synthInstance.maxHeartbeats 400000
 
+/-! ## The runs of Example 1 -/
+
+namespace Cascade.Histories.JointReturns.Examples.TwoPartRun
+
+inductive Ev | a | s | d | b | c
+  deriving DecidableEq, Repr
+
+open Ev
+
+def inA : Ev → Bool
+  | a | s | d => true
+  | _ => false
+
+def inB : Ev → Bool
+  | b | c | s => true
+  | _ => false
+
+def statesA : List ℕ := [0, 1, 0, 1]
+def statesB : List ℕ := [0, 1, 2, 1]
+
+/-- The joint words realizing `a s d` and `b c s`. -/
+def admittedWords : List (List Ev) := [[a, b, c, s, d], [b, a, c, s, d], [b, c, a, s, d]]
+
+/-- A repeated joint state at positions `i < j ≤ |w|`. -/
+def ReturnAt (w : List Ev) (i j : ℕ) : Prop :=
+  UnavoidableCuts.ReturnAt (inA · = true) (inB · = true) (statesA.getD · 0) (statesB.getD · 0) w i j
+
+instance (w : List Ev) (i j : ℕ) : Decidable (ReturnAt w i j) := by
+  unfold ReturnAt UnavoidableCuts.ReturnAt; infer_instance
+
+theorem no_uniform_positions :
+    ¬ ∃ i ∈ Finset.range 6, ∃ j ∈ Finset.range 6, ∀ w ∈ admittedWords, ReturnAt w i j := by
+  decide
+
+end Cascade.Histories.JointReturns.Examples.TwoPartRun
+
 namespace Cascade.Histories.JointReturns.Examples.ReturnGrades
 
 open OrderedCuts UnavoidableCuts
 open JointReturns (proj)
 
-/-! The letters, the two alphabets and the lead example's admitted words are those of
-`Histories/JointReturns/Examples/TwoPartRun.lean` (`Ev`, `inA`, `inB`, `admittedWords`). -/
-
-open TwoPartRun (Ev inA inB admittedWords admittedWords_eq)
+open TwoPartRun (Ev inA inB admittedWords)
 open TwoPartRun.Ev
 
 def A : Ev → Prop := fun x => inA x = true
@@ -32,7 +66,6 @@ def B : Ev → Prop := fun x => inB x = true
 instance : DecidablePred A := fun x => inferInstanceAs (Decidable (inA x = true))
 instance : DecidablePred B := fun x => inferInstanceAs (Decidable (inB x = true))
 
-/-- Realizing words equal a given finite list, from two `decide`-checkable inclusions. -/
 theorem realizes_iff_of {u v : List Ev} (W : List (List Ev))
     (h1 : ∀ x ∈ merges A B (u.length + v.length) u v, x ∈ W)
     (h2 : ∀ x ∈ W, x ∈ merges A B (u.length + v.length) u v) (w : List Ev) :
@@ -49,7 +82,6 @@ theorem passes_iff_bounded {w u v : List Ev} {c : ℕ × ℕ} :
   · rintro ⟨k, hk, h⟩; exact ⟨k, List.mem_range.2 (by omega), h⟩
   · rintro ⟨k, hk, h⟩; exact ⟨k, by have := List.mem_range.1 hk; omega, h⟩
 
-/-- Unavoidable cuts of a pair with known realizing words `W`, from a `decide`-checkable table. -/
 theorem unavoidable_iff_of {u v : List Ev} (W : List (List Ev))
     (hW : ∀ w, Realizes A B w u v ↔ w ∈ W) (U : List (ℕ × ℕ))
     (htab : ∀ i < u.length + 1, ∀ j < v.length + 1,
@@ -68,28 +100,25 @@ theorem unavoidable_iff_of {u v : List Ev} (W : List (List Ev))
     refine ⟨hcut, fun w hw => passes_iff_bounded.2 ?_⟩
     exact (htab i (by have := hcut.1; omega) j (by have := hcut.2; omega)).2 hmem w ((hW w).1 hw)
 
-/-! ## Example 1 (lead): (ii) certain somewhere, but not (iii) certain state -/
+/-! ## Example 1: (ii) certain somewhere, but not (iii) certain state -/
 
 def u1 : List Ev := [a, s, d]
 def v1 : List Ev := [b, c, s]
 def sA1 : ℕ → ℕ := fun i => [0, 1, 0, 1].getD i 0
 def sB1 : ℕ → ℕ := fun j => [0, 1, 2, 1].getD j 0
 
-/-- The realizing words of the lead example are `admittedWords`
-(`= [[a, b, c, s, d], [b, a, c, s, d], [b, c, a, s, d]]`, `admittedWords_eq`). -/
 theorem ex1_realizes_iff (w : List Ev) : Realizes A B w u1 v1 ↔ w ∈ admittedWords :=
   realizes_iff_of admittedWords (by decide) (by decide) w
 
 theorem ex1_certainReturn : CertainReturn A B u1 v1 sA1 sB1 := by
   intro w hw
-  rw [ex1_realizes_iff, admittedWords_eq] at hw
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rw [Set.mem_setOf_eq, ex1_realizes_iff] at hw
+  simp only [admittedWords, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl
   · exact ⟨2, 5, by decide, by decide, by decide⟩
   · exact ⟨1, 4, by decide, by decide, by decide⟩
   · exact ⟨1, 4, by decide, by decide, by decide⟩
 
-/-- In `abcsd` every joint return is at state `(1,1)`; in `bcasd` every one is at `(0,1)`. -/
 theorem ex1_returns :
     (∀ k₂ < 6, ∀ k₁ < k₂, jointState A B sA1 sB1 [a, b, c, s, d] k₁ =
         jointState A B sA1 sB1 [a, b, c, s, d] k₂ →
@@ -112,18 +141,6 @@ theorem ex1_not_certainState : ¬ CertainState A B u1 v1 sA1 sB1 := by
 theorem ex1_not_identified : ¬ IdentifiedReturn A B u1 v1 sA1 sB1 :=
   fun h => ex1_not_certainState (certainState_of_identified A B h)
 
-/-- The unavoidable cuts of the lead example: `∅`, `{a,b,c}`, `{a,b,c,s}` and everything. -/
-theorem ex1_unavoidable_iff (c : ℕ × ℕ) :
-    Unavoidable A B u1 v1 c ↔ c ∈ [(0, 0), (1, 2), (2, 3), (3, 3)] :=
-  unavoidable_iff_of admittedWords ex1_realizes_iff [(0, 0), (1, 2), (2, 3), (3, 3)] (by decide)
-    (by intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩) c
-
-/-- Their state pairs are `00, 12, 01, 11`: pairwise distinct. -/
-theorem ex1_unavoidable_states :
-    [(0, 0), (1, 2), (2, 3), (3, 3)].map (fun c : ℕ × ℕ => (sA1 c.1, sB1 c.2)) =
-      [(0, 0), (1, 2), (0, 1), (1, 1)] := by decide
-
 /-! ## Example 2: (iii) certain state, but not (iv) identified endpoints
 
 No shared letters.  `u = a` with `A`-states `0,0` (the letter `a` leaves `A`'s state unchanged),
@@ -143,7 +160,7 @@ theorem ex2_realizes_iff (w : List Ev) : Realizes A B w u2 v2 ↔ w ∈ W2 :=
 
 theorem ex2_certainState : CertainState A B u2 v2 sA2 sB2 := by
   refine ⟨(0, 0), fun w hw => ?_⟩
-  rw [ex2_realizes_iff] at hw
+  rw [Set.mem_setOf_eq, ex2_realizes_iff] at hw
   simp only [W2, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl
   · exact ⟨0, 1, ⟨by decide, by decide, by decide⟩, by decide⟩
@@ -169,12 +186,12 @@ theorem ex2_not_identified : ¬ IdentifiedReturn A B u2 v2 sA2 sB2 := by
 
 /-! ## Example 3: (i) possible, but not (ii) certain somewhere
 
-The lead example truncated through `s`: `u = a s` (`A`-states `0,1,0`), `v = b c s`
+Example 1 cut off after `s`: `u = a s` (`A`-states `0,1,0`), `v = b c s`
 (`B`-states `0,1,2,1`).  `bacs` returns to `(0,1)` at prefixes 1 and 4; `abcs` has no return. -/
 
 def u3 : List Ev := [a, s]
 def sA3 : ℕ → ℕ := fun i => [0, 1, 0].getD i 0
-/-! The `B` part is the lead example's: `v1` with states `sB1`. -/
+/-! The `B` part is that of Example 1: `v1` with states `sB1`. -/
 
 def W3 : List (List Ev) := [[a, b, c, s], [b, a, c, s], [b, c, a, s]]
 
@@ -190,13 +207,5 @@ theorem ex3_not_certainReturn : ¬ CertainReturn A B u3 v1 sA3 sB1 := by
   have r : ∀ k₂ < 5, ∀ k₁ < k₂, jointState A B sA3 sB1 [a, b, c, s] k₁ ≠
       jointState A B sA3 sB1 [a, b, c, s] k₂ := by decide
   exact r k₂ (by simp at hk2; omega) k₁ h12 he
-
-/-! ## Joinability of the three examples (so `grades_chain` applies to each) -/
-
-theorem ex_joinable :
-    ((∀ x ∈ u1, A x) ∧ (∀ x ∈ v1, B x) ∧ proj (fun a => A a ∧ B a) u1 = proj (fun a => A a ∧ B a) v1) ∧
-    ((∀ x ∈ u2, A x) ∧ (∀ x ∈ v2, B x) ∧ proj (fun a => A a ∧ B a) u2 = proj (fun a => A a ∧ B a) v2) ∧
-    ((∀ x ∈ u3, A x) ∧ (∀ x ∈ v1, B x) ∧ proj (fun a => A a ∧ B a) u3 = proj (fun a => A a ∧ B a) v1) := by
-  decide
 
 end Cascade.Histories.JointReturns.Examples.ReturnGrades

@@ -4,23 +4,21 @@ open Cascade.Histories.Records.Examples.TypeNotMinimal (v Ψ)
 
 
 /-!
-# B027 · History records, follow-ups (formalizer-1)
+# When a step, or later withdrawals, can be answered from the joint record
 
-Nothing here is adopted.
-
-* **A. Item 9, exact condition.**  `StepDet 𝒞`: over the families `H` of a class `𝒞`, `D'` is a
-  function of `D`.  Over all families (`𝒞 = Set.univ`) this holds iff the covering condition holds
-  (`det_iff_stepCover`), and it implies a `T` indexed by `(Ψ-type, reading)`.  Over the finite
-  families it is monotonicity of successor readings in the type (`stepDet_finite_iff_monotone`);
-  so monotonicity is the same determinism asked of fewer families (`StepDet.mono`), and when every
-  type is finite the two classes agree (`stepDet_univ_iff_finite`).  A type-indexed `T` alone is
-  not enough (`Examples.TypeIndexedRefutation.typeT_not_enough`), and for infinite types the finite
-  families are not enough (`Examples.InfiniteTypeChain.monotone_not_enough`).
-* **B. Admit/withdraw minimality.**  `(H, A) ~ (H', A')` (equal answers after every op sequence)
-  iff `D H = D H'` and the symmetric difference of `A, A'` is inert for `D H`
-  (`opEquiv_iff`); a finite set is inert iff each of its grounds is (`inert_iff_forall`).  So
-  `(D H, A)` is not minimal (`Examples.EquivalentAdmissions.not_minimal`);
-  `(D H, A modulo inert grounds)` is.
+* A step.  `StepDet 𝒞` says that over the families in `𝒞` the joint record after the step, `D'`, is a function of the
+  one before, `D`.  Over all families this holds iff, whenever `h` can have the next reading `y'`, some finite part of
+  the type of `h` certifies it: every history of the same reading whose type contains this part can have the next
+  reading `y'` (`stepDet_iff_finiteCertificate`).  It implies that the next readings depend only on the `Ψ`-type
+  and the reading (`exists_typeT_of_stepDet`).  Over the finite families it is monotonicity of the next readings in the
+  type (`stepDet_finite_iff_monotone`).  When every type is finite the two classes agree (`stepDet_univ_iff_finite`).
+  Dependence on type and reading alone is not enough (`Examples.TypeIndexedRefutation.typeT_not_enough`), and for
+  infinite types the finite families are not enough (`JointStep.Examples.InfiniteTypes.mono_not_sufficient`).
+* Admission and withdrawal.  Two states `(H, A)` and `(H', A')`, of a base family and the set admitted, give equal
+  answers after every sequence of operations iff `D H = D H'` and the grounds in which `A` and `A'` differ are inert for
+  `D H` (`opEquiv_iff`, `opEquiv_iff_grounds`); in particular `D H` and `A` suffice.  They can be more than is needed
+  (`Examples.EquivalentAdmissions.not_minimal`).  Any record of states that gives all these answers determines `D H`,
+  and `A` up to inert grounds (`record_determines_D`).
 -/
 
 set_option autoImplicit false
@@ -30,7 +28,7 @@ namespace Cascade.Histories.Records
 open Set Withdrawal.Ledgers.Operations
 open scoped Classical
 
-/-! ## A. Item 9: the exact condition -/
+/-! ## The joint record under a step -/
 
 section StepExact
 
@@ -45,15 +43,12 @@ theorem sat_iff_subset_typeOf (Ψ : Set (Set Hist)) {F : Finset (Set Hist)} (hF 
 theorem subset_of_subset_typeOf (Ψ : Set (Set Hist)) {F : Finset (Set Hist)} {h : Hist}
     (hF : ↑F ⊆ typeOf Ψ h) : ↑F ⊆ Ψ := fun _ hψ => (hF hψ).1
 
-/-- `D'` is a function of `D`, uniformly over the families of the class `𝒞` (Nerode form).  At
-`𝒞 = Set.univ` this is determinism over all families; at the finite families it is monotonicity of
-successor readings in the `Ψ`-type within a reading (`stepDet_finite_iff_monotone`). -/
+/-- `D'` is a function of `D` over the families of the class `𝒞`. -/
 def StepDet (𝒞 : Set (Set Hist)) (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y') (w : Z → Y)
     (Ψ : Set (Set Hist)) : Prop :=
   ∀ H ∈ 𝒞, ∀ H' ∈ 𝒞,
     D (w ∘ fin) Ψ H = D (w ∘ fin) Ψ H' → D' fin σ v' Ψ H = D' fin σ v' Ψ H'
 
-/-- Determinism over a class of families is inherited by every smaller class. -/
 theorem StepDet.mono {𝒞 𝒞' : Set (Set Hist)} {fin : Hist → Z} {σ : Z → Z' → Prop} {v' : Z' → Y'}
     {w : Z → Y} {Ψ : Set (Set Hist)} (h𝒞 : 𝒞 ⊆ 𝒞') (h : StepDet 𝒞' fin σ v' w Ψ) :
     StepDet 𝒞 fin σ v' w Ψ :=
@@ -71,10 +66,6 @@ theorem stepDet_iff_exists_function :
   simp only [Set.mem_univ, forall_const]
   exact e.symm
 
-/-- **A, finite families.**  `D'` is a function of `D` over the finite families iff successor
-readings are monotone in the `Ψ`-type, within a reading.  (Necessity uses only the families
-`{h₁, h₂}` and `{h₂}`; sufficiency uses the finiteness of the family to find one history whose type
-contains a given type.) -/
 theorem stepDet_finite_iff_monotone :
     StepDet {H | H.Finite} fin σ v' w Ψ ↔
       ∀ h₁ h₂ y', w (fin h₁) = w (fin h₂) → typeOf Ψ h₁ ⊆ typeOf Ψ h₂ →
@@ -144,93 +135,57 @@ theorem stepDet_finite_iff_monotone :
     funext y'
     exact Set.Subset.antisymm (half H H' hH' hD y') (half H' H hH hD.symm y')
 
-/-- **A, exact, all families.**  `D'` is a function of `D` over all families iff the covering
-condition holds:
-whenever `h` has successor reading `y'` and a set `S` of histories of the same reading covers every
-finite part of `h`'s type, every finite part of `h`'s type is covered by a member of `S` that also
-has successor reading `y'`.  The covering condition is this characterization of `StepDet`, not a
-second definition. -/
-theorem det_iff_stepCover :
+theorem stepDet_iff_finiteCertificate :
     StepDet Set.univ fin σ v' w Ψ ↔
-      ∀ h y', (∃ z', σ (fin h) z' ∧ v' z' = y') → ∀ S : Set Hist,
-        (∀ s ∈ S, w (fin s) = w (fin h)) →
-        (∀ F : Finset (Set Hist), ↑F ⊆ typeOf Ψ h → ∃ s ∈ S, ↑F ⊆ typeOf Ψ s) →
-        ∀ F : Finset (Set Hist), ↑F ⊆ typeOf Ψ h →
-          ∃ s ∈ S, (∃ z', σ (fin s) z' ∧ v' z' = y') ∧ ↑F ⊆ typeOf Ψ s := by
+      ∀ h y', (∃ z', σ (fin h) z' ∧ v' z' = y') → ∃ G : Finset (Set Hist), ↑G ⊆ typeOf Ψ h ∧
+        ∀ s, w (fin s) = w (fin h) → ↑G ⊆ typeOf Ψ s → ∃ z', σ (fin s) z' ∧ v' z' = y' := by
   constructor
-  · intro hdet h y' hsucc S hS hcov F hF
-    have hD : D (w ∘ fin) Ψ S = D (w ∘ fin) Ψ (S ∪ {h}) := by
-      funext y
-      ext G
-      constructor
-      · rintro ⟨hG, s, hs, hv, hsat⟩
-        exact ⟨hG, s, Set.mem_union_left _ hs, hv, hsat⟩
-      · rintro ⟨hG, s, hs, hv, hsat⟩
-        rcases hs with hs | hs
-        · exact ⟨hG, s, hs, hv, hsat⟩
-        · rw [Set.mem_singleton_iff] at hs
-          subst hs
-          obtain ⟨s', hs', hsub⟩ := hcov G ((sat_iff_subset_typeOf Ψ hG s).mp hsat)
-          exact ⟨hG, s', hs', (hS s' hs').trans hv, (sat_iff_subset_typeOf Ψ hG s').mpr hsub⟩
-    have hD' := hdet _ trivial _ trivial hD
-    obtain ⟨z', h1, h2⟩ := hsucc
-    have hm : F ∈ D' fin σ v' Ψ (S ∪ {h}) y' :=
-      ⟨subset_of_subset_typeOf Ψ hF, h, Set.mem_union_right _ (Set.mem_singleton h), z', h1, h2,
-        (sat_iff_subset_typeOf Ψ (subset_of_subset_typeOf Ψ hF) h).mpr hF⟩
-    rw [← hD'] at hm
-    obtain ⟨hFΨ, s, hs, z'', h1', h2', hsat⟩ := hm
-    exact ⟨s, hs, ⟨z'', h1', h2'⟩, (sat_iff_subset_typeOf Ψ hFΨ s).mp hsat⟩
-  · intro hC
-    have aux : ∀ H H' : Set Hist, D (w ∘ fin) Ψ H = D (w ∘ fin) Ψ H' →
-        ∀ y' F, F ∈ D' fin σ v' Ψ H y' → F ∈ D' fin σ v' Ψ H' y' := by
-      rintro H H' hD y' F ⟨hFΨ, h, hh, z', h1, h2, hsat⟩
-      have hcov : ∀ G : Finset (Set Hist), ↑G ⊆ typeOf Ψ h →
-          ∃ s ∈ {s | s ∈ H' ∧ w (fin s) = w (fin h)}, ↑G ⊆ typeOf Ψ s := by
-        intro G hG
-        have hGΨ := subset_of_subset_typeOf Ψ hG
-        have hm : G ∈ D (w ∘ fin) Ψ H (w (fin h)) :=
-          ⟨hGΨ, h, hh, rfl, (sat_iff_subset_typeOf Ψ hGΨ h).mpr hG⟩
-        rw [hD] at hm
-        obtain ⟨-, s, hs, hv, hsat'⟩ := hm
-        exact ⟨s, ⟨hs, hv⟩, (sat_iff_subset_typeOf Ψ hGΨ s).mp hsat'⟩
-      obtain ⟨s, ⟨hs, -⟩, ⟨z'', h1', h2'⟩, hsub⟩ :=
-        hC h y' ⟨z', h1, h2⟩ {s | s ∈ H' ∧ w (fin s) = w (fin h)} (fun s hs => hs.2) hcov F
-          ((sat_iff_subset_typeOf Ψ hFΨ h).mp hsat)
-      exact ⟨hFΨ, s, hs, z'', h1', h2', (sat_iff_subset_typeOf Ψ hFΨ s).mpr hsub⟩
-    intro H _ H' _ hD
-    funext y'
-    ext F
-    exact ⟨aux H H' hD y' F, aux H' H hD.symm y' F⟩
+  · intro hdet h y' ⟨z', h1, h2⟩
+    by_contra! hn
+    let S := {s | w (fin s) = w (fin h) ∧ ¬ ∃ z', σ (fin s) z' ∧ v' z' = y'}
+    have hD : D (w ∘ fin) Ψ (insert h S) = D (w ∘ fin) Ψ S := by
+      ext y F
+      refine ⟨?_, fun ⟨hF, s, hs, e⟩ => ⟨hF, s, .inr hs, e⟩⟩
+      rintro ⟨hF, s, rfl | hs, rfl, hsat⟩
+      · obtain ⟨s', e, hs', hno⟩ := hn F ((sat_iff_subset_typeOf Ψ hF _).1 hsat)
+        exact ⟨hF, s', ⟨e, by simpa using hno⟩, e, (sat_iff_subset_typeOf Ψ hF _).2 hs'⟩
+      · exact ⟨hF, s, hs, rfl, hsat⟩
+    have hm : (∅ : Finset (Set Hist)) ∈ D' fin σ v' Ψ (insert h S) y' := ⟨by simp, h, .inl rfl, z', h1, h2, by simp⟩
+    rw [hdet _ trivial _ trivial hD] at hm
+    obtain ⟨-, s, hs, z, h1, h2, -⟩ := hm
+    exact hs.2 ⟨z, h1, h2⟩
+  · intro hc
+    have aux (H H' : Set Hist) (hD : D (w ∘ fin) Ψ H = D (w ∘ fin) Ψ H') y' :
+        D' fin σ v' Ψ H y' ⊆ D' fin σ v' Ψ H' y' := by
+      rintro F ⟨hF, h, hh, z', h1, h2, hsat⟩
+      obtain ⟨G, hG, force⟩ := hc h y' ⟨z', h1, h2⟩
+      have hG' := subset_of_subset_typeOf Ψ hG
+      have hm : F ∪ G ∈ D (w ∘ fin) Ψ H (w (fin h)) := ⟨by simp [hF, hG'], h, hh, rfl, fun ψ hψ =>
+        (Finset.mem_union.1 hψ).elim (hsat ψ) fun hψ => (hG hψ).2⟩
+      rw [hD] at hm
+      obtain ⟨-, s, hs, e, hs'⟩ := hm
+      obtain ⟨z, k1, k2⟩ := force s e
+        ((sat_iff_subset_typeOf Ψ hG' s).1 fun ψ hψ => hs' ψ (Finset.mem_union_right _ hψ))
+      exact ⟨hF, s, hs, z, k1, k2, fun ψ hψ => hs' ψ (Finset.mem_union_left _ hψ)⟩
+    exact fun H _ H' _ hD => funext fun y' => (aux H H' hD y').antisymm (aux H' H hD.symm y')
 
-/-- `StepDet` (through its covering condition) gives a `T` indexed by `(Ψ-type, reading)`. -/
 theorem exists_typeT_of_stepDet (hC : StepDet Set.univ fin σ v' w Ψ) :
     ∃ T : Set (Set Hist) → Y → Y' → Prop, ∀ h y',
       (∃ z', σ (fin h) z' ∧ v' z' = y') ↔ T (typeOf Ψ h) (w (fin h)) y' := by
-  rw [det_iff_stepCover] at hC
   refine ⟨fun t y y' => ∃ h, typeOf Ψ h = t ∧ w (fin h) = y ∧ ∃ z', σ (fin h) z' ∧ v' z' = y',
-    fun h y' => ⟨fun hs => ⟨h, rfl, rfl, hs⟩, ?_⟩⟩
-  rintro ⟨h₂, ht, hw, hs⟩
-  obtain ⟨s, hs', hsucc, -⟩ := hC h₂ y' hs {h} (fun s hs => by rw [Set.mem_singleton_iff.mp hs, hw])
-    (fun F hF => ⟨h, Set.mem_singleton h, ht ▸ hF⟩) ∅ (by simp)
-  rw [Set.mem_singleton_iff.mp hs'] at hsucc
-  exact hsucc
+    fun h y' => ⟨fun hs => ⟨h, rfl, rfl, hs⟩, fun ⟨h₂, ht, hw, hs⟩ => ?_⟩⟩
+  obtain ⟨G, hG, force⟩ := (stepDet_iff_finiteCertificate fin σ v' w Ψ).1 hC h₂ y' hs
+  exact force h hw.symm (ht ▸ hG)
 
-/-- **A, finite types.**  When every `Ψ`-type is finite, `D'` is a function of `D` over all
-families iff it is one over the finite families, that is, iff successor readings are monotone in
-the type within each reading (`stepDet_finite_iff_monotone`).  The forward half is `StepDet.mono`
-and needs no finiteness. -/
 theorem stepDet_univ_iff_finite (hfin : ∀ h, (typeOf Ψ h).Finite) :
     StepDet Set.univ fin σ v' w Ψ ↔ StepDet {H | H.Finite} fin σ v' w Ψ := by
-  refine ⟨StepDet.mono (Set.subset_univ _), fun hM => (det_iff_stepCover fin σ v' w Ψ).2 ?_⟩
-  have hM' := (stepDet_finite_iff_monotone fin σ v' w Ψ).1 hM
-  intro h y' hsucc S hS hcov F hF
-  obtain ⟨s, hs, hsub⟩ := hcov (hfin h).toFinset (by rw [Set.Finite.coe_toFinset])
-  rw [Set.Finite.coe_toFinset] at hsub
-  exact ⟨s, hs, hM' h s y' (hS s hs).symm hsub hsucc, hF.trans hsub⟩
+  refine ⟨StepDet.mono (Set.subset_univ _), fun hM => (stepDet_iff_finiteCertificate fin σ v' w Ψ).2 fun h y' hs =>
+    ⟨(hfin h).toFinset, by simp, fun s e hsub => ?_⟩⟩
+  exact (stepDet_finite_iff_monotone fin σ v' w Ψ).1 hM h s y' e.symm (by simpa using hsub) hs
 
 end StepExact
 
-/- **A, refutation of the type-indexed conjecture.**  A `T` indexed by `(type, reading)` exists,
+/- A `T` indexed by `(type, reading)` exists,
 but `D'` is not a function of `D`: the type `∅` of `false` is hidden below the type of `true`. -/
 namespace Examples.TypeIndexedRefutation
 
@@ -262,77 +217,14 @@ theorem typeT_not_enough :
 
 end Examples.TypeIndexedRefutation
 
-/- **A, infinite types.**  Monotonicity (determinism over the finite families) is not enough when
-types are infinite: an increasing chain of types exhausts the type of `none` without reaching
-it. -/
-namespace Examples.InfiniteTypeChain
-
-def ψk (k : ℕ) : Set (Option ℕ) := {h | h = none ∨ ∃ n, h = some n ∧ k < n}
-def Ψ : Set (Set (Option ℕ)) := Set.range ψk
-def w : Option ℕ → Unit := fun _ => ()
-def σ : Option ℕ → Unit → Prop := fun z _ => z = none
-
-theorem bound (F : Finset (Set (Option ℕ))) (hF : ↑F ⊆ InfiniteTypeChain.Ψ) :
-    ∃ N, ∀ m, N ≤ m → ∀ ψ ∈ F, some m ∈ ψ := by
-  induction F using Finset.induction_on with
-  | empty => exact ⟨0, fun _ _ ψ hψ => absurd hψ (Finset.notMem_empty ψ)⟩
-  | @insert ψ F _ ih =>
-    rw [Finset.coe_insert, Set.insert_subset_iff] at hF
-    obtain ⟨⟨k, rfl⟩, hF⟩ := hF
-    obtain ⟨N, hN⟩ := ih hF
-    refine ⟨max N (k + 1), fun m hm φ hφ => ?_⟩
-    rcases Finset.mem_insert.mp hφ with rfl | hφ
-    · exact Or.inr ⟨m, rfl, by omega⟩
-    · exact hN m (le_trans (le_max_left _ _) hm) φ hφ
-
-theorem monotone : StepDet {H | H.Finite} id σ id w InfiniteTypeChain.Ψ := by
-  rw [stepDet_finite_iff_monotone]
-  intro h₁ h₂ y' _ hsub hs
-  obtain ⟨_, hz, -⟩ := hs
-  simp only [σ, id] at hz
-  subst hz
-  refine ⟨(), ?_, rfl⟩
-  simp only [σ, id]
-  cases h₂ with
-  | none => rfl
-  | some n =>
-    exfalso
-    have hmem : ψk n ∈ typeOf InfiniteTypeChain.Ψ (none : Option ℕ) := ⟨⟨n, rfl⟩, Or.inl rfl⟩
-    obtain ⟨-, h⟩ := hsub hmem
-    rcases h with h | ⟨m, hm, hlt⟩
-    · simp at h
-    · simp only [Option.some.injEq] at hm
-      omega
-
-theorem monotone_not_enough :
-    StepDet {H | H.Finite} id σ id w InfiniteTypeChain.Ψ ∧ ¬ StepDet Set.univ id σ id w InfiniteTypeChain.Ψ := by
-  refine ⟨monotone, fun hdet => ?_⟩
-  have hD : D (w ∘ id) InfiniteTypeChain.Ψ (Set.range some) = D (w ∘ id) InfiniteTypeChain.Ψ (insert none (Set.range some)) := by
-    funext y
-    ext F
-    constructor
-    · rintro ⟨hF, h, hh, hv, hs⟩
-      exact ⟨hF, h, Set.mem_insert_of_mem _ hh, hv, hs⟩
-    · rintro ⟨hF, -, -, -, -⟩
-      obtain ⟨N, hN⟩ := bound F hF
-      exact ⟨hF, some N, ⟨N, rfl⟩, rfl, hN N le_rfl⟩
-  have hD' := hdet _ trivial _ trivial hD
-  have hm : (∅ : Finset (Set (Option ℕ))) ∈ D' id σ id InfiniteTypeChain.Ψ (insert none (Set.range some)) () :=
-    ⟨by simp, none, Set.mem_insert _ _, (), rfl, rfl, by simp⟩
-  rw [← hD'] at hm
-  obtain ⟨_, h, hh, z', hz, _, _⟩ := hm
-  obtain ⟨n, rfl⟩ := hh
-  simp [σ] at hz
-
-end Examples.InfiniteTypeChain
-
-/-! ## B. Minimality of `(D H_base, A)` for admit/withdraw -/
+/-! ## Admission and withdrawal -/
 
 section AdmitWithdraw
 
 variable {Hist Y : Type*} (v : Hist → Y) (Ψ : Set (Set Hist))
 
-/-- Canonical equivalence of states `(H, A)`: equal answers after every op sequence. -/
+/-- The states `(H, A)` and `(H', A')` give equal answers after every sequence of admissions and withdrawals of grounds
+in `Ψ`. -/
 def OpEquiv (H : Set Hist) (A : Finset (Set Hist)) (H' : Set Hist) (A' : Finset (Set Hist)) :
     Prop :=
   ∀ ops : List (Op (Set Hist)), (∀ o ∈ ops, o.ground ∈ Ψ) →
@@ -370,7 +262,6 @@ theorem run_admits (L : List (Set Hist)) (F : Finset (Set Hist)) :
     simp only [Finset.mem_union, Finset.mem_insert, List.mem_toFinset, List.mem_cons]
     tauto
 
-/-- Every pair `(A \ W) ∪ I`, `(A' \ W) ∪ I` is reached by one op sequence. -/
 theorem opEquiv_reach {H H' : Set Hist} {A A' : Finset (Set Hist)}
     (he : OpEquiv v Ψ H A H' A') (W I : Finset (Set Hist)) (hW : ↑W ⊆ Ψ) (hI : ↑I ⊆ Ψ) :
     surv v H ((A \ W) ∪ I) = surv v H' ((A' \ W) ∪ I) := by
@@ -399,8 +290,6 @@ theorem inert_of_surv {H : Set Hist} {E : Finset (Set Hist)} (hE : ↑E ⊆ Ψ)
   intro y J hJ
   rw [← mem_surv_iff v Ψ H y (union_subset_Ψ Ψ hE hJ), ← mem_surv_iff v Ψ H y hJ, h J hJ]
 
-/-- **B, exact characterization.**  `(H, A) ~ (H', A')` iff `D H = D H'` and the symmetric
-difference of the admitted sets is inert for `D H`. -/
 theorem opEquiv_iff (H H' : Set Hist) (A A' : Finset (Set Hist)) (hA : ↑A ⊆ Ψ)
     (hA' : ↑A' ⊆ Ψ) :
     OpEquiv v Ψ H A H' A' ↔
@@ -488,7 +377,6 @@ theorem opEquiv_iff (H H' : Set Hist) (A A' : Finset (Set Hist)) (hA : ↑A ⊆ 
     rw [mem_surv_iff v Ψ H y hX, mem_surv_iff v Ψ H' y hX', ← hD, ← hI y _ hX, heq,
       hI y _ hX']
 
-/-- Inertness of a finite set is inertness of each of its grounds. -/
 theorem inert_iff_forall (H : Set Hist) (E : Finset (Set Hist)) (hE : ↑E ⊆ Ψ) :
     Inert Ψ (D v Ψ H) E ↔ ∀ ψ ∈ E, Inert Ψ (D v Ψ H) {ψ} := by
   constructor
@@ -520,13 +408,6 @@ theorem inert_iff_forall (H : Set Hist) (E : Finset (Set Hist)) (hE : ↑E ⊆ �
       have h2 := (hψ y (E' ∪ J) hE'J).mpr h1
       rwa [← Finset.union_assoc, ← Finset.insert_eq] at h2
 
-/-- `(D H, A)` is sufficient for the canonical equivalence. -/
-theorem opEquiv_of_D_eq (H H' : Set Hist) (A : Finset (Set Hist)) (hA : ↑A ⊆ Ψ)
-    (hD : D v Ψ H = D v Ψ H') : OpEquiv v Ψ H A H' A := by
-  intro ops hops
-  exact surv_run_determined v Ψ H H' hD ops A hA hops
-
-/-- A single ground is inert iff admitting it never changes membership in the record. -/
 theorem inert_singleton_iff (H : Set Hist) {ψ : Set Hist} :
     Inert Ψ (D v Ψ H) {ψ} ↔ ∀ y (G : Finset (Set Hist)), insert ψ G ∈ D v Ψ H y ↔ G ∈ D v Ψ H y := by
   constructor
@@ -540,8 +421,6 @@ theorem inert_singleton_iff (H : Set Hist) {ψ : Set Hist} :
   · intro h y G _
     rw [← Finset.insert_eq]; exact h y G
 
-/-- **B, exact characterization, groundwise.**  `(H, A) ~ (H', A')` iff `D H = D H'` and every
-ground in which `A` and `A'` differ is inert in `D H`. -/
 theorem opEquiv_iff_grounds (H H' : Set Hist) (A A' : Finset (Set Hist)) (hA : ↑A ⊆ Ψ)
     (hA' : ↑A' ⊆ Ψ) :
     OpEquiv v Ψ H A H' A' ↔
@@ -557,9 +436,6 @@ theorem opEquiv_iff_grounds (H H' : Set Hist) (A A' : Finset (Set Hist)) (hA : �
   rw [opEquiv_iff v Ψ H H' A A' hA hA', inert_iff_forall v Ψ H _ hE]
   simp only [inert_singleton_iff]
 
-/-- **B, coarseness.**  Any record `r` of states from which the answer after every admit/withdraw
-run is a function determines `D` of the base, and can separate admitted sets only by non-inert
-grounds. -/
 theorem record_determines_D {ρ : Type*} (r : Set Hist → Finset (Set Hist) → ρ)
     (hr : ∀ ops : List (Op (Set Hist)), (∀ o ∈ ops, o.ground ∈ Ψ) →
       ∃ g : ρ → Set Y, ∀ H A, ↑A ⊆ Ψ → surv v H (run ops A) = g (r H A))
@@ -575,7 +451,7 @@ theorem record_determines_D {ρ : Type*} (r : Set Hist → Finset (Set Hist) →
 
 end AdmitWithdraw
 
-/- **B, not minimal.**  On base `univ : Set Bool` with `Ψ = {{true}}`, admitting `{true}` never
+/- On base `univ : Set Bool` with `Ψ = {{true}}`, admitting `{true}` never
 changes an answer, though `false ∉ {true}`: `(univ, ∅) ~ (univ, {{true}})`.  On the empty base
 every two admitted sets are equivalent. -/
 

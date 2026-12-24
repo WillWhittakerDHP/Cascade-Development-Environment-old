@@ -7,9 +7,9 @@ Start: `cascadelab trial show counts-under-deletion`, then `trial status` and `t
 
 - **sql-rows@1** (SQLite, one row per pair) and **fn-rows@1** (adjacency map in Python) are independent
   realizations of the full demand. Both pass every workload against `reference.py` (an explicit set of pairs).
-- **counts-only@1** keeps only the counts and decrements on every request. It is the deliberate failure: first
+- **counts-only@1** keeps only the counts and decrements on every request. First
   divergence on the crossed family {(0,1),(1,0)} after `delete (0,0)`; minimal witness {(0,1)} then `delete (0,0)`
-  (`witnesses/`, regression `absent-pair-delete`). Retired with that reason; still replayable.
+  (`witnesses/`, regression `absent-pair-delete`). Retired; still replayable.
 - **counts-only@2** is the same rule under a narrowed demand (`counts-after-present-deletions`: the caller promises
   each deleted pair is present). It passes where the precondition holds and is `not_applicable` elsewhere. Its
   ground, `grounds/CountsDelete.lean`, proves the rule exact under that precondition and wrong without it, for a Lean

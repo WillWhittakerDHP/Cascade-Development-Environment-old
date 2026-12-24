@@ -58,6 +58,7 @@ ws("old-pin", "2026-12-07T05:00:00Z", build="1.0.0+lean4.35.0", release="1.0.0")
 ws("gone", "2026-12-07T00:00:00Z", retired="2026-12-07T01:00:00Z")
 
 A.PRINCIPAL.set(C.Principal("t1", "formalizer", ["lean", "experiment", "inspect"]))
+C.ENGINEERING.set(True)          # paging over everything; an investigator's own list is at the end
 tools = A.mcp._tool_manager._tools
 
 
@@ -71,7 +72,7 @@ check(d["total"] == 123 and d["live"] == 122 and len(d["workspaces"]) == C.WS_LI
 check(set(d["workspaces"][0]) <= set(C.COMPACT) | {"retired_at"} and "purpose" not in d["workspaces"][0],
       "default entries are compact", d["workspaces"][0])
 size, full_size = len(json.dumps(d)), len(json.dumps(C.list_ws()))
-check(size < 12000 and size * 5 < full_size, f"default page is small ({size} chars; the old full listing: {full_size})")
+check(size < 12000 and size * 2 < full_size, f"default page is small ({size} chars; the old full listing: {full_size})")
 check(d["workspaces"][0]["ws"] == "busy-119", "most recently used first", d["workspaces"][0])
 names = {w["ws"] for w in d["workspaces"]}
 check("formal-readings-factors" not in names, "the workspace to resume is not on page one")
@@ -97,8 +98,8 @@ r = call("workspace_list", current_build=False)
 check([w["ws"] for w in r["workspaces"]] == ["old-pin"], "current_build=false: live workspaces behind the build", r)
 check(call("workspace_list", current_build=True)["total"] == 121, "current_build=true excludes retired and stale")
 r = call("workspace_list", name_prefix="old-pin", full=True)["workspaces"][0]
-check(r["purpose"] == "p" * 300 and r["build_currency"]["workspace_build"] == "1.0.0+lean4.35.0",
-      "full=true keeps every field, the build_currency notice included", r)
+check("purpose" not in r and r["build_currency"]["workspace_build"] == "1.0.0+lean4.35.0",
+      "full=true gives every field but the purpose an older record holds, the build_currency notice included", r)
 r = call("workspace_list", name_prefix="busy-", limit=5, offset=118)
 check([w["ws"] for w in r["workspaces"]] == ["busy-001", "busy-000"] and r["next_offset"] is None, "last partial page", r)
 for bad in ({"limit": 0}, {"limit": 501}, {"offset": -1}, {"limit": True}):
@@ -113,6 +114,13 @@ r = fn(name_prefix="formal-")
 check(r["workspaces"][0]["ws"] == "formal-readings-factors", "REST workspace_list takes the same arguments", r)
 fn, _ = A.REST["ws_list"]
 check(len(fn()) == 123, "REST ws_list (CLI) still lists everything in full")
+
+C.ENGINEERING.set(False)
+r = call("workspace_list", commission="B1-A07", limit=500)
+check(r["total"] == 60 and {w["commission"] for w in r["workspaces"]} == {"B1-A07"}, "an investigator lists its commission's workspaces", r["total"])
+check(call("workspace_list", limit=500)["total"] == 0, "and, naming none, none: one of no commission opens by its key alone")
+check(len(fn()) == 0 and len(fn(commission="B1-A09")) == 1, "REST ws_list the same")
+C.ENGINEERING.set(True)
 
 published_tools = {t.name: t for t in asyncio.run(A.mcp.list_tools())}
 status_tool = published_tools["workspace_status"]

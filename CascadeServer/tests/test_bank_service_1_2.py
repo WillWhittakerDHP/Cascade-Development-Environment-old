@@ -67,17 +67,17 @@ class Service(unittest.TestCase):
         self.assertEqual((S.claim_ref("New.name"), S.claim_ref("Old.name"), S.claim_ref("abcd2345")), (ref, ref, "abcd2345"))
         self.refused(S.claim_ref, "Nobody.knows", "claim_record")
         self.refused(S.claim_ref, "a list, of names", "claim_record")
-        base = {"families": 2, "participant_id": "lead", "purpose": "x"}
+        base = {"families": 2, "participant_id": "lead"}
         one = S.draw({**base, "request_id": "decl-draw-1", "commission": "C1", "claim_record": "Old.name@" + "d" * 32})
         S.close({"batch": "decl-draw-1", "outcome": "completed", "participant_id": "lead"})
-        self.assertEqual(S.provenance({"batch": "decl-draw-1"})["claim_now"]["now"]["name"], "New.name")
+        self.assertEqual(S.provenance({"batch": "decl-draw-1", "viewer": "engineering"})["claim_now"]["now"]["name"], "New.name")
         seal = S.seal({"request_id": "decl-seal-1", "commission": "C2", "sealed_by": "lead", "claim": "secret",
                        "claim_record": "New.name"})
         two = S.draw({**base, "request_id": "decl-draw-2", "commission": "C2", "participant_id": "banker-1",
                       "seal_id": seal["seal_id"]})
         self.assertFalse(set(one["provenance"]["families"]) & set(two["provenance"]["families"]))
         # neither this draw's record nor another's shows what the sealed identity excluded, until it is opened
-        p = S.provenance({"batch": "decl-draw-2"})
+        p = S.provenance({"batch": "decl-draw-2", "viewer": "engineering"})
         self.assertNotIn("New.name", json.dumps(p))
         self.assertEqual(p["rule"]["evaluation"]["usage_review"]["excluded_families"], "withheld")
         self.assertFalse([k for e in p["events"] for k in e if k in S.W.CLAIM_DERIVED])
@@ -86,13 +86,13 @@ class Service(unittest.TestCase):
         for i, claim in enumerate(("New.name", "New.name@" + "e" * 32, "abcd2345", None)):
             S.draw({**base, "families": 1, "request_id": f"decl-other-{i}", "commission": f"C{i + 5}", "claim_record": claim})
             S.close({"batch": f"decl-other-{i}", "outcome": "completed", "participant_id": "lead"})
-            p = S.provenance({"batch": f"decl-other-{i}"})
+            p = S.provenance({"batch": f"decl-other-{i}", "viewer": "engineering"})
             self.assertIn("whether 2 families", p["withheld"])          # the same whatever this draw's claim is
             left = p["rule"]["evaluation"]["usage_review"]["excluded_families"]
             self.assertFalse(set(two["provenance"]["families"]) & set(left))
         self.assertEqual(S.unseal({"seal_id": seal["seal_id"], "request_id": "decl-draw-2",
                                    "participant_id": "banker-1"})["claim_record"], ref)
-        p = S.provenance({"batch": "decl-draw-2"})
+        p = S.provenance({"batch": "decl-draw-2", "viewer": "engineering"})
         self.assertEqual(p["claim_now"]["now"]["name"], "New.name")
         self.assertTrue(set(one["provenance"]["families"]) <= set(p["rule"]["evaluation"]["usage_review"]["excluded_families"]))
         table(self.root / "table" / "resolver.json", at="Newer.name")          # a new edition is read without a restart
@@ -101,10 +101,9 @@ class Service(unittest.TestCase):
 
     def test_a_card_is_one_claim_before_and_after_its_key(self):
         S = self.S
-        S.draw({"request_id": "card-draw-1", "families": 2, "commission": "C1", "participant_id": "lead", "purpose": "x",
+        S.draw({"request_id": "card-draw-1", "families": 2, "commission": "C1", "participant_id": "lead",
                 "claim_record": "2026-12-08-a-claim"})
-        S.validate_draw({"request_id": "card-draw-2", "families": 2, "commission": "C2", "participant_id": "lead",
-                         "purpose": "x", "claim_record": "abcd2345", "claim_record_ids": ["2026-12-08-a-claim", "abcd2345"]})
+        S.validate_draw({"request_id": "card-draw-2", "families": 2, "commission": "C2", "participant_id": "lead", "claim_record": "abcd2345", "claim_record_ids": ["2026-12-08-a-claim", "abcd2345"]})
         self.assertTrue(S.CL.may_be_same("abcd2345", "2026-12-08-a-claim"))
         self.refused(S.card_ids, {"claim_record_ids": ["no such form"]}, "claim_record_ids")
 
@@ -113,18 +112,18 @@ class Service(unittest.TestCase):
         table(self.root / "table" / "resolver.json")
         S.resolver()
         cid = json.loads(S.W._coll(S.WD).read_text())["cases"][0]["id"]
-        S.open_({"request_id": "open-app-01", "case_id": cid, "participant_id": "lead", "reason": "r", "commission": "C1"})
+        S.open_({"request_id": "open-app-01", "case_id": cid, "participant_id": "lead", "reason": "examination", "commission": "C1"})
         body = {"request_id": "apply-0001", "case_id": cid, "commission": "C1", "participant_id": "lead",
-                "declarations": [{"declaration": "New.name", "premises": [{"premise": "one source"}]}]}
+                "declarations": [{"declaration": "New.name", "premises": [{"premise": "oneSource g"}]}]}
         r = S.apply_(body)
         self.assertEqual((r["outstanding"], S.apply_(body)["replayed"]), (1, True))
         self.refused(S.apply_, {**body, "request_id": "apply-0002", "declarations": [{"premises": []}]}, "declaration")
-        q = {"declaration": "Old.name", "commission": "C2", "participant_id": "critic", "purpose": "compare"}
+        q = {"declaration": "Old.name", "commission": "C2", "participant_id": "critic"}
         a = S.applications(q)["applications"][0]["declarations"][0]
         self.assertEqual((a["declaration"], a["standing"]), ("New.name@" + "d" * 32, "current"))
         self.assertEqual(S.applications({**q, "count_only": True})["applications"], 1)
-        names = S.cites()                                  # the integration check: names, nothing of the case
-        self.assertEqual(list(names), ["names"])
+        names = S.cites()                                  # names and applications' ids, nothing of the case
+        self.assertEqual((list(names), names["applications"]), (["names", "applications"], [r["application_id"]]))
         self.assertTrue(names["names"] and all("@" not in n for n in names["names"]))
 
     def refused(self, fn, body, field):
@@ -136,11 +135,11 @@ class Service(unittest.TestCase):
 
     def test_refusals_name_the_field_and_rule(self):
         S = self.S
-        self.refused(S.open_, {"request_id": "open-000001", "case_id": "SYN-1", "reason": "r",
+        self.refused(S.open_, {"request_id": "open-000001", "case_id": "SYN-1", "reason": "examination",
                                "participant_id": "p"}, "commission")
-        self.refused(S.find, {"topic": "synthetic", "participant_id": "p", "purpose": "x"}, "commission")
-        self.refused(S.find, {"commission": "C", "participant_id": "p", "purpose": "x"}, "topic")
-        self.refused(S.find, {"topic": "synthetic", "commission": "C", "participant_id": "p", "purpose": "x",
+        self.refused(S.find, {"topic": "synthetic", "participant_id": "p"}, "commission")
+        self.refused(S.find, {"commission": "C", "participant_id": "p"}, "topic")
+        self.refused(S.find, {"topic": "synthetic", "commission": "C", "participant_id": "p",
                               "limit": 99}, "limit")
         self.refused(S.seal, {"request_id": "seal-req-0001", "commission": "C", "sealed_by": "lead"}, "claim")
         self.refused(S.seal, {"request_id": "seal-req-0001", "claim": "c", "sealed_by": "lead"}, "commission")
@@ -148,11 +147,9 @@ class Service(unittest.TestCase):
         self.refused(S.answers, {"request_id": "x", "participant_id": "p", "answers": "x"}, "request_id")
         self.refused(S.answers, {"request_id": "some-draw-1", "participant_id": "p", "answers": ""}, "answers")
         self.refused(S.unseal, {"seal_id": "bogus", "request_id": "some-draw-1", "participant_id": "p"}, "seal_id")
-        self.refused(S.amend, {"request_id": "some-draw-1", "participant_id": "p"}, "note")
-        self.refused(S.draw, {"request_id": "draw-req-0001", "families": 2, "commission": "C", "participant_id": "p",
-                              "purpose": "x", "seal_id": "seal-0123456789abcdef", "claim": "visible"}, "claim")
-        self.refused(S.draw, {"request_id": "draw-req-0002", "families": 2, "commission": "C", "participant_id": "p",
-                              "purpose": "x", "seal_id": "not-a-seal"}, "seal_id")
+        self.refused(S.amend, {"request_id": "some-draw-1", "participant_id": "p"}, "correction")
+        self.refused(S.draw, {"request_id": "draw-req-0001", "families": 2, "commission": "C", "participant_id": "p", "seal_id": "seal-0123456789abcdef", "claim": "visible"}, "claim")
+        self.refused(S.draw, {"request_id": "draw-req-0002", "families": 2, "commission": "C", "participant_id": "p", "seal_id": "not-a-seal"}, "seal_id")
 
     def test_sealed_flow_and_provenance_order(self):
         S = self.S
@@ -165,8 +162,7 @@ class Service(unittest.TestCase):
                         "sealed_by": "lead"})
         self.assertTrue(again["replayed"])
         self.assertEqual(again["seal_id"], sd["seal_id"])
-        d = S.draw({"request_id": "sealed-draw-001", "families": 2, "commission": "C-S", "participant_id": "reader",
-                    "purpose": "blind", "seal_id": sd["seal_id"]})
+        d = S.draw({"request_id": "sealed-draw-001", "families": 2, "commission": "C-S", "participant_id": "reader", "seal_id": sd["seal_id"]})
         self.assertEqual(d["provenance"]["seal_id"], sd["seal_id"])
         msg = self.refused(S.unseal, {"seal_id": sd["seal_id"], "request_id": "sealed-draw-001",
                                       "participant_id": "lead"}, "request_id")
@@ -176,8 +172,8 @@ class Service(unittest.TestCase):
                      "answers")
         u = S.unseal({"seal_id": sd["seal_id"], "request_id": "sealed-draw-001", "participant_id": "lead"})
         self.assertEqual(u["claim"], "The sealed claim.")
-        S.amend({"request_id": "sealed-draw-001", "participant_id": "reader", "note": "later note"})
-        pv = S.provenance({"batch": "sealed-draw-001"})
+        S.amend({"request_id": "sealed-draw-001", "participant_id": "reader", "correction": {"question": "q1", "answer": "c"}})
+        pv = S.provenance({"batch": "sealed-draw-001", "viewer": "engineering"})
         kinds = [e["event"] for e in pv["events"]]
         for k in ("seal", "preregister", "select", "open_batch", "answers", "unseal", "amend"):
             self.assertIn(k, kinds)
@@ -187,10 +183,10 @@ class Service(unittest.TestCase):
 
     def test_find_open_and_exposure_summary(self):
         S = self.S
-        r = S.find({"topic": "synthetic situation", "commission": "C-R", "participant_id": "p", "purpose": "think",
+        r = S.find({"topic": "synthetic situation", "commission": "C-R", "participant_id": "p",
                     "limit": 2})
         self.assertEqual(len(r["results"]), 2)
-        o = S.open_({"request_id": "open-000002", "case_id": r["results"][0]["case_id"], "reason": "reference",
+        o = S.open_({"request_id": "open-000002", "case_id": r["results"][0]["case_id"], "reason": "comparison",
                      "participant_id": "p", "commission": "C-R"})
         self.assertIn("C-R", o["excluded_from"])
         ex = S.exposure({})
@@ -211,59 +207,38 @@ class Casebooks(unittest.TestCase):
                     "title": "Measurement and inquiry", "description": "Readings and what they can settle.",
                     "commission": "conversation", "participant_id": "curator"})
         S.casebook({"request_id": "cbk-assign-01", "action": "assign", "casebook": "measurement",
-                    "members": [{"case_id": f"SYN-{i}", "note": "a reading"} for i in range(0, 16, 2)],
+                    "members": [{"case_id": f"SYN-{i}"} for i in range(0, 16, 2)],
                     "commission": "conversation", "participant_id": "curator"})
 
     def tearDown(self):
         self.td.cleanup()
-
-    def test_population_documents(self):                     # 1.14.1
-        import os
-        S = self.S
-        orig = S.WD / "original"
-        os.chmod(orig, 0o755)
-        (orig / "GUIDE.md").write_text("a\nb\n")
-        c = S.catalogue({})
-        self.assertIn("GUIDE.md", c["population_documents"]["members"])
-        d = S.catalogue({"document": "GUIDE.md", "start_line": 2})
-        self.assertEqual((d["text"], d["status"]), ("b\n", "historical"))
-        for bad in ({"document": ""}, {"document": "GUIDE.md", "start_line": 0},
-                    {"document": "GUIDE.md", "start_line": True}):
-            with self.assertRaises(S.Bad):
-                S.catalogue(bad)
-        with self.assertRaises(SystemExit):
-            S.catalogue({"document": "cases/collection.json"})
 
     def test_catalogue_reading_and_draw(self):
         S = self.S
         c = S.catalogue({})
         self.assertEqual([b["id"] for b in c["casebooks"]], ["(whole bank)", "measurement"])
         self.assertEqual(c["casebooks"][1]["families"], 8)
-        r = S.find({"casebook": "measurement", "commission": "C-R", "participant_id": "p", "purpose": "think",
+        r = S.find({"casebook": "measurement", "commission": "C-R", "participant_id": "p",
                     "limit": 3, "read": True, "request_id": "read-req-0001"})
         self.assertEqual((r["mode"], len(r["results"])), ("random", 3))
         self.assertTrue(all("original" in x for x in r["results"]))
-        r2 = S.find({"casebook": "measurement", "commission": "C-R", "participant_id": "p", "purpose": "again",
+        r2 = S.find({"casebook": "measurement", "commission": "C-R", "participant_id": "p",
                      "limit": 3, "request_id": "read-req-0001"})
         self.assertEqual([x["case_id"] for x in r2["results"]], [x["case_id"] for x in r["results"]])
-        d = S.draw({"request_id": "cbk-draw-0001", "families": 2, "commission": "C-D", "participant_id": "lead",
-                    "purpose": "examine", "casebook": "measurement"})
+        d = S.draw({"request_id": "cbk-draw-0001", "families": 2, "commission": "C-D", "participant_id": "lead", "casebook": "measurement"})
         self.assertEqual(d["provenance"]["casebook"], "measurement")
         with self.assertRaises(S.Bad):
-            S.draw({"request_id": "cbk-draw-0002", "families": 2, "commission": "C-D", "participant_id": "lead",
-                    "purpose": "examine", "casebook": "Not An ID"})
+            S.draw({"request_id": "cbk-draw-0002", "families": 2, "commission": "C-D", "participant_id": "lead", "casebook": "Not An ID"})
 
     def test_authoring_with_origin_and_casebook(self):
         S = self.S
         a = S.add({"request_id": "add-req-00001", "case": {"original": "Two meters disagree. Which answers?"},
-                   "participant_id": "lead", "commission": "C-A", "developed_for": "a claim",
-                   "casebooks": {"measurement": "two instruments, one question"}})
+                   "participant_id": "lead", "commission": "C-A", "casebooks": ["measurement"]})
         self.assertEqual(a["casebooks"], ["measurement"])
-        self.assertTrue(a["developed_for_recorded"])
         L, s = S.ledger_state()
         self.assertIn(a["family"], S.W.authored_for(s, participant_id="lead", commission="C-A"))
         self.assertEqual(S.casebook({"request_id": "cbk-assign-01", "action": "assign", "casebook": "measurement",
-                                     "members": [{"case_id": f"SYN-{i}", "note": "a reading"} for i in range(0, 16, 2)],
+                                     "members": [{"case_id": f"SYN-{i}"} for i in range(0, 16, 2)],
                                      "commission": "conversation", "participant_id": "curator"})["replayed"], True)
 
 
@@ -286,14 +261,14 @@ class Repairs(unittest.TestCase):
     def cases(self):
         return json.loads((self.S.WD / "working" / "collection.json").read_text())["cases"]
 
-    def test_bad_note_then_corrected_retry_makes_one_case(self):
+    def test_bad_casebook_then_corrected_retry_makes_one_case(self):
         S, n0 = self.S, len(self.cases())
         body = {"request_id": "add-req-00009", "case": {"original": "Two gauges. Q?"}, "participant_id": "a",
-                "commission": "conversation", "casebooks": {"measurement": "n" * 2000}}
+                "commission": "conversation", "casebooks": {"measurement": "a remark"}}
         with self.assertRaises((S.Bad, SystemExit)):
             S.add(body)
         self.assertEqual(len(self.cases()), n0)
-        body["casebooks"] = {"measurement": "two gauges, one question"}
+        body["casebooks"] = ["measurement"]
         r = S.add(body)
         self.assertEqual(len(self.cases()), n0 + 1)
         self.assertEqual(S.add(body)["id"], r["id"])                       # and a repeat replays it
@@ -302,8 +277,7 @@ class Repairs(unittest.TestCase):
     def test_survey_through_the_service(self):
         S = self.S
         S.survey({"action": "start", "survey": "svc-survey", "commission": "conversation", "participant_id": "lead"})
-        r = S.find({"survey": "svc-survey", "offset": 0, "limit": 5, "commission": "C", "participant_id": "p",
-                    "purpose": "survey"})
+        r = S.find({"survey": "svc-survey", "offset": 0, "limit": 5, "commission": "C", "participant_id": "p"})
         self.assertEqual((r["mode"], r["next_offset"]), ("survey", 5))
         st = S.survey({"action": "status", "survey": "svc-survey"})
         self.assertEqual(st["covered"], 5)
@@ -329,10 +303,8 @@ class Repairs(unittest.TestCase):
     def test_setting_draw_and_split_through_the_service(self):           # 1.16.0 (Owner, 9 Dec 2026; #327)
         S = self.S
         with self.assertRaises(S.Bad):
-            S.draw({"request_id": "set-draw-00", "families": 1, "commission": "C-1", "participant_id": "lead",
-                    "purpose": "p", "setting": "office"})
-        d = S.draw({"request_id": "set-draw-01", "families": 1, "commission": "C-1", "participant_id": "lead",
-                    "purpose": "residential only", "setting": "residential"})
+            S.draw({"request_id": "set-draw-00", "families": 1, "commission": "C-1", "participant_id": "lead", "setting": "office"})
+        d = S.draw({"request_id": "set-draw-01", "families": 1, "commission": "C-1", "participant_id": "lead", "setting": "residential"})
         self.assertEqual(d["provenance"]["setting"], "residential")
         cid = sorted(c["id"] for c in S.LV._cases(S.WD).values() if c["family"] == "syn-family-3")[0]
         r = S.add({"request_id": "svc-split-01", "participant_id": "author", "commission": "C-auth",
@@ -344,10 +316,8 @@ class Repairs(unittest.TestCase):
         S = self.S
         for bad in (["C-2"], "C-1", ["C-1", "C-1"], ["C-1", "bad name!"]):
             with self.assertRaises(S.Bad):
-                S.draw({"request_id": "line-bad-01", "families": 1, "commission": "C-1", "participant_id": "lead",
-                        "purpose": "p", "commission_line": bad})
-        body = {"request_id": "line-draw-01", "families": 2, "commission": "C-7", "participant_id": "lead",
-                "purpose": "line", "commission_line": ["C-7", "C-6"]}
+                S.draw({"request_id": "line-bad-01", "families": 1, "commission": "C-1", "participant_id": "lead", "commission_line": bad})
+        body = {"request_id": "line-draw-01", "families": 2, "commission": "C-7", "participant_id": "lead", "commission_line": ["C-7", "C-6"]}
         d = S.draw(body)
         fams = set(d["provenance"]["families"])
         pre = next(e for e in S.W._ledger(S.WD)["events"] if e["event"] == "preregister"

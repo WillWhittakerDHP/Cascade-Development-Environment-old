@@ -1,6 +1,12 @@
 import Cascade.Support
 
-/-! Infinite premise catalogues with a finite set of representative counterexamples. -/
+/-!
+# Infinite premise catalogues with finitely many representative counterexamples
+
+If finitely many forbidden situations represent all of them (`CoversBad`), an excluding set contains a support with at
+most one premise per representative (`small_support_of_cover`).  In the diagonal example each row has one possible
+blocker, and the full catalogue is the only excluding set (`diagonal_excludes_iff`).
+-/
 
 namespace Cascade.Support.Catalogues.CounterexampleCovers
 
@@ -13,8 +19,6 @@ def CoversBad {M P A : Type} (base : Set M) (prem : P → M → Prop) (q : M →
   (∀ r ∈ R, r ∈ base ∧ q r ∈ X) ∧
   ∀ m ∈ base, q m ∈ X → ∃ r ∈ R, ∀ p ∈ S, ¬ prem p r → ¬ prem p m
 
-/-- A finite set of representative forbidden situations is an alternative to a
-    finite catalogue. Some support has at most one premise per representative. -/
 theorem small_support_of_cover {M P A : Type} {base : Set M} {prem : P → M → Prop}
     {q : M → A} {X : Set A} {S C : Set P} (hSC : S ⊆ C)
     (hx : Excludes base prem q X S) {R : Finset M} (hR : CoversBad base prem q X S R) :
@@ -41,8 +45,6 @@ theorem small_support_of_cover {M P A : Type} {base : Set M} {prem : P → M →
   calc E.card ≤ (Finset.univ : Finset ↥R).card := Finset.card_image_le
        _ = R.card := by simp
 
-/-- In the diagonal example every bad row has just one possible blocker.
-    Excluding all rows needs every such premise. -/
 theorem diagonal_excludes_iff {P : Type} (S : Set P) :
     Excludes Set.univ (fun p m : P => p ≠ m) (fun _ : P => ()) Set.univ S ↔ S = Set.univ := by
   constructor

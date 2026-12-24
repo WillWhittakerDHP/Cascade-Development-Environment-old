@@ -48,15 +48,15 @@ check(refused(lambda: S.close({"batch": "no-such-batch", "outcome": "withdrawn",
               "no drawn batch"), "unknown batch refused")
 check(refused(lambda: S.close({"batch": "closetest-a1", "outcome": "withdrawn", "participant_id": ""}),
               "participant_id"), "participant_id required")
-r = S.close({"batch": "closetest-a1", "outcome": "withdrawn", "participant_id": "eng", "note": "plumbing test"})
+r = S.close({"batch": "closetest-a1", "outcome": "withdrawn", "participant_id": "eng", "note": "PLANTED"})
 check(r == {"batch": "closetest-a1", "closed": True, "outcome": "withdrawn"}, "withdrawn closes")
 e = json.loads((root / "wd/LEDGER.json").read_text())["events"][-1]
-check((e.get("batch"), e.get("outcome"), e.get("note")) == ("closetest-a1", "withdrawn", "plumbing test"),
-      "the closing and its note are in the ledger")
+check((e.get("batch"), e.get("outcome"), e.get("note")) == ("closetest-a1", "withdrawn", None),
+      "the closing is in the ledger, without a remark")
 check(S.close({"batch": "closetest-a1", "outcome": "withdrawn", "participant_id": "eng"}).get("replayed") is True,
       "closing again replays and changes nothing")
 draw("closetest-b1")
-check(S.close({"batch": "closetest-b1", "outcome": "completed", "participant_id": "eng", "note": ""})["closed"],
-      "completed closes a drawn (opened) batch; an empty note is no note")
+check(S.close({"batch": "closetest-b1", "outcome": "completed", "participant_id": "eng"})["closed"],
+      "completed closes a drawn (opened) batch")
 print(f"\n{passed} passed, {failed} failed  ({root})")
 sys.exit(1 if failed else 0)

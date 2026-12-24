@@ -1,14 +1,14 @@
 import Mathlib
 
 /-!
-# Two analytical examples: nontransitive closeness, and unobserved decay
+# Nontransitive closeness, and unobserved decay
 
-* `Closeness.*` (card nqd9s33p, "Exact partitions and numerical reliability"): for `ε > 0`, `0` is within
-  `ε` of `ε` and `ε` of `2ε`, but `0` is not within `ε` of `2ε`; closeness within `ε` is not transitive,
-  hence not the relation of a partition.
-* `Decay.*` (card qm3xfrf6, "Pointwise convergence is not uniform finite-time warrant"): with
-  `x_n = 2^(-n) x₀` and an identically zero reading, the current possible family at every stage is all
+* `Closeness.not_transitive`: for `ε > 0`, `0` is within `ε` of `ε` and `ε` of `2ε`, but `0` is not within `ε` of
+  `2ε`.  So closeness within `ε` is not transitive.
+* `Decay.*`: with `x_n = 2^(-n) x₀` and an identically zero reading, the current possible family at every stage is all
   of `ℝ` when `x₀` is unrestricted, and is `[-2^(-n) R, 2^(-n) R]` when `|x₀| ≤ R` is supplied.
+  Every trajectory tends to `0`, yet without the bound the criterion `|x_n| ≤ τ`, for `τ > 0`, stays open at every
+  stage; with the bound it is settled from the first stage with `2^(-n) R ≤ τ` on (`tolerance_settled`).
 -/
 
 set_option autoImplicit false
@@ -30,11 +30,6 @@ theorem not_transitive {ε : ℝ} (hε : 0 < ε) :
     rw [show (0 : ℝ) - 2 * ε = -(2 * ε) by ring, abs_neg, abs_of_pos (by linarith)]
     linarith
 
-theorem not_equivalence {ε : ℝ} (hε : 0 < ε) : ¬ Equivalence (Close ε) := by
-  intro h
-  obtain ⟨h1, h2, h3⟩ := not_transitive hε
-  exact h3 (h.trans h1 h2)
-
 end Cascade.Observation.Recovery.ToleranceAndDecay.Closeness
 
 namespace Cascade.Observation.Recovery.ToleranceAndDecay.Decay
@@ -46,7 +41,6 @@ noncomputable def state (n : ℕ) (x₀ : ℝ) : ℝ := (2 : ℝ)⁻¹ ^ n * x�
 zero, so it excludes nothing). -/
 noncomputable def current (P : Set ℝ) (n : ℕ) : Set ℝ := state n '' P
 
-/-- **Unrestricted initial states: every real is still possible at every stage.** -/
 theorem current_univ (n : ℕ) : current Set.univ n = Set.univ := by
   ext y
   simp only [current, Set.image_univ, Set.mem_range, Set.mem_univ, iff_true]
@@ -54,7 +48,6 @@ theorem current_univ (n : ℕ) : current Set.univ n = Set.univ := by
   simp only [state]
   rw [← mul_assoc, inv_pow, inv_mul_cancel₀ (by positivity), one_mul]
 
-/-- **A supplied bound `|x₀| ≤ R` makes the current family shrink to `[-2^(-n) R, 2^(-n) R]`.** -/
 theorem current_bounded (R : ℝ) (n : ℕ) :
     current {x | |x| ≤ R} n = Set.Icc (-((2 : ℝ)⁻¹ ^ n * R)) ((2 : ℝ)⁻¹ ^ n * R) := by
   have hc : (0 : ℝ) < (2 : ℝ)⁻¹ ^ n := by positivity
@@ -80,5 +73,19 @@ theorem current_bounded (R : ℝ) (n : ℕ) :
       · have := mul_le_mul_of_nonneg_left h2 hpos.le
         rw [e] at this; exact this
     · rw [← mul_assoc, inv_pow, inv_mul_cancel₀ (by positivity), one_mul]
+
+theorem tolerance_settled :
+    (∀ x, Filter.Tendsto (fun n => state n x) Filter.atTop (nhds 0)) ∧
+      (∀ τ > 0, ∀ n, (∃ y ∈ current Set.univ n, |y| ≤ τ) ∧ ∃ y ∈ current Set.univ n, τ < |y|) ∧
+      ∀ R τ n, (2 : ℝ)⁻¹ ^ n * R ≤ τ → ∀ m ≥ n, ∀ y ∈ current {x | |x| ≤ R} m, |y| ≤ τ := by
+  refine ⟨fun x => ?_, fun τ hτ n => ?_, fun R τ n h m hm y hy => ?_⟩
+  · simpa [state] using
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (2 : ℝ)⁻¹) (by norm_num) (by norm_num)).mul_const x
+  · simp only [current_univ, Set.mem_univ, true_and]
+    exact ⟨⟨0, by simpa using hτ.le⟩, τ + 1, (lt_add_one τ).trans_le (le_abs_self _)⟩
+  · obtain ⟨x, hx, rfl⟩ := hy
+    have hR : 0 ≤ R := (abs_nonneg x).trans hx
+    rw [state, abs_mul, abs_of_nonneg (by positivity)]
+    exact (mul_le_mul (pow_le_pow_of_le_one (by norm_num) (by norm_num) hm) hx (abs_nonneg _) (by positivity)).trans h
 
 end Cascade.Observation.Recovery.ToleranceAndDecay.Decay

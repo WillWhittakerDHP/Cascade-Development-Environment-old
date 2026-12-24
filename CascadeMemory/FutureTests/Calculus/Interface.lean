@@ -4,7 +4,7 @@ import CascadeMemory.Family.Fibres.FibreFamily
 /-!
 # Parts coupled through a read-only interface
 
-Letters of part 1 may READ part 2 through an interface map `ι : X₂ → I` but not write it;
+Letters of part 1 may read part 2 through an interface map `ι : X₂ → I` but not write it;
 letters of part 2 act on part 2 alone (`ILift`).
 
 1. `pre_inl_iface`: pulling a rectangle back along a reading letter gives the union, over
@@ -17,7 +17,7 @@ letters of part 2 act on part 2 alone (`ILift`).
    rectangle of `Q₁ × Q₂` along any word is covered, and (`future_iface`) the record on
    `Rect P₁ P₂` determines every future rectangle record.
 3. `Cascade.FutureTests.Calculus.Examples.Interface`: without the interface fibres in `P₂` the
-   conclusion fails.
+   conclusion fails (`bare_not_sufficient`).
 -/
 
 namespace Cascade.FutureTests.Calculus
@@ -51,15 +51,8 @@ theorem pre_inl_iface (o : O₁) (A : Set X₁) (B : Set X₂) :
     exact ⟨(a', b), ⟨ha', hb⟩, hr, rfl⟩
 
 theorem pre_inr_iface (o : O₂) (A : Set X₁) (B : Set X₂) :
-    pre (ILift ι R₁ R₂) (Sum.inr o) (A ×ˢ B) = A ×ˢ pre R₂ o B := by
-  ext ⟨a, b⟩
-  constructor
-  · rintro ⟨⟨y₁, y₂⟩, ⟨hy₁, hy₂⟩, he, hr⟩
-    have he' : y₁ = a := he
-    subst he'
-    exact ⟨hy₁, ⟨y₂, hy₂, hr⟩⟩
-  · rintro ⟨ha, ⟨y₂, hy₂, hr⟩⟩
-    exact ⟨(a, y₂), ⟨ha, hy₂⟩, rfl, hr⟩
+    pre (ILift ι R₁ R₂) (Sum.inr o) (A ×ˢ B) = A ×ˢ pre R₂ o B :=
+  pre_inr (O₁ := O₁) (fun _ _ _ => False) R₂ o A B
 
 /-- Closure of part-1 tests under pullback along every reading letter at every interface
 value. -/
@@ -89,7 +82,6 @@ def P₂bare (R₂ : O₂ → X₂ → X₂ → Prop) (Q₂ : Set (Set X₂)) : 
 theorem covered_self {X : Type*} (S : Set (Set X)) (T : Set X) (hT : T ∈ S) : Covered S T :=
   fun _ hx => ⟨T, hT, hx, subset_rfl⟩
 
-/-- Pullback along a letter preserves coverage by `S` when `S` is stable for that letter. -/
 theorem covered_pre {X O : Type*} (R : O → X → X → Prop) (S : Set (Set X)) (o : O)
     (hS : ∀ T ∈ S, Covered S (pre R o T)) (C : Set X) (hC : Covered S C) :
     Covered S (pre R o C) := by
@@ -108,8 +100,6 @@ theorem covered_pull {X O : Type*} (R : O → X → X → Prop) (S : Set (Set X)
   | nil => exact hC
   | cons o w ih => exact covered_pre R S o (hS o) _ ih
 
-/-- Every pullback of a grid cell `A ×ˢ B` (`A ∈ P₁`, `B ∈ P₂`) along any letter is a union
-of grid cells. -/
 theorem rect_iface_stable (Q₁ : Set (Set X₁)) (Q₂ : Set (Set X₂)) :
     ∀ l, ∀ T ∈ Rect (P₁ R₁ Q₁) (P₂ ι R₂ Q₂),
       Covered (Rect (P₁ R₁ Q₁) (P₂ ι R₂ Q₂)) (pre (ILift ι R₁ R₂) l T) := by
@@ -123,22 +113,18 @@ theorem rect_iface_stable (Q₁ : Set (Set X₁)) (Q₂ : Set (Set X₂)) :
   · rw [pre_inr_iface]
     exact covered_self _ _ ⟨A, hA, _, PreInterClosure.step o hB, rfl⟩
 
-/-- The record on the interface grid is preserved by every letter. -/
 theorem same_iface_post (Q₁ : Set (Set X₁)) (Q₂ : Set (Set X₂)) (D E : Set (X₁ × X₂))
     (h : Same (Rect (P₁ R₁ Q₁) (P₂ ι R₂ Q₂)) D E) (l : O₁ ⊕ O₂) :
     Same (Rect (P₁ R₁ Q₁) (P₂ ι R₂ Q₂))
       (post (ILift ι R₁ R₂) l D) (post (ILift ι R₁ R₂) l E) :=
   (update_iff_covered _ _).mpr (rect_iface_stable ι R₁ R₂ Q₁ Q₂) D E h l
 
-/-- Every pullback of a rectangle of `Q₁ × Q₂` along any mixed word is a union of cells
-of the interface grid `Rect P₁ P₂`. -/
 theorem pull_covered_iface (Q₁ : Set (Set X₁)) (Q₂ : Set (Set X₂))
     (A : Set X₁) (hA : A ∈ Q₁) (B : Set X₂) (hB : B ∈ Q₂) (w : List (O₁ ⊕ O₂)) :
     Covered (Rect (P₁ R₁ Q₁) (P₂ ι R₂ Q₂)) (pull (ILift ι R₁ R₂) (A ×ˢ B) w) :=
   covered_pull _ _ (rect_iface_stable ι R₁ R₂ Q₁ Q₂) _
     (covered_self _ _ ⟨A, ReadClosure.base hA, B, PreInterClosure.base (Or.inl hB), rfl⟩) w
 
-/-- Sufficiency: agreement on the interface grid fixes every future rectangle record. -/
 theorem future_iface (Q₁ : Set (Set X₁)) (Q₂ : Set (Set X₂)) (D E : Set (X₁ × X₂))
     (h : Same (Rect (P₁ R₁ Q₁) (P₂ ι R₂ Q₂)) D E) (w : List (O₁ ⊕ O₂)) :
     Same (Rect Q₁ Q₂) (run (ILift ι R₁ R₂) D w) (run (ILift ι R₁ R₂) E w) := by
@@ -150,23 +136,20 @@ end Interface
 
 end Cascade.FutureTests.Calculus
 
-/-! ## Separating example: the interface cells cannot be dropped -/
+/-! ## The interface cells cannot be dropped -/
 
 namespace Cascade.FutureTests.Calculus.Examples.Interface
 
 open Calculus
 
-/-- Part 1: is the role repaired? Part 2: which pump occupies it (`false` = pump 0).
-The repair letter succeeds only if pump 0 is the occupant. -/
+/-- The part-1 letter sets the part-1 bit to true when the part-2 bit is `false`, and otherwise keeps it. -/
 def R₁ : Unit → Bool → Bool → Bool → Prop := fun _ i a a' => a' = (a || !i)
 
-/-- The part-2 letter swaps the occupant. -/
+/-- The part-2 letter negates the part-2 bit. -/
 def R₂ : Unit → Bool → Bool → Prop := fun _ b b' => b' = !b
 
-/-- Test: "repaired". -/
 def Q₁ : Set (Set Bool) := {{true}}
 
-/-- Part 2 has only the trivial test. -/
 def Q₂ : Set (Set Bool) := {Set.univ}
 
 abbrev L := ILift (id : Bool → Bool) R₁ R₂
@@ -192,12 +175,11 @@ theorem P₂bare_sub : ∀ B ∈ P₂bare R₂ Q₂, B = Set.univ := by
   | step o _ ih => subst ih; ext b; simp [pre, R₂]
   | inter _ _ ih1 ih2 => subst ih1; subst ih2; simp
 
-/-- D and E agree on the grid without interface cells. -/
 theorem same_bare : Same (Rect (P₁ R₁ Q₁) (P₂bare R₂ Q₂)) D E := by
   rintro _ ⟨A, hA, B, hB, rfl⟩
   rcases P₁_sub A hA with rfl | rfl <;> rw [P₂bare_sub B hB] <;> simp [Hit, D, E]
 
-/-- Swap the occupant, then attempt the repair. -/
+/-- The part-2 letter, then the part-1 letter. -/
 def w : List (Unit ⊕ Unit) := [Sum.inr (), Sum.inl ()]
 
 theorem mixed_separates :
@@ -207,13 +189,11 @@ theorem mixed_separates :
   rw [hit_run, hit_run] at h1
   simp [Hit, D, E, w, pull, pre, ILift, R₁, R₂] at h1
 
-/-- Dropping the interface cells breaks sufficiency. -/
 theorem bare_not_sufficient :
     ¬ ∀ D E : Set (Bool × Bool), Same (Rect (P₁ R₁ Q₁) (P₂bare R₂ Q₂)) D E →
         ∀ w, Same (Rect Q₁ Q₂) (run L D w) (run L E w) :=
   fun h => mixed_separates (h Interface.D Interface.E same_bare Interface.w)
 
-/-- Consistency with `future_iface`: the interface grid does separate D and E. -/
 theorem iface_separates : ¬ Same (Rect (P₁ R₁ Q₁) (P₂ id R₂ Q₂)) D E :=
   fun h => mixed_separates (future_iface id R₁ R₂ Q₁ Q₂ D E h w)
 

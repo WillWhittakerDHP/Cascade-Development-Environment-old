@@ -5,18 +5,28 @@ import Cascade.Language.Locality
 import Cascade.Language.Explain
 
 /-!
-# B1-A04 critic-1 — checks on the lead's C6, C7, C8
+# Finite and infinite families in the class-relative converse
 
-Research Lean, not adopted.  Cascade 1.0.1.
+* For a nonempty finite list and a class closed under conjunction, if any two questions each possible over the list are
+  jointly possible, some member decides possibility for the whole class (`member_decider_of_meet_closed`).  The class
+  need not contain `True`.  Finiteness is needed: over `ℕ`, possibility for the questions `n ≤ x` has this property and
+  no point decides it (`no_decider_infinite`).
+* On a finite list of visible supported tables the positive existential sentences define every upward closed part
+  (`Cascade.Language.Definability.ListedFamilies.definable_iff_upClosed`).  On an infinite family they need not: among
+  the odd cycles and the edge, no such sentence holds of exactly those that receive an odd cycle
+  (`relative_not_definable`). This is stronger than `Cascade.Language.OddCycle.upset_not_definable`, which asks that the
+  sentence be right on all interpretations.
+* Each set of constraints that `Cascade.Language.Listed.explain` returns is a support, in the sense of
+  `Cascade.Support.IsSupport`, of the exclusion it explains (`explain_isSupport`).  The background is the list of tables
+  and the catalogue is the set of constraint indices.  With exclusion by the whole set, minimality one deletion at a
+  time, as in `Listed.Explanation.Sound`, is enough for a support (`isSupport_of_listed`).
 -/
 
 namespace Cascade.Bracket.Converse.Limits
 
-section C6
+section Deciders
 variable {M : Type*}
 
-/-- **C6, sharpened: `True ∈ Q` is idle.**  For a nonempty finite list and a conjunction-closed
-class, meet-closed possibility gives a member deciding possibility. -/
 theorem member_decider_of_meet_closed {Q : Set (M → Prop)}
     (hQ : ∀ q ∈ Q, ∀ q' ∈ Q, (fun x => q x ∧ q' x) ∈ Q) (Γ : List M) (hne : Γ ≠ [])
     (hP : ∀ q ∈ Q, ∀ q' ∈ Q, (∃ m ∈ Γ, q m) → (∃ m ∈ Γ, q' m) → ∃ m ∈ Γ, q m ∧ q' m) :
@@ -53,9 +63,6 @@ theorem member_decider_of_meet_closed {Q : Set (M → Prop)}
   obtain ⟨q, -, ⟨m, hm, hqm⟩, hall⟩ := key Γ hne fun m hm => hm
   exact hall m hm hqm
 
-/-- **C6, finiteness is needed.**  On `ℕ` with the class of up-rays `{x | n ≤ x}` (contains `True`,
-closed under conjunction), possibility over all of `ℕ` is meet-closed, yet no point decides
-possibility. -/
 theorem no_decider_infinite :
     let Q : Set (ℕ → Prop) := {q | ∃ n, q = fun x => n ≤ x}
     (fun _ => True) ∈ Q ∧ (∀ q ∈ Q, ∀ q' ∈ Q, (fun x => q x ∧ q' x) ∈ Q) ∧
@@ -72,15 +79,11 @@ theorem no_decider_infinite :
     have := (ht _ ⟨t + 1, rfl⟩).1 ⟨t + 1, trivial, le_rfl⟩
     exact Nat.lt_irrefl t this
 
-end C6
+end Deciders
 
-section C7
+section OddCycles
 open Cascade.Language Cascade.Language.OddCycle
 
-/-- **C7's docstring: the infinite analogue fails *relative to the family*, but the cited witness
-`OddCycle.upset_not_definable` is about definability over all interpretations.**  This is the
-relative witness: in the family `odd cycles ∪ {edge}`, the up-set of the odd cycles is upward closed
-within the family, yet no positive existential sentence agrees with it on the family. -/
 theorem relative_not_definable :
     let Γ : Set (Interp sig ℕ) := family ∪ {edge.toInterp}
     let P : Interp sig ℕ → Prop := fun I => ∃ J ∈ family, HomLE J I
@@ -96,16 +99,13 @@ theorem relative_not_definable :
     obtain ⟨J, hJ, hJe⟩ := (hdef _ (Or.inr rfl)).1 hedge
     exact not_bottoms ⟨edge_le, J, hJ, hJe⟩
 
-end C7
+end OddCycles
 
-section C8
+section Explanations
 open Cascade.Language Cascade.Support
 
 variable {σ : Signature}
 
-/-- Single-deletion data on a listed family, as `Listed.Explanation.Sound` states it, is a
-Chapter 9 support (`Cascade.Support.IsSupport`) of the exclusion of `X`, with the listed tables as
-background and the constraint indices below `n` as catalogue. -/
 theorem isSupport_of_listed (L : Listed σ) (q : Language.Question σ) (X : Cascade.Ans → Bool) (S : List ℕ)
     (hsub : ∀ i ∈ S, i < L.constraints.length)
     (hex : ∀ T ∈ L.tables, L.admitsAt S T = true → X (T.answer q) = false)
@@ -124,7 +124,6 @@ theorem isSupport_of_listed (L : Listed σ) (q : Language.Question σ) (X : Casc
   have := hx' T hfam
   exact this hX
 
-/-- **Every returned set of `Listed.explain` is a Chapter 9 support.** -/
 theorem explain_isSupport (L : Listed σ) (q : Language.Question σ) :
     match L.explain q with
     | .noAdmissible c => IsSupport {m | m ∈ L.tables} (fun p m => L.premise p m = true)
@@ -158,5 +157,5 @@ theorem explain_isSupport (L : Listed σ) (q : Language.Question σ) :
       (fun i hi => let ⟨T, hT, h, hn⟩ := hmin i hi; ⟨T, hT, h, by simpa using hn⟩)
     simpa using this
 
-end C8
+end Explanations
 end Cascade.Bracket.Converse.Limits

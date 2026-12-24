@@ -1,22 +1,18 @@
 import Mathlib
+import CascadeMemory.Form.Splits.Hull.LocalHull
 
 /-!
 # Finest splittings: the admission-respecting join, and infinite products with finite exclusion
 
-Cards gbj7be7j and p7287gk3 (B3-A08).  The definitions `glue`, `Splits`, `Agree`, `Local`, `SplitsS`,
-`RelSplits` and the lemmas `glue_agree`, `splits_iff_conj`, `splits_meet`, `splits_of_ker`, `splitsS_inf`,
-`splitsS_top`, `relSplits_iff_of_splits` were first given in `B3A08.Grouping`
-(lab/rr15-a08 6507490, `COMMISSIONS/B3-A08/organized/Grouping.lean`); they are declared here, once, and
-`Form/Splits/Closure/Groupings.lean` imports this file.
-
+* `Splits blk C`: gluing members of `C` group by group stays in `C`; equivalently `C` is a conjunction of conditions
+  that each read one group (`splits_iff_conj`), that is `LocalHull.LocalConj` for the fibres of `blk` as windows.
 * `splitsS_iff_le_finest`: for nonempty `A` with finest splitting `r`, `A` splits along `s` iff `r ≤ s`.
-* `respecting_iff` (gbj7be7j): for nonempty `D = C ∩ Γ`, with `rΓ`, `rD` finest for `Γ` and `D`, a partition
-  `b` respects `Γ` and implements `C` on `Γ` iff `rΓ ≤ b` and `rD ≤ b`; `finest_respecting`: the finest such
-  partition is `rΓ ⊔ rD`.
-* `splitsS_sInf_of_finiteExclusion` (p7287gk3): if `C` is nonempty and every configuration outside `C` is
-  excluded by its restriction to a finite set of coordinates, the meet of any family of splitting
-  partitions splits; hence `exists_finest_of_finiteExclusion` (no finiteness of coordinates or values).
-* `FiniteSupport.*`: the set of finitely supported `ℕ → Bool` tuples fails the exclusion premise at the
+* `respecting_iff`: for nonempty `D = C ∩ Γ`, with `rΓ`, `rD` finest for `Γ` and `D`, a partition `b` respects `Γ`
+  and implements `C` on `Γ` iff `rΓ ≤ b` and `rD ≤ b`; `finest_respecting`: the finest such partition is `rΓ ⊔ rD`.
+* `splitsS_sInf_of_finiteExclusion`: if `C` is nonempty and every configuration outside `C` is excluded by its
+  restriction to a finite set of coordinates, the meet of any family of splitting partitions splits; hence
+  `exists_finest_of_finiteExclusion` (no finiteness of coordinates or values).
+* `Examples.FiniteSupport.*`: the set of finitely supported `ℕ → Bool` tuples fails the exclusion premise at the
   all-true tuple.
 -/
 
@@ -40,50 +36,33 @@ def Splits {κ : Type} (blk : ι → κ) (C : Set (∀ i, X i)) : Prop :=
   ∀ y : κ → ∀ i, X i, (∀ k, y k ∈ C) → glue blk y ∈ C
 
 /-- Two configurations agree on group `k`. -/
-def Agree {κ : Type} (blk : ι → κ) (k : κ) (x y : ∀ i, X i) : Prop := ∀ i, blk i = k → x i = y i
+def Agree {κ : Type} (blk : ι → κ) (k : κ) (x y : ∀ i, X i) : Prop := LocalHull.AgreeOn {i | blk i = k} x y
 
 /-- A condition reads only group `k`. -/
 def Local {κ : Type} (blk : ι → κ) (k : κ) (P : (∀ i, X i) → Prop) : Prop :=
-  ∀ x y, Agree blk k x y → (P x ↔ P y)
+  LocalHull.ReadsOnly {i | blk i = k} P
 
 theorem glue_agree {κ : Type} (blk : ι → κ) (y : κ → ∀ i, X i) (k : κ) :
-    Agree blk k (glue blk y) (y k) := fun i hi => by simp [glue, hi]
+    Agree blk k (glue blk y) (y k) := fun i (hi : blk i = k) => by simp [glue, hi]
 
-/-- `C` splits along `blk` (is closed under gluing) iff it is a conjunction of conditions each reading
-only one group. -/
 theorem splits_iff_conj {κ : Type} (blk : ι → κ) (C : Set (∀ i, X i)) :
     Splits blk C ↔
       ∃ P : κ → (∀ i, X i) → Prop, (∀ k, Local blk k (P k)) ∧ ∀ x, x ∈ C ↔ ∀ k, P k x := by
-  constructor
-  swap
-  · rintro ⟨P, hloc, hC⟩ y hy
-    refine (hC _).2 fun k => ?_
-    exact ((hloc k) _ _ (glue_agree blk y k)).2 (((hC (y k)).1 (hy k)) k)
-  · intro h
-    refine ⟨fun k x => ∃ z ∈ C, Agree blk k x z, ?_, fun x => ⟨fun hx k => ⟨x, hx, fun _ _ => rfl⟩, ?_⟩⟩
-    · intro k x y hxy
-      constructor
-      · rintro ⟨z, hz, hxz⟩
-        exact ⟨z, hz, fun i hi => (hxy i hi).symm.trans (hxz i hi)⟩
-      · rintro ⟨z, hz, hyz⟩
-        exact ⟨z, hz, fun i hi => (hxy i hi).trans (hyz i hi)⟩
-    · intro hx
-      choose z hz hxz using hx
-      have e : glue blk z = x := funext fun i => ((hxz (blk i)) i rfl).symm
-      exact e ▸ h z hz
+  refine ⟨fun h => ?_, fun ⟨_, hloc, hC⟩ y hy => (hC _).2 fun k =>
+    (hloc k _ _ (glue_agree blk y k)).2 ((hC (y k)).1 (hy k) k)⟩
+  have : LocalHull.H (fun k => {i | blk i = k}) C = C := (LocalHull.subset_hull _ C).antisymm' fun x hx => by
+    choose z hz hxz using hx
+    exact (funext fun i => (hxz (blk i) i rfl).symm : glue blk z = x) ▸ h z hz
+  exact this ▸ LocalHull.hull_localConj _ C
 
-/-- The one-group grouping always splits: every criterion is "a whole-level condition". -/
 theorem splits_trivial (C : Set (∀ i, X i)) : Splits (fun _ : ι => ()) C := fun y hy => hy ()
 
-/-- **The meet theorem.**  Splitting along two groupings gives splitting along their common
-refinement. -/
 theorem splits_meet {κ₁ κ₂ : Type} (b₁ : ι → κ₁) (b₂ : ι → κ₂) {C : Set (∀ i, X i)}
     (h₁ : Splits b₁ C) (h₂ : Splits b₂ C) : Splits (fun i => (b₁ i, b₂ i)) C := by
   intro y hy
   have hw : ∀ k₁, glue b₂ (fun k₂ => y (k₁, k₂)) ∈ C := fun k₁ => h₂ _ fun k₂ => hy (k₁, k₂)
   exact h₁ _ hw
 
-/-- Splitting is invariant under any grouping with a finer kernel, for nonempty criteria. -/
 theorem splits_of_ker {κ κ' : Type} (b : ι → κ) (b' : ι → κ') {C : Set (∀ i, X i)} (hne : C.Nonempty)
     (hker : ∀ i j, b i = b j → b' i = b' j) (h : Splits b C) : Splits b' C := by
   classical
@@ -120,8 +99,6 @@ theorem splitsS_top (C : Set (∀ i, X i)) (hne : C.Nonempty) : SplitsS (⊤ : S
 def RelSplits {κ : Type} (blk : ι → κ) (Γ C : Set (∀ i, X i)) : Prop :=
   ∃ P : κ → (∀ i, X i) → Prop, (∀ k, Local blk k (P k)) ∧ ∀ x ∈ Γ, x ∈ C ↔ ∀ k, P k x
 
-/-- **When the admitted family itself splits along the grouping, relative splitting is splitting of
-the admitted part of the criterion.** -/
 theorem relSplits_iff_of_splits {κ : Type} (blk : ι → κ) {Γ : Set (∀ i, X i)} (hΓ : Splits blk Γ)
     (C : Set (∀ i, X i)) : RelSplits blk Γ C ↔ Splits blk (C ∩ Γ) := by
   constructor
@@ -143,14 +120,12 @@ variable {ι : Type} {X : ι → Type}
 def IsFinest (r : Setoid ι) (A : Set (∀ i, X i)) : Prop :=
   SplitsS r A ∧ ∀ s : Setoid ι, SplitsS s A → r ≤ s
 
-/-- **Ordinary splittings of a nonempty set are exactly the coarsenings of its finest splitting.** -/
 theorem splitsS_iff_le_finest {r : Setoid ι} {A : Set (∀ i, X i)} (hne : A.Nonempty)
     (hr : IsFinest r A) (s : Setoid ι) : SplitsS s A ↔ r ≤ s := by
   refine ⟨hr.2 s, fun h => ?_⟩
   exact splits_of_ker (Quotient.mk r) (Quotient.mk s) hne
     (fun i j e => Quotient.sound (h (Quotient.exact e))) hr.1
 
-/-- **Respecting `Γ` and implementing `C` on `Γ` is lying above both finest partitions.** -/
 theorem respecting_iff {Γ C : Set (∀ i, X i)} (hD : (C ∩ Γ).Nonempty) {rΓ rD : Setoid ι}
     (hΓ : IsFinest rΓ Γ) (hDf : IsFinest rD (C ∩ Γ)) (b : Setoid ι) :
     (SplitsS b Γ ∧ RelSplits (Quotient.mk b) Γ C) ↔ rΓ ≤ b ∧ rD ≤ b := by
@@ -163,7 +138,6 @@ theorem respecting_iff {Γ C : Set (∀ i, X i)} (hD : (C ∩ Γ).Nonempty) {rΓ
     have hb : SplitsS b Γ := (splitsS_iff_le_finest hΓne hΓ b).2 h1
     exact ⟨hb, (relSplits_iff_of_splits _ hb C).2 ((splitsS_iff_le_finest hD hDf b).2 h2)⟩
 
-/-- **The finest admission-respecting relative splitting is the join `rΓ ⊔ rD`.** -/
 theorem finest_respecting {Γ C : Set (∀ i, X i)} (hD : (C ∩ Γ).Nonempty) {rΓ rD : Setoid ι}
     (hΓ : IsFinest rΓ Γ) (hDf : IsFinest rD (C ∩ Γ)) :
     IsLeast {b : Setoid ι | SplitsS b Γ ∧ RelSplits (Quotient.mk b) Γ C} (rΓ ⊔ rD) := by
@@ -182,7 +156,6 @@ variable {ι : Type} {X : ι → Type}
 def FiniteExclusion (C : Set (∀ i, X i)) : Prop :=
   ∀ x, x ∉ C → ∃ F : Finset ι, ∀ c ∈ C, ¬ ∀ i ∈ F, c i = x i
 
-/-- Finite meets of splitting partitions split (from `splitsS_inf`, `splitsS_top`). -/
 theorem splitsS_finset_inf {C : Set (∀ i, X i)} (hne : C.Nonempty) {β : Type} (P : Finset β)
     (r : β → Setoid ι) (hr : ∀ b ∈ P, SplitsS (r b) C) : SplitsS (P.inf r) C := by
   classical
@@ -193,7 +166,6 @@ theorem splitsS_finset_inf {C : Set (∀ i, X i)} (hne : C.Nonempty) {β : Type}
     exact splitsS_inf hne (hr b (Finset.mem_insert_self b P))
       (ih fun b' hb' => hr b' (Finset.mem_insert_of_mem hb'))
 
-/-- **Finite exclusion makes splitting closed under arbitrary meets.** -/
 theorem splitsS_sInf_of_finiteExclusion {C : Set (∀ i, X i)} (hne : C.Nonempty)
     (hfe : FiniteExclusion C) (R : Set (Setoid ι)) (hR : ∀ r ∈ R, SplitsS r C) :
     SplitsS (sInf R) C := by
@@ -247,7 +219,6 @@ theorem splitsS_sInf_of_finiteExclusion {C : Set (∀ i, X i)} (hne : C.Nonempty
   have : (sInf R) hq.choose i := hF_eq _ hj _ hi (Quotient.exact hji)
   rw [Quotient.sound this]
 
-/-- **A finest splitting exists under finite exclusion**, with no finiteness of coordinates or values. -/
 theorem exists_finest_of_finiteExclusion {C : Set (∀ i, X i)} (hne : C.Nonempty)
     (hfe : FiniteExclusion C) : ∃ r : Setoid ι, IsFinest r C :=
   ⟨sInf {r | SplitsS r C}, splitsS_sInf_of_finiteExclusion hne hfe _ (fun _ h => h),
@@ -260,8 +231,6 @@ namespace Examples.FiniteSupport
 /-- Finitely supported Boolean tuples. -/
 def C : Set (ℕ → Bool) := {x | {i | x i = true}.Finite}
 
-/-- The all-true tuple is outside `C`, yet every finite restriction of it is realized in `C`:
-the finite exclusion premise fails. -/
 theorem not_finiteExclusion : ¬ FiniteExclusion C := by
   intro h
   have hout : (fun _ => true : ℕ → Bool) ∉ C := by

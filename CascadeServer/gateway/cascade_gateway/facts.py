@@ -12,7 +12,7 @@ import json
 from functools import cached_property
 from pathlib import Path
 
-from . import edition as ED
+from . import core as C, edition as ED
 
 SCHEMA = "CASCADE-FACTS-1"
 _CACHE: dict = {}
@@ -129,3 +129,11 @@ def load(directory=None):
         _CACHE.pop(next(iter(_CACHE)))
     _CACHE[str(d)] = f
     return f, None
+
+
+def served():
+    """The served edition's facts, or a refusal: without them nothing can be read or judged against the mathematics."""
+    f, why = load()
+    if f is None:
+        raise C.GatewayError(f"the corpus facts are not served, so nothing can be read or judged against them: {why}")
+    return f

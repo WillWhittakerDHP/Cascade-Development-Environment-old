@@ -7,18 +7,17 @@ What is generated, and from what (nothing is inferred or proposed here):
                   (definition body / proof term / opaque value; internal auxiliaries expanded through)
                                                                     — the Lab's `DeclTrace` (same compiled env)
                   source path and its manifest SHA-256; module layer/role/book from `META/modules.toml`
-  modules.json    layer, role, book tag, compiled imports, declaration count, chapters citing it (N's own rule)
-  citations.jsonl every backticked qualified library name in the book text, with file, line, section, and what
-                  it resolves to (declaration | module | unresolved) — N's own `tools/docslib.qualified_tokens`
+  modules.json    layer, role, book tag, compiled imports, declaration count
   entrypoints.json executables from `lakefile.toml`; Lab instruments that call N
   META.json       the identity the index is bound to: native manifest digest, archive identity (if the manifest
                   is N's), Lean version+commit, package pins, digests of every generator input and output file,
-                  coverage notes, and the check of N's own `BOOK/INDEX.md` against a recomputation by N's rule.
+                  and coverage notes.
 
-Kinds of relationship kept apart: a string match is only a search hit; a book citation is what the text names; a
-reference in `type_refs`/`value_refs` is a mechanical fact about the compiled term (the proof of X mentions Y);
-a formal theorem relating X and Y is a declaration you must open; a conceptual relationship is a human proposal
-(an inheritance trace with a status).  An import or a similar name is never an inheritance.
+It reads the assembly's Lean alone, so it builds from a source that holds nothing else.
+
+Kinds of relationship kept apart: a string match is only a search hit; a reference in `type_refs`/`value_refs` is a
+mechanical fact about the compiled term (the proof of X mentions Y); a formal theorem relating X and Y is a
+declaration you must open.  An import or a similar name is not a relationship.
 
 The index lives OUTSIDE the canonical source tree (`$CASCADELAB_WORK/directory/<assembly>-<digest16>/`).  A
 foundation's own index is a `native` assembly named by its foundation id (N, N-r2, ...): indexes of different
@@ -28,11 +27,10 @@ names below denotes whichever native foundation is selected.)
 import hashlib
 import json
 import os
+import re
 import subprocess
-import sys
 import tempfile
 import tomllib
-import types
 from pathlib import Path
 
 from .. import LAB_ID, LEAN_COMMIT
@@ -42,8 +40,14 @@ SCHEMA = "CASCADELAB-DIRECTORY-1"
 N_ROOTS = ["Cascade", "Inquiry", "Prep", "Reduce", "Ops", "Combined", "Form", "Organization", "BookI", "BookII", "Audit"]
 EXE_ROOTS_EXCLUDED = ["Main", "Docs"]     # executables: both define `main`, cannot be imported together
 BODY = Path(__file__).resolve().parent / "DeclTrace.body.lean"
-import re as _re
-AUX_LIKE = _re.compile(r"\.(eq_\d+|eq_def|match_\d+(_\d+)?|proof_\d+|injEq|inj|sizeOf_spec|noConfusion\w*|rec|recOn|casesOn|below|brecOn|ibelow|binductionOn|mk\.inj\w*)$")
+AUX = re.compile(r"\.(match_\d+(_\d+)?|eq_\d+|eq_def|proof_\d+|_.*|rec|recOn|casesOn|brecOn|binductionOn|below|ibelow|"
+                 r"noConfusion\w*|inj|injEq|sizeOf_spec|elim|ctorIdx|ctorElim\w*|ofNat_ctorIdx|mk\.\w+)$")
+
+
+def is_aux(name):
+    """A generated auxiliary, by its name."""
+    return bool(AUX.search(name)) or "._" in name or \
+        (".inst" in name and name.split(".")[-1].startswith("inst"))
 
 
 def sha_file(p):
@@ -138,90 +142,6 @@ def run_trace(modules, roots, lp, workdir):
     return decls, mods, sha_bytes(src.encode())
 
 
-def exec_verified(path, want_sha, name, preload=None):
-    """Execute a verified Python source file in memory (no import machinery, so no pycache is read or written)."""
-    raw = Path(path).read_bytes()
-    if sha_bytes(raw) != want_sha:
-        raise SystemExit(f"{path} does not match N's manifest")
-    m = types.ModuleType(name)
-    m.__file__ = str(path)
-    saved = dict(sys.modules)
-    sys.modules.update(preload or {})
-    old_path = list(sys.path)
-    try:
-        exec(compile(raw, str(path), "exec"), m.__dict__)
-    finally:
-        sys.path[:] = old_path
-        for k in list(sys.modules):
-            if k not in saved:
-                del sys.modules[k]
-    return m
-
-
-def book_label(rel):
-    return {"BOOK/BookI.md": "I", "BOOK/BookII.md": "II"}.get(rel)
-
-
-def citations(n_native, decls, modules, docslib):
-    """Every backticked qualified library name in N's Markdown, located and resolved."""
-    import re
-    out, unresolved = [], {}
-    head = re.compile(r"^(#{1,4})\s+(.*)$")
-    secno = re.compile(r"^(\d+(?:\.\d+)?)\.?\s")
-    for f in sorted(Path(n_native).rglob("*.md")):
-        rel = str(f.relative_to(n_native))
-        book = book_label(rel)
-        h2 = h3 = None
-        for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
-            m = head.match(line)
-            if m:
-                lvl, title = len(m.group(1)), m.group(2).strip()
-                if lvl <= 2:
-                    h2, h3 = title, None
-                elif lvl == 3:
-                    h3 = title
-            for tok in docslib.qualified_tokens(line):
-                if tok in decls:
-                    what, mod = "declaration", decls[tok]["module"]
-                elif tok in modules:
-                    what, mod = "module", tok
-                else:
-                    what, mod = "unresolved", None
-                    unresolved.setdefault(tok, []).append(f"{rel}:{i}")
-                n2, n3 = secno.match(h2 or ""), secno.match(h3 or "")
-                chapter = f"{book} §{n2.group(1)}" if book and n2 else (f"{book}: {h2}" if book else f"{rel}: {h2}")
-                pos = f"{book} §{n3.group(1)}" if book and n3 else None
-                out.append({"file": "NATIVE/" + rel, "line": i, "section": chapter, "token": tok, "resolves_to": what,
-                            "module": mod, "subsection_by_position": pos,
-                            "label_note": "section = chapter (N's own citation rule); subsection_by_position is only the "
-                                          "nearest preceding ### heading (chapter-end lists fall under the last one)"})
-    return out, unresolved
-
-
-def index_md_check(n_native, gen_docs, decls_declmap, graph, docslib):
-    """Recompute N's INDEX.md 'cited in' and declaration-count columns by N's own functions and compare with the
-    shipped INDEX.md (a source-vs-generated mismatch check)."""
-    import re
-    R = types.SimpleNamespace(root=Path(n_native), graph=lambda: graph)
-    where, _ = gen_docs.citations(R, decls_declmap)
-    count = {}
-    for n, d in decls_declmap.items():
-        if not docslib.is_aux(n):
-            count[d["module"]] = count.get(d["module"], 0) + 1
-    shipped = {}
-    for line in (Path(n_native) / "BOOK" / "INDEX.md").read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\| `([^`]+)` \| .* \| (\d+) \| ([^|]*) \|$", line)
-        if m:
-            shipped[m.group(1)] = (int(m.group(2)), m.group(3).strip())
-    mism = []
-    for mod, (cnt, cited) in shipped.items():
-        mine = (count.get(mod, 0), ", ".join(where.get(mod, [])))
-        if (cnt, cited) != mine:
-            mism.append({"module": mod, "INDEX.md": [cnt, cited], "recomputed": list(mine)})
-    return {"rule": "N tools/gen_docs.py citations() + docslib.is_aux, executed from verified source",
-            "modules_compared": len(shipped), "agrees": not mism, "mismatches": mism[:50]}, where
-
-
 def build_n(n_root=None, out=None, force=False, register=True):
     """Build the directory of the selected foundation.  Refuses if its bytes do not verify as that foundation."""
     fc = foundation.current()
@@ -244,15 +164,11 @@ def build_n(n_root=None, out=None, force=False, register=True):
     built = [m for m in mods_toml if Path(compiled, ".lake", "build", "lib", "lean", *m.split(".")).with_suffix(".olean").exists()]
     not_built = [m for m in mods_toml if m not in built]
     importable = [m for m in built if m not in EXE_ROOTS_EXCLUDED]
-    docslib = exec_verified(native / "tools" / "docslib.py", mm["tools/docslib.py"], "n_docslib")
-    gen_docs = exec_verified(native / "tools" / "gen_docs.py", mm["tools/gen_docs.py"], "n_gen_docs",
-                             preload={"docslib": docslib})
     with tempfile.TemporaryDirectory() as td:
         (Path(td) / ".lake").mkdir()
         run_lean(lean_dir / "scripts" / "DeclMap.lean", td, lp)              # N's own script, writes ./.lake/DECLS.jsonl
         dm = {json.loads(x)["name"]: json.loads(x) for x in (Path(td) / ".lake" / "DECLS.jsonl").read_text().splitlines() if x}
         tr, graph, trace_src_sha = run_trace(importable, N_ROOTS, lp, td)
-    idx_check, where = index_md_check(native, gen_docs, dm, graph, docslib)
     decls, disagree = {}, []
     for name, t in tr.items():
         d = dm.get(name)
@@ -267,16 +183,15 @@ def build_n(n_root=None, out=None, force=False, register=True):
                        "value_available": t["value_refs"] is not None, "in_declmap": d is not None,
                        "layer": meta.get("layer"), "book": meta.get("book"),
                        "typeSha256": sha_bytes(t["type"].encode()),
-                       # N's is_aux on the user name: a private constant's `.0.` would otherwise count as generated
-                       "aux": bool(docslib.is_aux(t.get("user_name") or name)),
+                       # on the user name: a private constant's `.0.` would otherwise count as generated
+                       "aux": is_aux(t.get("user_name") or name),
                        **({"private": True, "user_name": t["user_name"]} if t.get("private") else {})}
-    cites, unresolved = citations(native, decls, set(mods_toml) | set(graph), docslib)
     modules = {}
     for m, meta in mods_toml.items():
         modules[m] = {"layer": meta.get("layer"), "role": meta.get("role"), "book": meta.get("book"),
                       "imports": graph.get(m), "compiled": m in built, "indexed": m in graph,
                       "declarations": sum(1 for d in decls.values() if d["module"] == m),
-                      "cited_in": where.get(m, []), "path": "NATIVE/LEAN/" + m.replace(".", "/") + ".lean",
+                      "path": "NATIVE/LEAN/" + m.replace(".", "/") + ".lean",
                       "source_sha256": mm.get("LEAN/" + m.replace(".", "/") + ".lean")}
     lake = tomllib.loads((lean_dir / "lakefile.toml").read_text())
     from ..registry import CAPABILITIES
@@ -293,7 +208,6 @@ def build_n(n_root=None, out=None, force=False, register=True):
             "packages": pins(lean_dir), "lake_manifest_sha256": sha_file(lean_dir / "lake-manifest.json"),
             "generators": {"declmap": {"path": "NATIVE/LEAN/scripts/DeclMap.lean", "sha256": mm["LEAN/scripts/DeclMap.lean"]},
                            "modules_toml": {"path": "NATIVE/LEAN/META/modules.toml", "sha256": mm["LEAN/META/modules.toml"]},
-                           "docslib": mm["tools/docslib.py"], "gen_docs": mm["tools/gen_docs.py"],
                            "lab_trace_lean_sha256": trace_src_sha, "lab_trace_body_sha256": sha_file(BODY), "lab": LAB_ID},
             "coverage": {"declarations": len(decls), "declmap_declarations": len(dm),
                          "declmap_missing_from_trace": sorted(set(dm) - set(tr))[:20],
@@ -305,13 +219,10 @@ def build_n(n_root=None, out=None, force=False, register=True):
                          "references": "DIRECT constants of the type and of the value/proof term (opaque values "
                                        "included); generated auxiliaries (matchers, _proof_n, _f, ...) expanded; "
                                        "private declarations recorded under their constant names; not transitive; not an axiom audit (use the Lab `lean` runner "
-                                       "or N's Audit)",
-                         "citations": len(cites), "book_tokens_unresolved": dict(list(unresolved.items())[:50])},
-            "index_md_check": idx_check}
+                                       "or N's Audit)"}}
     out.mkdir(parents=True, exist_ok=True)
     files = {"decls.jsonl": "".join(json.dumps(decls[n], ensure_ascii=False) + "\n" for n in sorted(decls)),
              "modules.json": json.dumps(modules, indent=0, ensure_ascii=False),
-             "citations.jsonl": "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cites),
              "entrypoints.json": json.dumps(entry, indent=1)}
     for k, s in files.items():
         (out / k).write_text(s, encoding="utf-8")
@@ -321,8 +232,8 @@ def build_n(n_root=None, out=None, force=False, register=True):
     (out / "META.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     if register:
         _register(out, meta)
-    return {"index": str(out), "declarations": len(decls), "modules": len(modules), "citations": len(cites),
-            "index_md_check_agrees": idx_check["agrees"], "declmap_trace_disagreements": len(disagree)}
+    return {"index": str(out), "declarations": len(decls), "modules": len(modules),
+            "declmap_trace_disagreements": len(disagree)}
 
 
 def tree_identity(root, files):
@@ -361,10 +272,10 @@ def build_assembly(assembly_id, status, source_root, modules, roots, olean_dir, 
         rel = t["module"].replace(".", "/") + ".lean"
         decls[name] = dict(t, path=rel, source_sha256=rowsha.get(rel), value_available=t["value_refs"] is not None,
                            in_declmap=False, layer=None, book=assembly_id, typeSha256=sha_bytes(t["type"].encode()),
-                           aux=bool(AUX_LIKE.search(name)))
+                           aux=is_aux(t.get("user_name") or name))
     modules_out = {m: {"layer": None, "role": None, "book": assembly_id, "imports": graph.get(m), "compiled": True,
                        "indexed": m in graph, "declarations": sum(1 for d in decls.values() if d["module"] == m),
-                       "cited_in": [], "path": m.replace(".", "/") + ".lean",
+                       "path": m.replace(".", "/") + ".lean",
                        "source_sha256": rowsha.get(m.replace(".", "/") + ".lean")} for m in modules}
     meta = {"schema": SCHEMA, "assembly": {"id": assembly_id, "status": status, "label": label or assembly_id},
             "source": {"tree_sha256": sid, "root_hint": source_root.name, "files": rows, "modules": modules},
@@ -377,7 +288,7 @@ def build_assembly(assembly_id, status, source_root, modules, roots, olean_dir, 
                          "references": "DIRECT constants of type and value/proof term; see the foundation index META"}}
     out.mkdir(parents=True, exist_ok=True)
     files = {"decls.jsonl": "".join(json.dumps(decls[n], ensure_ascii=False) + "\n" for n in sorted(decls)),
-             "modules.json": json.dumps(modules_out, indent=0), "citations.jsonl": "", "entrypoints.json": "{}"}
+             "modules.json": json.dumps(modules_out, indent=0), "entrypoints.json": "{}"}
     for k, s in files.items():
         (out / k).write_text(s, encoding="utf-8")
     meta["files"] = {k: sha_file(out / k) for k in files}

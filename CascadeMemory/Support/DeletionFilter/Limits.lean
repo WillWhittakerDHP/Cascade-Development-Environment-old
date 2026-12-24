@@ -2,15 +2,14 @@ import Cascade.Support
 import Cascade.Substitution
 
 /-!
-# RR-14 critic-3 probes on RR-13 records (research, not adopted)
+# Limits of the deletion filter and of strongest replacements
 
-* `nonmono_*`: without monotonicity the deletion filter stays sound but its output can fail minimality
-  (supports 2026-12-06-rr13-deletion-filter-qualified's "minimality needs monotonicity").
-* `Cofinite.const_*`: in the cofinite grammar with `Γ = {0}`, no strongest entailed fact exists, yet a
-  constant question is replaceable (supports "a strongest member is sufficient, not necessary" in
-  2026-12-06-rr13-joint-vs-individual-qualified).
+* `nonmono_not_mono`, `nonmono_sound`, `nonmono_not_minimal`: for a test that is not monotone the output can pass the
+  test and fail minimality.
 * `soundness_needs_true`: for a monotone test false on the catalogue, the filter returns the catalogue and
   the test fails on it.
+* `Examples.Cofinite`: in the cofinite grammar with `Γ = {0}`, no strongest entailed fact exists, yet a
+  constant question is replaceable.  So a strongest member is not necessary for replaceability.
 -/
 
 namespace Cascade.Support.DeletionFilter
@@ -30,11 +29,9 @@ theorem nonmono_not_mono : ¬ Mono t := by
 
 theorem nonmono_out : shrink t [] [false, true] = [false] := by decide
 theorem nonmono_sound : t (shrink t [] [false, true]) = true := by decide
-/-- Minimality fails: dropping the only member leaves `[]`, which still passes. -/
 theorem nonmono_not_minimal :
     t ((shrink t [] [false, true]).filter (· ≠ false)) = true := by decide
 
-/-- Soundness needs the test true on the catalogue, even for a monotone test. -/
 theorem soundness_needs_true :
     shrink (fun _ : List Bool => false) [] [true] = [true] ∧
       (fun _ : List Bool => false) (shrink (fun _ : List Bool => false) [] [true]) = false := by decide

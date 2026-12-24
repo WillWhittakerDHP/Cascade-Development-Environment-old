@@ -7,7 +7,7 @@ shown and the rest counted; `existing(workspace=…, files=…)` gives everythin
 
 A recipient (the participant of a commission, or a connection outside one) is told each thing once, whichever of the
 two calls comes first; it comes back when the declaration, or what matches it, changes. That record is about delivery
-and nothing else: nobody owes a notice anything, and it is not a sweep mark. A participant with a first reading open
+and nothing else: nobody owes a notice anything. A participant with a first reading open
 gets none, and nothing is looked up for them.
 """
 from __future__ import annotations

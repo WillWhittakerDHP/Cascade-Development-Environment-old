@@ -1,11 +1,16 @@
 name: Commission service
-# The research service's commission records, in throwaway roots, when that service or its tests change: identities and
-# bindings, lifecycle, participants, preservation, reviews of declarations, the store's move, and serving without cards.
+# The commission registry in throwaway roots, when the service, its deploy steps or its tests change: identities and
+# bindings, lifecycle, reviews of declarations, and the registry's renewal and the way back.
 on:
   pull_request:
     branches: [main]
     paths:
       - 'CascadeServer/research/**'
+      - 'CascadeServer/deploy/65-research.sh'
+      - 'CascadeServer/deploy/77-registry.sh'
+      - 'CascadeServer/deploy/apply.sh'
+      - 'CascadeServer/deploy/lib.sh'
+      - 'CascadeServer/deploy/files/*.state'
       - '.github/workflows/commission-service.yml'
 permissions:
   contents: read
@@ -20,6 +25,8 @@ jobs:
           persist-credentials: false
       - run: |
           python3 -I -c "import yaml" 2>/dev/null || sudo apt-get -y -qq install python3-yaml
-          for test in binding commissions participants preservation declaration_reviews commissions_migration removal; do
+          for test in commissions declaration_reviews; do
             echo "== $test"; python3 -B "CascadeServer/research/${test}_test.py"
           done
+      - name: Renewing the registry, and the way back (root, for the owners and modes of what is set aside)
+        run: sudo python3 -B CascadeServer/research/registry_test.py

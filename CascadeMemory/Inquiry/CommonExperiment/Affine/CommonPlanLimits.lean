@@ -4,25 +4,32 @@ import Mathlib
 /-!
 # Boundaries of `Cascade.Inquiry.CommonExperiment.Affine.common_plan`
 
-1. Finite unions of flats: an obstruction that is a finite union of flat
-   predicates is handled by indexing the flat pieces (a larger menu).
-2. Convexity does not suffice: three check-valve laws, one round, no hidden
-   state; each pair is convex and separately avoidable, but the union is not.
-3. Information pattern: two flat obstructions whose complete-record sets
-   correspond under a coordinate reordering (the protocols differ in when the
-   setting `b` is delivered) get opposite `Avoids univ` verdicts.
+Wide menus are the only ones on which every family of separately avoidable flat obstructions of its size combines
+(`wide_iff_common_plan`).
+
+1. Unions of flats.  With all real commands a countable family of flat obstructions combines (`common_plan_countable`).
+   Obstructions that are finite unions of flat pieces combine on a menu wide for all pieces together
+   (`common_plan_finite_unions`), as do the pairs of laws with a hidden discrete mode (`common_plan_hidden_modes`).
+2. Convexity does not suffice: three check-valve laws, one round, no hidden state; each pair is convex and separately
+   avoidable, but the union is not (`CheckValve.common_plan_fails_for_segClosed`).  Two of the pairs are not flat
+   (`CheckValve.flat_obs_iff`).  A pair avoidable with all real commands can be inseparable on a half-line of commands
+   (`CheckValve.bothFwd_not_avoids_Ici`).
+3. Information pattern: delivering the setting `b` late only reorders the coordinates of the records
+   (`HoldsFollows.toLate_bijOn`), and yet two flat obstructions whose complete-record sets correspond in this way get
+   opposite `Avoids univ` verdicts (`HoldsFollows.same_records_opposite_verdicts`).  A rule `f` of the setting avoids
+   the early one on the settings `D` exactly when it has no fixed point in `D` (`HoldsFollows.feedback_avoids_iff`): no
+   continuous self-map of `[0, 1]` does on `[0, 1]` (`HoldsFollows.continuous_feedback_fails_Icc`), and `b + 1` does on
+   `ℝ` (`HoldsFollows.continuous_feedback_succeeds_real`).
 -/
 
 namespace Cascade.Inquiry.CommonExperiment.Affine
 
-/-! ## Generic helpers -/
+/-! ## One round, convexity and countable families -/
 
-/-- Unfolding `Avoids` for one round. -/
 theorem avoids_one_iff {Y : Type} {S : Set ℝ} (hne : S.Nonempty) (P : Hist Y 1 → Prop) :
     Avoids S P ↔ ¬ ∃ z : Y, ∀ u ∈ S, ∃ y : Y, P (z, u, y) :=
   avoids_iff hne P
 
-/-- One-round blend, coordinatewise. -/
 theorem blend_one {Y : Type} [AddCommGroup Y] [Module ℝ Y] (t : ℝ) (z y z' y' : Y)
     (u u' : ℝ) :
     blend (Y := Y) 1 t (z, u, y) (z', u', y') =
@@ -38,16 +45,30 @@ theorem Flat.segClosed {Y : Type} [AddCommGroup Y] [Module ℝ Y] {n : ℕ}
     {P : Hist Y n → Prop} (hp : Flat P) : SegClosed P :=
   fun h k hh hk t _ _ => hp h k hh hk t
 
-/-- Some real avoids countably many (in particular finitely many) given values: a countable
-family is wide in `univ`. -/
+theorem Flat.and {Y : Type} [AddCommGroup Y] [Module ℝ Y] {n : ℕ} {P Q : Hist Y n → Prop}
+    (hp : Flat P) (hq : Flat Q) : Flat fun r => P r ∧ Q r :=
+  fun h k hh hk t => ⟨hp h k hh.1 hk.1 t, hq h k hh.2 hk.2 t⟩
+
+open Cardinal in
 theorem wide_univ_of_countable {κ : Type} [Countable κ] : Wide κ Set.univ := by
-  intro f
-  have hc : (Set.range f).Countable := Set.countable_range f
-  obtain ⟨u, hu⟩ : (Set.range f)ᶜ.Nonempty := by
-    by_contra h
-    rw [Set.not_nonempty_iff_eq_empty, Set.compl_empty_iff] at h
-    exact Cardinal.not_countable_real (h ▸ hc)
-  exact ⟨u, Set.mem_univ _, fun k hk => hu ⟨k, hk.symm⟩⟩
+  rw [wide_iff, mk_univ_real]
+  exact mk_le_aleph0.trans_lt aleph0_lt_continuum
+
+theorem wide_iff_common_plan {ι : Type} {S : Set ℝ} : Wide ι S ↔ ∀ P : ι → Hist ℝ 1 → Prop,
+    (∀ i, Flat (P i)) → (∀ i, Avoids Set.univ (P i)) → Avoids S fun r => ∃ i, P i r := by
+  refine ⟨fun hs P hp => (common_plan hs P hp).2, fun H f => ?_⟩
+  -- the obstruction `i` answers the command `f i` only
+  suffices Avoids S fun r : Hist ℝ 1 => ∃ i, r.2.1 = f i by
+    obtain ⟨p, hp⟩ := this
+    exact ⟨_, (p.2 (0 : ℝ)).2, fun i hi => hp ((0 : ℝ), _, 0) ⟨trivial, rfl⟩ ⟨i, hi⟩⟩
+  refine H (fun i r => r.2.1 = f i) (fun i => ?_) fun i => ?_
+  · rintro ⟨z, u, y⟩ ⟨z', u', y'⟩ (rfl : u = f i) (rfl : u' = f i) t
+    change (1 - t) * f i + t * f i = f i
+    ring
+  · refine ⟨((), fun _ => ⟨f i + 1, trivial⟩), ?_⟩
+    rintro ⟨z, u, y⟩ ⟨-, hu⟩ (h : u = f i)
+    change u = f i + 1 at hu
+    linarith
 
 /-! ## 1. Finite unions of flats -/
 
@@ -55,16 +76,11 @@ section FiniteUnions
 
 variable {Y : Type} [AddCommGroup Y] [Module ℝ Y] {n : ℕ}
 
-/-- (a) A finite, or countable, union of flat predicates is avoidable with all real
-commands iff each piece is: one real-command plan avoids all iff each is avoidable. -/
 theorem common_plan_countable {κ : Type} [Countable κ] (Q : κ → Hist Y n → Prop)
     (hq : ∀ k, Flat (Q k)) :
     Avoids Set.univ (fun r => ∃ k, Q k r) ↔ ∀ k, Avoids Set.univ (Q k) :=
   common_plan wide_univ_of_countable Q hq
 
-/-- (b) Obstructions `i`, each a finite union of flat pieces `Q i k`: one plan
-on a menu `S` wide for all pieces together avoids the whole union iff each
-obstruction is separately avoidable with all real commands. -/
 theorem common_plan_finite_unions {ι : Type} {κ : ι → Type} [∀ i, Finite (κ i)]
     {S : Set ℝ} (hs : Wide (Σ i, κ i) S) (Q : ∀ i, κ i → Hist Y n → Prop)
     (hq : ∀ i k, Flat (Q i k)) :
@@ -79,14 +95,14 @@ theorem common_plan_finite_unions {ι : Type} {κ : ι → Type} [∀ i, Finite 
   · intro h j
     exact (common_plan_countable (Q j.1) (hq j.1)).1 (h j.1) j.2
 
-/-- (b) with the menu: any `card (Σ i, κ i) + 1` distinct reals. -/
-theorem common_plan_finite_unions_distinct {ι : Type} [Fintype ι] {κ : ι → Type}
-    [∀ i, Fintype (κ i)] (s : Fin (Fintype.card (Σ i, κ i) + 1) → ℝ)
-    (inj : Function.Injective s) (Q : ∀ i, κ i → Hist Y n → Prop)
-    (hq : ∀ i k, Flat (Q i k)) :
-    Avoids (Set.range s) (fun r => ∃ i k, Q i k r) ↔
-      ∀ i, Avoids Set.univ (fun r => ∃ k, Q i k r) :=
-  common_plan_finite_unions (wide_of_more (by simp) s inj) Q hq
+theorem common_plan_hidden_modes {I T : Type} {K : I → Type} [∀ i, Finite (K i)]
+    (A : ∀ i, K i → Hist Y n → Prop) (hA : ∀ i k, Flat (A i k)) (p : T → I × I) {S : Set ℝ}
+    (hs : Wide (Σ t, K (p t).1 × K (p t).2) S) :
+    Avoids S (fun r => ∃ t, (∃ k, A (p t).1 k r) ∧ ∃ l, A (p t).2 l r) ↔
+      ∀ t, Avoids Set.univ (fun r => (∃ k, A (p t).1 k r) ∧ ∃ l, A (p t).2 l r) := by
+  simpa only [Prod.exists, exists_and_left, exists_and_right] using
+    common_plan_finite_unions hs (fun t k r => A (p t).1 k.1 r ∧ A (p t).2 k.2 r)
+      fun t k => (hA _ _).and (hA _ _)
 
 end FiniteUnions
 
@@ -148,7 +164,6 @@ theorem obs_fwdRev (z u y : ℝ) : obs .fwdRev (z, u, y) ↔ z = 0 ∧ u = 0 ∧
     · rintro ⟨hz, h1, h2⟩; exact ⟨hz, by linarith, h2⟩
     · rintro ⟨hz, h1, h2⟩; exact ⟨hz, by linarith, h2⟩
 
-/-- (i) Each pair's predicate is closed under blends with `t ∈ [0,1]`. -/
 theorem obs_segClosed (p : Pair) : SegClosed (obs p) := by
   rintro ⟨z, u, y⟩ ⟨z', u', y'⟩ hh hk t ht0 ht1
   change ℝ at z z'
@@ -179,7 +194,6 @@ theorem obs_segClosed (p : Pair) : SegClosed (obs p) := by
     · rw [hu, hu']; ring
     · rw [hy, hy']; ring
 
-/-- (ii) Each pair is separately avoidable with all real commands. -/
 theorem obs_avoids (p : Pair) : Avoids Set.univ (obs p) := by
   rw [avoids_one_iff ⟨0, Set.mem_univ _⟩]
   rintro ⟨z, hz⟩
@@ -197,8 +211,6 @@ theorem obs_avoids (p : Pair) : Avoids Set.univ (obs p) := by
     rw [obs_fwdRev] at hy
     linarith [hy.2.1]
 
-/-- (iii) No plan, even with every real command, avoids the union of the
-three pairs. -/
 theorem not_avoids_union : ¬ Avoids Set.univ (fun r => ∃ p : Pair, obs p r) := by
   rw [avoids_one_iff ⟨0, Set.mem_univ _⟩, not_not]
   refine ⟨0, fun u _ => ⟨u, ?_⟩⟩
@@ -206,26 +218,15 @@ theorem not_avoids_union : ¬ Avoids Set.univ (fun r => ∃ p : Pair, obs p r) :
   · exact ⟨.bothFwd, (obs_bothFwd 0 u u).2 ⟨rfl, rfl, h⟩⟩
   · exact ⟨.bothRev, (obs_bothRev 0 u u).2 ⟨rfl, rfl, h⟩⟩
 
-/-- Hence `common_plan`'s conclusion fails for these convex obstructions, even
-with menu `univ`. -/
 theorem common_plan_fails_for_segClosed :
     (∀ p, SegClosed (obs p)) ∧
       ¬ (Avoids Set.univ (fun r => ∃ p : Pair, obs p r) ↔
           ∀ p, Avoids Set.univ (obs p)) :=
   ⟨obs_segClosed, fun h => not_avoids_union (h.2 obs_avoids)⟩
 
-/-- And so not every pair is flat (by `common_plan` with `Wide Pair univ`). -/
-theorem not_all_flat : ¬ ∀ p, Flat (obs p) := by
-  intro hf
-  have : Finite Pair := by
-    refine Finite.of_surjective
-      (fun i : Fin 3 => [Pair.bothFwd, .bothRev, .fwdRev].get ⟨i.1, by simp⟩) ?_
-    intro p
-    cases p
-    · exact ⟨0, rfl⟩
-    · exact ⟨1, rfl⟩
-    · exact ⟨2, rfl⟩
-  exact not_avoids_union ((common_plan wide_univ_of_countable obs hf).2 obs_avoids)
+theorem bothFwd_not_avoids_Ici : ¬ Avoids (Set.Ici 0) (obs .bothFwd) := by
+  rw [avoids_one_iff ⟨0, Set.self_mem_Ici⟩, not_not]
+  exact ⟨0, fun u hu => ⟨u, (obs_bothFwd 0 u u).2 ⟨rfl, rfl, hu⟩⟩⟩
 
 end CheckValve
 
@@ -270,14 +271,13 @@ theorem L_flat : Flat L := by
 noncomputable def threshold : Plan ℝ ({0, 1} : Set ℝ) 1 :=
   ((), fun b : ℝ => ⟨if b ≤ 1 / 2 then 1 else 0, by split_ifs <;> simp⟩)
 
-theorem threshold_avoids : ∀ r, Follows 1 threshold r → ¬ E r := by
+theorem E_avoids_01 : Avoids ({0, 1} : Set ℝ) E := by
+  refine ⟨threshold, ?_⟩
   rintro ⟨b, u, y⟩ ⟨-, hu⟩ ⟨h1, h2⟩
   change ℝ at b
   change u = (if b ≤ 1 / 2 then (1 : ℝ) else 0) at hu
   change y = b at h1
   split_ifs at hu with h <;> linarith
-
-theorem E_avoids_01 : Avoids ({0, 1} : Set ℝ) E := ⟨threshold, threshold_avoids⟩
 
 theorem E_avoids : Avoids Set.univ E := by
   rw [avoids_one_iff ⟨0, Set.mem_univ _⟩]
@@ -301,55 +301,36 @@ theorem E_iff_L_toLate (r : Hist ℝ 1) : E r ↔ L (toLate r) := by
   obtain ⟨b, u, y⟩ := r
   exact ⟨fun h => ⟨rfl, h⟩, fun h => h.2⟩
 
-/-- The reordering is a bijection between the two complete-record sets. -/
-def recordEquiv : {r : Hist ℝ 1 // E r} ≃ {r : Hist (ℝ × ℝ) 1 // L r} where
-  toFun r := ⟨toLate r.1, (E_iff_L_toLate r.1).1 r.2⟩
-  invFun r := ⟨toEarly r.1, by
-    obtain ⟨⟨z, u, b, y⟩, h⟩ := r
-    exact h.2⟩
-  left_inv r := by
-    obtain ⟨⟨b, u, y⟩, h⟩ := r
-    rfl
-  right_inv r := by
-    obtain ⟨⟨z, u, b, y⟩, h⟩ := r
-    obtain ⟨rfl, -, -⟩ := (L_iff _ _ _ _).1 h
-    rfl
+theorem toLate_bijOn (A : Set (Hist ℝ 1)) :
+    Set.BijOn toLate A {s | s.1 = ((0, 0) : ℝ × ℝ) ∧ toEarly s ∈ A} := by
+  refine ⟨fun r hr => ⟨rfl, hr⟩, fun r _ s _ h => congrArg toEarly h, ?_⟩
+  rintro ⟨z, u, b, y⟩ ⟨hz, hA⟩
+  change z = (0, 0) at hz
+  subst hz
+  exact ⟨_, hA, rfl⟩
 
-/-- Same complete records (up to the reordering), opposite verdicts; both
-obstructions flat. -/
 theorem same_records_opposite_verdicts :
-    Flat E ∧ Flat L ∧ (∀ r : {r : Hist ℝ 1 // E r}, (recordEquiv r).1 = toLate r.1) ∧
+    Flat E ∧ Flat L ∧ Set.BijOn toLate {r | E r} {s | L s} ∧
       Avoids Set.univ E ∧ ¬ Avoids Set.univ L :=
-  ⟨E_flat, L_flat, fun _ => rfl, E_avoids, L_not_avoids⟩
-
-/-- One-dimensional fixed point: a function continuous on `[0,1]` mapping it
-into itself fixes some point. -/
-theorem fixed_point_Icc (f : ℝ → ℝ) (hf : ContinuousOn f (Set.Icc 0 1))
-    (hmap : Set.MapsTo f (Set.Icc 0 1) (Set.Icc 0 1)) : ∃ b ∈ Set.Icc (0 : ℝ) 1, f b = b := by
-  have hg : ContinuousOn (fun x => f x - x) (Set.Icc 0 1) := hf.sub continuousOn_id
-  have h0 : 0 ≤ f 0 - 0 := by
-    have := (hmap ⟨le_rfl, zero_le_one⟩).1
-    linarith
-  have h1 : f 1 - 1 ≤ 0 := by
-    have := (hmap ⟨zero_le_one, le_rfl⟩).2
-    linarith
-  obtain ⟨b, hb, hb0⟩ := intermediate_value_Icc' zero_le_one hg ⟨h1, h0⟩
-  exact ⟨b, hb, by simp only at hb0; linarith⟩
+  ⟨E_flat, L_flat, toLate_bijOn {r | E r}, E_avoids, L_not_avoids⟩
 
 /-- The plan whose command is `f` of the initial reading. -/
 def feedback (f : ℝ → ℝ) : Plan ℝ Set.univ 1 := ((), fun b : ℝ => ⟨f b, Set.mem_univ _⟩)
 
-/-- Early protocol: for a rule `u = f b` with `f` continuous on `[0,1]` and
-mapping `[0,1]` into itself, some setting `b ∈ [0,1]` gives a run that follows
-the rule and lies in `E`. -/
+theorem feedback_avoids_iff {f : ℝ → ℝ} {D : Set ℝ} :
+    (∀ b ∈ D, ∀ u y : ℝ, Follows 1 (feedback f) (b, u, y) → ¬ E (b, u, y)) ↔ ∀ b ∈ D, f b ≠ b := by
+  constructor
+  · exact fun h b hb e => h b hb (f b) b ⟨trivial, rfl⟩ ⟨rfl, e.symm⟩
+  · rintro h b hb u y ⟨-, hu⟩ ⟨h1, h2⟩
+    exact h b hb (hu.symm.trans (h2.symm.trans h1))
+
 theorem continuous_feedback_fails_Icc (f : ℝ → ℝ) (hf : ContinuousOn f (Set.Icc 0 1))
     (hmap : Set.MapsTo f (Set.Icc 0 1) (Set.Icc 0 1)) :
     ∃ b ∈ Set.Icc (0 : ℝ) 1,
       Follows 1 (feedback f) (b, f b, b) ∧ E (b, f b, b) := by
-  obtain ⟨b, hb, hfb⟩ := fixed_point_Icc f hf hmap
+  obtain ⟨b, hb, hfb⟩ := exists_mem_Icc_isFixedPt_of_mapsTo hf zero_le_one hmap
   exact ⟨b, hb, ⟨trivial, rfl⟩, (E_iff _ _ _).2 ⟨rfl, hfb.symm⟩⟩
 
-/-- On `ℝ`, the continuous rule `u = b + 1` avoids `E`. -/
 theorem continuous_feedback_succeeds_real :
     Continuous (fun b : ℝ => b + 1) ∧
       ∀ r, Follows 1 (feedback (fun b => b + 1)) r → ¬ E r := by

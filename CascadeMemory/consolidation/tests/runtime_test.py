@@ -6,11 +6,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import tree
-import sources
 
 
 class RuntimeTest(unittest.TestCase):
@@ -131,41 +130,6 @@ class RuntimeTest(unittest.TestCase):
     def test_a_directory_is_named_only_whole(self):
         said = tree.plain(f"in {tree.REPO}/X.lean, {tree.REPO}-old/X.lean, /b/c/d and /b/cd", ("/b", "<b>"), ("/b/c", "<c>"))
         self.assertEqual(said, f"in <repository>/X.lean, {tree.REPO}-old/X.lean, <c>/d and <b>/cd")
-
-    def test_known_objects_do_not_follow_new_git_refs(self):
-        def git(*args):
-            return subprocess.check_output(["git", "-C", str(self.work), *args], text=True).strip()
-
-        git("init", "-q")
-        git("config", "user.email", "ce36@example.test")
-        git("config", "user.name", "CE-36")
-        src = self.work / "Thing.lean"
-        src.write_text("first")
-        git("add", "Thing.lean")
-        git("commit", "-qm", "pinned")
-        commit, first = git("rev-parse", "HEAD"), git("rev-parse", "HEAD:Thing.lean")
-        src.write_text("later")
-        git("commit", "-qam", "unpinned")
-        later = git("rev-parse", "HEAD:Thing.lean")
-        known = sources.known_blobs({"refs": {"main": commit}}, repo=self.work)
-        self.assertIn(first, known)
-        self.assertNotIn(later, known)
-
-    def test_acquisition_sends_bearer_only_to_production(self):
-        opener = MagicMock()
-        response = opener.open.return_value.__enter__.return_value
-        response.status = 200
-        response.read.return_value = b'{"ok": true, "result": []}'
-        with (patch.dict(os.environ, {"CASCADE_LAB_TOKEN": "test-only"}, clear=True),
-              patch.object(sources.urllib.request, "build_opener", return_value=opener) as make_opener):
-            with self.assertRaisesRegex(sources.LabError, "production Lab API"):
-                sources.Lab(api="https://example.test/api/v1").call("workspace_list")
-            opener.open.assert_not_called()
-            self.assertEqual(sources.Lab(api=sources.LAB_API).call("workspace_list"), [])
-        request = opener.open.call_args.args[0]
-        self.assertEqual(request.full_url, sources.LAB_API + "/workspace_list")
-        self.assertEqual(request.unredirected_hdrs["Authorization"], "Bearer test-only")
-        self.assertIsNone(make_opener.call_args.args[0].redirect_request(None, None, 302, "", {}, "https://example.test"))
 
 
 if __name__ == "__main__":

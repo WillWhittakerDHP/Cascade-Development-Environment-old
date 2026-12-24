@@ -1,23 +1,23 @@
 import Mathlib.Data.Set.Defs
 
 /-!
-# Coordinatewise location
+# Location of evidence to components
 
-Evidence `E` about a family of components is *located to* a set `K` of components when every case of
-`E` breaks the requirement of some component in `K`.  First stated by B008's critic
-(`Research/CriticWarranted.lean`, exp:59337f38…); `DutyAssignment/Services/Division.lean` (B055)
-generalises it to duties given as sets of histories (`LocatedTo`, with `locatedTo_coord` identifying
-this notion as the case of coordinatewise duties).  The definition is here so that neither file
-imports the other. Nothing here is adopted.
+`D j` is the duty of component `j`, given as the set of histories that meet it.  Evidence `E`, a set of histories, is
+*located to* a set `K` of components when every history in `E` breaches the duty of some component in `K`
+(`LocatedTo`).  Evidence with a history that breaches no duty is located to no set (`not_locatedTo_of_compliant`).
 -/
 
 namespace Cascade.DutyAssignment.Services.Division
 
-variable {ι : Type} {X : ι → Type}
+variable {H J : Type*}
 
-/-- Coordinatewise location: every case of `E` breaks the requirement `P i` of some component
-`i ∈ K`. -/
-def CoordLocatedTo (E : Set (∀ i, X i)) (P : ∀ i, Set (X i)) (K : Set ι) : Prop :=
-  ∀ v ∈ E, ∃ i ∈ K, v i ∉ P i
+/-- Located to `K`: every case of the evidence `E` breaches some duty of a component in `K`.  Empty evidence is located
+to every `K`, the empty set included.  A requirement `P i` on component `i` alone is the duty `{v | v i ∈ P i}`. -/
+def LocatedTo (E : Set H) (D : J → Set H) (K : Set J) : Prop := ∀ v ∈ E, ∃ j ∈ K, v ∉ D j
+
+theorem not_locatedTo_of_compliant {E : Set H} {D : J → Set H} {v : H} (hv : v ∈ E) (h : ∀ j, v ∈ D j) (K : Set J) :
+    ¬ LocatedTo E D K :=
+  fun hK => let ⟨j, _, hj⟩ := hK v hv; hj (h j)
 
 end Cascade.DutyAssignment.Services.Division

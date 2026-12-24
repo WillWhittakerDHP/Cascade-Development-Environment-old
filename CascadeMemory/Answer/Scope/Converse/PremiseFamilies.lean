@@ -2,21 +2,27 @@ import Cascade.Answer.Scope
 import Cascade.Support
 
 /-!
-# Cascade.Answer.Scope.Converse — the scope label is exactly the location of supports
+# The scope label is the location of the supports
 
-Book I §15.5.  A *premise-family catalogue* (`FamCat`) is a catalogue whose kept questions are the same
-underlying question over the family the kept premises admit (`Cascade.Support.fam`), and whose
-correct answer is an injective encoding of that family's answer field.  For such catalogues, whenever the
-reply is answered and the comparison runs are not refused (scope ≠ `notAnalysed`), the scope label is
-determined by where the supports of the reply's exclusion lie (`label_iff`):
+A *premise-family catalogue* (`FamCat`) is a catalogue whose kept questions are the same underlying question over the
+family that the kept premises admit (`Cascade.Support.fam`), and whose correct answer is an injective encoding of that
+family's answer field.  For such a catalogue, when the question is answered and the scope is not `notAnalysed`, the
+scope label says where the supports of the reply's exclusion lie (`label_iff`):
 
 * `onlyWarranted` or `warranted`  ⟺  some support lies inside the warranted premises;
 * `restsOnAdded _`               ⟺  no support lies inside the unadded premises;
 * `dependsOnUnclassified _`      ⟺  none inside the warranted, some inside the unadded premises.
 
-The exclusion is that of the complement of the full family's answer field.  The forward directions are
-RR-13's bridge (there for the relational catalogue); the converse is the partition argument: the three
-support conditions are exclusive and exhaustive because warranted premises are unadded.
+The exclusion is that of the complement of the full family's answer field.  Each label is read off a comparison run
+(`run_eq_iff`); the converse holds because the three conditions on supports are exclusive and exhaustive, as warranted
+premises are unadded.
+
+The premises kept by `K` contain a support of the exclusion of a set of answers iff their answer field (`keptField`) is
+disjoint from the set (`excludes_iff_support_in`).  A support of the exclusion of every answer but `x` exists iff the
+full field lies in `{x}` (`support_ne_iff`).  Under `restsOnAdded _` some answer excluded by all premises is admitted
+without the added ones, and no support of its exclusion lies inside the unadded premises (`restsOnAdded_exists_answer`).
+If no support of the reply's exclusion lies inside the warranted premises, every one inside the unadded premises
+contains an untagged premise (`exists_unknown_of_support`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -51,13 +57,15 @@ theorem coe_keptSet (q : S.Q) (K : ℕ → Bool) :
 def FamCat.fullField (q : S.Q) : Set (F.B q) :=
   Field (fam (F.base q) (F.prem q) {i | i < C.size q ∧ (fun _ => true) i = true}) (F.ask q)
 
+/-- The answer field of the premises kept by `K`. -/
+def FamCat.keptField (q : S.Q) (K : ℕ → Bool) : Set (F.B q) :=
+  Field (fam (F.base q) (F.prem q) {i | i < C.size q ∧ K i = true}) (F.ask q)
 /-- **Some support of the reply's exclusion lies inside the premises kept by `K`.**  The exclusion is
 of the complement of the full field, within the catalogue `0 … size q - 1`. -/
 def FamCat.SuppIn (q : S.Q) (K : ℕ → Bool) : Prop :=
   ∃ T, IsSupport (F.base q) (F.prem q) (F.ask q) (F.fullField q)ᶜ
       (↑(Finset.range (C.size q))) T ∧ T ⊆ {i | i < C.size q ∧ K i = true}
 
-/-- The kept field equals the full field iff the kept premises exclude the full field's complement. -/
 theorem field_eq_iff_excludes (q : S.Q) (K : ℕ → Bool) :
     Field (fam (F.base q) (F.prem q) {i | i < C.size q ∧ K i = true}) (F.ask q) = F.fullField q ↔
       Excludes (F.base q) (F.prem q) (F.ask q) (F.fullField q)ᶜ {i | i < C.size q ∧ K i = true} := by
@@ -78,12 +86,10 @@ theorem excludes_iff_suppIn (q : S.Q) (K : ℕ → Bool) :
   rw [coe_keptSet] at h
   exact h
 
-/-- The answer to `q` is the encoding of the full field. -/
 theorem correct_full {q : S.Q} {a : S.A} (h : S.Correct q a) : a = F.enc q (F.fullField q) := by
   have := (F.correct q (fun _ => true) a).1 (by rw [C.keep_all]; exact h)
   exact this
 
-/-- **A comparison run answers the reply's answer iff some support lies inside the kept premises.** -/
 theorem run_eq_iff {q : S.Q} {K : ℕ → Bool} {a c : S.A} (ha : S.Correct q a)
     (hc : S.Correct (C.keep q K) c) : c = a ↔ F.SuppIn q K := by
   rw [← excludes_iff_suppIn, ← field_eq_iff_excludes, (F.correct q K c).1 hc, correct_full F ha]
@@ -91,7 +97,6 @@ theorem run_eq_iff {q : S.Q} {K : ℕ → Bool} {a c : S.A} (ha : S.Correct q a)
   · intro h; exact F.enc_inj q _ _ h
   · intro h; rw [h]
 
-/-- Warranted premises are unadded. -/
 theorem warranted_le_unadded (tags : List Status) (i : ℕ) (h : warrantedSet tags i = true) :
     unaddedSet tags i = true := by
   unfold warrantedSet at h; unfold unaddedSet
@@ -102,7 +107,7 @@ theorem suppIn_mono {q : S.Q} {tags : List Status} (h : F.SuppIn q (warrantedSet
   obtain ⟨T, hT, hsub⟩ := h
   exact ⟨T, hT, fun i hi => ⟨(hsub hi).1, warranted_le_unadded tags i (hsub hi).2⟩⟩
 
-/-! ## Label ⇒ location (RR-13's direction, here for every premise-family catalogue) -/
+/-! ## Label ⇒ location -/
 
 variable {p : S.Policy} {q : S.Q} {tags : List Status} {a : S.A} {r : S.Id}
 
@@ -133,10 +138,6 @@ theorem dependsOn_suppIn {b : S.A} (h : S.askWith p q = .answered a r)
 
 /-! ## Location ⇒ label: the converse -/
 
-omit [DecidableEq S.A] in
-theorem dummy_omit : True := trivial
-
-/-- An answered reply whose comparison runs were not refused has one of the four analysed labels. -/
 theorem scope_cases (h : S.askWith p q = .answered a r)
     (hna : ∀ w, (Setting.askScoped C p q tags).scope ≠ .notAnalysed w) :
     (Setting.askScoped C p q tags).scope = .onlyWarranted ∨
@@ -156,8 +157,6 @@ theorem scope_cases (h : S.askWith p q = .answered a r)
   | notAnalysed w => exact absurd rfl (hna w)
   | noAnswer => exact absurd rfl hno
 
-/-- **The scope label is exactly the location of the supports** of the reply's exclusion, whenever the
-reply is answered and no comparison run was refused. -/
 theorem label_iff (h : S.askWith p q = .answered a r)
     (hna : ∀ w, (Setting.askScoped C p q tags).scope ≠ .notAnalysed w) :
     (((Setting.askScoped C p q tags).scope = .onlyWarranted ∨
@@ -184,5 +183,47 @@ theorem label_iff (h : S.askWith p q = .answered a r)
     · exact absurd (warrantedish_suppIn F h (Or.inr hc)) hw
     · exact absurd hu (restsOnAdded_not_suppIn F h hb)
     · exact hb
+
+/-! ## Supports of other exclusions -/
+
+theorem excludes_iff_support_in (q : S.Q) (K : ℕ → Bool) (X : Set (F.B q)) :
+    (∃ T, IsSupport (F.base q) (F.prem q) (F.ask q) X ↑(Finset.range (C.size q)) T ∧
+      T ⊆ {i | i < C.size q ∧ K i = true}) ↔ Disjoint (F.keptField q K) X := by
+  have h := recorded_iff_support (base := F.base q) (prem := F.prem q) (q := F.ask q)
+    (X := X) (Finset.range (C.size q)) (keptSet (C := C) q K) (Finset.filter_subset _ _)
+  rw [coe_keptSet] at h
+  rw [← h, excludes_iff_field]; rfl
+
+theorem restsOnAdded_exists_answer {b : S.A} (h : S.askWith p q = .answered a r)
+    (hs : (Setting.askScoped C p q tags).scope = .restsOnAdded b) :
+    ∃ x ∈ F.keptField q (unaddedSet tags), x ∉ F.fullField q ∧
+      ∀ T, IsSupport (F.base q) (F.prem q) (F.ask q) {x} ↑(Finset.range (C.size q)) T →
+        ¬ T ⊆ {i | i < C.size q ∧ unaddedSet tags i = true} := by
+  have hn := restsOnAdded_not_suppIn F h hs
+  rw [← excludes_iff_suppIn, excludes_iff_field, Set.disjoint_compl_right_iff_subset, Set.not_subset] at hn
+  obtain ⟨x, hx, hx'⟩ := hn
+  refine ⟨x, hx, hx', fun T hT hs => ?_⟩
+  exact Set.disjoint_singleton_right.1 ((excludes_iff_support_in F q _ {x}).1 ⟨T, hT, hs⟩) hx
+
+theorem exists_unknown_of_support {T : Set ℕ} (hw : ¬ F.SuppIn q (warrantedSet tags))
+    (hT : IsSupport (F.base q) (F.prem q) (F.ask q) (F.fullField q)ᶜ ↑(Finset.range (C.size q)) T)
+    (hs : T ⊆ {i | i < C.size q ∧ unaddedSet tags i = true}) : ∃ i ∈ T, statusAt tags i = .unknown := by
+  by_contra hc
+  simp only [not_exists, not_and] at hc
+  refine hw ⟨T, hT, fun i hi => ⟨(hs hi).1, ?_⟩⟩
+  have hu := (hs hi).2
+  have := hc i hi
+  unfold unaddedSet at hu; unfold warrantedSet
+  cases e : statusAt tags i <;> simp_all [Status.warranted, Status.added]
+
+theorem support_ne_iff (q : S.Q) (x : F.B q) :
+    (∃ T, IsSupport (F.base q) (F.prem q) (F.ask q) {b | b ≠ x} ↑(Finset.range (C.size q)) T) ↔
+      F.fullField q ⊆ {x} := by
+  have h := excludes_iff_support_in F q (fun _ => true) {b | b ≠ x}
+  rw [show Disjoint (F.keptField q fun _ => true) {b | b ≠ x} ↔ F.fullField q ⊆ {x} from
+    ⟨fun h b hb => by_contra fun hn => Set.disjoint_left.1 h hb hn,
+      fun h => Set.disjoint_left.2 fun b hb hn => hn (h hb)⟩] at h
+  exact ⟨fun ⟨T, hT⟩ => h.1 ⟨T, hT, fun i hi => ⟨Finset.mem_range.1 (hT.1 hi), rfl⟩⟩,
+    fun hf => (h.2 hf).imp fun _ h => h.1⟩
 
 end Cascade.Answer.Scope.Converse

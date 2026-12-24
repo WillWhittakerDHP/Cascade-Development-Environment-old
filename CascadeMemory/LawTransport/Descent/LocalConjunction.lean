@@ -1,26 +1,24 @@
 import CascadeMemory.LawTransport.Descent.Basic
 import CascadeMemory.Form.Splits.Hull.LocalHull
 
-open Cascade.Form.Splits.LocalHull (AgreeOn LocalConj proj_eq_iff)
-open Cascade.Form.Glue.Windows.JoinDependency (res)
-
-
 /-!
-# Critic notes on `LawTransport` (B025, critic-1)
+# Local laws as window-local conjunctions, and images of conjunctions
 
 * `localConj_iff_local`: the window-local conjunctions of `Cascade.Form.Splits.LocalHull` (complete
   assignments, coordinate windows `u j`) are exactly `Cascade.LawTransport.Local` for the
-  restriction views `res (u j)` (`Cascade.Form.Glue.Windows.JoinDependency.res`; RR18's own
-  definitions are used).
+  restriction views `res (u j)`.
 * `lawImage_inter_iff`: images commute with a conjunction iff every coarse case reached by an
   `L`-case and by an `M`-case of `Γ` is reached by an `L ∩ M`-case (per-fibre common witness).
-* `descends_iff_forall_inter`: descent of `L` is exactly "images commute with every conjunction
-  `L ∩ M`" (singletons `M` suffice): the hypothesis of `lawImage_inter_of_descends` is necessary
-  uniformly in the other conjunct, not for one fixed `M`.
-* `inter_commutes_without_descent`: for one fixed `M`, commutation without either conjunct descending.
-* `localDescends_iff_relLocal`: the composition theorem is descent plus `relLocal_iff` on `Ω`.
-* `invisible_field`: the unformalized half of `invisible_iff`'s docstring, for fields.
+* `descends_iff_forall_inter`: `L` descends iff images commute with every conjunction `L ∩ M`, and
+  singletons `M` suffice. So the hypothesis of `lawImage_inter_of_descends` is necessary for all `M`
+  together, but not for one fixed `M`: there images can commute with the conjunction although
+  neither conjunct descends (`inter_commutes_without_descent`).
+* `invisible_field`: a law invisible in the coarse family leaves the field of every question that
+  factors through `f` unchanged.
 -/
+
+open Cascade.Form.Splits.LocalHull (AgreeOn LocalConj proj_eq_iff)
+open Cascade.Form.Glue.Windows.JoinDependency (res)
 
 namespace Cascade.LawTransport.LocalConjunction
 
@@ -30,9 +28,6 @@ section Windows
 
 variable {ι J : Type} {X : ι → Type} (u : J → Set ι)
 
-
-/-- **Exactness of the formalization**: RR18's window-local conjunctions are `Local` for the
-restriction views. -/
 theorem localConj_iff_local (E : Set (∀ i, X i)) :
     LocalConj u E ↔ Local (fun j => res (V := X) (u j)) E := by
   constructor
@@ -56,7 +51,6 @@ end Windows
 
 variable {X Y : Type*}
 
-/-- **Per-fibre common witness**: the exact condition for images to commute with a conjunction. -/
 theorem lawImage_inter_iff (Γ : Set X) (f : X → Y) (L M : Set X) :
     lawImage Γ f (L ∩ M) = lawImage Γ f L ∩ lawImage Γ f M ↔
       ∀ x ∈ Γ ∩ L, ∀ x' ∈ Γ ∩ M, f x = f x' → ∃ z ∈ Γ ∩ (L ∩ M), f z = f x := by
@@ -72,7 +66,6 @@ theorem lawImage_inter_iff (Γ : Set X) (f : X → Y) (L M : Set X) :
     obtain ⟨z, hz, hfz⟩ := h x hx x' hx' e.symm
     exact ⟨z, hz, hfz⟩
 
-/-- **Descent is necessary uniformly in the other conjunct** (singletons suffice). -/
 theorem descends_iff_forall_inter (Γ : Set X) (f : X → Y) (L : Set X) :
     Descends Γ f L ↔ ∀ M : Set X, lawImage Γ f (L ∩ M) = lawImage Γ f L ∩ lawImage Γ f M := by
   constructor
@@ -86,7 +79,6 @@ theorem descends_iff_forall_inter (Γ : Set X) (f : X → Y) (L : Set X) :
     rw [mem_singleton_iff] at hzx
     exact hzx ▸ hzL
 
-/-- For one fixed `M`, commutation does not need either conjunct to descend. -/
 theorem inter_commutes_without_descent :
     let f : Bool → Unit := fun _ => ()
     lawImage univ f ({true} ∩ {true}) = lawImage univ f {true} ∩ lawImage univ f {true} ∧
@@ -96,24 +88,6 @@ theorem inter_commutes_without_descent :
   have := (descends_lawImage h false trivial).2 ⟨true, ⟨trivial, rfl⟩, rfl⟩
   simp at this
 
-/-- **Rival**: a descending law is a saturated piece `Γ ∩ f⁻¹ K` of the background, so
-`lawImage_inter_of_descends` is Mathlib's projection formula `Set.image_inter_preimage`. -/
-theorem inter_eq_preimage_of_descends {Γ : Set X} {f : X → Y} {L : Set X}
-    (h : Descends Γ f L) : Γ ∩ L = Γ ∩ f ⁻¹' lawImage Γ f L := by
-  ext x; exact ⟨fun ⟨hx, hL⟩ => ⟨hx, (descends_lawImage h x hx).1 hL⟩,
-    fun ⟨hx, hy⟩ => ⟨hx, (descends_lawImage h x hx).2 hy⟩⟩
-
-
-variable {ι : Type*} {Z : ι → Type*}
-
-/-- The composition theorem factors as descent plus relative locality on `Ω`. -/
-theorem localDescends_iff_relLocal (π : ∀ u, Y → Z u) (Γ : Set X) (f : X → Y) (L : Set X) :
-    (∃ L' : Set Y, Local π L' ∧ ∀ x ∈ Γ, x ∈ L ↔ f x ∈ L') ↔
-      Descends Γ f L ∧ ∃ L' : Set Y, Local π L' ∧ f '' Γ ∩ L' = lawImage Γ f L := by
-  rw [localDescends_iff, relLocal_iff π (f '' Γ) (lawImage Γ f L) (image_mono inter_subset_left)]
-
-/-- `invisible_iff`'s docstring, for fields: an invisible law leaves the field of every
-question factoring through `f` unchanged. -/
 theorem invisible_field {A : Type*} (Γ : Set X) (f : X → Y) (L : Set X) (q' : Y → A)
     (h : lawImage Γ f L = f '' Γ) : (q' ∘ f) '' (Γ ∩ L) = (q' ∘ f) '' Γ := by
   rw [image_comp, image_comp]

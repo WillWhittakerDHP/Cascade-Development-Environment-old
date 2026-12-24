@@ -2,7 +2,7 @@ import CascadeMemory.Form.Splits.Examples.RivalCensus
 open Cascade.Form.Splits.CrossedCuts.Census (popcount)
 
 /-!
-# Mixed-radix census for vtv682xs §5 (B061 critic-1)
+# Mixed-radix census: type I holes and the number of values of the coordinates
 
 Coordinates with radices `rad`; cut P = P1|P2 given by `inP1`, cut Q = Q1|Q2 by `inQ1`.
 Same conventions as Cascade.Form.Splits.CrossedCuts.Census: a rival is (Y, N) with N ∩ H_P(Y) = ∅,
@@ -59,7 +59,7 @@ structure Res where
 
 def neg (l : List Bool) := l.map (!·)
 
-/-- Full census over all tables (feasible for ≤ 12 points). -/
+/-- Census over all tables. -/
 def census (rad : List Nat) (inP1 inQ1 : List Bool) : Res := Id.run do
   let n := rad.length
   let M := rad.foldl (· * ·) 1
@@ -167,7 +167,7 @@ open Cascade.Form.Splits.CrossedCuts.MixedRadixCensus in
        census [3,2,2] [true,false,false] [false,true,false],
        census [2,2,3] [true,false,false] [false,true,false])
 
--- sanity: Boolean three bits must reproduce 32 rivals, 64 indispensable (type II)
+-- the same cuts on three bits
 open Cascade.Form.Splits.CrossedCuts.MixedRadixCensus in
 #eval census [2,2,2] [true,false,false] [false,true,false]
 
@@ -178,7 +178,7 @@ open Cascade.Form.Splits.CrossedCuts.MixedRadixCensus in
        maximal [2,3,3] [true,false,false] [false,true,false])
 
 -- a ≠ ∅ geometry (coords x,y,z; P = x|yz, Q = xy|z; cell b empty):
--- type I needs every block to take ≥ 3 values (critic's generalisation of §5)
+-- type I needs every block to take ≥ 3 values (`RivalRoots.three_values_fst`)
 open Cascade.Form.Splits.CrossedCuts.MixedRadixCensus in
 #eval (maximal [3,3,2] [true,false,false] [true,true,false],
        maximal [3,2,3] [true,false,false] [true,true,false],

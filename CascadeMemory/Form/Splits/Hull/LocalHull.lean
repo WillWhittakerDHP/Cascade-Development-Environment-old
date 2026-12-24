@@ -6,20 +6,19 @@ import CascadeMemory.Form.Glue.Windows.JoinDependency
 /-!
 # The least local-conjunction superset is the greatest family with the same local projections
 
-Copy of `Research/Organized/LocalHull.lean` at exp:3b4f40628651b0b8d5038f1ba2b40792215af987
-(card am6vc59s), unchanged except the import line (`import Mathlib` replaced by narrow imports, as
-the umbrella module is not built on this foundation).  Imported only by the B056 bridge
-`DutyAssignment/Rules/HullBridge.lean`.
-
-Card bb76fpct (B3-A08).  Complete assignments `x : ∀ i, X i`; windows `u j : Set ι` indexed by any type
+Complete assignments `x : ∀ i, X i`; windows `u j : Set ι` indexed by any type
 `J` (overlapping, noncovering, any number).  `H D = {x | ∀ j, ∃ d ∈ D, x and d agree on u j}`.
 
 * `subset_hull`, `proj_hull`: `D ⊆ H D` and the projection of `H D` to each window equals that of `D`.
 * `hull_greatest`: every family whose window projections lie inside those of `D` lies in `H D`.
 * `hull_localConj`, `hull_least`: `H D` is a conjunction of window-local predicates, and every such
   conjunction containing `D` contains `H D`.
+* `hull_mono`, `hull_idem`: with `subset_hull`, `H` is a closure operator.  More or larger windows give a smaller hull
+  (`hull_anti`), and `H D = D` if some window is everything (`hull_eq_of_univ`).
+* `field_hull_eq`: a question that reads only one window has the same answers over `H D` as over `D`.
 * `relLocal_iff`: `C` has a window-local conjunctive presentation on `Γ` iff `Γ ∩ H (C ∩ Γ) = C ∩ Γ`.
-* `Example.*`: on `{0,1}³` with `D = {x₀ = x₂}` and windows `{0,1}`, `{1,2}`, `H D` is everything.
+* `Examples.OverlappingWindows.*`: on `{0,1}³` with `D = {x₀ = x₂}` and windows `{0,1}`, `{1,2}`, `H D` is everything
+  and `D` is not, though by `proj_hull` they have the same window projections.
 -/
 
 set_option autoImplicit false
@@ -35,7 +34,7 @@ variable {ι J : Type} {X : ι → Type} (u : J → Set ι)
 def AgreeOn (s : Set ι) (x y : ∀ i, X i) : Prop := ∀ i ∈ s, x i = y i
 
 
-/-- The hull. -/
+/-- The local hull: every window of `x` agrees with some member of `D`. -/
 def H (D : Set (∀ i, X i)) : Set (∀ i, X i) := {x | ∀ j, ∃ d ∈ D, AgreeOn (u j) x d}
 
 /-- A predicate reads only the window `s`. -/
@@ -45,23 +44,22 @@ def ReadsOnly (s : Set ι) (P : (∀ i, X i) → Prop) : Prop := ∀ x y, AgreeO
 def LocalConj (E : Set (∀ i, X i)) : Prop :=
   ∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x, x ∈ E ↔ ∀ j, P j x
 
-theorem proj_eq_iff (s : Set ι) (x y : ∀ i, X i) : Glue.Windows.JoinDependency.res s x = Glue.Windows.JoinDependency.res s y ↔ AgreeOn s x y := by
-  constructor
-  · intro h i hi; exact congrFun h ⟨i, hi⟩
-  · intro h; funext i; exact h i i.2
+theorem proj_eq_iff (s : Set ι) (x y : ∀ i, X i) :
+    Glue.Windows.JoinDependency.res s x = Glue.Windows.JoinDependency.res s y ↔ AgreeOn s x y :=
+  Glue.Windows.JoinDependency.res_eq_iff
 
 theorem subset_hull (D : Set (∀ i, X i)) : D ⊆ H u D := fun x hx _ => ⟨x, hx, fun _ _ => rfl⟩
 
-/-- **Same window projections.** -/
-theorem proj_hull (D : Set (∀ i, X i)) (j : J) : Glue.Windows.JoinDependency.res (u j) '' H u D = Glue.Windows.JoinDependency.res (u j) '' D := by
+theorem proj_hull (D : Set (∀ i, X i)) (j : J) :
+    Glue.Windows.JoinDependency.res (u j) '' H u D = Glue.Windows.JoinDependency.res (u j) '' D := by
   apply Set.Subset.antisymm
   · rintro _ ⟨x, hx, rfl⟩
     obtain ⟨d, hd, hxd⟩ := hx j
     exact ⟨d, hd, ((proj_eq_iff _ _ _).2 hxd).symm⟩
   · exact Set.image_mono (subset_hull u D)
 
-/-- **Greatest**: any family with window projections inside those of `D` lies in `H D`. -/
-theorem hull_greatest (D E : Set (∀ i, X i)) (hE : ∀ j, Glue.Windows.JoinDependency.res (u j) '' E ⊆ Glue.Windows.JoinDependency.res (u j) '' D) :
+theorem hull_greatest (D E : Set (∀ i, X i))
+    (hE : ∀ j, Glue.Windows.JoinDependency.res (u j) '' E ⊆ Glue.Windows.JoinDependency.res (u j) '' D) :
     E ⊆ H u D := by
   intro x hx j
   obtain ⟨d, hd, e⟩ := hE j ⟨x, hx, rfl⟩
@@ -74,7 +72,6 @@ theorem hull_localConj (D : Set (∀ i, X i)) : LocalConj u (H u D) := by
   · rintro ⟨d, hd, h⟩; exact ⟨d, hd, fun i hi => (hxy i hi).symm.trans (h i hi)⟩
   · rintro ⟨d, hd, h⟩; exact ⟨d, hd, fun i hi => (hxy i hi).trans (h i hi)⟩
 
-/-- **Least**: every window-local conjunction containing `D` contains `H D`. -/
 theorem hull_least (D E : Set (∀ i, X i)) (hE : LocalConj u E) (hDE : D ⊆ E) : H u D ⊆ E := by
   obtain ⟨P, hP, hEq⟩ := hE
   intro x hx
@@ -82,7 +79,27 @@ theorem hull_least (D E : Set (∀ i, X i)) (hE : LocalConj u E) (hDE : D ⊆ E)
   obtain ⟨d, hd, hxd⟩ := hx j
   exact (hP j x d hxd).2 ((hEq d).1 (hDE hd) j)
 
-/-- **Relative presentation test.** -/
+theorem hull_mono {D E : Set (∀ i, X i)} (h : D ⊆ E) : H u D ⊆ H u E :=
+  hull_least u D _ (hull_localConj u E) (h.trans (subset_hull u E))
+
+theorem hull_idem (D : Set (∀ i, X i)) : H u (H u D) = H u D :=
+  (hull_least u _ _ (hull_localConj u D) subset_rfl).antisymm (subset_hull u _)
+
+theorem hull_anti {J' : Type} {u : J → Set ι} {u' : J' → Set ι} (h : ∀ j, ∃ k, u j ⊆ u' k) (D : Set (∀ i, X i)) :
+    H u' D ⊆ H u D := fun _ hx j =>
+  let ⟨k, hk⟩ := h j; (hx k).imp fun _ h => ⟨h.1, fun i hi => h.2 i (hk hi)⟩
+
+theorem hull_eq_of_univ {u : J → Set ι} {j : J} (h : u j = Set.univ) (D : Set (∀ i, X i)) : H u D = D :=
+  Set.Subset.antisymm (fun x hx => let ⟨_, hd, e⟩ := hx j; (funext fun i => e i (h ▸ trivial) : x = _) ▸ hd)
+    (subset_hull u D)
+
+theorem field_hull_eq {A : Type} (j : J) (D : Set (∀ i, X i)) {q : (∀ i, X i) → A}
+    (hq : ∀ x y, AgreeOn (u j) x y → q x = q y) : Answer.Field (H u D) q = Answer.Field D q := by
+  refine Set.Subset.antisymm ?_ (Set.image_mono (subset_hull u D))
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨d, hd, e⟩ := hx j
+  exact ⟨d, hd, (hq x d e).symm⟩
+
 theorem relLocal_iff (Γ C : Set (∀ i, X i)) :
     (∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x ∈ Γ, x ∈ C ↔ ∀ j, P j x) ↔
       Γ ∩ H u (C ∩ Γ) = C ∩ Γ := by
@@ -112,7 +129,6 @@ def win : Bool → Set (Fin 3)
   | false => {0, 1}
   | true => {1, 2}
 
-/-- **The hull is the whole cube**, though `D` is not. -/
 theorem hull_univ : H win D = Set.univ := by
   ext x
   simp only [Set.mem_univ, iff_true]
@@ -131,11 +147,6 @@ theorem D_ne_univ : D ≠ Set.univ := by
   intro h
   have : (![true, false, false] : Cfg) ∈ D := h ▸ Set.mem_univ _
   simp [D] at this
-
-/-- The window projections of `D` and of the whole cube coincide: the local data have a joint
-realization (`D`) but do not determine it. -/
-theorem same_projections (j : Bool) : Glue.Windows.JoinDependency.res (win j) '' D = Glue.Windows.JoinDependency.res (win j) '' (Set.univ : Set Cfg) := by
-  rw [← hull_univ, proj_hull]
 
 end Examples.OverlappingWindows
 

@@ -2,7 +2,7 @@
 # cascade-admin — concise operations for the Cascade research server (run as cascadeadmin with sudo).
 #   cascade-admin health                     services, disk, memory, load, foundations, bank head
 #   cascade-admin token create NAME SCOPES [--owner]   SCOPES: comma list of research,bank,memory,library,lessons,ops,release,admin — prints the token ONCE
-#                                            ops: server operations over the gateway (deploy, e2e, health, deploy log, reconcile)
+#                                            ops: server operations over the gateway (deploy, e2e, health, deploy log)
 #                                            --owner: the Owner's own token (Owner-only operations over MCP)
 #   cascade-admin token list | token revoke ID
 #   cascade-admin connect-code [MINUTES] [--owner] [--ops] [--release]   one-time code to approve an OAuth connection (Claude, ChatGPT, …);
@@ -10,10 +10,10 @@
 #                                            (never offered on the approval page)
 #   cascade-admin connections                connected OAuth clients · disconnect CLIENT_ID
 #   cascade-admin restart [gateway|bank|research|library|all]
-#   cascade-admin research [status|sync|key|reconcile]   research memory: status, push, public key, migration fidelity
+#   cascade-admin research                   the commission service's status
 #   cascade-admin release key                the gateway's key for pushing release workspaces' candidate/* and port/*
 #                                            branches to Cascade (made once; prints the public half for a deploy key)
-#   cascade-admin commission close|reopen|stop ID "REASON"   the Owner's commission state change (closing is the
+#   cascade-admin commission close|reopen|stop ID   the Owner's commission state change (closing is the
 #                                            Owner's: here, or commission_close from the Owner's own --owner connection)
 #   cascade-admin lab-protected-receipt      the protected-bank receipt (Owner ruling, CE-02): bank-portable and bank-roles
 #                                            run as cascade-bank against the server's companion; prints the receipt JSON
@@ -96,7 +96,7 @@ import socket,json; s=socket.socket(socket.AF_UNIX); s.settimeout(30); s.connect
 s.sendall(b'GET /status HTTP/1.1\r\nHost: b\r\nConnection: close\r\n\r\n'); d=b''
 while (c:=s.recv(65536)): d+=c
 r=json.loads(d.split(b'\r\n\r\n',1)[1]); print('bank', r.get('ledger_kind'), 'head', r.get('head','')[:16], 'events', r.get('events'))" 2>/dev/null || echo "bank: not running"
-    research_q GET /status | python3 -I -c "import json,sys;r=json.load(sys.stdin);print('research memory', r['records'], 'records', 'valid' if r['valid'] else 'INVALID', 'head', (r['head'] or '')[:12], 'unpushed', r.get('unpushed_commits'), 'last push', (r.get('last_push') or {}).get('pushed'))" 2>/dev/null || echo "research memory: not running"
+    research_q GET /status | python3 -I -c "import json,sys;r=json.load(sys.stdin);c=r['commissions'];print('commissions', c['count'], c['by_state'], 'valid' if r['valid'] else 'INVALID', 'head', (c['head'] or '')[:12], 'WRITES PAUSED' if c['paused'] else '')" 2>/dev/null || echo "commissions: not running"
     [ -S /run/cascade-library/library.sock ] && cascade-library status 2>/dev/null | head -3 || echo "library: not running"
     python3 -I -c "import json,sys;r=json.load(open(sys.argv[1]));print('backup drill', r['at'], 'ok' if r['ok'] else 'FAILED: '+', '.join(k+' ('+v['detail']+')' for k,v in r['checks'].items() if not v['ok']))" /var/lib/cascade-backup/DRILL.json 2>/dev/null || echo "backup drill: never run" ;;
   token)
@@ -118,17 +118,7 @@ for k,v in C.load_tokens().items():
   restart) case "${2:-all}" in gateway) systemctl restart cascade-gateway;; bank) systemctl restart cascade-bank;;
            research) systemctl restart cascade-research;; library) systemctl restart cascade-library;;
            all) systemctl restart cascade-bank cascade-research cascade-library cascade-gateway;; esac; echo restarted ;;
-  research) case "${2:-status}" in
-      status) research_q GET /status | python3 -I -m json.tool ;;
-      sync) research_q POST /sync | python3 -I -m json.tool ;;
-      key) cat /srv/cascade-research/secrets/github-key.pub ;;
-      reconcile) # migration fidelity, read-only: the earlier register at the snapshot (default 698ba9569117) vs the memory
-        snap=${3:-698ba9569117}; tmp=$(mktemp -d); out=/var/lib/cascade-research-reconcile; install -d -m 750 "$out"
-        git -C /opt/cascade/src archive "$snap" RESEARCH/records | tar -x -C "$tmp"
-        python3 -I /opt/cascade/src/CascadeServer/research/reconcile_migration.py "$tmp/RESEARCH/records" \
-          /srv/cascade-research/repo/research/records --snapshot "$snap" --json "$out/reconcile-$snap.json" --markdown "$out/reconcile-$snap.md"
-        echo "full report: $out/reconcile-$snap.md (and .json)"; rm -rf "$tmp" ;;
-      *) echo "research status | sync | key | reconcile [SNAPSHOT]"; exit 2 ;; esac ;;
+  research) research_q GET /status | python3 -I -m json.tool ;;
   release) [ "${2:-}" = key ] || { echo "release key"; exit 2; }
     sec=/srv/cascade/state/gateway/secrets; k=$sec/cascade-release-key; install -d -o cascade-gw -g cascade-gw -m 700 "$sec"
     [ -f "$k" ] || sudo -u cascade-gw ssh-keygen -q -t ed25519 -N "" -C "cascade-lab release workspaces" -f "$k"
@@ -137,11 +127,10 @@ for k,v in C.load_tokens().items():
     echo "(add it to WillWhittakerDHP/Cascade → Settings → Deploy keys, with write access; protect main and v* tags with a ruleset)" >&2 ;;
   commission) # Owner: close, reopen or stop a commission (state open|stopped|closed in the research service)
     case "${2:-}" in close) st=closed;; reopen) st=open;; stop) st=stopped;;
-      *) echo 'cascade-admin commission close|reopen|stop ID "REASON"'; exit 2;; esac
-    [ -n "${3:-}" ] && [ -n "${4:-}" ] || { echo 'cascade-admin commission close|reopen|stop ID "REASON"'; exit 2; }
-    body=$(python3 -I -c 'import json,sys,time; print(json.dumps({"commission": sys.argv[1], "state": sys.argv[2],
-      "reason": sys.argv[3], "owner": True, "principal": "cascade-admin (Owner, on the server)",
-      "request_id": "admin-%s-%s-%d" % (sys.argv[2], sys.argv[1], time.time())}))' "$3" "$st" "$4")
+      *) echo 'cascade-admin commission close|reopen|stop ID'; exit 2;; esac
+    [ -n "${3:-}" ] || { echo 'cascade-admin commission close|reopen|stop ID'; exit 2; }
+    body=$(python3 -I -c 'import json,sys,time; print(json.dumps({"commission": sys.argv[1], "state": sys.argv[2], "owner": True, "commissioner": True, "principal": "cascade-admin (Owner, on the server)",
+      "request_id": "admin-%s-%s-%d" % (sys.argv[2], sys.argv[1], time.time())}))' "$3" "$st")
     research_post /commission/state "$body" | python3 -I -m json.tool ;;
   lab-protected-receipt) # where the companion lives: the bank's inputs (the exact archive a restore needs)
     B=${CASCADE_BANK_ROOT:-/srv/cascade-bank}
@@ -159,12 +148,6 @@ for k,v in C.load_tokens().items():
     [ -f "$t/RECEIPT.json" ] && cat "$t/RECEIPT.json"
     rm -rf "$t"; exit $rc ;;
   jobs) systemctl --no-pager list-units 'cascade-job-*' ;;
-  archive-stage)
-    [ "$#" -ge 4 ] || { echo 'archive-stage ZIP SHA256 APPROVED_LEAN_MEMBER [MEMBER ...]' >&2; exit 2; }
-    shelf=/srv/cascade/shared/historical-archives
-    install -d -o root -g cascade-gw -m 2750 "$shelf"
-    shift
-    flock "$shelf" python3 -I /opt/cascade/gateway/cascade_gateway/archives.py "$shelf" "$@" ;;
   workspaces) du -sh /srv/cascade/workspaces/* 2>/dev/null | sort -h ;;
   backup) case "${2:-}" in
             now) systemctl start cascade-backup.service && journalctl -u cascade-backup -n 20 --no-pager ;;

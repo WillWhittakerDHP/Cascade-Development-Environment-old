@@ -17,12 +17,12 @@ A.PRINCIPAL.set(C.Principal("t1", "oauth:ChatGPT", ["inspect", "source", "experi
 c = A.capabilities()
 check(c["tools"] == len(names) and c["names"] == names and len(c["tools_digest"]) == 12, "reports every tool and a digest")
 lack = c["needs_permissions_you_lack"]
-check("research_record" in lack.get("memory", []) and "library_search" in lack.get("library", [])
+check("review_declaration" in lack.get("memory", []) and "library_search" in lack.get("library", [])
       and "bank_draw" not in sum(lack.values(), []), "names the tools this connection's permissions don't cover", lack)
 check(all(A.tool_scope(n) in C.SCOPES or A.tool_scope(n) == "any" for n in names), "every tool maps to a real permission")
-mine = ["mcp__Cascade_Lab__" + n for n in names if n not in ("research_review", "bank_find")] + ["mcp__Cascade_Lab__gone"]
+mine = ["mcp__Cascade_Lab__" + n for n in names if n not in ("review_declaration", "bank_find")] + ["mcp__Cascade_Lab__gone"]
 c = A.capabilities(mine)
-check(c["missing_from_your_client"] == ["bank_find", "research_review"] and c["unknown_to_server"] == ["gone"]
+check(c["missing_from_your_client"] == ["bank_find", "review_declaration"] and c["unknown_to_server"] == ["gone"]
       and c["current"] is False, "compares the client's own list: missing and stale tools", c)
 check(A.capabilities(names)["current"] is True, "a current client is told so")
 check("Refresh" in c["how_to_refresh"]["ChatGPT"], "says how to refresh")

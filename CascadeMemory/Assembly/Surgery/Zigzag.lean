@@ -4,12 +4,10 @@ import Mathlib.Logic.Relation
 /-!
 # Zigzags of links across an interface
 
-Two definitions on a `Cascade.Assembly.PreSurgery`, first stated by the critic of B3-A06 (whose probe,
-`Observation/Filtering/Counterexamples.lean` §3, proves that the zigzag condition is exactly
-"every question resolved from outside factors through the interface").
-`Inquiry/EvidenceRestriction/StableDescent.lean` identifies `Zigzag` with its retention of
-components.  The definitions are here so that neither file imports the other.  Nothing here is
-adopted.
+Matching interface values are joined by a zigzag iff every inside question resolved from outside factors through the
+interface (`iface_converse_iff_zigzag`, in `Observation/Filtering/Counterexamples.lean`).  This is also the interface
+map retaining the components of the incidence relation of the two readouts (`zigzag_iff_retainsComp`, in
+`Inquiry/EvidenceRestriction/StableDescent.lean`).
 -/
 
 namespace Cascade.Assembly.Surgery.Zigzag

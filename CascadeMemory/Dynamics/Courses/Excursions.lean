@@ -1,32 +1,29 @@
 import Mathlib.Tactic
 import CascadeMemory.Dynamics.Runs.Returns
 
-open Cascade.Dynamics.Runs (LTS Run Run.cons Run.nil)
-
+open Cascade.Dynamics.Bisimulation (LTS)
+open Cascade.Dynamics.Runs (Run Run.cons Run.nil)
 
 /-!
-# A010 · Courses between observed endpoints: elapsed time, repeatability, and revised evidence
+# Courses between observed endpoints: elapsed time and repeatability
 
-Nothing here is adopted.  Imports only Mathlib.
-
-1. **Known elapsed time.**  Every lawful course of exactly `n` steps from `x` to `z` stays in `C`
-   iff no `y ∉ C` is reachable from `x` in `k` steps and reaches `z` in `n - k` (`timed_between_iff`).
-   The untimed criterion (B3-A10 `between_iff`) is its union over `n`.  Elapsed time can warrant
-   persistence that the untimed law leaves open (`Valve.one_tick_persists`, `Valve.two_ticks_open`)
-   and can force an excursion (`Examples.AlternatingLaw.two_ticks_forced`).
+1. **Known elapsed time.**  A course of `n` steps that is at `y` after `k ≤ n` steps is a course of `k` steps to `y`
+   and one of `n - k` steps from it (`exists_pathIn_through_iff`), also when the present at each occasion is
+   restricted to a given set (`reachWithin_through_iff`).  Every lawful course of exactly `n` steps from `x` to `z`
+   stays in `C` iff no `y ∉ C` is reachable from `x` in `k` steps and reaches `z` in `n - k` (`timed_between_iff`).
+   Under the law of `Examples.SlowValve`, being closed at two occasions two ticks apart gives persistence, and three
+   ticks apart does not (`Examples.SlowValve.two_ticks_persists`, `Examples.SlowValve.three_ticks_excursion`).
 2. **A witnessed excursion and its repetition.**  A word *permits* a passage out of `C` and back
    when some course along it makes the passage, and *forces* it when it can be applied and every
-   course along it (not every endpoint) leaves `C` and ends in `C`.  Under a deterministic law a
+   course along it leaves `C` and ends in `C`.  Under a deterministic law a
    permitted passage is forced (`det_permits_forces`); under a relation it may only be permitted
-   (`Stiction.permits_not_forces`).  A passage permitted at `x` is permitted at any `z` simulating
-   `x` respecting `C` (`permits_of_sim`), in particular after a full return; a return of the class
-   `C` alone does not suffice (`Examples.ClassReturn.class_return_blocks`).
-3. **Evidence, designation and an independent ground.**  An answer is possible when some admissible
-   history meeting the evidence has it, warranted when such histories exist and all have it.
-   Re-attributing one reading to another bearer acts, for the first bearer, as removing that report
-   (`Log.redesignate_removes_warrant`); a law-backed report preserves the return
-   (`Log.independent_ground`).  Every history the inquiry considers is a completed course; only the
-   family changes.
+   (`Examples.endpoints_not_forces` in `Examples/TraceLimits.lean`).  A passage permitted at `x` is permitted at any
+   `z` simulating `x` respecting `C` (`permits_of_sim`).  A return of the class `C` alone does not suffice
+   (`Examples.ClassReturn.class_return_blocks`).
+   Under a total deterministic law, every simulation respecting `C` is contained in future equivalence with respect to
+   `C` (`FutC`), and `FutC` is itself one (`isSim_le_futC`, `futC_isSim`).  Neither is necessary for permitting the same
+   words (`Examples.Shortcut.permits_eq_not_condTrace_le` for `FutC` under such a law, `Examples.BranchingLaw` for
+   simulation under a relation, in `Examples/TraceLimits.lean`).
 -/
 
 set_option autoImplicit false
@@ -44,96 +41,94 @@ def PathIn (n : ℕ) (s : ℕ → X) : Prop := ∀ k < n, R (s k) (s (k + 1))
 /-- `y` is reachable from `x` in exactly `n` steps. -/
 def ReachIn (n : ℕ) (x y : X) : Prop := ∃ s : ℕ → X, s 0 = x ∧ s n = y ∧ PathIn R n s
 
-/-- **The excursion test with known elapsed time.** -/
+/-- `z` is reached from `x` in exactly `n` steps, with the present at each occasion `k ≤ n` in `P k`. -/
+def ReachWithin (P : ℕ → Set X) (n : ℕ) (x z : X) : Prop :=
+  ∃ s : ℕ → X, s 0 = x ∧ s n = z ∧ PathIn R n s ∧ ∀ k ≤ n, s k ∈ P k
+
+theorem exists_glue {X : Type*} {k : ℕ} {s t : ℕ → X} (h : s k = t 0) :
+    ∃ r : ℕ → X, (∀ j ≤ k, r j = s j) ∧ ∀ j, r (k + j) = t j := by
+  refine ⟨fun j => if j ≤ k then s j else t (j - k), fun j hj => if_pos hj, fun j => ?_⟩
+  rcases j with _ | j
+  · simpa using h
+  · simp
+
+variable {R}
+
+theorem reachWithin_through_iff {P : ℕ → Set X} {n k : ℕ} (hk : k ≤ n) {x y z : X} :
+    (∃ s, s 0 = x ∧ s k = y ∧ s n = z ∧ PathIn R n s ∧ ∀ j ≤ n, s j ∈ P j) ↔
+      ReachWithin R P k x y ∧ ReachWithin R (fun j => P (k + j)) (n - k) y z := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
+  rw [Nat.add_sub_cancel_left]
+  constructor
+  · rintro ⟨s, rfl, rfl, rfl, hs, hP⟩
+    exact ⟨⟨s, rfl, rfl, fun j hj => hs j (by omega), fun j hj => hP j (by omega)⟩, fun j => s (k + j), rfl, rfl,
+      fun j hj => hs (k + j) (by omega), fun j hj => hP (k + j) (by omega)⟩
+  · rintro ⟨⟨s, rfl, rfl, hs, hP⟩, t, h0, rfl, ht, hQ⟩
+    obtain ⟨r, h1, h2⟩ := exists_glue h0.symm
+    refine ⟨r, h1 0 k.zero_le, h1 k le_rfl, h2 m, fun j hj => ?_, fun j hj => ?_⟩
+    · rcases lt_or_ge j k with h | h
+      · rw [h1 j h.le, h1 (j + 1) h]; exact hs j h
+      · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le h
+        rw [h2, Nat.add_assoc, h2]; exact ht i (by omega)
+    · rcases le_total j k with h | h
+      · rw [h1 j h]; exact hP j h
+      · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le h
+        rw [h2]; exact hQ i (by omega)
+
+theorem reachWithin_univ_iff {n : ℕ} {x z : X} : ReachWithin R (fun _ => Set.univ) n x z ↔ ReachIn R n x z := by
+  simp [ReachWithin, ReachIn]
+
+theorem exists_pathIn_through_iff {n k : ℕ} (hk : k ≤ n) {x y z : X} :
+    (∃ s, PathIn R n s ∧ s 0 = x ∧ s k = y ∧ s n = z) ↔ ReachIn R k x y ∧ ReachIn R (n - k) y z := by
+  rw [← reachWithin_univ_iff, ← reachWithin_univ_iff, ← reachWithin_through_iff (P := fun _ => Set.univ) hk]
+  exact exists_congr fun s => by simp; tauto
+
+variable (R)
+
 theorem timed_between_iff (C : X → Prop) (n : ℕ) (x z : X) :
     (∀ s : ℕ → X, s 0 = x → s n = z → PathIn R n s → ∀ k ≤ n, C (s k)) ↔
       ¬ ∃ k y, k ≤ n ∧ ¬ C y ∧ ReachIn R k x y ∧ ReachIn R (n - k) y z := by
   constructor
-  · rintro H ⟨k, y, hk, hy, ⟨s₁, h10, h1k, hp1⟩, ⟨s₂, h20, h2e, hp2⟩⟩
-    let s : ℕ → X := fun m => if m ≤ k then s₁ m else s₂ (m - k)
-    have hsk : s k = y := by simp [s, h1k]
-    have hs0 : s 0 = x := by simp [s, h10]
-    have hsn : s n = z := by
-      by_cases hnk : n ≤ k
-      · have hkn : k = n := le_antisymm hk hnk
-        subst hkn
-        simp only [Nat.sub_self] at h2e
-        simp [s, h1k, ← h2e, h20]
-      · simp [s, hnk, h2e]
-    have hp : PathIn R n s := by
-      intro m hm
-      by_cases h1 : m + 1 ≤ k
-      · have hmk : m ≤ k := by omega
-        simp only [s, hmk, h1, if_true]
-        exact hp1 m (by omega)
-      · by_cases h2 : m = k
-        · subst h2
-          have e : ¬ (m + 1 ≤ m) := by omega
-          simp only [s, le_refl, if_true, e, if_false, h1k]
-          have := hp2 0 (by omega)
-          rw [h20] at this
-          simpa [Nat.add_sub_cancel_left] using this
-        · have hmk : ¬ m ≤ k := by omega
-          simp only [s, hmk, h1, if_false]
-          have := hp2 (m - k) (by omega)
-          have e : m - k + 1 = m + 1 - k := by omega
-          rwa [e] at this
-    exact hy (hsk ▸ H s hs0 hsn hp k hk)
-  · rintro H s hs0 hsn hp k hk
-    by_contra hc
-    refine H ⟨k, s k, hk, hc, ⟨s, hs0, rfl, fun m hm => hp m (by omega)⟩,
-      ⟨fun m => s (m + k), by simp, ?_, fun m hm => ?_⟩⟩
-    · show s (n - k + k) = z; rw [Nat.sub_add_cancel hk, hsn]
-    · have := hp (m + k) (by omega)
-      rwa [show m + k + 1 = m + 1 + k by omega] at this
+  · rintro H ⟨k, y, hk, hy, h⟩
+    obtain ⟨s, hp, h0, rfl, hn⟩ := (exists_pathIn_through_iff hk).2 h
+    exact hy (H s h0 hn hp k hk)
+  · exact fun H s h0 hn hp k hk => by_contra fun hc =>
+      H ⟨k, s k, hk, hc, (exists_pathIn_through_iff hk).1 ⟨s, hp, h0, rfl, hn⟩⟩
 
 end Timed
 
-/-! A valve free to open or close at each tick; `false` is closed. -/
-namespace Examples.Valve
+/-! A valve that needs at least three ticks for any excursion (`0` closed, `1`, `2` open): closed (0) may stay closed or
+begin to open (1); 1 goes to 2; 2 closes (0). -/
+namespace Examples.SlowValve
 
-def R : Bool → Bool → Prop := fun _ _ => True
+def R : Fin 3 → Fin 3 → Prop := fun x y =>
+  (x = 0 ∧ (y = 0 ∨ y = 1)) ∨ (x = 1 ∧ y = 2) ∨ (x = 2 ∧ y = 0)
 
-/-- Closed at two inspections one tick apart: it was closed throughout. -/
-theorem one_tick_persists :
-    ∀ s : ℕ → Bool, s 0 = false → s 1 = false → PathIn R 1 s → ∀ k ≤ 1, s k = «false» := by
-  intro s h0 h1 _ k hk
+theorem two_ticks_persists :
+    ∀ s : ℕ → Fin 3, s 0 = 0 → s 2 = 0 → PathIn R 2 s → ∀ k ≤ 2, s k = 0 := by
+  intro s h0 h2 hp k hk
+  have h01 := hp 0 (by omega)
+  have h12 := hp 1 (by omega)
+  simp only [zero_add] at h01
+  rw [h0] at h01
+  rw [show (1 : ℕ) + 1 = 2 from rfl, h2] at h12
+  have h1 : s 1 = 0 := by
+    revert h01 h12
+    generalize s 1 = a
+    fin_cases a <;> simp [R]
   interval_cases k <;> assumption
 
-/-- Two ticks apart: it may have opened and closed again (and may have stayed closed). -/
-theorem two_ticks_open :
-    (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s ∧ s 1 = true) ∧
-    (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s ∧ s 1 = false) :=
-  ⟨⟨fun n => decide (n = 1), rfl, rfl, fun _ _ => trivial, rfl⟩,
-   ⟨fun _ => false, rfl, rfl, fun _ _ => trivial, rfl⟩⟩
+theorem three_ticks_excursion :
+    ∃ s : ℕ → Fin 3, s 0 = 0 ∧ s 3 = 0 ∧ PathIn R 3 s ∧ s 1 = 1 := by
+  refine ⟨fun n => if n = 1 then 1 else if n = 2 then 2 else 0, rfl, rfl, fun k hk => ?_, rfl⟩
+  interval_cases k <;> simp [R]
 
-end Examples.Valve
-
-/-! A mechanism that must change at every tick. -/
-namespace Examples.AlternatingLaw
-
-def R : Bool → Bool → Prop := fun x y => y = !x
-
-/-- Closed at both inspections one tick apart is impossible (the endpoint field is empty). -/
-theorem one_tick_impossible : ¬ ∃ s : ℕ → Bool, s 0 = false ∧ s 1 = false ∧ PathIn R 1 s := by
-  rintro ⟨s, h0, h1, hp⟩
-  have := hp 0 (by omega); rw [h0, h1] at this; exact absurd this (by simp [R])
-
-/-- Two ticks apart, a course exists and every course opened in between. -/
-theorem two_ticks_forced :
-    (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s) ∧
-    ∀ s : ℕ → Bool, s 0 = false → s 2 = false → PathIn R 2 s → s 1 = «true» := by
-  refine ⟨⟨fun n => decide (n = 1), rfl, rfl, fun k hk => ?_⟩, fun s h0 _ hp => ?_⟩
-  · interval_cases k <;> simp [R]
-  · have := hp 0 (by omega); rw [h0] at this; simpa [R] using this
-
-end Examples.AlternatingLaw
+end Examples.SlowValve
 
 /-! ## 2. Witnessed excursions and repetition -/
 
 section Repeat
 variable {X L : Type}
-
 
 /-- The word **permits** a passage out of `C` and back. -/
 def Permits (S : LTS X L) (C : X → Prop) (x : X) (w : List L) : Prop :=
@@ -142,15 +137,16 @@ def Permits (S : LTS X L) (C : X → Prop) (x : X) (w : List L) : Prop :=
 /-- A run along `w` every present of which lies in `C`. -/
 inductive RunIn (S : LTS X L) (C : X → Prop) : X → List L → X → Prop
   | nil {x : X} : C x → RunIn S C x [] x
-  | cons {x y z : X} {a : L} {w : List L} : C x → S.step x a y → RunIn S C y w z →
+  | cons {x y z : X} {a : L} {w : List L} : C x → S.step a x y → RunIn S C y w z →
       RunIn S C x (a :: w) z
 
 /-- The word **forces** the passage: it can be applied, and every course along it (not merely every
-endpoint) leaves `C`, and every course ends in `C`. -/
+endpoint) leaves `C`, and every course ends in `C`.  Only courses that spend the whole word count: one that blocks
+earlier is ignored (`ForcesMax` in `ConditionTraces.lean` counts it). -/
 def Forces (S : LTS X L) (C : X → Prop) (x : X) (w : List L) : Prop :=
   (∃ z, Run S x w z) ∧ (∀ z, Run S x w z → C z) ∧ ¬ ∃ z, RunIn S C x w z
 
-def Deterministic (S : LTS X L) : Prop := ∀ x a y y', S.step x a y → S.step x a y' → y = y'
+def Deterministic (S : LTS X L) : Prop := ∀ x a y y', S.step a x y → S.step a x y' → y = y'
 
 theorem run_unique {S : LTS X L} (hS : Deterministic S) {x z z' : X} {w : List L}
     (h : Run S x w z) (h' : Run S x w z') : z = z' := by
@@ -179,7 +175,6 @@ theorem RunIn.prefix {S : LTS X L} {C : X → Prop} {x z : X} {u v : List L}
       obtain ⟨y, hy, hc⟩ := ih hr
       exact ⟨y, Run.cons hs hy, hc⟩
 
-/-- **Under a deterministic law a permitted passage is forced.** -/
 theorem det_permits_forces {S : LTS X L} (hS : Deterministic S) {C : X → Prop} {x : X}
     {w : List L} (h : Permits S C x w) : Forces S C x w := by
   obtain ⟨u, v, y, z, rfl, hu, hy, hv, hz⟩ := h
@@ -190,19 +185,12 @@ theorem det_permits_forces {S : LTS X L} (hS : Deterministic S) {C : X → Prop}
 
 /-- A simulation that respects `C`. -/
 def IsSim (S : LTS X L) (C : X → Prop) (r : X → X → Prop) : Prop :=
-  (∀ x z, r x z → (C x ↔ C z)) ∧ ∀ x z a x', r x z → S.step x a x' → ∃ z', S.step z a z' ∧ r x' z'
+  (∀ x z, r x z → (C x ↔ C z)) ∧ ∀ x z a x', r x z → S.step a x x' → ∃ z', S.step a z z' ∧ r x' z'
 
 theorem sim_run {S : LTS X L} {C : X → Prop} {r : X → X → Prop} (hr : IsSim S C r) {x z x' : X}
-    {w : List L} (hxz : r x z) (h : Run S x w x') : ∃ z', Run S z w z' ∧ r x' z' := by
-  induction h generalizing z with
-  | nil => exact ⟨z, Run.nil z, hxz⟩
-  | cons hs _ ih =>
-    obtain ⟨z₁, hs', hr₁⟩ := hr.2 _ _ _ _ hxz hs
-    obtain ⟨z', hrun, hr'⟩ := ih hr₁
-    exact ⟨z', Run.cons hs' hrun, hr'⟩
+    {w : List L} (hxz : r x z) (h : Run S x w x') : ∃ z', Run S z w z' ∧ r x' z' :=
+  h.exists_of_matching hr.2 hxz
 
-/-- **A passage permitted at `x` is permitted at any `z` that simulates `x` respecting `C`.**
-Equality is such a simulation, so a full return re-permits every witnessed passage. -/
 theorem permits_of_sim {S : LTS X L} {C : X → Prop} {r : X → X → Prop} (hr : IsSim S C r)
     {x z : X} {w : List L} (hxz : r x z) (h : Permits S C x w) : Permits S C z w := by
   obtain ⟨u, v, y, e, rfl, hu, hy, hv, he⟩ := h
@@ -210,28 +198,33 @@ theorem permits_of_sim {S : LTS X L} {C : X → Prop} {r : X → X → Prop} (hr
   obtain ⟨e', hv', hre⟩ := sim_run hr hry hv
   exact ⟨u, v, y', e', rfl, hu', fun h => hy ((hr.1 _ _ hry).2 h), hv', (hr.1 _ _ hre).1 he⟩
 
+def Total (S : LTS X L) : Prop := ∀ x a, ∃ y, S.step a x y
+
+/-- Future equivalence with respect to the condition: after every word, the two presents agree on
+`C`. -/
+def FutC (S : LTS X L) (C : X → Prop) (x z : X) : Prop :=
+  ∀ w x' z', Run S x w x' → Run S z w z' → (C x' ↔ C z')
+
+theorem futC_isSim {S : LTS X L} (hT : Total S) (C : X → Prop) :
+    IsSim S C (FutC S C) := by
+  refine ⟨fun x z h => h [] x z (Run.nil x) (Run.nil z), fun x z a x' hxz hs => ?_⟩
+  obtain ⟨z', hz'⟩ := hT z a
+  refine ⟨z', hz', fun w x'' z'' hx hz => ?_⟩
+  exact hxz (a :: w) x'' z'' (Run.cons hs hx) (Run.cons hz' hz)
+
+theorem isSim_le_futC {S : LTS X L} (hD : Deterministic S) {C : X → Prop} {r : X → X → Prop}
+    (hr : IsSim S C r) {x z : X} (hxz : r x z) : FutC S C x z := by
+  intro w x' z' hx hz
+  obtain ⟨z'', hz'', hr''⟩ := sim_run hr hxz hx
+  rw [run_unique hD hz hz'']
+  exact hr.1 _ _ hr''
+
 end Repeat
-
-/-! A sticking valve (`false` closed): a pulse may open a closed valve or leave it closed. -/
-namespace Examples.Stiction
-
-def S : LTS Bool Unit := ⟨fun x _ y => x = true → y = false⟩
-
-theorem permits_not_forces :
-    Permits S (fun b => b = false) false [(), ()] ∧
-      ¬ Forces S (fun b => b = false) false [(), ()] := by
-  refine ⟨⟨[()], [()], true, false, rfl, Run.cons (y := true) (fun h => absurd h (by decide))
-    (Run.nil _), by decide, Run.cons (y := false) (fun _ => rfl) (Run.nil _), rfl⟩, ?_⟩
-  rintro ⟨-, -, H⟩
-  exact H ⟨false, RunIn.cons rfl (y := false) (fun h => absurd h (by decide))
-    (RunIn.cons rfl (y := false) (fun h => absurd h (by decide)) (RunIn.nil rfl))⟩
-
-end Examples.Stiction
 
 /-! A valve that seizes: new and closed (0), open (1), closed and seized (2). -/
 namespace Examples.ClassReturn
 
-def S : LTS (Fin 3) Unit := ⟨fun x _ y => (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 2)⟩
+def S : LTS (Fin 3) Unit := ⟨fun _ x y => (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 2)⟩
 def C : Fin 3 → Prop := fun x => x ≠ 1
 
 instance : DecidablePred C := fun x => by unfold C; infer_instance
@@ -241,8 +234,6 @@ theorem from_two {u : List Unit} {y : Fin 3} (h : Run S 2 u y) : y = 2 := by
   | nil => rfl
   | cons hs _ => rcases hs with ⟨h, -⟩ | ⟨h, -⟩ <;> exact absurd h (by decide)
 
-/-- **The passage was witnessed and the class `closed` returned, yet the passage is not permitted
-again by any word.**  The full present did not return (0 ≠ 2). -/
 theorem class_return_blocks :
     Permits S C 0 [(), ()] ∧ C 0 ∧ C 2 ∧ (0 : Fin 3) ≠ 2 ∧ ∀ w, ¬ Permits S C 2 w := by
   refine ⟨⟨[()], [()], 1, 2, rfl, Run.cons (Or.inl ⟨rfl, rfl⟩) (Run.nil _), fun h => h rfl,
@@ -251,67 +242,5 @@ theorem class_return_blocks :
   exact hy (by rw [from_two hu]; decide)
 
 end Examples.ClassReturn
-
-/-! ## 3. Evidence, designation and an independent ground -/
-
-/-! The valve's log.  A history is the valve's position at occasions 0, 1, 2 (`false` closed) and
-whether it was commanded in the interval; the law: uncommanded, it holds its position. -/
-namespace Evidence
-
-abbrev H := (Fin 3 → Bool) × Bool
-
-def Adm (h : H) : Prop := h.2 = false → h.1 0 = h.1 1 ∧ h.1 1 = h.1 2
-
-inductive Rep | closed0 | closed2 | noCommand
-  deriving DecidableEq
-
-def Sat (h : H) : Rep → Prop
-  | .closed0 => h.1 0 = false
-  | .closed2 => h.1 2 = false
-  | .noCommand => h.2 = false
-
-def Fam (ev : List Rep) (h : H) : Prop := Adm h ∧ ∀ r ∈ ev, Sat h r
-
-def Possible (ev : List Rep) (Q : H → Prop) : Prop := ∃ h, Fam ev h ∧ Q h
-def Warranted (ev : List Rep) (Q : H → Prop) : Prop := (∃ h, Fam ev h) ∧ ∀ h, Fam ev h → Q h
-
-/-- Same condition at the two inspections (an endpoint question). -/
-def Ret (h : H) : Prop := h.1 0 = h.1 2
-/-- Closed throughout (a question about the course). -/
-def Stayed (h : H) : Prop := h.1 0 = false ∧ h.1 1 = false ∧ h.1 2 = false
-
-instance (h : H) : Decidable (Adm h) := by unfold Adm; infer_instance
-instance (h : H) (r : Rep) : Decidable (Sat h r) := by cases r <;> unfold Sat <;> infer_instance
-instance (ev : List Rep) (h : H) : Decidable (Fam ev h) := by unfold Fam; infer_instance
-instance (h : H) : Decidable (Ret h) := by unfold Ret; infer_instance
-instance (h : H) : Decidable (Stayed h) := by unfold Stayed; infer_instance
-
-/-- Both readings attributed to this valve warrant the return, but not the course between. -/
-theorem readings_warrant_return :
-    Warranted [.closed0, .closed2] Ret ∧ ¬ Warranted [.closed0, .closed2] Stayed ∧
-      Possible [.closed0, .closed2] Stayed := by
-  unfold Warranted Possible; decide
-
-/-- **Re-attributing the second reading to another valve removes the warrant for this valve's
-return** while leaving it possible; nothing was deleted from the log. -/
-theorem redesignate_removes_warrant :
-    ¬ Warranted [.closed0] Ret ∧ Possible [.closed0] Ret := by
-  unfold Warranted Possible; decide
-
-/-- **An independent, law-backed ground preserves the conclusion** through the same
-re-attribution, and even warrants the course; with no reading at all it still warrants sameness
-of condition, though not which condition. -/
-theorem independent_ground :
-    Warranted [.closed0, .noCommand] Ret ∧ Warranted [.closed0, .noCommand] Stayed ∧
-      Warranted [.noCommand] Ret ∧ ¬ Warranted [.noCommand] Stayed := by
-  unfold Warranted; decide
-
-/-- The command report is what warrants the course; without it the readings warrant only the
-return. -/
-theorem command_report_warrants_course :
-    Warranted [.closed0, .closed2, .noCommand] Stayed ∧ ¬ Warranted [.closed0, .closed2] Stayed := by
-  unfold Warranted; decide
-
-end Evidence
 
 end Cascade.Dynamics.Courses

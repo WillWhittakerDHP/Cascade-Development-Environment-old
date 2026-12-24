@@ -1,21 +1,21 @@
 import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 
 /-!
-# The horizon preorder and simulations of choice systems (B068)
+# The horizon preorder and simulations of choice systems
 
-Built on `Cascade.ChoiceSystem.Predecessor`: the construction (`ChoiceSys`, `P`, `iter`, `L`, `V`)
-is in `ChoiceSystem/Predecessor/Basic.lean` and the finite-witness results are in
-`ChoiceSystem/Predecessor/FiniteWitness.lean`.  (This commission first read them as one file,
-`FiniteWitness.lean` of WillWhittakerDHP/Cascade-Development-Environment at commit
-c357979846dc3fd459562162ad2a0451ac5ca0ae, the copy also read in workspace
-`horizons-and-infinite-runs`.)
+The construction (`ChoiceSys`, `P`, `iter`, `L`, `V`) is that of `ChoiceSystem/Predecessor/Basic.lean`.
 
 * `hle M x y`: every finite horizon `iter M n` survived by `x` is survived by `y`.
 * `IsSim M R`: the simulation clause, tested only at choices of `x` whose response sets are
   admitted and nonempty.
+* `IsSimStay M R`: a simulation with a clause for a choice of `x` with no response, read as staying at `x`: it is
+  answered by a choice all of whose responses are related to `x` itself.
+* `IsSimStay.le_hle`: every such `R` that preserves admittedness is contained in `hle` and transports membership in `V`,
+  with no hypothesis on `M`.
 * `sim_le_hle`, `sim_preserves_V`: under `NoEmptyResp M` (no enabled choice has an empty
   response set), every admittedness-preserving simulation is contained in `hle` and transports
-  membership in `V`.
+  membership in `V`.  Without `NoEmptyResp` both fail (`Examples.EmptyResponse.sim_le_hle_fails` in
+  `ChoiceSystem/Simulation/Examples/DescendingChains.lean`).
 * `hle_isSim_iff`: exact form of the simulation property of `hle`.
 * `hle_isSim_iff_dichotomy`: `hle` is a simulation iff `P (neChoices M) (L M) = ∅ ∨ V M = L M`, with no
   hypothesis; `neChoices M` keeps only the choices with nonempty response sets.
@@ -46,9 +46,7 @@ def AdmPres (R : S → S → Prop) : Prop := ∀ x y, R x y → x ∈ M.adm → 
 /-- No enabled choice has an empty response set. -/
 def NoEmptyResp : Prop := ∀ s c, M.en s c → (M.resp s c).Nonempty
 
-/-- The system that keeps only the choices with a nonempty response set.  The predecessor through
-choices with nonempty response sets is the one predecessor operator at this system,
-`P (neChoices M)`. -/
+/-- The system that keeps only the choices with a nonempty response set. -/
 def neChoices : ChoiceSys S C :=
   ⟨M.adm, fun s c => M.en s c ∧ (M.resp s c).Nonempty, M.resp⟩
 
@@ -76,44 +74,50 @@ theorem hle_of_mem_L {x y : S} (hy : y ∈ L M) : hle M x y := fun n _ => (mem_L
 theorem mem_L_of_hle {x y : S} (hx : x ∈ L M) (h : hle M x y) : y ∈ L M :=
   (mem_L_iff M).2 fun n => h n ((mem_L_iff M).1 hx n)
 
-/-! ## Target 1(a): simulations lie below the horizon preorder (needs `NoEmptyResp`) -/
+/-! ## Simulations lie below the horizon preorder and transport viability -/
 
-/-- **1(a).** If no enabled choice has an empty response set, every admittedness-preserving
-simulation is contained in the horizon preorder. -/
+/-- `R` is a simulation and, for `R x y` with `x` admitted, an enabled choice of `x` with no response is
+answered by an enabled choice of `y` all of whose responses are related to `x`. -/
+def IsSimStay (R : S → S → Prop) : Prop :=
+  IsSim M R ∧ ∀ x y, R x y → x ∈ M.adm → ∀ c, M.en x c → M.resp x c = ∅ →
+    ∃ c', M.en y c' ∧ ∀ y' ∈ M.resp y c', R x y'
+
+variable {M} in
+theorem IsSimStay.le_hle {R : S → S → Prop} (hR : IsSimStay M R) (ha : AdmPres M R) {x y : S}
+    (h : R x y) : hle M x y ∧ (x ∈ V M → y ∈ V M) := by
+  constructor
+  · intro n
+    induction n generalizing x y with
+    | zero => exact ha x y h
+    | succ n ih =>
+      intro hx
+      obtain ⟨hxa, c, hc, hr⟩ := id hx
+      obtain he | hne := (M.resp x c).eq_empty_or_nonempty
+      · obtain ⟨c', hc', h'⟩ := hR.2 x y h hxa c hc he
+        exact ⟨ha x y h hxa, c', hc', fun y' hy' => ih (h' y' hy') (iter_succ_sub M n hx)⟩
+      · obtain ⟨c', hc', h'⟩ := hR.1 x y h hxa c hc (hr.trans (iter_sub_adm M n)) hne
+        exact ⟨ha x y h hxa, c', hc', fun y' hy' => let ⟨_, hx', q⟩ := h' y' hy'; ih q (hr hx')⟩
+  · refine fun hx => (P M).le_gfp (a := {y | ∃ x ∈ V M, R x y}) ?_ ⟨x, hx, h⟩
+    rintro y ⟨x, hx, h⟩
+    obtain ⟨hxa, c, hc, hr⟩ := (P M).map_gfp.ge hx
+    obtain he | hne := (M.resp x c).eq_empty_or_nonempty
+    · obtain ⟨c', hc', h'⟩ := hR.2 x y h hxa c hc he
+      exact ⟨ha x y h hxa, c', hc', fun y' hy' => ⟨x, hx, h' y' hy'⟩⟩
+    · obtain ⟨c', hc', h'⟩ := hR.1 x y h hxa c hc (hr.trans (V_sub_adm M)) hne
+      exact ⟨ha x y h hxa, c', hc', fun y' hy' => let ⟨x', hx', q⟩ := h' y' hy'; ⟨x', hr hx', q⟩⟩
+
+variable {M} in
+theorem IsSim.stay (hne : NoEmptyResp M) {R : S → S → Prop} (h : IsSim M R) : IsSimStay M R :=
+  ⟨h, fun x _ _ _ c hc he => ((hne x c hc).ne_empty he).elim⟩
+
 theorem sim_le_hle (hne : NoEmptyResp M) {R : S → S → Prop} (hR : IsSim M R)
-    (ha : AdmPres M R) : ∀ x y, R x y → hle M x y := by
-  intro x y hxy n
-  induction n generalizing x y with
-  | zero => exact ha x y hxy
-  | succ n ih =>
-    change x ∈ P M (iter M n) → y ∈ P M (iter M n)
-    rintro ⟨hx, c, hc, hr⟩
-    obtain ⟨c', hc', hsim⟩ :=
-      hR x y hxy hx c hc (hr.trans (iter_sub_adm M n)) (hne x c hc)
-    refine ⟨ha x y hxy hx, c', hc', fun y' hy' => ?_⟩
-    obtain ⟨x', hx', hR'⟩ := hsim y' hy'
-    exact ih x' y' hR' (hr hx')
+    (ha : AdmPres M R) : ∀ x y, R x y → hle M x y := fun _ _ h => ((hR.stay hne).le_hle ha h).1
 
-/-! ## Target 1(b): simulations transport viability (needs `NoEmptyResp`) -/
-
-/-- **1(b).** If no enabled choice has an empty response set, every admittedness-preserving
-simulation transports membership in `V`. -/
 theorem sim_preserves_V (hne : NoEmptyResp M) {R : S → S → Prop} (hR : IsSim M R)
-    (ha : AdmPres M R) {x y : S} (hxy : R x y) (hx : x ∈ V M) : y ∈ V M := by
-  let D : Set S := {y | ∃ x ∈ V M, R x y}
-  have hD : D ⊆ P M D := by
-    rintro y ⟨x, hxV, hxy⟩
-    obtain ⟨hxa, c, hc, hr⟩ := (P M).map_gfp.ge hxV
-    obtain ⟨c', hc', hsim⟩ := hR x y hxy hxa c hc (hr.trans (V_sub_adm M)) (hne x c hc)
-    refine ⟨ha x y hxy hxa, c', hc', fun y' hy' => ?_⟩
-    obtain ⟨x', hx', hR'⟩ := hsim y' hy'
-    exact ⟨x', hr hx', hR'⟩
-  exact (P M).le_gfp hD ⟨x, hx, hxy⟩
+    (ha : AdmPres M R) {x y : S} (hxy : R x y) (hx : x ∈ V M) : y ∈ V M := ((hR.stay hne).le_hle ha hxy).2 hx
 
-/-! ## Target 2: when is the horizon preorder a simulation -/
+/-! ## When the horizon preorder is a simulation -/
 
-/-- An admitted response set either lies in `L`, or has a member `x0` of exact finite rank `m`
-while all its members survive horizon `m`. -/
 theorem resp_cases {x : S} {c : C} (hsub : M.resp x c ⊆ M.adm) :
     M.resp x c ⊆ L M ∨
       ∃ m, ∃ x0 ∈ M.resp x c, M.resp x c ⊆ iter M m ∧ x0 ∉ iter M (m + 1) := by
@@ -146,8 +150,6 @@ theorem hle_of_rank {x0 y' : S} {m : ℕ} (hx0 : x0 ∉ iter M (m + 1)) (hy' : y
   · exact iter_antitone M hnm hy'
   · exact absurd (iter_antitone M (by omega : m + 1 ≤ n) hn) hx0
 
-/-- **Exact form.** `hle` is a simulation iff whenever `x` reaches `L` in one step through a
-choice with nonempty response set, every `y` above `x` reaches `L` in one step. -/
 theorem hle_isSim_iff :
     IsSim M (hle M) ↔ ∀ x y, hle M x y → x ∈ P (neChoices M) (L M) → y ∈ P M (L M) := by
   constructor
@@ -165,8 +167,6 @@ theorem hle_isSim_iff :
       obtain ⟨-, c', hc', hr'⟩ := hxy (m + 1) hxm
       exact ⟨c', hc', fun y' hy' => ⟨x0, hx0, hle_of_rank M hx0n (hr' hy')⟩⟩
 
-/-- **2 (hypothesis-free form).** The horizon preorder is a simulation iff no state reaches `L`
-in one step through a choice with nonempty response set, or `V = L`. -/
 theorem hle_isSim_iff_dichotomy :
     IsSim M (hle M) ↔ (P (neChoices M) (L M) = ∅ ∨ V M = L M) := by
   rw [hle_isSim_iff]
@@ -191,15 +191,12 @@ theorem hle_isSim_iff_dichotomy :
       rw [← hV] at hyL ⊢
       rw [show P M (V M) = V M from (P M).map_gfp]; exact hyL
 
-/-- The reverse direction of the dichotomy with `P` holds with no hypothesis. -/
 theorem hle_isSim_of_dichotomy (h : P M (L M) = ∅ ∨ V M = L M) : IsSim M (hle M) := by
   rw [hle_isSim_iff_dichotomy]
   rcases h with h | h
   · exact Or.inl (Set.eq_empty_of_subset_empty (h ▸ P_neChoices_sub M _))
   · exact Or.inr h
 
-/-- **2 (as posed).** If no enabled choice has an empty response set, the horizon preorder is a
-simulation iff `P L = ∅` or `V = L`. -/
 theorem hle_isSim_iff_dichotomy_of_ne (hne : NoEmptyResp M) :
     IsSim M (hle M) ↔ (P M (L M) = ∅ ∨ V M = L M) := by
   rw [hle_isSim_iff_dichotomy, P_neChoices_eq M hne]

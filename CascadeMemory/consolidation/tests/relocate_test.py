@@ -438,7 +438,7 @@ class RelocationTest(unittest.TestCase):
         self.assertIn("inductive _root_.Cascade.Elsewhere.T", wc)
         self.assertFalse(any(o == "Wd.instDecidableEqT" for o, _ in decls), decls)
 
-    # set-aside (lead's ruling 1): history, controls, pinned and tooling leave the population verbatim
+    # set-aside (lead's ruling 1): history, controls and tooling leave the population verbatim
     def test_set_aside_then_layout(self):
         f = self.fixture(SET_ASIDE, may_fail=("Old/Broken.lean",), compiled=COMPILED)
         controls = f.repo / "negative_controls.json"
@@ -452,10 +452,10 @@ class RelocationTest(unittest.TestCase):
                                         "reason": "history"}])
         self.assertEqual(res["verdict"], "refused")
         self.assertIn("only a compiled directory", json.dumps(res["reasons"]))
-        before = {p: f.text(S + p) for p in ("Pinned/P/A.lean", "Pinned/P/B.lean", "Tools/Same.lean", "Old/Hist.lean",
+        before = {p: f.text(S + p) for p in ("Outside/P/A.lean", "Outside/P/B.lean", "Tools/Same.lean", "Old/Hist.lean",
                                               "Old/Broken.lean")}
-        items = [{"from": S + "Pinned/P/A.lean", "to": "CascadeMemory/Pinned/P/A.lean", "reason": "pinned"},
-                 {"from": S + "Pinned/P/B.lean", "to": "CascadeMemory/Pinned/P/B.lean", "reason": "pinned"},
+        items = [{"from": S + "Outside/P/A.lean", "to": "CascadeMemory/Outside/P/A.lean", "reason": "tooling"},
+                 {"from": S + "Outside/P/B.lean", "to": "CascadeMemory/Outside/P/B.lean", "reason": "tooling"},
                  {"from": S + "Tools/Same.lean", "to": "CascadeMemory/Tooling/Same.lean", "reason": "tooling"},
                  {"from": S + "Old/Hist.lean", "to": "CascadeMemory/History/Old/Hist.lean", "reason": "history"},
                  {"from": S + "Tools/Lone.lean", "to": "CascadeMemory/Tooling/Lone.lean", "reason": "tooling"},
@@ -463,13 +463,13 @@ class RelocationTest(unittest.TestCase):
         res = f.set_aside(self.setup, items)
         self.assertEqual(res["status"], "kept", json.dumps(res, indent=1, default=str)[:5000])
         for p, text in before.items():
-            dest = {"Pinned/P/A.lean": "CascadeMemory/Pinned/P/A.lean", "Pinned/P/B.lean": "CascadeMemory/Pinned/P/B.lean",
+            dest = {"Outside/P/A.lean": "CascadeMemory/Outside/P/A.lean", "Outside/P/B.lean": "CascadeMemory/Outside/P/B.lean",
                     "Tools/Same.lean": "CascadeMemory/Tooling/Same.lean", "Old/Hist.lean": "CascadeMemory/History/Old/Hist.lean",
                     "Old/Broken.lean": "CascadeMemory/Controls/Broken.lean"}[p]
             self.assertEqual(f.text(dest), text)
             self.assertFalse((f.repo / S / p).exists())
         self.assertIn("import CascadeMemory.Tooling.Same", f.text(S + "Alg/Check.lean"))
-        self.assertIn("import Pinned.P.B", f.text(S + "Alg/UsesPin.lean"))          # pinned keeps its module names
+        self.assertIn("import Outside.P.B", f.text(S + "Alg/UsesOutside.lean"))          # named from its own directory's base
         self.assertEqual(json.loads(controls.read_text())["controls"][0]["file"], "CascadeMemory/Controls/Broken.lean")
         entry = f.store.entries()[-1]
         self.assertEqual(entry["kind"], "remove")
@@ -479,11 +479,11 @@ class RelocationTest(unittest.TestCase):
         self.assertEqual(entry["mapping"]["modules"], {"Tools.Same": "CascadeMemory.Tooling.Same"})
         self.assertTrue(all("sha256" in i for i in entry["set_aside"]))
         # fixed files are compiled and read, outside the population
-        self.assertEqual(sorted(f.state.fixed), ["../Pinned/P/A.lean", "../Pinned/P/B.lean", "../Tooling/Same.lean"])
+        self.assertEqual(sorted(f.state.fixed), ["../Outside/P/A.lean", "../Outside/P/B.lean", "../Tooling/Same.lean"])
         # then the layout batch: the compiled directories keep working from the destination
         to = {"tree_root": "CascadeMemory", "module_root": ".",
-              "exclude": ["Controls", "History", "Inherited", "Pinned", "Tooling", "consolidation"]}
-        mods = {m: "CascadeMemory.Successor." + m for m in ("Alg.Base", "Alg.Use", "Alg.Shadow", "Alg.Check", "Alg.UsesPin")}
+              "exclude": ["Controls", "History", "Inherited", "Outside", "Tooling", "consolidation"]}
+        mods = {m: "CascadeMemory.Successor." + m for m in ("Alg.Base", "Alg.Use", "Alg.Shadow", "Alg.Check", "Alg.UsesOutside")}
         # a compiled file (never edited) that imports a module the batch renames: refused, not left stale
         probe = f.repo / "CascadeMemory/Tooling/Probe.lean"
         probe.write_text("import Alg.Base\n", encoding="utf-8")
@@ -495,28 +495,17 @@ class RelocationTest(unittest.TestCase):
         res = f.apply(self.setup, dict(spec(modules=mods), to_layout=to))
         self.kept(res)
         self.assertIn("import CascadeMemory.Successor.Alg.Base", f.text(S + "Alg/Use.lean"))
-        self.assertIn("import Pinned.P.B", f.text(S + "Alg/UsesPin.lean"))
-        self.assertEqual(f.text("CascadeMemory/Pinned/P/B.lean"), before["Pinned/P/B.lean"])
-        self.assertEqual(sorted(f.state.fixed), ["Pinned/P/A.lean", "Pinned/P/B.lean", "Tooling/Same.lean"])
+        self.assertIn("import Outside.P.B", f.text(S + "Alg/UsesOutside.lean"))
+        self.assertEqual(f.text("CascadeMemory/Outside/P/B.lean"), before["Outside/P/B.lean"])
+        self.assertEqual(sorted(f.state.fixed), ["Outside/P/A.lean", "Outside/P/B.lean", "Tooling/Same.lean"])
 
-    # rulings 2-5, 7: Inherited copies, a split namespace, open lists, auto-named instances, subjects
-    def test_split_namespace_inherited_copy_and_subjects(self):
+    # rulings 2-5, 7: fixed copies, a split namespace, open lists, auto-named instances
+    def test_split_namespace_and_fixed_copy(self):
         f = self.fixture(DEST, tree_root="CascadeMemory", module_root="", exclude=DEST_EXCLUDE, compiled=COMPILED)
-        subprocess.run([sys.executable, str(f.repo / "CascadeMemory/memory.py"), "facts", "demo", "--portable"],
-                       check=True, cwd=f.repo)
         self.assertEqual(sorted(f.state.fixed), ["Inherited/I.lean"])
         sigma = spec(file_namespaces={"CascadeMemory.S.A": {"Sp": "New.One"}, "CascadeMemory.S.B": {"Sp": "New.Two"}},
                      declarations={"Old.shared": "New.shared"},
                      modules={"CascadeMemory.S.A": "CascadeMemory.T.A"})
-        # a failing memory check rolls the whole batch back
-        (f.repo / "CascadeMemory/subjects/FAIL").write_text("")
-        before = f.snapshot()
-        res = f.apply(self.setup, sigma)
-        b = res["batches"][0]
-        self.assertEqual(b["status"], "rolled back", json.dumps(b, indent=1, default=str)[:4000])
-        self.assertIn("memory check", b["reasons"][0])
-        self.assertEqual(f.snapshot(), before)
-        (f.repo / "CascadeMemory/subjects/FAIL").unlink()
         res = f.apply(self.setup, sigma)
         self.kept(res)
         c, d = f.text("CascadeMemory/S/C.lean"), f.text("CascadeMemory/S/D.lean")
@@ -528,11 +517,6 @@ class RelocationTest(unittest.TestCase):
         self.assertEqual(f.text("CascadeMemory/Inherited/I.lean"), DEST["CascadeMemory/Inherited/I.lean"])
         self.assertIn("Old.shared", f.text("CascadeMemory/S/UsesInherited.lean"))
         self.assertIn("New.shared", f.text("CascadeMemory/S/UsesDup.lean"))
-        subject = json.loads(f.text("CascadeMemory/subjects/demo/subject.json"))
-        self.assertEqual(subject["modules"], {"CascadeMemory.T.A": "corpus", "CascadeMemory.S.B": "corpus"})
-        self.assertEqual(subject["namespaces"], ["New.One", "New.Two"])
-        self.assertEqual(subject["display_strip"], ["New.One.", "New.Two."])
-        self.assertEqual(res["batches"][0]["subjects"]["subjects"], ["demo"])
         mv = f.store.entries()[-1]["mapping"]["declarations"]
         self.assertTrue(any(e["old"] == "Sp.instInhabitedCol" and e["new"] == "New.One.instInhabitedCol" for e in mv), mv)
         self.assertFalse(any(e["old_module"] == "CascadeMemory.Inherited.I" for e in mv))
@@ -603,39 +587,16 @@ SCOPES2 = {
 
 SET_ASIDE = dict(LEGACY)
 SET_ASIDE.update({
-    "CascadeMemory/Successor/Pinned/P/A.lean": "namespace PinA\ndef a : Nat := 1\nend PinA\n",
-    "CascadeMemory/Successor/Pinned/P/B.lean": "import Pinned.P.A\nnamespace PinB\ndef b : Nat := PinA.a + 1\nend PinB\n",
-    "CascadeMemory/Successor/Alg/UsesPin.lean": "import Pinned.P.B\ndef usesPin : Nat := PinB.b\n",
+    "CascadeMemory/Successor/Outside/P/A.lean": "namespace OutA\ndef a : Nat := 1\nend OutA\n",
+    "CascadeMemory/Successor/Outside/P/B.lean": "import Outside.P.A\nnamespace OutB\ndef b : Nat := OutA.a + 1\nend OutB\n",
+    "CascadeMemory/Successor/Alg/UsesOutside.lean": "import Outside.P.B\ndef usesOutside : Nat := OutB.b\n",
     "CascadeMemory/Successor/Tools/Same.lean": "namespace Tools\ndef Same (a b : Prop) : Prop := a = b\nend Tools\n",
     "CascadeMemory/Successor/Alg/Check.lean": "import Tools.Same\nexample : Tools.Same True True := rfl\n",
     "CascadeMemory/Successor/Old/Hist.lean": "def hist : Nat := 3\n",
     "CascadeMemory/Successor/Tools/Lone.lean": "def lone : Nat := 4\n",
     "CascadeMemory/Successor/Old/Broken.lean": "def broken : Nat := \"x\"\n"})
-COMPILED = {"CascadeMemory/Pinned": "CascadeMemory", "CascadeMemory/Tooling": ".", "CascadeMemory/Inherited": "."}
-DEST_EXCLUDE = ["Controls", "History", "Inherited", "Pinned", "Tooling", "consolidation", "subjects"]
-MEMORY_STUB = """import hashlib, json, pathlib, sys
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-S = ROOT / "CascadeMemory" / "subjects"
-def path(m): return m.replace(".", "/") + ".lean"
-def sha(p): return hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
-cmd, sid = sys.argv[1], sys.argv[2]
-if cmd == "facts":
-    d = S / sid
-    meta = json.loads((d / "subject.json").read_text())
-    (d / "facts.json").write_text(json.dumps({"sources": {path(m): sha(path(m)) for m in meta["modules"]}}))
-elif cmd == "check":
-    if (S / "FAIL").exists():
-        sys.exit("forced failure")
-    for d in sorted(p for p in S.iterdir() if (p / "subject.json").is_file()):
-        meta, facts = json.loads((d / "subject.json").read_text()), json.loads((d / "facts.json").read_text())
-        for m in meta["modules"]:
-            if not (ROOT / path(m)).is_file():
-                sys.exit("missing " + m)
-        for p, h in facts["sources"].items():
-            if not (ROOT / p).is_file() or sha(p) != h:
-                sys.exit("stale " + p)
-    print("ok")
-"""
+COMPILED = {"CascadeMemory/Outside": "CascadeMemory", "CascadeMemory/Tooling": ".", "CascadeMemory/Inherited": "."}
+DEST_EXCLUDE = ["Controls", "History", "Inherited", "Outside", "Tooling", "consolidation"]
 DEST = {
     "CascadeMemory/Inherited/I.lean": "namespace Old\ndef shared : Nat := 1\nend Old\n",
     "CascadeMemory/S/Dup.lean": "namespace Old\ndef shared : Nat := 2\nend Old\n",
@@ -647,10 +608,6 @@ DEST = {
     "CascadeMemory/S/C.lean": "import CascadeMemory.S.A\nimport CascadeMemory.S.B\nopen Sp (a b)\ndef c : Nat := a + b\n",
     "CascadeMemory/S/D.lean": "import CascadeMemory.S.A\nimport CascadeMemory.S.B\nopen Sp\ndef d : Nat := a + b\n"
                               "example : (default : Col) = Col.red := rfl\nexample : Col.red ≠ Col.blue := by decide\n",
-    "CascadeMemory/memory.py": MEMORY_STUB,
-    "CascadeMemory/subjects/demo/subject.json": json.dumps({"modules": {"CascadeMemory.S.A": "corpus",
-                                                                        "CascadeMemory.S.B": "corpus"},
-                                                            "namespaces": ["Sp"], "display_strip": ["Sp."]}),
 }
 
 
@@ -666,89 +623,6 @@ FOUNDATION = [row("Form.X", "Cascade.Form.Basic", kind="structure"), row("Form.X
               row("Form.f", "Cascade.Form.Basic"), row("_private.Cascade.Form.Basic.0.Form.p", "Cascade.Form.Basic"),
               row("Organization.Y", "Cascade.Organization.Core")]
 FPLAN = {"namespaces": {"Form": "Cascade.Form", "Organization": "Cascade.Organization"}}
-
-
-class SubjectReferencesTest(unittest.TestCase):
-    """An account's declaration references keep naming what they named when σ renames the namespace they were
-    written through (CE-38: `Stain.crossOff` under a subject namespace `Corpus.Withdrawal`, σ sending
-    `Corpus.Withdrawal.Stain` to `Cascade.Withdrawal.Examples.ShowerStain`)."""
-
-    ACCOUNT = "\n".join([
-        "# Demo", "", "## Stain {#stain}", "",
-        "The `Stain.crossOff` table, in prose, is not touched.", "",
-        "{{lean Stain.crossOff Stain.Sit.seen core}}", "",
-        "```", "{{lean Stain.inFence}}", "```", "",
-        "> [!argued] other", "> Text naming Stain.crossOff.", "> grounds: Stain.crossOff, B.kept",
-        "> partial: `Stain.Sit.seen`", "",
-        "grounds: Stain.crossOff", "",
-        "{{use Other.thing}}", ""])
-
-    def test_account_references_follow_sigma(self):
-        root = pathlib.Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, root)
-        def subject(sid, meta, decls, account=None):
-            d = root / relocate.SUBJECTS / sid
-            d.mkdir(parents=True)
-            (d / "subject.json").write_text(json.dumps(meta))
-            (d / "facts.json").write_text(json.dumps({"decls": [{"name": n, "module": m, "origin": o}
-                                                               for n, m, o in decls], "sources": {}}))
-            if account is not None:
-                (d / "account.md").write_text(account)
-        W = "CascadeMemory.Corpus.W"
-        subject("demo", {"modules": {W: "corpus"}, "namespaces": ["Corpus.W", "Corpus.W.Stain"],
-                         "display_strip": ["Corpus.W."]},
-                [("Corpus.W.Stain.crossOff", W, "subject"), ("Corpus.W.Stain.Sit.seen", W, "subject"),
-                 ("Corpus.W.Stain.inFence", W, "subject"), ("Corpus.W.core", W, "subject"),
-                 # an Inherited copy keeps its name although its original is renamed
-                 ("B.kept", "CascadeMemory.Inherited.B", "subject")],
-                self.ACCOUNT)
-        subject("other", {"modules": {"CascadeMemory.Corpus.O": "corpus"}, "namespaces": ["Corpus.O"]},
-                [("Corpus.O.Other.thing", "CascadeMemory.Corpus.O", "subject")], "# Other\n")
-        renamed = {("Corpus.W.Stain.crossOff", W): "Cascade.W.Examples.ShowerStain.crossOff",
-                   ("Corpus.W.Stain.Sit.seen", W): "Cascade.W.Examples.ShowerStain.Sit.seen",
-                   ("Corpus.W.Stain.inFence", W): "Cascade.W.Examples.ShowerStain.inFence",
-                   ("Corpus.W.core", W): "Cascade.W.core",
-                   ("B.kept", "CascadeMemory.Successor.B"): "Cascade.Bee.kept",
-                   ("Corpus.O.Other.thing", "CascadeMemory.Corpus.O"): "Cascade.O.Other.thing"}
-        rules = {"Corpus.W.Stain": "Cascade.W.Examples.ShowerStain", "Corpus.W": "Cascade.W",
-                 "Corpus.O": "Cascade.O"}
-
-        def ns_new(ns):
-            for a, b in sorted(rules.items(), key=lambda kv: -len(kv[0])):
-                if ns == a or ns.startswith(a + "."):
-                    return [b + ns[len(a):]]
-            return None
-        state = type("S", (), {"repo": root})()
-        texts, sids = relocate.subject_changes(state, {}, ns_new, set(), renamed=renamed)
-        self.assertEqual(sids, ["demo", "other"])
-        account = texts[root / relocate.SUBJECTS / "demo/account.md"]
-        lines = account.split("\n")
-        # written through the renamed namespace: the same number of components, now resolving to σ(N)
-        self.assertIn("{{lean ShowerStain.crossOff ShowerStain.Sit.seen core}}", lines)
-        self.assertIn("> grounds: ShowerStain.crossOff, B.kept", lines)
-        self.assertIn("> partial: `ShowerStain.Sit.seen`", lines)
-        # still resolving to what it named: untouched (`core` through Cascade.W, `Other.thing` through the
-        # other subject's namespace, the Inherited copy by its own name)
-        self.assertIn("{{use Other.thing}}", lines)
-        # prose, fenced text and a `grounds:` outside a block are not references
-        self.assertIn("The `Stain.crossOff` table, in prose, is not touched.", lines)
-        self.assertIn("{{lean Stain.inFence}}", lines)
-        self.assertIn("> Text naming Stain.crossOff.", lines)
-        self.assertIn("grounds: Stain.crossOff", lines)
-        self.assertNotIn(root / relocate.SUBJECTS / "other/account.md", texts)
-        # each rewritten name resolves under the new subject files to the declaration σ sent the old one to
-        meta = json.loads(texts[root / relocate.SUBJECTS / "demo/subject.json"])
-        self.assertEqual(meta["namespaces"], ["Cascade.W", "Cascade.W.Examples.ShowerStain"])
-        names = relocate._SubjectNames(["Cascade.W.Examples.ShowerStain.crossOff",
-                                        "Cascade.W.Examples.ShowerStain.Sit.seen", "Cascade.W.core", "B.kept"],
-                                       meta["namespaces"], [])
-        self.assertEqual(names.resolve("ShowerStain.Sit.seen"), "Cascade.W.Examples.ShowerStain.Sit.seen")
-        # without σ, nothing in an account changes
-        texts, _ = relocate.subject_changes(state, {}, lambda ns: None, set())
-        self.assertEqual(texts, {})
-        # frozen subjects follow nothing (CE-40.3)
-        (root / relocate.SUBJECTS / "FROZEN.json").write_text("{}")
-        self.assertEqual(relocate.subject_changes(state, {}, ns_new, set(), renamed=renamed), ({}, []))
 
 
 class FinalNamesTest(unittest.TestCase):

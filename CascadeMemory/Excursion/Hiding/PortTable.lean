@@ -1,7 +1,12 @@
 import CascadeMemory.Excursion.Hiding.PortTesting
 import Combined.Summary
 
-/-! Bounded port observations on a concrete finite ungated part. -/
+/-!
+# Bounded port observations on a finite ungated part
+
+Closing the finite table of passages with hidden intermediates under bounded weighted walks gives exactly the bounded
+port observation `portBound` between visible endpoints (`portBound_iff_closed_table`).
+-/
 namespace Cascade.Excursion.Hiding.PortTable
 open Cascade.Excursion Passage Interfaces
 
@@ -17,8 +22,6 @@ private theorem steps_iff_counted {R : Nat → Nat → Prop} {k s t : Nat} :
     | nil a => exact .nil a
     | cons edge _ ih => exact .cons edge ih
 
-/-- Closing the finite hidden-intermediate table by bounded weighted walks
-gives exactly the A11 bounded port observation on the same visible endpoints. -/
 theorem portBound_iff_closed_table {n : Nat} {es : List Prep.GEdge}
     {hid : Nat → Bool} (L s t : Nat) (hs : s < n)
     (hvs : hid s = false) (hvt : hid t = false) :

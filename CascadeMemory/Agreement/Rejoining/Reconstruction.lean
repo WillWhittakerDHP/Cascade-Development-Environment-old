@@ -2,9 +2,7 @@ import Mathlib
 import Cascade.Assembly
 
 /-!
-# B026 — extraction and reconstruction: an abstract Galois connection
-
-Nothing here is adopted.
+# Extraction and reconstruction: an abstract Galois connection
 
 Data: a carrier `S : Set X` and descriptions `r i : X → L i` (any index type `ι`).
 
@@ -15,18 +13,19 @@ Data: a carrier `S : Set X` and descriptions `r i : X → L i` (any index type `
 `gc`: for `A ⊆ S`, `E A ≤ e ↔ A ⊆ R e`.  Then `E (R e) ≤ e`, `A ⊆ R (E A)` for `A ⊆ S`,
 `R (E (R e)) = R e`, `E (R (E A)) = E A`.
 
-`recon_eq_iff`: `A = R e ↔ A = R (E A) ∧ E A = E (R e)` — being a reconstruction factors into
+`recon_eq_iff`: `A = R e ↔ A = R (E A) ∧ E A = E (R e)`.  Being a reconstruction factors into
 *being closed* (a condition on `A` alone) and *showing the same as the reconstruction* (a condition
 comparing extractions).
 
-`realize_iff`: `(∃ A ⊆ S, E A = e) ↔ E (R e) = e` — the reconstruction is the canonical candidate.
+`Realized S r e A`: `A ⊆ S` and `E A i = e i` at every `i`.  Some `A` realizes `e` iff `R e` does (`realize_iff`), and
+`R e` contains every other (`Realized.subset_R`).
 
-`Assembly`: the release's `Cascade.Assembly` fibre-product theorem is the instance with carrier the
-interface-matched pairs and the two projections as descriptions: `Amalg ↔ A = R (E A)`
-(`amalg_iff_closed`), the two identifications `↔ E A = E (R e)` (`idents_iff_E_eq`), and
-B002's `image_eq_join_iff` is re-derived from `recon_eq_iff` (an unnamed second proof; the named
-theorem is `Cascade.Assembly.CutImage.image_eq_join_iff`, and this file does not import B002, so the statement
-is written out on the release's definitions).
+The namespace `Cascade.Assembly.Reconstruction` treats the fibre products of `Cascade.Assembly` as the instance whose
+carrier is the interface-matched pairs and whose descriptions are the two projections: `Amalg ↔ A = R (E A)`
+(`amalg_iff_closed`), and the two identifications of the side sets `↔ E A = E (R e)` (`idents_iff_E_eq`), which do not
+say that the side sets are realized (`E_R_sides_eq_iff`).  With these, `recon_eq_iff` gives
+`Cascade.Assembly.CutImage.image_eq_join_iff`, which says when the image of a family is the fibre product of two side
+sets.
 -/
 
 set_option autoImplicit false
@@ -42,11 +41,14 @@ def E (r : ∀ i, X → L i) (A : Set X) : ∀ i, Set (L i) := fun i => r i '' A
 def R (S : Set X) (r : ∀ i, X → L i) (e : ∀ i, Set (L i)) : Set X :=
   {x | x ∈ S ∧ ∀ i, r i x ∈ e i}
 
+/-- `A` lies in the carrier and shows exactly `e i` under each description. -/
+def Realized (S : Set X) (r : ∀ i, X → L i) (e : ∀ i, Set (L i)) (A : Set X) : Prop :=
+  A ⊆ S ∧ ∀ i, E r A i = e i
+
 variable {S : Set X} {r : ∀ i, X → L i}
 
 lemma R_subset (e : ∀ i, Set (L i)) : R S r e ⊆ S := fun _ hx => hx.1
 
-/-- **The Galois connection** (relative to the carrier). -/
 theorem gc {A : Set X} (hA : A ⊆ S) (e : ∀ i, Set (L i)) :
     (∀ i, E r A i ⊆ e i) ↔ A ⊆ R S r e := by
   constructor
@@ -55,7 +57,6 @@ theorem gc {A : Set X} (hA : A ⊆ S) (e : ∀ i, Set (L i)) :
   · rintro h i _ ⟨x, hx, rfl⟩
     exact (h hx).2 i
 
-/-- With the whole type as carrier, `E` and `R` form a Mathlib `GaloisConnection`. -/
 theorem galoisConnection_univ :
     GaloisConnection (E r) (R (Set.univ : Set X) r) := fun A e =>
   (gc (S := Set.univ) (Set.subset_univ A) e)
@@ -78,8 +79,6 @@ theorem R_E_R (e : ∀ i, Set (L i)) : R S r (E r (R S r e)) = R S r e :=
 theorem E_R_E {A : Set X} (hA : A ⊆ S) : E r (R S r (E r A)) = E r A :=
   le_antisymm (E_R_le _) (E_mono (le_R_E hA))
 
-/-- **Key lemma.** `A` is a reconstruction of `e` iff it is closed (`A = R (E A)`) and shows what
-the reconstruction of `e` shows. -/
 theorem recon_eq_iff {A : Set X} (e : ∀ i, Set (L i)) :
     A = R S r e ↔ (A = R S r (E r A) ∧ E r A = E r (R S r e)) := by
   constructor
@@ -88,23 +87,20 @@ theorem recon_eq_iff {A : Set X} (e : ∀ i, Set (L i)) :
   · rintro ⟨h1, h2⟩
     rw [h1, h2, R_E_R]
 
-/-- **The reconstruction decides realizability.** -/
 theorem realize_iff (e : ∀ i, Set (L i)) :
-    (∃ A ⊆ S, E r A = e) ↔ E r (R S r e) = e := by
-  constructor
-  · rintro ⟨A, hA, rfl⟩
-    exact E_R_E hA
-  · intro h
-    exact ⟨R S r e, R_subset e, h⟩
+    (∃ A, Realized S r e A) ↔ Realized S r e (R S r e) := by
+  refine ⟨?_, fun h => ⟨_, h⟩⟩
+  rintro ⟨A, hA, h⟩
+  obtain rfl : E r A = e := funext h
+  exact ⟨R_subset _, congrFun (E_R_E hA)⟩
 
-/-- Every family realizing `e` lies inside the reconstruction. -/
-theorem subset_R_of_E_eq {A : Set X} (hA : A ⊆ S) {e : ∀ i, Set (L i)} (h : E r A = e) :
-    A ⊆ R S r e :=
-  (gc hA e).mp fun i => (congrFun h i).le
+theorem Realized.subset_R {A : Set X} {e : ∀ i, Set (L i)} (h : Realized S r e A) : A ⊆ R S r e :=
+  (gc h.1 e).mp fun i => (h.2 i).le
+
+end Cascade.Agreement.Rejoining.Reconstruction
 
 /-! ## Instance: `Cascade.Assembly` fibre products -/
 
-end Cascade.Agreement.Rejoining.Reconstruction
 namespace Cascade.Assembly.Reconstruction
 variable {X ι : Type} {L : ι → Type}
 variable {S : Set X} {r : ∀ i, X → L i}
@@ -169,9 +165,10 @@ lemma E_img {Γ : Set M} (S : PreSurgery Γ X Y I) :
   rw [E_eq_sides_iff]
   refine ⟨?_, ?_⟩ <;> rw [img, Set.image_image]
 
-/-- **Amalgamation is closedness** of the image relative to the interface-matched carrier. -/
 theorem amalg_iff_closed {Γ : Set M} (S : PreSurgery Γ X Y I) :
-    Amalg S ↔ img S = Agreement.Rejoining.Reconstruction.R (carrier S.ι S.κ) proj (Agreement.Rejoining.Reconstruction.E proj (img S)) := by
+    Amalg S ↔ img S =
+      Agreement.Rejoining.Reconstruction.R (carrier S.ι S.κ) proj
+        (Agreement.Rejoining.Reconstruction.E proj (img S)) := by
   rw [E_img, R_sides]
   constructor
   · intro hA
@@ -187,12 +184,12 @@ theorem amalg_iff_closed {Γ : Set M} (S : PreSurgery Γ X Y I) :
     obtain ⟨m'', hm'', e⟩ := this
     exact ⟨m'', hm'', congrArg Prod.fst e, congrArg Prod.snd e⟩
 
-/-- **The two identifications are equality of extractions** with the reconstruction of the
-side sets. -/
 theorem idents_iff_E_eq {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X) (Γ₂ : Set Y) :
     (S.ins '' Γ = {x | x ∈ Γ₁ ∧ ∃ y ∈ Γ₂, S.ι x = S.κ y} ∧
       S.out '' Γ = {y | y ∈ Γ₂ ∧ ∃ x ∈ Γ₁, S.ι x = S.κ y}) ↔
-    Agreement.Rejoining.Reconstruction.E proj (img S) = Agreement.Rejoining.Reconstruction.E proj (Agreement.Rejoining.Reconstruction.R (carrier S.ι S.κ) proj (sides Γ₁ Γ₂)) := by
+    Agreement.Rejoining.Reconstruction.E proj (img S) =
+      Agreement.Rejoining.Reconstruction.E proj
+        (Agreement.Rejoining.Reconstruction.R (carrier S.ι S.κ) proj (sides Γ₁ Γ₂)) := by
   have h1 : Prod.fst '' join Γ₁ Γ₂ (fun x y => S.ι x = S.κ y) =
       {x | x ∈ Γ₁ ∧ ∃ y ∈ Γ₂, S.ι x = S.κ y} := by
     ext x
@@ -213,14 +210,13 @@ theorem idents_iff_E_eq {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X) (
   · rintro ⟨a, b⟩; exact (h.mpr ⟨a.symm, b.symm⟩).symm
   · intro k; obtain ⟨a, b⟩ := h.mp k.symm; exact ⟨a.symm, b.symm⟩
 
-/-- **B002's `image_eq_join_iff`, as an instance of `recon_eq_iff`**: a second proof of the
-statement of `Cascade.Assembly.CutImage.image_eq_join_iff` (`Assembly/FieldLocality/CutImage.lean`),
-which is the one named theorem; this file does not import B002, so the statement is written out. -/
+/-- `Cascade.Assembly.CutImage.image_eq_join_iff` as an instance of `recon_eq_iff`. -/
 example {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X) (Γ₂ : Set Y) :
     (fun m => (S.ins m, S.out m)) '' Γ = join Γ₁ Γ₂ (fun x y => S.ι x = S.κ y) ↔
       Amalg S ∧ S.ins '' Γ = {x | x ∈ Γ₁ ∧ ∃ y ∈ Γ₂, S.ι x = S.κ y} ∧
         S.out '' Γ = {y | y ∈ Γ₂ ∧ ∃ x ∈ Γ₁, S.ι x = S.κ y} := by
-  have key := Agreement.Rejoining.Reconstruction.recon_eq_iff (S := carrier S.ι S.κ) (r := proj) (A := img S) (sides Γ₁ Γ₂)
+  have key := Agreement.Rejoining.Reconstruction.recon_eq_iff
+    (S := carrier S.ι S.κ) (r := proj) (A := img S) (sides Γ₁ Γ₂)
   rw [R_sides] at key
   rw [amalg_iff_closed, idents_iff_E_eq, R_sides]
   exact key

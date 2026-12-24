@@ -15,16 +15,14 @@ structural records, which the caller passes in.
 
 Interface:
 
-    population=None       the current population when it is served, else the adopted build (and, for pattern and
-                          related, the experimental index), with the reason in `population`
+    population=None       the current population when it is served, else the adopted build, with the reason in `population`
     population="current"  the current population, or a refusal saying why it is not served
-    population="adopted"  the adopted build and the experimental index (the behaviour before CE-38)
+    population="adopted"  the adopted build
     population="workspace:<name>", "revision:<commit>"      what named.py has made ready for this call
 
 Every answer carries `population`: its name, what it holds, revision, tree root, foundation build, dump digest,
 generation time, `current` (whether it is the one current population for the active build), and coverage limits
-(units by tier, the count of units left out and each with its reason). Experimental (per-commit) Lean is not part of
-the current population: its declarations live at their home in the tree.
+(units by tier, the count of units left out and each with its reason).
 """
 from __future__ import annotations
 

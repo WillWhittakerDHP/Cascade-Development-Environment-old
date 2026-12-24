@@ -2,14 +2,12 @@
 """The finder (CE-36): equivalence proofs and definitional copies across Cascade's Lean, read from elaborated
 declarations.
 
-    finder.py dump [-j N] [--force]     read every compiled unit (the successor tree's `ok` modules, the adopted
-                                        foundation, the maintained subjects) with Dump.lean; one JSON line per
+    finder.py dump [-j N] [--force]     read every compiled unit (the tree's `ok` modules and the adopted
+                                        foundation) with Dump.lean; one JSON line per
                                         constant, under $CASCADE_CONSOLIDATION_DATA/dump (default
                                         .work/consolidation); incremental by compiled inputs
     finder.py families                  canonical digests, the families of every class, clusters;
                                         writes families/families.json and families/SUMMARY.md
-    finder.py coverage [--sweep FILE]   units by source and state, declarations read, and the reconciliation
-                                        against the server's structural sweep; writes families/COVERAGE.md
     finder.py show FAMILY_ID            one family in full
 
 Nothing here reads Lean text or interprets a name: structure comes from `Expr` (Dump.lean), and identity from
@@ -36,7 +34,7 @@ TOOL = DATA / "tool"
 MAINTAINED_BUILD = DATA / "maintained-build"
 VIEW = DATA / "view"             # the destination layout: one `CascadeMemory/` over both builds (search_dirs)
 FAMILIES = DATA / "families"
-MAINTAINED_DIRS = ["CascadeMemory/Corpus", "CascadeMemory/Inherited", "CascadeMemory/bridges"]
+MAINTAINED_DIRS = []            # directories of Lean outside the tree that a dump also compiles and reads; none now
 SCHEMA = "CASCADE-CONSOLIDATION-DUMP-2"      # facts, version 2: own, attrs, axioms, comp, bind, externals.jsonl
 EXTERNALS = "externals.jsonl"
 ATTRS_ADDED = "attributes_added.jsonl"
@@ -136,7 +134,7 @@ def maintained_files():
 
 
 def build_maintained(env_base, paths, foundation, build_rows, jobs=2, project=None):
-    """Compile the maintained subjects' files as memory.py does (root = the repository, module = path), into a
+    """Compile the files outside the tree (`MAINTAINED_DIRS`; root = the repository, module = path), into a
     scratch directory; the bridge reads the successor tree's build.  Returns rel -> row."""
     files = maintained_files()
     MAINTAINED_BUILD.mkdir(parents=True, exist_ok=True)
@@ -271,7 +269,7 @@ def units(project, maintained_rows, status):
         if u["state"] == "ok" and not pathlib.Path(u["olean"]).is_file():
             u["state"] = "not built"
         out.append(u)
-    # compiled material the tree imports from outside its population (pinned sources, tooling) that the maintained
+    # compiled material the tree imports from outside its population (Inherited copies, tooling) that the maintained
     # build does not compile: read from the tree's build, under the module name its directory gives it
     maintained = set(maintained_files())
     for rel in sorted(status):
@@ -530,7 +528,6 @@ def main(argv=None):
     dp.add_argument("--out", help="directory used for tree.py build")
     dp.add_argument("--expect-build", help="assert the workspace's exact build ID")
     sub.add_parser("families")
-    cp = sub.add_parser("coverage"); cp.add_argument("--sweep")
     sp = sub.add_parser("show"); sp.add_argument("family")
     a = ap.parse_args(argv)
     if a.cmd == "dump":

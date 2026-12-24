@@ -1,7 +1,14 @@
 import Organization.Language.RivalTranslation
 import Cascade.Language.Table
 
-/-! RR-09. Possible shared positive-existential answers for the actual landing rival. -/
+/-!
+# Possible truth of positive existential sentences for the landing rival
+
+A positive existential sentence is possible over the completions of the translated presentation iff it holds in the
+greatest one (`possible_iff_top`), and over the translated situations iff it holds in one of at most three one-edge
+completions (`possible_iff_shapes`).  So a finite test decides whether the two families agree on it (`agree_correct`),
+and whether the two attributed families agree on its lift (`lifted_agree_correct`).
+-/
 namespace Cascade.Organization.Rival.PossibleAnswers
 open Cascade.Language Cascade.Language.Completions _root_.Form
 open _root_.Organization.Rival Organization.Integrated Organization.Language.RivalTranslation
@@ -107,7 +114,8 @@ theorem table_exact (P : Pres) (G : Comp) : (compTable P G).toInterp = compInter
       | nil => simp [compTable,compHolds,Pres.denB_iff]
       | cons b tail => simp [compTable,compHolds]
 
-/-- Compare the rival's greatest model with the at most three admitted one-edge representatives. -/
+/-- Whether `φ` has the same truth value in the greatest completion as in some one of the at most three licensed
+one-edge completions. -/
 def agree? (T : Prem) (φ : Formula compSig) : Bool :=
   let P := τ T
   φ.eval (compTable P P.top) Assign.empty ==
@@ -123,18 +131,6 @@ theorem agree_correct (T : Prem) {φ : Formula compSig} (hφ : φ.PosEx) :
   rw [beq_iff_eq, Bool.eq_iff_iff]
   simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true, Formula.eval_iff,table_exact]
 
-
-/-- Existence of a false answer agrees by the historical certain-answer bridge. -/
-theorem possible_false_iff (T : Prem) {φ : Formula compSig} (hφ : φ.PosEx) :
-    (∃ G, (τ T).Completes G ∧ ¬sat (compInterp (τ T) G) Assign.empty φ) ↔
-    ∃ s ∈ ΓT T, ¬sat (compInterp (τ T) (J s)) Assign.empty φ := by
-  classical
-  have h := not_congr (certain_posEx_iff T hφ)
-  push Not at h
-  exact h.symm
-
-/-- The Boolean test also compares possible truth in the lifted shared vocabulary
-of the two attributed families. -/
 theorem lifted_agree_correct (T : Prem) {φ : Formula compSig} (hφ : φ.PosEx) :
     agree? T φ = true ↔
     ((∃ I ∈ rivalFam T, sat I Assign.empty (lift φ)) ↔

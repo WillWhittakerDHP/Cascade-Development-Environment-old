@@ -1,71 +1,47 @@
 import Cascade.Reference
 import Cascade.Reference.Locality
-import Cascade.Reference.Supplier
 import Cascade.Support
 import Cascade.Supply
 import Cascade.Assembly
 import CascadeMemory.Reference.Identity.BearerAccounts
-
-open Cascade.Reference.Supplier (noAtoms)
-
+import CascadeMemory.Reference.Placement.EffectivePlacement
 
 /-!
-# What must an attribution preserve? (B3-A02, Phase A, downstream of locked N-r2)
+# Attributions to candidates that need not exist
 
-Nothing here is adopted.  Books I–II are unchanged; this file only imports them.
+The native reference `World.ref` says which candidate a description concerns, and on admitted interpretations also
+that this candidate exists.  A `Case` separates the two: `desig d` is the candidate that slot `d` designates, existing
+or not, `ex k` says whether candidate `k` exists, and `spec k` what a plan calls for.  Native reference is designation
+of an existing candidate (`nativeRef`).
 
-**The construction.**  N-r2's reference `World.ref` does two jobs at once.  It says *which
-candidate* a description (or the claim carried on it) concerns, and, because admissibility
-requires that denotation implies existence, it says that this candidate *exists*.  The
-attribution account below separates the two:
-
-* `Case.desig d` — the candidate that slot `d` designates, whether or not it exists;
-* `Case.ex k`    — Boolean existence of candidate `k` (unchanged from N-r2);
-* `Case.spec k`  — what an intended source (a plan) calls for, read as a separate coordinate;
-* N-r2's reference is recovered as designation of an existing candidate (`nativeRef`).
-
-**What is proved.**
-
-1. *Recovery.*  Every N-r2 world admitted by an input is the image of a case, and every native
-   possible answer is recovered (`toWorld_ofWorld`, `native_possible_iff`).
-2. *Native blindness.*  Cases that differ only in which *absent* candidate a slot designates,
-   or in whether a slot designates an absent candidate or nothing, have the same N-r2 world;
-   every native formula, report, admissibility condition and answer agrees on them
-   (`absent_designation_invisible`).  On an admitted input the designation question
-   distinguishes them (`designation_separates`).
-3. *The naming trap.*  A description listed without `none` forces its referent to exist; an
-   absence constraint on it empties the family (`naming_trap`).
-4. *Policy polarity (per-candidate-description rival).*  Encoding existence claims as native
-   reports of an auxiliary attribute on a description of each candidate makes a presence claim
-   need `strict` and an absence claim need `ifDenotes`; no single source policy gives both
-   their accepted effect (`no_single_policy`).  Splitting the source and translating its
-   policy restores them (`split_source_faithful`).  This limit belongs to that encoding, not
-   to N-r2: the critic's anchor encoding (`CriticProbe.one_policy_both_polarities`) carries
-   both polarities under one policy.
-5. *Four-way correspondence.*  Read every existence claim against one coordinate, the field of
-   the existence question is the set of Boolean values consistent with what was told
-   (`flat_field`): Belnap's *told both* is the empty family and *told neither* is the open
-   field.  Separating roles, a plan's presence claim and an observer's absence claim give a
-   determined discrepancy (`role_separated_discrepancy`).
-6. *Withdrawal.*  Two inquiries with the same admitted family withdraw differently
-   (`withdraw_discriminates`); no function on admitted families, and none on content-identified
-   catalogues, computes source withdrawal (`no_withdraw_on_admitted`,
-   `no_withdraw_on_contents`); the source-support summary does (`withdraw_via_support`).
-7. *Reference correction.*  Moving an absence claim from one candidate to another reopens the
-   first and determines the second (`reference_correction`).  In the native encoding the
-   subject of the claim sits both in a candidate list and in a coupling constraint; changing
-   only the list leaves a stale constraint that still decides the old candidate
-   (`stale_coupling`).  The anchor encoding performs the same correction by one constraint
-   edit (`CriticProbe.correction_native`).
-8. *Absent bearers.*  On an admitted world an absent bearer carries nothing but its absence:
-   its attributes and its organization are invisible to every formula
-   (`absent_attribute_invisible`, `absent_organization_invisible`).  Claims about an absent
-   candidate must be stored elsewhere: the critic's anchor encoding
-   (`Reference/Designation/AnchorBearer.lean`) stores them as attribute flags of an existing anchor
-   bearer.
-9. *Simultaneous state.*  Two inquiries form the same joint state family; withdrawing the same
-   source leaves one a product and the other a joint (non-rectangular) constraint
-   (`withdraw_changes_rectangularity`).
+* Every admitted world is the world of a case, and the native possible answers are those of the cases
+  (`toWorld_ofWorld`, `native_possible_iff`).
+* Cases that differ only in which absent candidate a slot designates, or in whether it designates an absent candidate
+  or nothing, have the same native world (`absent_designation_invisible`), while designation distinguishes them
+  (`designation_separates`, `absence_vs_nondesignation`).
+* A description listed without `none` whose only candidate is constrained to be absent admits no world
+  (`naming_trap`); with `none` listed it denotes nothing (`absence_becomes_nondenotation`).
+* With existence reported as an auxiliary attribute on a description of each candidate, presence has its intended
+  effect under `strict` and absence under `ifDenotes` (`presence_polarity`, `absence_polarity`), and no one policy
+  serves both (`no_single_policy`).  Policies chosen by the value claimed do (`split_source_faithful`).  With the
+  flags of one anchor bearer one policy does (`AnchorBearer.one_policy_both_polarities`).
+* Let every slot designate one candidate.  If every existence claim is read against existence, the field of the
+  existence question is the set of Boolean values consistent with all claims (`flat_field`); Belnap's four statuses of
+  what was told are the four possible fields (`belnap_correspondence`).  If intended claims are read against `spec`
+  and are jointly satisfiable, the field is the set of values consistent with the observed claims (`separated_field`),
+  so a plan and an observation can disagree consistently (`role_separated_discrepancy`).
+* One claim of absence can be accepted from source `0` alone or from source `1` alone: one supporting source each, the
+  same contents claimed and the same cases admitted.  Withdrawing source `0` reopens the first and leaves the second
+  (`equal_counts_withdraw_differently`).  So withdrawal is no function of the admitted family
+  (`no_withdraw_on_admitted`) or of the contents claimed (`no_withdraw_on_contents`); it is a function of the sources
+  supporting each content (`withdraw_via_support`).
+* Moving an absence claim from candidate 1 to candidate 2 reopens the first and determines the second
+  (`reference_correction`).  Changing only the candidate list in the native encoding leaves a coupling constraint that
+  still makes candidate 1 absent (`stale_coupling`).
+* On an admitted world the organization and the attributes of an absent bearer affect no formula and no answer
+  (`absent_organization_invisible`, `absent_attribute_invisible`).
+* Two inquiries with one state family can become, on withdrawal of one source, a rectangular and a non-rectangular
+  family (`withdraw_changes_rectangularity`).
 -/
 
 namespace Cascade.Reference.Designation
@@ -74,35 +50,28 @@ open Cascade Cascade.Reference Cascade.Answer
 
 /-! ## 1. Designation, existence and native reference -/
 
-/-- A case of the attribution account.  `desig` need not land in existing candidates. -/
+/-- `desig d` is the candidate that slot `d` designates, existing or not, `ex k` says whether candidate `k` exists,
+`spec k` whether a plan calls for it, and `val a k` is its attribute `a`. -/
 structure Case where
   desig : Nat → Option Nat
   ex : Nat → Bool
   spec : Nat → Bool
   val : Nat → Nat → Bool
 
-/-- Native reference: designation of an *existing* candidate. -/
-def nativeRef (c : Case) (d : Nat) : Option Nat :=
-  match c.desig d with
-  | some k => if c.ex k = true then some k else none
-  | none => none
+/-- Native reference: designation of an *existing* candidate.  For one designation over any type of candidates it is
+`Cascade.Reference.Kinds.Existence.innerRef`. -/
+def nativeRef (c : Case) (d : Nat) : Option Nat := (c.desig d).filter c.ex
 
-/-- The N-r2 world a case presents. -/
+/-- The native world a case presents. -/
 def toWorld (c : Case) : World := ⟨nativeRef c, c.ex, c.val⟩
 
 theorem toWorld_denotes_exists (c : Case) (d b : Nat) (h : (toWorld c).ref d = some b) :
     c.ex b = «true» := by
-  simp only [toWorld, nativeRef] at h
-  split at h
-  · split at h
-    · cases h; assumption
-    · cases h
-  · cases h
+  exact (Option.filter_eq_some_iff.1 h).2
 
-/-- A case reading an N-r2 world's references as designations. -/
+/-- The case that reads a native world's references as designations. -/
 def ofWorld (W : World) : Case := ⟨W.ref, W.ex, fun _ => false, W.val⟩
 
-/-- **Recovery.**  Every admitted N-r2 world is the native world of a case. -/
 theorem toWorld_ofWorld {A : Atoms} {I : InputA} {W : World} (h : AdmissibleA A I W) :
     toWorld (ofWorld W) = W := by
   have href : ∀ d, nativeRef (ofWorld W) d = W.ref d := by
@@ -120,7 +89,6 @@ theorem toWorld_ofWorld {A : Atoms} {I : InputA} {W : World} (h : AdmissibleA A 
   rw [hf]
   cases W; rfl
 
-/-- Native possible answers are exactly the answers of admitted cases' worlds. -/
 theorem native_possible_iff (A : Atoms) (I : InputA) (q : Question) (a : Ans) :
     PossibleAnsA A I q a ↔ ∃ c, AdmissibleA A I (toWorld c) ∧ answerOfA A I q (toWorld c) = a := by
   constructor
@@ -133,9 +101,6 @@ theorem native_possible_iff (A : Atoms) (I : InputA) (q : Question) (a : Ans) :
 def redesignate (c : Case) (d : Nat) (o : Option Nat) : Case :=
   { c with desig := fun d' => if d' = d then o else c.desig d' }
 
-/-- **Native blindness.**  Re-designating a slot among absent candidates, or between an absent
-candidate and nothing, leaves the native world unchanged; hence every native formula, report,
-admissibility condition and answer. -/
 theorem absent_designation_invisible (c : Case) (d : Nat) (o : Option Nat)
     (hold : ∀ k, c.desig d = some k → c.ex k = false)
     (hnew : ∀ k, o = some k → c.ex k = false) :
@@ -144,28 +109,20 @@ theorem absent_designation_invisible (c : Case) (d : Nat) (o : Option Nat)
     funext d'
     by_cases h : d' = d
     · subst h
+      have hn : ∀ x : Option Nat, (∀ k, x = some k → c.ex k = false) → x.filter c.ex = none := fun x hx => by
+        cases x <;> simp_all [Option.filter]
       simp only [nativeRef, redesignate, ite_true]
-      cases ho : o with
-      | none =>
-        cases hc : c.desig d' with
-        | none => rfl
-        | some k => simp [hold k hc]
-      | some k =>
-        cases hc : c.desig d' with
-        | none => simp [hnew k ho]
-        | some k' => simp [hnew k ho, hold k' hc]
-    · show (match (if d' = d then o else c.desig d') with
-          | some k => if c.ex k = true then some k else none
-          | none => none) = nativeRef c d'
-      rw [ite_eq_right_iff.mpr (fun h' => absurd h' h)]; rfl
+      rw [hn _ hold, hn _ hnew]
+    · simp [nativeRef, redesignate, h]
   unfold toWorld
   rw [this]; rfl
 
-/-! ### An admitted input on which designation matters
+/-!
+### An input on which designation matters
 
-A site observer reports that there is no valve at site S.  Two planned items, candidates 1 and
-2, were each to be installed there; the inquiry has not settled which one the report concerns.
-Slot 0 carries the report.  Neither candidate's existence is assumed. -/
+Slot 0 carries a report that its candidate does not exist.  The slot may designate candidate 1 or 2, and neither is
+assumed to exist.
+-/
 
 /-- Designation candidates of the report slot. -/
 def siteCands : List (Option Nat) := [some 1, some 2]
@@ -178,8 +135,6 @@ def siteFamily : Set Case := {c | c.desig 0 ∈ siteCands ∧ siteAbsent c}
 def bothAbsent (k : Nat) : Case := ⟨fun d => if d = 0 then some k else none, fun _ => false,
   fun _ => true, fun _ _ => false⟩
 
-/-- The question "does the report concern candidate 1?" is open on two admitted cases whose
-native worlds coincide. -/
 theorem designation_separates :
     bothAbsent 1 ∈ siteFamily ∧ bothAbsent 2 ∈ siteFamily ∧
     toWorld (bothAbsent 1) = toWorld (bothAbsent 2) ∧
@@ -195,9 +150,6 @@ theorem designation_separates :
   funext d'
   by_cases h : d' = 0 <;> simp [h]
 
-/-- In the same cases, "is the designated item absent?" and "does the slot designate
-anything?" separate as well: designating an absent candidate and designating nothing have one
-native world. -/
 theorem absence_vs_nondesignation :
     toWorld (redesignate (bothAbsent 1) 0 none) = toWorld (bothAbsent 1) ∧
     siteAbsent (bothAbsent 1) ∧ ¬ siteAbsent (redesignate (bothAbsent 1) 0 none) := by
@@ -206,13 +158,12 @@ theorem absence_vs_nondesignation :
   rintro ⟨k, hk, -⟩
   simp [redesignate] at hk
 
-/-! ## 2. The naming trap in N-r2 -/
+/-! ## 2. The naming trap -/
 
 /-- A description listed without `none`, whose only candidate is bearer 1, with the absence of
 bearer 1 imposed as a constraint. -/
 def trapInput : InputA := ⟨1, [[some 1]], [], [], [.not (.exists_ 1)], []⟩
 
-/-- **Naming acquires existence.**  No interpretation is admissible. -/
 theorem naming_trap (A : Atoms) (W : World) : ¬ AdmissibleA A trapInput W := by
   intro h
   have hd : W.ref 0 = some 1 := by
@@ -222,8 +173,7 @@ theorem naming_trap (A : Atoms) (W : World) : ¬ AdmissibleA A trapInput W := by
   have hc := h.cons (.not (.exists_ 1)) (by simp [trapInput])
   simp [fsemA, hex] at hc
 
-/-- With `none` listed, the same constraint is admissible and forces non-denotation: the absence
-claim has become a claim that the description fails. -/
+/-- `trapInput` with `none` listed. -/
 def trapInput' : InputA := ⟨1, [[some 1, none]], [], [], [.not (.exists_ 1)], []⟩
 
 theorem absence_becomes_nondenotation (A : Atoms) (W : World) (h : AdmissibleA A trapInput' W) :
@@ -237,18 +187,17 @@ theorem absence_becomes_nondenotation (A : Atoms) (W : World) (h : AdmissibleA A
     simp [fsemA, hex] at hc
   · exact hd
 
-/-! ## 3. Policy polarity: existence through an auxiliary attribute
+/-!
+## 3. Existence through an auxiliary attribute
 
-A native rival for a *sourced* existence claim uses N-r2's reports.  This section attaches each
-claim to a description of its candidate; `Reference/Designation/AnchorBearer.lean` gives a stronger
-rival that attaches claims to an existing anchor bearer instead.  Give each
-candidate `k ∈ {1, 2}` its own description `k - 1` with candidates `[some k, none]`, an
-auxiliary attribute `pres = 7`, and two coupling constraints per description:
+Each candidate `k ∈ {1, 2}` has its own description `k - 1` with candidates `[some k, none]`, an auxiliary attribute
+`pres`, and two coupling constraints:
 
-* `denotes d → attrIs pres d true` — what the description denotes is present;
-* `exists_ k → denotes d`          — if the candidate exists, its description denotes it.
+* `denotes d → attrIs pres d true`: what the description denotes is present;
+* `exists_ k → denotes d`: if the candidate exists, its description denotes it.
 
-A presence claim is the report `pres = true`; an absence claim is `pres = false`. -/
+A presence claim is the report `pres = true`; an absence claim is `pres = false`.
+-/
 
 def pres : Nat := 7
 
@@ -299,7 +248,6 @@ theorem coupled_of_admissible {A : Atoms} {rs ps} {W : World} (h : AdmissibleA A
 def presReport (s d : Nat) : Report := ⟨s, d, pres, true⟩
 def absReport (s d : Nat) : Report := ⟨s, d, pres, false⟩
 
-/-- A presence claim has its intended effect under `strict`, and none under `ifDenotes`. -/
 theorem presence_polarity {W : World} {d k s : Nat} (hc : Coupled W d k) :
     (reportHolds W (presReport s d) .strict ↔ W.ex k = true) ∧
     reportHolds W (presReport s d) .ifDenotes ∧ reportHolds W (presReport s d) .record := by
@@ -316,7 +264,6 @@ theorem presence_polarity {W : World} {d k s : Nat} (hc : Coupled W d k) :
   · intro b hb
     exact hc.pres b hb
 
-/-- An absence claim has its intended effect under `ifDenotes`, and empties under `strict`. -/
 theorem absence_polarity {W : World} {d k s : Nat} (hc : Coupled W d k) :
     (reportHolds W (absReport s d) .ifDenotes ↔ W.ex k = false) ∧
     ¬ reportHolds W (absReport s d) .strict ∧ reportHolds W (absReport s d) .record := by
@@ -338,9 +285,6 @@ theorem absence_polarity {W : World} {d k s : Nat} (hc : Coupled W d k) :
     have := hc.pres b hb
     simp [absReport, this] at hv
 
-/-- **No single policy.**  An inventory source reporting candidate 1 present and candidate 2
-absent: under no source policy do both reports have their accepted effect on every coupled
-world. -/
 theorem no_single_policy (s : Nat) (p : Policy) :
     ∃ W : World, Coupled W 0 1 ∧ Coupled W 1 2 ∧
       ¬ ((reportHolds W (presReport s 0) p ↔ W.ex 1 = true) ∧
@@ -357,14 +301,13 @@ theorem no_single_policy (s : Nat) (p : Policy) :
   | ifDenotes => exact absurd (h1.1 (presence_polarity (s := s) c0).2.1) (by simp [W])
   | strict => exact (absence_polarity (s := s) c1).2.1 (h2.2 rfl)
 
-/-- The attribution account's acceptance policy for existence claims. -/
+/-- Whether an existence claim is accepted or only recorded. -/
 inductive Accept where
   | record
   | accept
   deriving DecidableEq
 
-/-- Translation of an existence claim's acceptance into a native policy: presence needs
-`strict`, absence `ifDenotes`. -/
+/-- The native policy for an existence claim: presence accepted is `strict`, absence accepted is `ifDenotes`. -/
 def τ : Accept → Bool → Policy
   | .record, _ => .record
   | .accept, true => .strict
@@ -375,8 +318,6 @@ def intendedEffect (W : World) (k : Nat) (v : Bool) : Accept → Prop
   | .record => True
   | .accept => W.ex k = v
 
-/-- **Splitting the source restores the claims.**  Under the translation `τ`, each half of a
-split source has its intended effect on every coupled world, for both acceptances. -/
 theorem split_source_faithful {W : World} {d k s : Nat} (hc : Coupled W d k) (a : Accept) (v : Bool) :
     reportHolds W ⟨s, d, pres, v⟩ (τ a v) ↔ intendedEffect W k v a := by
   cases a <;> cases v
@@ -386,7 +327,7 @@ theorem split_source_faithful {W : World} {d k s : Nat} (hc : Coupled W d k) (a 
   · simpa [τ, intendedEffect, presReport] using (presence_polarity (s := s) hc).1
 
 
-/-! ## 4. Existence attributions with roles: the four-way correspondence -/
+/-! ## 4. Existence attributions with roles -/
 
 /-- Whether a claim reports what was intended (a plan, a requirement) or what was observed. -/
 inductive Role where
@@ -407,11 +348,11 @@ def Case.coord (c : Case) : Role → Nat → Bool
   | .observed => c.ex
   | .intended => c.spec
 
-/-- **Role-separated reading.**  The claim concerns the designated candidate, existing or not. -/
+/-- The claim read against the coordinate of its role.  It concerns the designated candidate, existing or not. -/
 def ExClaim.holds (c : Case) (x : ExClaim) : Prop :=
   ∃ k, c.desig x.slot = some k ∧ c.coord x.role k = x.value
 
-/-- **Role-forgetting reading.**  Every existence claim is read against existence. -/
+/-- The claim read against existence, whatever its role. -/
 def ExClaim.holdsFlat (c : Case) (x : ExClaim) : Prop :=
   ∃ k, c.desig x.slot = some k ∧ c.ex k = x.value
 
@@ -424,8 +365,6 @@ def fixedDesig (k : Nat) : Set Case := {c | ∀ d, c.desig d = some k}
 
 def uniform (k : Nat) (e s : Bool) : Case := ⟨fun _ => some k, fun _ => e, fun _ => s, fun _ _ => false⟩
 
-/-- **The field of the existence question under the role-forgetting reading** is the set of
-Boolean values consistent with every claim. -/
 theorem flat_field (k : Nat) (xs : List ExClaim) :
     Field (famC (fixedDesig k) ExClaim.holdsFlat xs) (fun c => c.ex k) =
       {v | ∀ x ∈ xs, x.value = v} := by
@@ -439,8 +378,6 @@ theorem flat_field (k : Nat) (xs : List ExClaim) :
   · intro hv
     refine ⟨uniform k v v, ⟨fun _ => rfl, fun x hx => ⟨k, rfl, (hv x hx).symm⟩⟩, rfl⟩
 
-/-- Belnap's four statuses of what was told correspond to the four possible fields, with
-*told both* the empty family and *told neither* the open field. -/
 theorem belnap_correspondence (k : Nat) (xs : List ExClaim) :
     let F := Field (famC (fixedDesig k) ExClaim.holdsFlat xs) (fun c => c.ex k)
     ((∃ x ∈ xs, x.value = true) → (∃ x ∈ xs, x.value = false) → F = ∅) ∧
@@ -465,8 +402,6 @@ theorem belnap_correspondence (k : Nat) (xs : List ExClaim) :
     · rintro rfl y hy; exact hall y hy
   · rintro rfl; rw [hF]; ext v; simp
 
-/-- **The role-separated field.**  If the intended claims are jointly satisfiable, the field of
-actual existence is the set of values consistent with the observed claims alone. -/
 theorem separated_field (k : Nat) (xs : List ExClaim)
     (hcons : ∃ s, ∀ x ∈ xs, x.role = .intended → x.value = s) :
     Field (famC (fixedDesig k) ExClaim.holds xs) (fun c => c.ex k) =
@@ -489,9 +424,6 @@ theorem separated_field (k : Nat) (xs : List ExClaim)
 def planned (s : Nat) : ExClaim := ⟨s, 0, .intended, true⟩
 def obsAbsent (s : Nat) : ExClaim := ⟨s, 0, .observed, false⟩
 
-/-- **A coherent discrepancy.**  A plan calls for candidate 1 and an observer reports it absent.
-Read against one coordinate the family is empty.  Separated by role, actual existence is
-determined *no*, what was called for is determined *yes*, and conformance is determined *no*. -/
 theorem role_separated_discrepancy :
     famC (fixedDesig 1) ExClaim.holdsFlat [planned 0, obsAbsent 1] = ∅ ∧
     Field (famC (fixedDesig 1) ExClaim.holds [planned 0, obsAbsent 1]) (fun c => c.ex 1) = {false} ∧
@@ -526,78 +458,44 @@ theorem role_separated_discrepancy :
     · rintro ⟨c, hc, rfl⟩; have := mem c hc; simp [this.1, this.2]
     · rintro rfl; exact ⟨_, wit, rfl⟩
 
-/-! ## 5. Withdrawal: what a summary must retain -/
+/-! ## 5. Withdrawal -/
 
 /-- Withdraw every claim of source `s`. -/
 def withdraw (s : Nat) (xs : List ExClaim) : List ExClaim := xs.filter (fun x => x.src != s)
 
-def onlyA : List ExClaim := [obsAbsent 0]
-def bothAB : List ExClaim := [obsAbsent 0, obsAbsent 1]
+/-- Claims identified by content: the set of predicates they impose. -/
+def contents (xs : List ExClaim) : Set (Case → Prop) := {p | ∃ x ∈ xs, p = fun c => x.holds c}
 
-theorem famC_onlyA_eq_bothAB :
-    famC (fixedDesig 1) ExClaim.holds onlyA = famC (fixedDesig 1) ExClaim.holds bothAB := by
-  ext c
-  simp only [famC, onlyA, bothAB, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq]
-  constructor
-  · rintro ⟨hb, h⟩; exact ⟨hb, h, by simpa [ExClaim.holds, obsAbsent] using h⟩
-  · rintro ⟨hb, h, -⟩; exact ⟨hb, h⟩
+theorem equal_counts_withdraw_differently :
+    ([obsAbsent 0].map ExClaim.src).dedup.length = 1 ∧ ([obsAbsent 1].map ExClaim.src).dedup.length = 1 ∧
+      contents [obsAbsent 0] = contents [obsAbsent 1] ∧
+      famC (fixedDesig 1) ExClaim.holds [obsAbsent 0] = famC (fixedDesig 1) ExClaim.holds [obsAbsent 1] ∧
+      Field (famC (fixedDesig 1) ExClaim.holds (withdraw 0 [obsAbsent 0])) (fun c => c.ex 1) = Set.univ ∧
+      Field (famC (fixedDesig 1) ExClaim.holds (withdraw 0 [obsAbsent 1])) (fun c => c.ex 1) = {false} := by
+  refine ⟨rfl, rfl, by simp [contents, obsAbsent, ExClaim.holds, Case.coord],
+    by simp [famC, obsAbsent, ExClaim.holds, Case.coord], ?_, ?_⟩ <;>
+    rw [separated_field 1 _ ⟨true, by decide⟩] <;> ext v <;> simp [withdraw, obsAbsent, eq_comm]
 
-/-- **The proposed discriminator.**  Source A alone, and sources A and B independently, admit the
-same cases.  Withdrawing A reopens the first and leaves the second determined. -/
-theorem withdraw_discriminates :
-    famC (fixedDesig 1) ExClaim.holds onlyA = famC (fixedDesig 1) ExClaim.holds bothAB ∧
-    Field (famC (fixedDesig 1) ExClaim.holds (withdraw 0 onlyA)) (fun c => c.ex 1) = Set.univ ∧
-    Field (famC (fixedDesig 1) ExClaim.holds (withdraw 0 bothAB)) (fun c => c.ex 1) = {false} := by
-  refine ⟨famC_onlyA_eq_bothAB, ?_, ?_⟩
-  · rw [separated_field 1 _ ⟨true, by decide⟩]
-    ext v; simp [withdraw, onlyA, obsAbsent]
-  · rw [separated_field 1 _ ⟨true, by decide⟩]
-    ext v; simp [withdraw, bothAB, obsAbsent, eq_comm]
-
-theorem withdraw_results_differ :
-    famC (fixedDesig 1) ExClaim.holds (withdraw 0 onlyA) ≠
-      famC (fixedDesig 1) ExClaim.holds (withdraw 0 bothAB) := by
-  intro h
-  have h2 := withdraw_discriminates.2
-  rw [h, h2.2] at h2
-  have : true ∈ ({false} : Set Bool) := h2.1 ▸ Set.mem_univ true
-  simp at this
-
-/-- **No function on admitted families computes source withdrawal.** -/
 theorem no_withdraw_on_admitted :
     ¬ ∃ F : Set Case → Set Case, ∀ xs, F (famC (fixedDesig 1) ExClaim.holds xs) =
         famC (fixedDesig 1) ExClaim.holds (withdraw 0 xs) := by
   rintro ⟨F, hF⟩
-  apply withdraw_results_differ
-  rw [← hF, ← hF, famC_onlyA_eq_bothAB]
+  obtain ⟨-, -, -, h, h1, h2⟩ := equal_counts_withdraw_differently
+  rw [← hF, h, hF, h2] at h1
+  simpa using h1.ge (Set.mem_univ true)
 
-/-- Claims identified by content: the set of predicates they impose. -/
-def contents (xs : List ExClaim) : Set (Case → Prop) := {p | ∃ x ∈ xs, p = fun c => x.holds c}
-
-/-- **No function on content-identified catalogues computes source withdrawal**: A's and B's
-claims have one content. -/
 theorem no_withdraw_on_contents :
     ¬ ∃ F : Set (Case → Prop) → Set Case, ∀ xs, F (contents xs) =
         famC (fixedDesig 1) ExClaim.holds (withdraw 0 xs) := by
   rintro ⟨F, hF⟩
-  apply withdraw_results_differ
-  have : contents onlyA = contents bothAB := by
-    ext p
-    simp only [contents, onlyA, bothAB, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil,
-      or_false, exists_eq_or_imp, exists_eq_left]
-    constructor
-    · intro h; exact Or.inl h
-    · rintro (h | h)
-      · exact h
-      · rw [h]; rfl
-  rw [← hF, ← hF, this]
+  obtain ⟨-, -, h, -, h1, h2⟩ := equal_counts_withdraw_differently
+  rw [← hF, h, hF, h2] at h1
+  simpa using h1.ge (Set.mem_univ true)
 
-/-- The **source-support summary**: for each content, the sources asserting it. -/
+/-- For each content, the sources asserting it. -/
 def support (xs : List ExClaim) (p : Case → Prop) : Set Nat :=
   {s | ∃ x ∈ xs, x.src = s ∧ p = fun c => x.holds c}
 
-/-- **Withdrawal descends to the support summary.** -/
 theorem withdraw_via_support (base : Set Case) (s : Nat) (xs : List ExClaim) :
     famC base ExClaim.holds (withdraw s xs) =
       {c | c ∈ base ∧ ∀ p : Case → Prop, (∃ s' ∈ support xs p, s' ≠ s) → p c} := by
@@ -622,9 +520,6 @@ def pt (k : Nat) (e1 e2 : Bool) : Case :=
   ⟨fun _ => some k, fun b => if b = 1 then e1 else if b = 2 then e2 else false,
    fun _ => true, fun _ _ => false⟩
 
-/-- **Correcting reference moves the claim.**  An absence claim first attributed to candidate 1
-determines that 1 is absent and leaves 2 open.  Corrected to candidate 2, with the evidence
-and the physical situation unchanged, it reopens 1 and determines that 2 is absent. -/
 theorem reference_correction :
     Field (famD [some 1] [obsAbsent 0]) (fun c => c.ex 1) = {false} ∧
     Field (famD [some 1] [obsAbsent 0]) (fun c => c.ex 2) = Set.univ ∧
@@ -655,12 +550,9 @@ theorem reference_correction :
     · rintro ⟨c, hc, rfl⟩; exact absent 2 c hc
     · rintro rfl; exact ⟨_, inF 2 false false (by simp [pt]), by simp [pt]⟩
 
-/-- In the native encoding, correcting only the candidate list of the report's description
-leaves the coupling constraint naming the old candidate. -/
+/-- The report's description lists candidate 2, while the coupling constraints name candidate 1. -/
 def staleInput : InputA := ⟨1, [[some 2, none]], [absReport 0 0], [(0, .ifDenotes)], couple 0 1, []⟩
 
-/-- **A stale coupling.**  After the list-only correction every admitted world still makes the
-old candidate absent, while the new candidate's existence is left open. -/
 theorem stale_coupling (A : Atoms) :
     (∀ W, AdmissibleA A staleInput W → W.ex 1 = false) ∧
     (∃ W, AdmissibleA A staleInput W ∧ W.ex 2 = true) := by
@@ -700,11 +592,8 @@ theorem stale_coupling (A : Atoms) :
       subst hr
       simp [staleInput, InputA.policyOf, absReport, reportHolds]
 
-/-! ## 7. Organization: the discriminator generalizes -/
+/-! ## 7. The organization of an absent candidate -/
 
-/-- **Intended organization of an absent candidate is invisible to N-r2.**  On an admitted
-world, two suppliers that differ only at a non-existent bearer give every formula the same
-truth value. -/
 theorem absent_organization_invisible {A A' : Atoms} {I : InputA} {W : World}
     (h : AdmissibleA A I W) (b : Nat) (hb : W.ex b = false)
     (hagree : ∀ key b', b' ≠ b → (A.holds key b' ↔ A'.holds key b'))
@@ -720,58 +609,12 @@ theorem absent_organization_invisible {A A' : Atoms} {I : InputA} {W : World}
   · have := h.dom d
     simp [InputA.candOf, hn, hd] at this
 
-/-- On an admitted world, no description refers to a non-existent bearer. -/
-theorem absent_unreferred {A : Atoms} {I : InputA} {W : World} (h : AdmissibleA A I W)
-    (b : Nat) (hb : W.ex b = false) : ∀ d, W.ref d ≠ some b := by
-  intro d hd
-  by_cases hn : d < I.nDesc
-  · have := h.exist d b hn hd
-    rw [hb] at this; cases this
-  · have := h.dom d
-    simp [InputA.candOf, hn, hd] at this
-
-/-- **An absent bearer carries nothing but its absence.**  On an admitted world, changing any
-attribute of a non-existent bearer preserves admissibility and every answer (N-r2's
-`unreferred_invisibleA`); `absent_organization_invisible` gives the same for the supplier.
-Whatever an N-r2 inquiry says about an absent candidate beyond `¬ exists_ b` must therefore be
-stored on other bearers or in the constraints. -/
 theorem absent_attribute_invisible {A : Atoms} {I : InputA} {W : World} (h : AdmissibleA A I W)
     (q : Question) (a b : Nat) (v : Bool) (hb : W.ex b = false) :
     (AdmissibleA A I (setAttr W a b v) ↔ AdmissibleA A I W) ∧
       answerOfA A I q (setAttr W a b v) = answerOfA A I q W :=
-  unreferred_invisibleA A I q W a b v (absent_unreferred h b hb)
-
-/-- An attribution-account organization claim: the designated candidate was intended to reach
-whole `Y` within `ℓ` (`intended`) or does reach it (`observed`, presupposing existence). -/
-structure OrgCase where
-  base : Case
-  intended : Atoms
-  actual : Atoms
-
-/-- The intended reach of the designated candidate, whether or not it exists. -/
-def intendedReach (c : OrgCase) (d Y ℓ : Nat) : Prop :=
-  ∃ k, c.base.desig d = some k ∧ c.intended.reaches k Y ℓ
-
-/-- The actual reach presupposes existence.  `none`: the slot designates nothing;
-`some none`: it designates an absent candidate, so the question is *inapplicable*. -/
-def actualReach (c : OrgCase) (d Y ℓ : Nat) : Option (Option Prop) :=
-  match c.base.desig d with
-  | some k => some (if c.base.ex k = true then some (c.actual.reaches k Y ℓ) else none)
-  | none => none
-
-def reachAll : Atoms := ⟨fun _ _ => False, fun _ _ => False, fun _ _ _ => False, fun _ _ _ => True⟩
-
-/-- The planned valve was to reach the header; it is absent.  The intended organization is
-determined while the actual-organization question is inapplicable.  Two org-cases differing in
-the intended supplier at the absent candidate share their native world and actual supplier. -/
-theorem planned_organization :
-    let c₁ : OrgCase := ⟨bothAbsent 1, reachAll, noAtoms⟩
-    let c₂ : OrgCase := ⟨bothAbsent 1, noAtoms, noAtoms⟩
-    intendedReach c₁ 0 5 1 ∧ ¬ intendedReach c₂ 0 5 1 ∧
-    actualReach c₁ 0 5 1 = some none ∧ toWorld c₁.base = toWorld c₂.base ∧ c₁.actual = c₂.actual := by
-  refine ⟨⟨1, by simp [bothAbsent], trivial⟩, ?_, by simp [actualReach, bothAbsent], rfl, rfl⟩
-  rintro ⟨k, -, hk⟩
-  exact hk
+  unreferred_invisibleA A I q W a b v fun d hd => by
+    simp [Placement.EffectivePlacement.ref_ex h.dom h.exist hd] at hb
 
 /-! ## 8. Simultaneous state: withdrawal and joint constraint -/
 
@@ -792,9 +635,6 @@ def inqY : List (Nat × (Bool × Bool → Prop)) := [(0, ch2Off), (1, ch1On)]
 def withdrawS (s : Nat) (xs : List (Nat × (Bool × Bool → Prop))) := xs.filter (fun e => e.1 != s)
 
 open Cascade.Assembly in
-/-- **The same present configuration, different organization of its constraint.**  Both
-inquiries admit only (on, off).  Withdrawing source 1 leaves X with a joint, non-rectangular
-constraint on the whole and Y with a product of local constraints. -/
 theorem withdraw_changes_rectangularity :
     stateFam inqX = stateFam inqY ∧
     ¬ Rect (stateFam (withdrawS 1 inqX)) ∧ Rect (stateFam (withdrawS 1 inqY)) := by

@@ -2,11 +2,17 @@ import Mathlib
 import CascadeMemory.RankedRuns.PenalizedField.LeastRecord
 
 /-!
-# Penalized fields under finite penalties (B049, follow-up)
+# Penalized fields under finite penalties
 
-Same setting as `RankedRuns/PenalizedField/LeastRecord.lean`, but penalties take finite values only:
-`ρ : B → ℕ`, used as `finPen ρ : B → ℕ∞`. Without `⊤` the point penalty is unavailable, and the
-exact record coarsens: feasibility of each value is only visible when the argmin sets vary.
+Same setting as `RankedRuns/PenalizedField/LeastRecord.lean`, but penalties take finite values only: `ρ : B → ℕ`, used
+as `finPen ρ : B → ℕ∞`. Two tables have the same field under every finite penalty iff they have the same record
+`SameRecordFin` (`field_fin_eq_iff`), in which the feasibility of each value counts only when the argmin sets vary. It
+suffices that the fields agree locally, for penalties up to one above some bound on the least costs of any two values
+(`sameRecordFin_of_localAgree`).
+
+`SameRecord` implies `SameRecordFin` (`sameRecordFin_of_sameRecord`) but not conversely: a penalty with the value `⊤`
+can separate tables that no finite penalty does (`top_needed`). Penalties up to a bound on all finite costs can fail to
+separate tables that penalties up to one more do (`finite_bound_must_exceed_cost`).
 -/
 
 namespace Cascade.RankedRuns.PenalizedField.FinitePenalty
@@ -45,23 +51,11 @@ lemma cast_add_le {n x n' x' : ℕ} (h : n + x ≤ n' + x') :
 lemma cast_add_lt_top (n x : ℕ) : (n : ℕ∞) + (x : ℕ∞) < ⊤ :=
   ENat.add_lt_top.2 ⟨ENat.natCast_lt_top _, ENat.natCast_lt_top _⟩
 
-lemma feas_of_mem_best {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {b : B}
-    (h : b ∈ RankedRuns.Field.Best (m c + ρ)) : Feas c b :=
-  feas_iff.2 (lt_of_le_of_lt le_self_add h.1)
-
-lemma S_nonempty {c : Q → B → ℕ∞} {b : B} (h : Feas c b) : (S c b).Nonempty := by
-  obtain ⟨q, hq⟩ := exists_eq_m h
-  exact ⟨q, hq⟩
-
-lemma m_eq_toNat {c : Q → B → ℕ∞} {b : B} (h : Feas c b) : m c b = ((m c b).toNat : ℕ∞) :=
-  (ENat.natCast_toNat (feas_iff.1 h).ne).symm
-
 lemma best_nonempty_fin {c : Q → B → ℕ∞} {b : B} (hb : Feas c b) (ρ : B → ℕ) :
     (RankedRuns.Field.Best (m c + finPen ρ)).Nonempty :=
   (RankedRuns.Field.best_nonempty_iff _).2
     ⟨b, ENat.add_lt_top.2 ⟨feas_iff.1 hb, ENat.natCast_lt_top _⟩⟩
 
-/-- Under a finite penalty the field is nonempty iff some value is feasible. -/
 lemma field_nonempty_iff (c : Q → B → ℕ∞) (ρ : B → ℕ) :
     (field c (finPen ρ)).Nonempty ↔ ∃ b, Feas c b := by
   constructor
@@ -73,19 +67,11 @@ lemma field_nonempty_iff (c : Q → B → ℕ∞) (ρ : B → ℕ) :
     obtain ⟨q, hq⟩ := S_nonempty (feas_of_mem_best hb')
     exact ⟨q, mem_field_iff.2 ⟨b', hb', hq⟩⟩
 
-/-- With constant argmin sets, every finite penalty gives the common set. -/
 lemma field_eq_of_SConst {c : Q → B → ℕ∞} (hc : SConst c) {b₀ : B} (h₀ : Feas c b₀)
     (ρ : B → ℕ) : field c (finPen ρ) = S c b₀ := by
-  ext q
-  rw [mem_field_iff]
-  constructor
-  · rintro ⟨b, hb, hq⟩
-    rwa [hc b₀ b h₀ (feas_of_mem_best hb)]
-  · intro hq
-    obtain ⟨b', hb'⟩ := best_nonempty_fin h₀ ρ
-    exact ⟨b', hb', by rwa [hc b' b₀ (feas_of_mem_best hb') h₀]⟩
+  rw [field_of_const fun b hb => hc b b₀ hb h₀]
+  exact Set.sep_eq_self_iff_mem_true.2 fun _ _ => ⟨b₀, h₀, ENat.natCast_lt_top _⟩
 
-/-- A unique finite minimiser of `m c + ρ` gives its argmin set as the field. -/
 lemma field_eq_S_of_unique {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {b : B} (hb : m c b + ρ b < ⊤)
     (h : ∀ b', b' ≠ b → m c b + ρ b < m c b' + ρ b') : field c ρ = S c b := by
   ext q
@@ -104,12 +90,10 @@ lemma field_eq_S_of_unique {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {b : B} 
     · rw [hb']
     · exact (h b' hb').le
 
-/-- A finite minimiser contributes its whole argmin set. -/
 lemma S_subset_field {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {b : B} (hb : m c b + ρ b < ⊤)
     (h : ∀ b', m c b + ρ b ≤ m c b' + ρ b') : S c b ⊆ field c ρ :=
   fun _ hq => mem_field_iff.2 ⟨b, ⟨hb, h⟩, hq⟩
 
-/-- The penalty at an infeasible value is irrelevant. -/
 lemma field_congr_of_not_feas {c : Q → B → ℕ∞} {b : B} (hb : ¬ Feas c b) {ρ ρ' : B → ℕ∞}
     (h : ∀ b', b' ≠ b → ρ b' = ρ' b') : field c ρ = field c ρ' := by
   have htop : ∀ q, c q b = ⊤ := fun q => by
@@ -159,7 +143,6 @@ lemma finPen_prF_other {b₁ b₂ b : B} (h1 : b ≠ b₁) (h2 : b ≠ b₂) (x 
     finPen (prF b₁ b₂ x y L) b = L := by
   simp [finPen, prF, h1, h2]
 
-/-- Finite point penalty: isolates a feasible `b` once `L` exceeds its least cost. -/
 lemma field_ptF {c : Q → B → ℕ∞} {b : B} {n L : ℕ} (hn : m c b = n) (hL : n < L) :
     field c (finPen (ptF b L)) = S c b := by
   apply field_eq_S_of_unique
@@ -168,8 +151,6 @@ lemma field_ptF {c : Q → B → ℕ∞} {b : B} {n L : ℕ} (hn : m c b = n) (h
     rw [finPen_ptF_self, finPen_ptF_ne L hb', hn, add_zero]
     exact lt_of_lt_of_le (by exact_mod_cast hL) le_add_self
 
-/-- Finite pair penalty: the switch formula, provided one of the two compared values is below
-the level `L` charged elsewhere. -/
 lemma mem_field_prF {c : Q → B → ℕ∞} {b₁ b₂ : B} (hne : b₁ ≠ b₂) {n₁ n₂ : ℕ}
     (h₁ : m c b₁ = n₁) (h₂ : m c b₂ = n₂) {x y L : ℕ} (hL : n₁ + x < L ∨ n₂ + y < L) {q : Q} :
     q ∈ field c (finPen (prF b₁ b₂ x y L)) ↔
@@ -221,9 +202,6 @@ lemma mem_field_prF {c : Q → B → ℕ∞} {b₁ b₂ : B} (hne : b₁ ≠ b�
           · rw [hb2]
           · rw [finPen_prF_other hb1 hb2, p2, h₂]; exact le_add_of_nat (by omega)
 
-/-- **Feasibility through a variation.** If `b` is feasible for `c` but not for `c'`, and the
-two tables agree under finite penalties up to `K + 1` (with the least costs involved at most
-`K`), then `c` has the same argmin set at `b` and at any other feasible `b₂`. -/
 lemma S_eq_of_not_feas_core {c c' : Q → B → ℕ∞} {K : ℕ}
     (H : ∀ ρ : B → ℕ, (∀ b, ρ b ≤ K + 1) → field c (finPen ρ) = field c' (finPen ρ))
     {b b₂ : B} (hne : b ≠ b₂) {n n₂ : ℕ} (hn : m c b = n) (hn₂ : m c b₂ = n₂)
@@ -305,64 +283,22 @@ lemma LocalAgree.S_eq_of_not_feas {c c' : Q → B → ℕ∞} (H : LocalAgree c 
 
 lemma LocalAgree.pair {c c' : Q → B → ℕ∞} (H : LocalAgree c c') {a₁ a₂ : B}
     (f₁ : Feas c a₁) (f₂ : Feas c a₂) (f₁' : Feas c' a₁) (f₂' : Feas c' a₂)
-    (hS₁ : S c a₁ = S c' a₁) (hS₂ : S c a₂ = S c' a₂) (hSne : S c a₁ ≠ S c a₂) :
+    (hS₁ : S c a₁ = S c' a₁) (hS₂ : S c a₂ = S c' a₂) (hS : ¬ S c a₁ ⊆ S c a₂) :
     ((m c a₁).toNat : ℤ) - (m c' a₁).toNat = ((m c a₂).toNat : ℤ) - (m c' a₂).toNat := by
-  have hne : a₁ ≠ a₂ := fun h => hSne (h ▸ rfl)
+  obtain ⟨q, hq₁, hq₂⟩ := Set.not_subset.1 hS
+  have hne : a₁ ≠ a₂ := fun h => hq₂ (h ▸ hq₁)
   obtain ⟨K, k1, k2, k3, k4, h⟩ := H a₁ a₂
-  have e₁ := m_eq_toNat f₁
-  have e₂ := m_eq_toNat f₂
-  have e₁' := m_eq_toNat f₁'
-  have e₂' := m_eq_toNat f₂'
-  generalize (m c a₁).toNat = n₁ at *
-  generalize (m c a₂).toNat = n₂ at *
-  generalize (m c' a₁).toNat = n₁' at *
-  generalize (m c' a₂).toNat = n₂' at *
-  have A : ∀ q, ((q ∈ S c a₁ ∧ n₁ + (n₂ - n₁) ≤ n₂ + (n₁ - n₂)) ∨
-        (q ∈ S c a₂ ∧ n₂ + (n₁ - n₂) ≤ n₁ + (n₂ - n₁))) ↔
-      ((q ∈ S c a₁ ∧ n₁' + (n₂ - n₁) ≤ n₂' + (n₁ - n₂)) ∨
-        (q ∈ S c a₂ ∧ n₂' + (n₁ - n₂) ≤ n₁' + (n₂ - n₁))) := by
-    intro q
-    have := Set.ext_iff.1 (h (prF a₁ a₂ (n₂ - n₁) (n₁ - n₂) (K + 1))
-      (prF_le (by omega) (by omega) le_rfl)) q
-    rw [mem_field_prF hne e₁ e₂ (by omega), mem_field_prF hne e₁' e₂' (by omega),
-      ← hS₁, ← hS₂] at this
-    exact this
-  have A' : ∀ q, ((q ∈ S c a₁ ∧ n₁ + (n₂' - n₁') ≤ n₂ + (n₁' - n₂')) ∨
-        (q ∈ S c a₂ ∧ n₂ + (n₁' - n₂') ≤ n₁ + (n₂' - n₁'))) ↔
-      ((q ∈ S c a₁ ∧ n₁' + (n₂' - n₁') ≤ n₂' + (n₁' - n₂')) ∨
-        (q ∈ S c a₂ ∧ n₂' + (n₁' - n₂') ≤ n₁' + (n₂' - n₁'))) := by
-    intro q
-    have := Set.ext_iff.1 (h (prF a₁ a₂ (n₂' - n₁') (n₁' - n₂') (K + 1))
-      (prF_le (by omega) (by omega) le_rfl)) q
-    rw [mem_field_prF hne e₁ e₂ (by omega), mem_field_prF hne e₁' e₂' (by omega),
-      ← hS₁, ← hS₂] at this
-    exact this
-  by_contra hcon
-  apply hSne
-  ext q
-  have hA := A q
-  have hA' := A' q
-  have t1 : n₁ + (n₂ - n₁) ≤ n₂ + (n₁ - n₂) := by omega
-  have t2 : n₂ + (n₁ - n₂) ≤ n₁ + (n₂ - n₁) := by omega
-  have t3 : n₁' + (n₂' - n₁') ≤ n₂' + (n₁' - n₂') := by omega
-  have t4 : n₂' + (n₁' - n₂') ≤ n₁' + (n₂' - n₁') := by omega
-  rcases lt_or_gt_of_ne (show (n₁ : ℤ) + n₂' ≠ n₁' + n₂ by omega) with hlt | hlt
-  · have u1 : ¬ n₁' + (n₂ - n₁) ≤ n₂' + (n₁ - n₂) := by omega
-    have u2 : n₂' + (n₁ - n₂) ≤ n₁' + (n₂ - n₁) := by omega
-    have u3 : n₁ + (n₂' - n₁') ≤ n₂ + (n₁' - n₂') := by omega
-    have u4 : ¬ n₂ + (n₁' - n₂') ≤ n₁ + (n₂' - n₁') := by omega
-    simp only [t1, t2, u1, u2, and_true, and_false, false_or] at hA
-    simp only [t3, t4, u3, u4, and_true, and_false, or_false] at hA'
-    exact hA'.trans hA
-  · have u1 : n₁' + (n₂ - n₁) ≤ n₂' + (n₁ - n₂) := by omega
-    have u2 : ¬ n₂' + (n₁ - n₂) ≤ n₁' + (n₂ - n₁) := by omega
-    have u3 : ¬ n₁ + (n₂' - n₁') ≤ n₂ + (n₁' - n₂') := by omega
-    have u4 : n₂ + (n₁' - n₂') ≤ n₁ + (n₂' - n₁') := by omega
-    simp only [t1, t2, u1, u2, and_true, and_false, or_false] at hA
-    simp only [t3, t4, u3, u4, and_true, and_false, false_or] at hA'
-    exact hA.symm.trans hA'.symm
+  have key (x y : ℕ) (hx : x ≤ K) (hy : y ≤ K) (h0 : x = 0 ∨ y = 0) :
+      (m c a₁).toNat + x ≤ (m c a₂).toNat + y ↔ (m c' a₁).toNat + x ≤ (m c' a₂).toNat + y := by
+    have := Set.ext_iff.1 (h (prF a₁ a₂ x y (K + 1)) (prF_le (by omega) (by omega) le_rfl)) q
+    rw [mem_field_prF hne (m_eq_toNat f₁) (m_eq_toNat f₂) (by omega),
+      mem_field_prF hne (m_eq_toNat f₁') (m_eq_toNat f₂') (by omega), ← hS₁, ← hS₂] at this
+    simpa only [hq₁, hq₂, true_and, false_and, or_false] using this
+  have := key ((m c a₂).toNat - (m c a₁).toNat) ((m c a₁).toNat - (m c a₂).toNat) (by omega) (by omega) (by omega)
+  have := key ((m c' a₂).toNat - (m c' a₁).toNat) ((m c' a₁).toNat - (m c' a₂).toNat) (by omega) (by omega)
+    (by omega)
+  omega
 
-/-- **Necessity.** Local agreement under finite penalties forces `SameRecordFin`. -/
 theorem sameRecordFin_of_localAgree {c c' : Q → B → ℕ∞} (H : LocalAgree c c') :
     SameRecordFin c c' := by
   have hE : (∃ b, Feas c b) ↔ (∃ b, Feas c' b) := ⟨H.exists_feas, H.symm.exists_feas⟩
@@ -389,24 +325,11 @@ theorem sameRecordFin_of_localAgree {c c' : Q → B → ℕ∞} (H : LocalAgree 
         intro a₁ a₂ f₁ f₂
         rw [H.S_eq_const hc' hb' f₁, H.S_eq_const hc' hb' f₂]
     have hS : ∀ b, Feas c b → S c b = S c' b := fun b hb => H.S_eq_S hb ((hF b).1 hb)
-    refine ⟨hF, hS, ?_⟩
-    have pair : ∀ a₁ a₂, Feas c a₁ → Feas c a₂ → S c a₁ ≠ S c a₂ →
-        ((m c a₁).toNat : ℤ) - (m c' a₁).toNat = ((m c a₂).toNat : ℤ) - (m c' a₂).toNat :=
-      fun a₁ a₂ f₁ f₂ hne =>
-        H.pair f₁ f₂ ((hF a₁).1 f₁) ((hF a₂).1 f₂) (hS a₁ f₁) (hS a₂ f₂) hne
-    rintro ⟨b₁, b₂, f₁, f₂, hne⟩
-    refine ⟨((m c b₁).toNat : ℤ) - (m c' b₁).toNat, fun b hb => ?_⟩
-    by_cases h : S c b = S c b₁
-    · have h2 : S c b ≠ S c b₂ := h ▸ hne
-      have := pair b b₂ hb f₂ h2
-      have := pair b₁ b₂ f₁ f₂ hne
-      omega
-    · have := pair b b₁ hb f₁ h
-      omega
+    exact ⟨hF, hS, exists_shift fun a₁ a₂ f₁ f₂ hne =>
+      H.pair f₁ f₂ ((hF a₁).1 f₁) ((hF a₂).1 f₂) (hS a₁ f₁) (hS a₂ f₂) hne⟩
 
 /-! ## Sufficiency and the theorems -/
 
-/-- **Sufficiency.** `SameRecordFin` gives the same field under every finite penalty. -/
 theorem field_eq_of_sameRecordFin {c c' : Q → B → ℕ∞} (h : SameRecordFin c c') (ρ : B → ℕ) :
     field c (finPen ρ) = field c' (finPen ρ) := by
   obtain ⟨hE, hconst, hnon⟩ := h
@@ -421,7 +344,6 @@ theorem field_eq_of_sameRecordFin {c c' : Q → B → ℕ∞} (h : SameRecordFin
         Set.not_nonempty_iff_eq_empty.1 (fun h => hex' ((field_nonempty_iff c' ρ).1 h))]
   · exact field_eq_of_sameRecord (hnon hc) _
 
-/-- **Exactness under finite penalties.** -/
 theorem field_fin_eq_iff (c c' : Q → B → ℕ∞) :
     (∀ ρ : B → ℕ, field c (finPen ρ) = field c' (finPen ρ)) ↔ SameRecordFin c c' := by
   refine ⟨fun h => sameRecordFin_of_localAgree fun b₁ b₂ => ?_,
@@ -429,18 +351,6 @@ theorem field_fin_eq_iff (c c' : Q → B → ℕ∞) :
   exact ⟨(m c b₁).toNat + (m c b₂).toNat + (m c' b₁).toNat + (m c' b₂).toNat,
     by omega, by omega, by omega, by omega, fun ρ _ => h ρ⟩
 
-/-- **Bounded version.** If every finite cost of both tables is at most `K`, finite penalties
-with values in `{0, …, K + 1}` already give the exact equivalence. -/
-theorem field_fin_bounded_eq_iff {c c' : Q → B → ℕ∞} (K : ℕ)
-    (hc : ∀ q b, c q b < ⊤ → c q b ≤ K) (hc' : ∀ q b, c' q b < ⊤ → c' q b ≤ K) :
-    (∀ ρ : B → ℕ, (∀ b, ρ b ≤ K + 1) → field c (finPen ρ) = field c' (finPen ρ)) ↔
-      SameRecordFin c c' :=
-  ⟨fun h => sameRecordFin_of_localAgree fun b₁ b₂ =>
-      ⟨K, m_le_of_bound hc b₁, m_le_of_bound hc b₂, m_le_of_bound hc' b₁,
-        m_le_of_bound hc' b₂, h⟩,
-    fun h ρ _ => field_eq_of_sameRecordFin h ρ⟩
-
-/-- Finite penalties are a special case of penalties: `SameRecord` implies `SameRecordFin`. -/
 theorem sameRecordFin_of_sameRecord {c c' : Q → B → ℕ∞} (h : SameRecord c c') :
     SameRecordFin c c' :=
   (field_fin_eq_iff c c').1 fun ρ => field_eq_of_sameRecord h _
@@ -468,8 +378,6 @@ lemma S_cHalf_true : S cHalf true = univ := by
 lemma field_cHalf (ρ : Bool → ℕ) : field cHalf (finPen ρ) = univ := by
   rw [field_eq_of_SConst SConst_cHalf feas_cHalf_true ρ, S_cHalf_true]
 
-/-- **`⊤` is needed for the full record.** `cZero` and `cHalf` agree under every finite
-penalty, but the point penalty `pt false` (which uses `⊤`) separates them. -/
 theorem top_needed :
     (∀ ρ : Bool → ℕ, field cZero (finPen ρ) = field cHalf (finPen ρ)) ∧
     field cZero (pt false) ≠ field cHalf (pt false) := by
@@ -483,8 +391,6 @@ theorem top_needed :
     rw [h] at this
     exact not_feas_cHalf_false (mem_field_pt.1 this).1
 
-/-- **The finite bound must exceed the cost bound.** `cK K` and `cHalf` have all finite costs at
-most `K`; finite penalties up to `K` give them the same field, penalties up to `K + 1` do not. -/
 theorem finite_bound_must_exceed_cost (K : ℕ) :
     (∀ q b, cK K q b < ⊤ → cK K q b ≤ K) ∧ (∀ q b, cHalf q b < ⊤ → cHalf q b ≤ K) ∧
     (∀ ρ : Bool → ℕ, (∀ b, ρ b ≤ K) → field (cK K) (finPen ρ) = field cHalf (finPen ρ)) ∧

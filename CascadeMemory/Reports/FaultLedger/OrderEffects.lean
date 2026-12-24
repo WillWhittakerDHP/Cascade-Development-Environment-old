@@ -5,24 +5,23 @@ import CascadeMemory.Reports.FaultLedger.Examples.WallWetness
 import CascadeMemory.Reports.FaultLedger.PositionWeights
 
 /-!
-# Critic probes for q6j7kkfz (B067, critic-1)
+# What the ledger keeps, and order effects without the ledger
 
-1. `sep_iff_nonconst`: `Sep π` is just "π is not constant" (H nonempty).
-2. `ledger_eq_iff_violSrc_eq`: the fault ledger carries exactly the per-history set of charged
-   sources `violSrc xs h`, nothing more (a rival, simpler description of the state).
-3. `trans_AC_CA`: under the transmission rule, `[A, C]` and `[C, A]` have the same cost table for
-   every `d`, yet after `B` they differ at `DDD` (the exchange witness §4 needs; the card's §2
-   forgetting witness `[A, C]` vs `[A', C]` is not an exchange pair).
-4. `wed_ACB_d34`: at `d = 3, 4` the Wednesday answers of `CAB` and `ACB` agree (`{false}`),
-   contrary to the docstring of `Examples.WallWetness.wed_CAB_ACB` ("changes the present answer at d
-   = 3,4,5,6").
-5. `transSkip`: a delivery-grouping rule (runs computed after dropping contentless entries)
-   keeps the CAB/ACB order effect but makes withdrawal equal deletion: the card's "exactly when
-   the fault model groups by delivery" needs "and a contentless occurrence still breaks a group".
-6. `primacy`: an additive, deterministic, pure-update rule whose increment depends only on the
-   *set* of earlier reports (first report on a day is charged, later ones on that day are not).
-   It has an order effect, forgets nothing, labels nothing at delivery, and is not a
-   position-weight rule of §5 (`primacy_not_positional`).
+1. `sep_iff_nonconst`: over a nonempty `H`, `Sep π` says just that `π` is not constant.
+2. `ledger_eq_iff_violSrc_eq`: the fault ledger carries exactly the set of charged sources at each history
+   (`violSrc`).
+3. `trans_AC_CA`: under the transmission rule `[A, C]` and `[C, A]`, the same reports in two orders, have the same cost
+   table for every `d`, yet after `B` they differ at `DDD`.
+4. `wed_ACB_d34`: at `d = 3, 4` the Wednesday answers of `C, A, B` and `A, C, B` agree (`{false}`), although the best
+   sets differ.
+5. `transSkip`: if the runs are formed after dropping contentless entries, the order of `C, A, B` and `A, C, B` still
+   matters (`transSkip_order_matters`), but withdrawing a report has the same effect as deleting it, in every log
+   (`TransmissionRule.transSkip_withdrawAt`).  Under `transmission`, where a contentless entry can break a run, the two
+   can differ (`Examples.WallWetness.withdraw_vs_delete`); under the per-source rule they never do
+   (`Examples.WallWetness.perSource_withdraw_eq_delete`).
+6. `primacy`: an additive, deterministic rule whose increment depends only on the *set* of earlier reports: the first
+   report on a day is charged, later ones on that day are not.  It has an order effect
+   (`primacy_order_effect_W`), and it is not a position-weight rule (`primacy_not_positional`).
 -/
 
 namespace Cascade.Reports.FaultLedger.OrderEffects
@@ -66,8 +65,6 @@ lemma ledger_eq_ite (xs : List (LReport H σ)) (e : H × Finset σ) :
   unfold ledger
   simp only [covers_all_iff]
 
-/-- **Rival.** Two files have the same ledger iff they charge the same set of sources at every
-history. The ledger is the map `h ↦ violSrc xs h`, nothing more. -/
 theorem ledger_eq_iff_violSrc_eq (xs xs' : List (LReport H σ)) :
     ledger b cost xs = ledger b cost xs' ↔ violSrc xs = violSrc xs' := by
   constructor
@@ -125,10 +122,6 @@ theorem wed_ACB_d34 :
 def transSkip (d : ℕ) (xs : List Examples.WallWetness.Report) (h : H) : ℕ :=
   transmission d (xs.filter (fun r => r.content.isSome)) h
 
-theorem transSkip_withdraw_eq_delete :
-    transSkip 6 (withdrawAt 1 [A, C, B, X]) = transSkip 6 (deleteAt 1 [A, C, B, X]) := by
-  funext h; revert h; decide
-
 theorem transSkip_order_matters :
     (bestF (transSkip 6 [C, A, B])).image wed = {false} ∧
       (bestF (transSkip 6 [A, C, B])).image wed = {true} := by
@@ -152,8 +145,8 @@ def primacyAux : List Examples.WallWetness.Report → List Examples.WallWetness.
 
 def primacy (xs : List Examples.WallWetness.Report) (h : H) : ℕ := primacyAux [] xs h
 
-/-- The increment depends only on the set of earlier reports (membership), not their order. -/
-theorem primInc_set {S S' : List Examples.WallWetness.Report} (hS : ∀ x, x ∈ S ↔ x ∈ S') (r : Examples.WallWetness.Report) (h : H) :
+theorem primInc_set {S S' : List Examples.WallWetness.Report} (hS : ∀ x, x ∈ S ↔ x ∈ S')
+    (r : Examples.WallWetness.Report) (h : H) :
     primInc S r h = primInc S' r h := by
   unfold primInc
   cases r.content with
@@ -169,7 +162,6 @@ theorem primInc_set {S S' : List Examples.WallWetness.Report} (hS : ∀ x, x ∈
 /-- A Wednesday-wet logger report (contradicts `C` and `X`). -/
 def W : Examples.WallWetness.Report := ⟨.L2, some (2, true)⟩
 
-/-- Two contradicting Wednesday reports: the first read wins. -/
 theorem primacy_order_effect_W :
     ans wed (primacy [C, W]) = {false} ∧ ans wed (primacy [W, C]) = {true} := by
   rw [ans_eq_image, ans_eq_image]
@@ -185,10 +177,6 @@ def Z : Examples.WallWetness.Report := C.withdraw
 /-- Violation indicator as an integer. -/
 def vZ (r : Examples.WallWetness.Report) (h : H) : ℤ := if r.viol h then 1 else 0
 
-/-- **Primacy is not a position-weight rule.** No weights `w : Report → ℕ → ℤ` make
-`primacy = Σᵢ w xᵢ i * v xᵢ h` on all logs: `[Z, W, C]` and `[C, W, Z]` put `W` at position 1
-and the never-violated `Z` and the dry-correct `C` elsewhere, so at the dry Wednesday history the
-position-weight costs agree, while primacy charges `W` in the first and not in the second. -/
 theorem primacy_not_positional :
     ¬ ∃ w : Examples.WallWetness.Report → ℕ → ℤ, ∀ xs h, (primacy xs h : ℤ) = PositionWeights.cost w vZ h xs := by
   rintro ⟨w, hw⟩

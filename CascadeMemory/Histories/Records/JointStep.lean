@@ -5,27 +5,14 @@ open Cascade.Histories.Records (D D' P R adm typeOf StepDet stepDet_finite_iff_m
 
 
 /-!
-# B027 · critic-1: when the joint-satisfiability record survives a physical step
+# Limits of the criteria for steps and for the retained reading
 
-Definitions `D`, `D'`, `typeOf` are those of `Histories/Records/Retention.lean` (namespace
-`Cascade.Histories.Records`); the step condition is `Cascade.Histories.Records.StepDet` of
-`Histories/Records/StepDetermination.lean`, which this file first stated on its own.
-
-* The critic's exact step condition (finite `Ψ`): equal old records give equal new records **iff**
-  the set of next readings is monotone in the `Ψ`-type among histories of equal reading.  It is now
-  `Cascade.Histories.Records.stepDet_univ_iff_finite` (which needs only finite types, so in particular
-  finite `Ψ`) with `stepDet_finite_iff_monotone`: type-monotone lumpability is `StepDet` over the
-  finite families, and the necessity half (any `Ψ`) is `StepDet.mono`; the critic's proof of
-  necessity through the families `{h, h'}` and `{h'}` is the proof of `stepDet_finite_iff_monotone`.
-* `mono_of_lumpable`: the candidate's reading-level lumpability (`∃ T, Next z ↔ T (w z)`) is the
-  special case in which the type is ignored; its "richness" hypothesis is what forces that.
-* `Examples.InfiniteTypes.mono_not_sufficient`: for infinite `Ψ` monotonicity is not sufficient
-  (compactness); a second witness beside
-  `Cascade.Histories.Records.Examples.InfiniteTypeChain.monotone_not_enough`, with two next
-  readings.
-* `MarkovEx`: setup-A exactness depends on the attribution domain: on the family of "full"
-  attributions `lawful ∩ before A` the reading is exact for a ground that is *not* constant on a
-  predecessor set.
+* Monotonicity of the next readings in the type does not suffice when types are infinite, even if every state has a
+  successor (`Examples.InfiniteTypes.mono_not_sufficient`, `Examples.InfiniteTypes.σ_total`).
+* Whether the retained reading is enough depends on the attributions admitted.  Over those that contain every lawful
+  continuation of the pasts they allow, it can be enough for a ground that is not constant on a predecessor set
+  (`Examples.Markov.exact_on_full_but_not_constant`); `full_reading_congr_iff` (`Records/UnionSummaries.lean`) gives the
+  criterion for them.
 -/
 
 set_option autoImplicit false
@@ -33,21 +20,6 @@ set_option autoImplicit false
 namespace Cascade.Histories.Records.JointStep
 
 open Set
-
-section Exact
-
-variable {Hist Y Z Z' Y' : Type*}
-
-/-- The candidate's reading-level lumpability is the type-blind special case. -/
-theorem mono_of_lumpable (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y') (w : Z → Y)
-    (Ψ : Set (Set Hist)) (T : Y → Y' → Prop)
-    (hT : ∀ z y', (∃ z', σ z z' ∧ v' z' = y') ↔ T (w z) y') :
-    StepDet {H | H.Finite} fin σ v' w Ψ := by
-  rw [stepDet_finite_iff_monotone]
-  intro h h' y' hw _ hy
-  exact (hT _ y').mpr (hw ▸ (hT _ y').mp hy)
-
-end Exact
 
 /-! ## Infinite `Ψ`: monotonicity does not suffice -/
 
@@ -57,6 +29,8 @@ def ψ (n : ℕ) : Set (Option ℕ) := {h | ∀ m, h = some m → n ≤ m}
 def Ψ : Set (Set (Option ℕ)) := Set.range ψ
 def w : Option ℕ → Unit := fun _ => ()
 def σ : Option ℕ → Bool → Prop := fun z z' => z = none ∨ z' = false
+
+theorem σ_total (z : Option ℕ) : ∃ z', σ z z' := ⟨false, .inr rfl⟩
 
 theorem some_mem_ψ (n m : ℕ) : some m ∈ ψ n ↔ n ≤ m := by
   constructor
@@ -115,18 +89,15 @@ theorem D'_ne : D' id σ id Ψ (Set.range some) ≠ D' id σ id Ψ Set.univ := b
   · cases h
   · cases h
 
-/-- **Finiteness of the types cannot be dropped from the sufficiency half of
-`Cascade.Histories.Records.stepDet_univ_iff_finite`.** -/
 theorem mono_not_sufficient :
     StepDet {H | H.Finite} id σ id w Ψ ∧ ¬ StepDet Set.univ id σ id w Ψ :=
   ⟨mono, fun hdet => D'_ne (hdet _ trivial _ trivial D_eq)⟩
 
 end Examples.InfiniteTypes
 
-/-! ## Setup A: exactness depends on the attribution domain -/
+/-! ## Two times: exactness depends on the attribution domain -/
 
 namespace Examples.Markov
-
 
 def code : Bool → Fin 3 := fun x => cond x 1 0
 def τ : Bool → Fin 3 → Prop := fun x z => z = 2 ∨ z = code x
@@ -149,8 +120,6 @@ theorem recover (A : Set Bool) : {x | code x ∈ R id (full A)} = A := by
   · intro hx
     exact ⟨x, code x, ⟨hx, Or.inr rfl⟩, rfl⟩
 
-/-- On full attributions the reading after admitting `ψ` is a function of the reading before,
-although `ψ` is not constant on the predecessor set of `2`. -/
 theorem exact_on_full_but_not_constant :
     (∃ f : Set (Fin 3) → Set (Fin 3), ∀ A : Set Bool,
         R id (adm ψ (full A)) = f (R id (full A))) ∧

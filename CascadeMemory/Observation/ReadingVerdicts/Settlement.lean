@@ -1,17 +1,33 @@
 import Mathlib
 import Cascade.Observation
-import CascadeMemory.Observation.Recovery.LocalRankLimit
-import CascadeMemory.Observation.Recovery.LinearRecovery
 
 /-!
-# When an imprecise reading settles a criterion (B038)
+# When an imprecise reading settles a criterion
 
-Nothing here is adopted.  Conditions `X`, readings `W`, values `V`; `P x w` says "condition `x`
+Conditions `X`, readings `W`, values `V`; `P x w` says "condition `x`
 can produce reading `w`"; `Γ` is the admitted family; `f : X → V`; `C : Set V` is a criterion.
 
 * `compat Γ P w = {x ∈ Γ | P x w}`, `values Γ P f w = f '' compat Γ P w`.
 * A verdict on a set of values: inconsistent / accept / reject / open.
-* `SettledAt Γ P f C w`: the values at `w` lie inside `C` or inside `Cᶜ`.
+* `SettledAt Γ P f C w`: the values at `w` lie inside `C` or inside `Cᶜ`.  Every reading is settled iff no two admitted
+  conditions with opposite answers share a reading (`settled_all_iff_no_confusion`); for exact readings this is
+  `Cascade.Observation.Resolves` (`settled_exact_iff_resolves`).  A settled prior settles every reading
+  (`settledAt_of_prior`), and not conversely (`settled_everywhere_not_prior`).
+* Under additive error in `A` at one condition and in `B` at another, the two can share a reading iff the difference of
+  their outputs lies in `B - A` (`confusable_iff_mem_sub`); for errors of norm at most `r` and `s`, iff the outputs are
+  within `r + s` (`confusable_radii_iff`, and `confusable_norm_iff` for `r = s`).
+* `exp x` read with error at most `1/2`: at `1/2` the criterion `x ≤ 0` is accepted (`accept_exp_below`), and just above
+  `1/2` it is open (`exp_unstable_at_half`).  On the family `Γgap` every reading settles `x ≤ 0`, while at `1/2` no
+  estimate has a finite guaranteed error (`gap_no_finite_error`).
+* The convex hull keeps the answer field of every nonempty set iff `C` and `Cᶜ` are convex
+  (`convex_both_iff_answerField`).  So no criterion that is convex with its complement, such as a ray, separates
+  `{0, 2}` from `[0, 2]` (`field_hull_zero_two`), and a band does (`band_separates`).
+* For two readings with joint additive error the compatible rises are the observed rise minus the rises of the error
+  (`rise_values`).  The error sets `B₀`, `B₁`, `B₂` give the same compatible values of each temperature separately
+  (`marginals_agree`), and each can produce every reading (`readings_do_not_discriminate`).
+* A margin `R w + κ ε ≤ c` certifies `x ≤ c` (`guard_accepts`).  For the identity it is the direct test
+  (`guard_exact_id`); for the diagonal reading and the averaging recovery it can fail where the direct test accepts
+  (`guard_conservative_diag`).
 -/
 
 namespace Cascade.Observation.ReadingVerdicts
@@ -31,7 +47,6 @@ def values (Γ : Set X) (P : X → W → Prop) (f : X → V) (w : W) : Set V := 
 theorem mem_compat {Γ : Set X} {P : X → W → Prop} {w : W} {x : X} :
     x ∈ compat Γ P w ↔ x ∈ Γ ∧ P x w := Iff.rfl
 
-/-- The four verdicts. -/
 inductive Verdict
   | inconsistent
   | accept
@@ -122,7 +137,6 @@ theorem verdict_eq_open_iff {S C : Set V} : verdict S C = .«open» ↔ ReadingV
         · obtain ⟨x, hx, hxC⟩ := Set.not_subset.1 h2
           exact ⟨x, hx, hxC⟩
 
-/-- **The four verdicts are exhaustive.** -/
 theorem verdict_exhaustive (S C : Set V) :
     IsInconsistent S ∨ IsAccept S C ∨ IsReject S C ∨ ReadingVerdicts.IsOpen S C := by
   cases h : verdict S C
@@ -131,7 +145,6 @@ theorem verdict_exhaustive (S C : Set V) :
   · exact Or.inr (Or.inr (Or.inl (verdict_eq_reject_iff.1 h)))
   · exact Or.inr (Or.inr (Or.inr (verdict_eq_open_iff.1 h)))
 
-/-- **The four verdicts are exclusive** (pairwise). -/
 theorem verdict_exclusive (S C : Set V) :
     ¬ (IsInconsistent S ∧ IsAccept S C) ∧ ¬ (IsInconsistent S ∧ IsReject S C) ∧
     ¬ (IsInconsistent S ∧ ReadingVerdicts.IsOpen S C) ∧ ¬ (IsAccept S C ∧ IsReject S C) ∧
@@ -140,11 +153,11 @@ theorem verdict_exclusive (S C : Set V) :
     ← verdict_eq_open_iff]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rintro ⟨h1, h2⟩ <;> exact absurd (h1.symm.trans h2) (by decide)
 
-/-- The reading settles the criterion: its values are all inside or all outside `C`. -/
+/-- The reading settles the criterion: its values are all inside or all outside `C`.  An inconsistent reading counts as
+settled. -/
 def SettledAt (Γ : Set X) (P : X → W → Prop) (f : X → V) (C : Set V) (w : W) : Prop :=
   values Γ P f w ⊆ C ∨ values Γ P f w ⊆ Cᶜ
 
-/-- Settled is "not open" (an inconsistent reading counts as settled). -/
 theorem settledAt_iff_not_open {Γ : Set X} {P : X → W → Prop} {f : X → V} {C : Set V} {w : W} :
     SettledAt Γ P f C w ↔ ¬ ReadingVerdicts.IsOpen (values Γ P f w) C := by
   unfold SettledAt ReadingVerdicts.IsOpen
@@ -159,7 +172,7 @@ theorem settledAt_iff_not_open {Γ : Set X} {P : X → W → Prop} {f : X → V}
     obtain ⟨x, hx, hxC⟩ := Set.not_subset.1 h2
     exact h ⟨⟨x, hx, not_not.1 hxC⟩, ⟨y, hy, hyC⟩⟩
 
-/-! ### Target 1: monotonicity in the family and in the relation -/
+/-! ### Monotonicity in the family and in the relation -/
 
 theorem compat_mono {Γ Γ' : Set X} {P P' : X → W → Prop} (hΓ : Γ' ⊆ Γ)
     (hP : ∀ x w, P' x w → P x w) (w : W) : compat Γ' P' w ⊆ compat Γ P w :=
@@ -169,42 +182,32 @@ theorem values_mono {Γ Γ' : Set X} {P P' : X → W → Prop} (f : X → V) (h�
     (hP : ∀ x w, P' x w → P x w) (w : W) : values Γ' P' f w ⊆ values Γ P f w :=
   Set.image_mono (compat_mono hΓ hP w)
 
-/-- **Accept survives shrinking the family or the relation**, provided something stays
-compatible. -/
 theorem accept_mono {Γ Γ' : Set X} {P P' : X → W → Prop} {f : X → V} {C : Set V} {w : W}
     (hΓ : Γ' ⊆ Γ) (hP : ∀ x w, P' x w → P x w) (h : IsAccept (values Γ P f w) C)
     (hne : (compat Γ' P' w).Nonempty) : IsAccept (values Γ' P' f w) C :=
   ⟨hne.image f, (values_mono f hΓ hP w).trans h.2⟩
 
-/-- **Reject survives shrinking the family or the relation**, provided something stays
-compatible. -/
 theorem reject_mono {Γ Γ' : Set X} {P P' : X → W → Prop} {f : X → V} {C : Set V} {w : W}
     (hΓ : Γ' ⊆ Γ) (hP : ∀ x w, P' x w → P x w) (h : IsReject (values Γ P f w) C)
     (hne : (compat Γ' P' w).Nonempty) : IsReject (values Γ' P' f w) C :=
   ⟨hne.image f, h.2.mono_left (values_mono f hΓ hP w)⟩
 
-/-- Settledness needs no nonemptiness side condition. -/
 theorem settledAt_mono {Γ Γ' : Set X} {P P' : X → W → Prop} {f : X → V} {C : Set V} {w : W}
     (hΓ : Γ' ⊆ Γ) (hP : ∀ x w, P' x w → P x w) (h : SettledAt Γ P f C w) :
     SettledAt Γ' P' f C w :=
   h.imp (values_mono f hΓ hP w).trans (values_mono f hΓ hP w).trans
 
-/-- The values at any reading lie among the prior values `f '' Γ`. -/
 theorem values_subset_prior (Γ : Set X) (P : X → W → Prop) (f : X → V) (w : W) :
     values Γ P f w ⊆ f '' Γ := Set.image_mono fun _ hx => hx.1
 
-/-- **A settled prior settles every reading.** -/
 theorem settledAt_of_prior {Γ : Set X} {P : X → W → Prop} {f : X → V} {C : Set V}
     (h : f '' Γ ⊆ C ∨ f '' Γ ⊆ Cᶜ) (w : W) : SettledAt Γ P f C w :=
   h.imp (values_subset_prior Γ P f w).trans (values_subset_prior Γ P f w).trans
 
-/-- The prior is the verdict of the uninformative reading (`W = Unit`, `P = ⊤`). -/
 theorem prior_eq_values_trivial (Γ : Set X) (f : X → V) :
     values Γ (fun _ _ => True) f () = f '' Γ := by
   simp [values, compat]
 
-/-- **Not conversely.**  An exact reading of a Boolean condition settles `x = true` at every
-reading, though the prior `{true, false}` does not settle it. -/
 theorem settled_everywhere_not_prior :
     (∀ w : Bool, SettledAt Set.univ (fun x w : Bool => x = w) id {true} w) ∧
       ¬ (id '' (Set.univ : Set Bool) ⊆ {true} ∨ id '' (Set.univ : Set Bool) ⊆ {true}ᶜ) := by
@@ -216,9 +219,8 @@ theorem settled_everywhere_not_prior :
     · have := h ⟨false, trivial, rfl⟩; simp at this
     · have := h ⟨true, trivial, rfl⟩; simp at this
 
-/-! ### Target 2: resolution at every reading iff no confused opposite-answer pair -/
+/-! ### Resolution at every reading iff no confused opposite-answer pair -/
 
-/-- **Resolution at every reading ⇔ no admitted pair with opposite answers shares a reading.** -/
 theorem settled_all_iff_no_confusion {Γ : Set X} {P : X → W → Prop} {f : X → V} {C : Set V} :
     (∀ w, SettledAt Γ P f C w) ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, f x ∈ C → f y ∉ C → ¬ ∃ w, P x w ∧ P y w := by
@@ -234,14 +236,12 @@ theorem settled_all_iff_no_confusion {Γ : Set X} {P : X → W → Prop} {f : X 
 
 end General
 
-/-! ### Bridge to `Cascade.Observation.Resolves` (universe-0 types, as in the release) -/
+/-! ### Exact readings and `Cascade.Observation.Resolves` -/
 
 section Bridge
 
 variable {X W V : Type}
 
-/-- Exact readings: settled at every reading of `O` is `Resolves` (A06's notion) of the
-Prop-valued answer `f x ∈ C`. -/
 theorem settled_exact_iff_resolves {Γ : Set X} {O : X → W} {f : X → V} {C : Set V} :
     (∀ w, SettledAt Γ (fun x w => O x = w) f C w) ↔
       Cascade.Observation.Resolves Γ O (fun x => f x ∈ C) := by
@@ -260,7 +260,6 @@ theorem settled_exact_iff_resolves {Γ : Set X} {O : X → W} {f : X → V} {C :
     simp only at this
     exact hyC (this ▸ hxC)
 
-/-- Bool-valued form, as in `Cascade.Observation.Recovery.LocalRankLimit.tolerance_resolved`. -/
 theorem settled_exact_iff_resolves_decide {Γ : Set X} {O : X → W} {f : X → V} {C : Set V}
     [DecidablePred (· ∈ C)] :
     (∀ w, SettledAt Γ (fun x w => O x = w) f C w) ↔
@@ -276,7 +275,6 @@ theorem settled_exact_iff_resolves_decide {Γ : Set X} {O : X → W} {f : X → 
     simp only at this ⊢
     exact propext (decide_eq_decide.1 this)
 
-/-- If the value factors through an exact reading, every reading settles every criterion. -/
 theorem settled_exact_of_factor {Γ : Set X} {O : X → W} {f : X → V} {C : Set V} (g : W → V)
     (hg : ∀ x ∈ Γ, f x = g (O x)) (w : W) : SettledAt Γ (fun x w => O x = w) f C w := by
   by_cases hw : g w ∈ C
@@ -289,24 +287,17 @@ section General2
 
 variable {X W V : Type*}
 
-/-! ### Target 6: outer bounds and enlargements -/
+/-! ### Outer bounds and enlargements -/
 
-/-- An outer bound inside `C` puts the inner set inside `C`. -/
 theorem outer_accept {S T C : Set V} (hST : S ⊆ T) (hT : IsAccept T C) (hS : S.Nonempty) :
     IsAccept S C := ⟨hS, hST.trans hT.2⟩
 
 theorem outer_reject {S T C : Set V} (hST : S ⊆ T) (hT : IsReject T C) (hS : S.Nonempty) :
     IsReject S C := ⟨hS, hT.2.mono_left hST⟩
 
-/-- A nonempty outer bound does not make the inner set nonempty. -/
-theorem outer_nonempty_not_inner :
-    ∃ S T : Set ℕ, S ⊆ T ∧ T.Nonempty ∧ ¬ S.Nonempty :=
-  ⟨∅, Set.univ, Set.empty_subset _, Set.univ_nonempty, Set.not_nonempty_empty⟩
-
 /-- The answer field of `S` for `C`: which answers to "in `C`?" occur on `S`. -/
 def answerField (S C : Set V) : Set Prop := (fun v => v ∈ C) '' S
 
-/-- **An enlargement keeps the answer field iff it keeps each one-sided containment.** -/
 theorem answerField_eq_iff_of_subset {S T C : Set V} (hST : S ⊆ T) (hS : S.Nonempty) :
     answerField T C = answerField S C ↔ (S ⊆ C → T ⊆ C) ∧ (S ⊆ Cᶜ → T ⊆ Cᶜ) := by
   constructor
@@ -334,20 +325,15 @@ theorem answerField_eq_iff_of_subset {S T C : Set V} (hST : S ⊆ T) (hS : S.Non
     · exact ⟨s₂, hs₂, propext ⟨fun _ => htC, fun _ => hs₂C'⟩⟩
     · exact ⟨s₁, hs₁, propext ⟨fun h => absurd h hs₁C, fun h => absurd h htC⟩⟩
 
-/-- **Criteria whose answer field an enlargement `E` preserves** on every nonempty set are
-exactly those for which `E` keeps `S ⊆ C` and keeps `S ⊆ Cᶜ`. -/
 theorem enlargement_preserves_iff (E : Set V → Set V) (hE : ∀ S, S ⊆ E S) (C : Set V) :
     (∀ S : Set V, S.Nonempty → answerField (E S) C = answerField S C) ↔
       ∀ S : Set V, S.Nonempty → (S ⊆ C → E S ⊆ C) ∧ (S ⊆ Cᶜ → E S ⊆ Cᶜ) :=
   forall_congr' fun S => forall_congr' fun hS => answerField_eq_iff_of_subset (hE S) hS
 
-/-- `compat` on a family is the family intersected with the unrestricted compatible set. -/
 theorem compat_eq_inter (Γ : Set X) (P : X → W → Prop) (w : W) :
     compat Γ P w = Γ ∩ compat Set.univ P w := by
   ext x; simp [compat]
 
-/-- **The guard.**  If every compatible condition has value at most `R w + κ ε`, a margin
-`R w + κ ε ≤ c` certifies `values ⊆ Iic c`.  (The direct test is `values ⊆ Iic c` itself.) -/
 theorem guard_accepts {Γ : Set X} {P : X → W → Prop} {f : X → ℝ} {R : W → ℝ} {w : W}
     {κ ε c : ℝ} (hb : ∀ x ∈ compat Γ P w, f x ≤ R w + κ * ε) (hm : R w + κ * ε ≤ c) :
     values Γ P f w ⊆ Set.Iic c := by
@@ -356,7 +342,7 @@ theorem guard_accepts {Γ : Set X} {P : X → W → Prop} {f : X → ℝ} {R : W
 
 end General2
 
-/-! ## Target 3: additive error -/
+/-! ## 2. Additive error -/
 
 section Additive
 
@@ -364,21 +350,11 @@ open scoped Pointwise
 
 variable {X V G : Type*}
 
-/-- **Additive error in a set `E` of an additive group**: two conditions can share a reading iff
-the difference of their outputs lies in `E - E`. -/
-theorem confusable_sub_iff [AddCommGroup G] (E : Set G) (a b : G) :
-    (∃ w, w - a ∈ E ∧ w - b ∈ E) ↔ a - b ∈ E - E := by
-  constructor
-  · rintro ⟨w, ha, hb⟩
-    exact Set.mem_sub.2 ⟨w - b, hb, w - a, ha, by abel⟩
-  · intro h
-    obtain ⟨e₁, he₁, e₂, he₂, h⟩ := Set.mem_sub.1 h
-    refine ⟨b + e₁, ?_, ?_⟩
-    · have e : e₂ = e₁ - (a - b) := by rw [← h]; abel
-      have : b + e₁ - a = e₂ := by rw [e]; abel
-      rw [this]; exact he₂
-    · have : b + e₁ - b = e₁ := by abel
-      rw [this]; exact he₁
+theorem confusable_iff_mem_sub [AddCommGroup G] {A B : Set G} {a b : G} :
+    (∃ w, w - a ∈ A ∧ w - b ∈ B) ↔ a - b ∈ B - A := by
+  rw [Set.mem_sub]
+  exact ⟨fun ⟨w, ha, hb⟩ => ⟨_, hb, _, ha, by abel⟩,
+    fun ⟨y, hy, x, hx, h⟩ => ⟨a + x, by simpa using hx, by rwa [add_sub_right_comm, ← h, sub_add_cancel]⟩⟩
 
 theorem settled_all_iff_sub [AddCommGroup G] {Γ : Set X} {O : X → G} {E : Set G} {f : X → V}
     {C : Set V} :
@@ -387,41 +363,35 @@ theorem settled_all_iff_sub [AddCommGroup G] {Γ : Set X} {O : X → G} {E : Set
   rw [settled_all_iff_no_confusion]
   constructor
   · intro h x hx y hy hxC hyC hd
-    exact h x hx y hy hxC hyC ((confusable_sub_iff E _ _).2 hd)
+    exact h x hx y hy hxC hyC (confusable_iff_mem_sub.2 hd)
   · intro h x hx y hy hxC hyC hc
-    exact h x hx y hy hxC hyC ((confusable_sub_iff E _ _).1 hc)
+    exact h x hx y hy hxC hyC (confusable_iff_mem_sub.1 hc)
 
-/-- **Closed-ball error in a real normed space**: confusable iff `‖a - b‖ ≤ 2ε`. -/
+theorem confusable_radii_iff [NormedAddCommGroup G] [NormedSpace ℝ G] {a b : G} {r s : ℝ} (hr : 0 ≤ r)
+    (hs : 0 ≤ s) : (∃ w, ‖w - a‖ ≤ r ∧ ‖w - b‖ ≤ s) ↔ ‖a - b‖ ≤ r + s := by
+  simp only [← dist_eq_norm]
+  refine ⟨fun ⟨w, ha, hb⟩ => (dist_triangle_left a b w).trans (add_le_add ha hb), fun h => ?_⟩
+  obtain ⟨w, ha, hb⟩ := exists_dist_le_le hr hs (by rwa [add_comm s])
+  exact ⟨w, by rwa [dist_comm], hb⟩
+
 theorem confusable_norm_iff [NormedAddCommGroup G] [NormedSpace ℝ G] {ε : ℝ} (a b : G) :
     (∃ w, ‖w - a‖ ≤ ε ∧ ‖w - b‖ ≤ ε) ↔ ‖a - b‖ ≤ 2 * ε := by
-  constructor
-  · rintro ⟨w, ha, hb⟩
-    calc ‖a - b‖ = ‖(w - b) - (w - a)‖ := by congr 1; abel
-      _ ≤ ‖w - b‖ + ‖w - a‖ := norm_sub_le _ _
-      _ ≤ 2 * ε := by linarith
-  · intro h
-    have hh : ‖(1/2 : ℝ)‖ = 1/2 := by rw [Real.norm_eq_abs]; norm_num
-    refine ⟨a + (1/2 : ℝ) • (b - a), ?_, ?_⟩
-    · have e : a + (1/2 : ℝ) • (b - a) - a = (1/2 : ℝ) • (b - a) := by abel
-      rw [e, norm_smul, hh, norm_sub_rev]; linarith
-    · have e : a + (1/2 : ℝ) • (b - a) - b = (1/2 : ℝ) • (a - b) := by module
-      rw [e, norm_smul, hh]; linarith
+  rcases le_or_gt 0 ε with h | h
+  · rw [confusable_radii_iff h h, two_mul]
+  · exact iff_of_false (fun ⟨w, hw, _⟩ => by linarith [norm_nonneg (w - a)])
+      (fun hw => by linarith [norm_nonneg (a - b)])
 
-/-- **The interval case** `|w - O x| ≤ ε` on `ℝ` (corollary of `confusable_norm_iff`). -/
 theorem confusable_abs_iff {ε : ℝ} (a b : ℝ) :
     (∃ w, |w - a| ≤ ε ∧ |w - b| ≤ ε) ↔ |a - b| ≤ 2 * ε := by
   simpa only [Real.norm_eq_abs] using confusable_norm_iff (G := ℝ) (ε := ε) a b
 
-/-- The two descriptions agree: `Icc (-ε) ε - Icc (-ε) ε` is the set `|d| ≤ 2ε`. -/
 theorem mem_Icc_sub_Icc_iff {ε d : ℝ} : d ∈ Set.Icc (-ε) ε - Set.Icc (-ε) ε ↔ |d| ≤ 2 * ε := by
-  have h1 := confusable_sub_iff (Set.Icc (-ε) ε) d 0
+  have h1 := confusable_iff_mem_sub (A := Set.Icc (-ε) ε) (B := Set.Icc (-ε) ε) (a := d) (b := 0)
   have h2 := confusable_abs_iff (ε := ε) d 0
   simp only [sub_zero] at h1 h2
   rw [← h1, ← h2]
   exact exists_congr fun w => by simp only [Set.mem_Icc, abs_le]
 
-/-- **Resolution at every reading under additive interval error** ⇔ every opposite-answer pair
-is more than `2ε` apart in output. -/
 theorem settled_all_iff_abs {Γ : Set X} {O : X → ℝ} {ε : ℝ} {f : X → V} {C : Set V} :
     (∀ w, SettledAt Γ (fun x w => |w - O x| ≤ ε) f C w) ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, f x ∈ C → f y ∉ C → 2 * ε < |O x - O y| := by
@@ -434,7 +404,7 @@ theorem settled_all_iff_abs {Γ : Set X} {O : X → ℝ} {ε : ℝ} {f : X → V
 
 end Additive
 
-/-! ## Target 4: the exponential example -/
+/-! ## 3. The exponential example -/
 
 section Exp
 
@@ -443,7 +413,6 @@ open Set
 /-- Reading `w` of `exp x` with additive error at most `1/2`. -/
 def PExp (x w : ℝ) : Prop := |w - Real.exp x| ≤ 1/2
 
-/-- (a) At `w = 1/2` the compatible set is exactly `x ≤ 0`. -/
 theorem compat_exp_half : compat univ PExp (1/2) = Iic 0 := by
   ext x
   simp only [mem_compat, mem_univ, true_and, PExp, mem_Iic, abs_le]
@@ -458,16 +427,10 @@ theorem compat_exp_half : compat univ PExp (1/2) = Iic 0 := by
 theorem values_exp_half : values univ PExp id (1/2) = Iic 0 := by
   rw [values, compat_exp_half, image_id]
 
-/-- (b) `x ≤ 0` is accepted at `1/2`. -/
-theorem accept_exp_half : IsAccept (values univ PExp id (1/2)) (Iic 0) := by
-  rw [values_exp_half]; exact ⟨nonempty_Iic, subset_rfl⟩
-
-/-- (b) `x < 0` is open at `1/2`. -/
 theorem open_strict_exp_half : ReadingVerdicts.IsOpen (values univ PExp id (1/2)) (Iio 0) := by
   rw [values_exp_half]
   exact ⟨⟨-1, by norm_num, by norm_num⟩, ⟨0, by simp, by simp⟩⟩
 
-/-- Readings just below `1/2` (down to `-1/2`, exclusive) accept `x ≤ 0`. -/
 theorem accept_exp_below {w : ℝ} (hw : -1/2 < w) (hw' : w ≤ 1/2) :
     IsAccept (values univ PExp id w) (Iic 0) := by
   refine ⟨⟨Real.log (w + 1/2), Real.log (w + 1/2), ⟨trivial, ?_⟩, rfl⟩, ?_⟩
@@ -477,7 +440,6 @@ theorem accept_exp_below {w : ℝ} (hw : -1/2 < w) (hw' : w ≤ 1/2) :
     show x ≤ 0
     exact Real.exp_le_one_iff.1 (by linarith)
 
-/-- (c) **Instability above `1/2`**: for `0 < δ ≤ 1`, `x ≤ 0` is open at `1/2 + δ`. -/
 theorem open_exp_above {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     ReadingVerdicts.IsOpen (values univ PExp id (1/2 + δ)) (Iic 0) := by
   refine ⟨⟨0, ⟨0, ⟨trivial, ?_⟩, rfl⟩, show (0 : ℝ) ≤ 0 from le_refl 0⟩,
@@ -486,7 +448,6 @@ theorem open_exp_above {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
   · simp only [PExp]; rw [Real.exp_log (by linarith)]; rw [abs_le]; constructor <;> linarith
   · simp only [mem_Iic, not_le]; exact Real.log_pos (by linarith)
 
-/-- (c) The literal "every `δ > 0`" is false: for `δ > 1` the reading `1/2 + δ` rejects. -/
 theorem reject_exp_far {δ : ℝ} (hδ : 1 < δ) :
     IsReject (values univ PExp id (1/2 + δ)) (Iic 0) := by
   refine ⟨⟨Real.log (1/2 + δ), Real.log (1/2 + δ), ⟨trivial, ?_⟩, rfl⟩, ?_⟩
@@ -497,7 +458,6 @@ theorem reject_exp_far {δ : ℝ} (hδ : 1 < δ) :
     have := Real.exp_le_one_iff.2 (show x ≤ 0 from hxC)
     linarith
 
-/-- (c) Instability: arbitrarily close above `1/2` there are open readings. -/
 theorem exp_unstable_at_half :
     ∀ η > 0, ∃ w, 1/2 < w ∧ w < 1/2 + η ∧ ReadingVerdicts.IsOpen (values univ PExp id w) (Iic 0) := by
   intro η hη
@@ -518,7 +478,6 @@ theorem exp_gap {x y : ℝ} (hx : x ≤ -1) (hy : 1 ≤ y) : 1 < |Real.exp x - R
   rw [abs_sub_comm]
   exact lt_of_lt_of_le (by linarith) (le_abs_self _)
 
-/-- (d) On the gapped family every reading settles `x ≤ 0`. -/
 theorem gap_settled_nonpos : ∀ w, SettledAt Γgap PExp id (Iic 0) w := by
   refine settled_all_iff_abs.2 fun x hx y hy hxC hyC => ?_
   simp only [id, mem_Iic, not_le] at hxC hyC
@@ -533,7 +492,6 @@ theorem gap_settled_nonpos : ∀ w, SettledAt Γgap PExp id (Iic 0) w := by
   have := exp_gap hx' hy'
   linarith
 
-/-- (d) …and the sign criterion `x < 0` as well. -/
 theorem gap_settled_neg : ∀ w, SettledAt Γgap PExp id (Iio 0) w := by
   refine settled_all_iff_abs.2 fun x hx y hy hxC hyC => ?_
   simp only [id, mem_Iio, not_lt] at hxC hyC
@@ -548,7 +506,6 @@ theorem gap_settled_neg : ∀ w, SettledAt Γgap PExp id (Iio 0) w := by
   have := exp_gap hx' hy'
   linarith
 
-/-- (e) On the gapped family, the reading `1/2` has compatible set `Iic (-1)`. -/
 theorem compat_gap_half : compat Γgap PExp (1/2) = Iic (-1) := by
   rw [compat_eq_inter, compat_exp_half]
   ext x
@@ -562,8 +519,6 @@ theorem compat_gap_half : compat Γgap PExp (1/2) = Iic (-1) := by
 theorem compat_gap_half_not_bddBelow : ¬ BddBelow (compat Γgap PExp (1/2)) := by
   rw [compat_gap_half]; exact not_bddBelow_Iic (a := (-1 : ℝ))
 
-/-- (e) **No finite guaranteed error for any estimate**: whatever estimate `e` and error `r`,
-some compatible condition lies more than `r` from `e`. -/
 theorem gap_no_finite_error : ∀ e r : ℝ, ∃ x ∈ compat Γgap PExp (1/2), r < |x - e| := by
   intro e r
   refine ⟨min (-1) (e - |r| - 1), ?_, ?_⟩
@@ -575,13 +530,12 @@ theorem gap_no_finite_error : ∀ e r : ℝ, ∃ x ∈ compat Γgap PExp (1/2), 
 
 end Exp
 
-/-! ## Target 5: convex hulls and Boolean criteria -/
+/-! ## 4. Convex hulls and Boolean criteria -/
 
 section Convex
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
-/-- (i) ⇔ (ii, unpacked): `C` and `Cᶜ` are convex iff hulls keep every one-sided containment. -/
 theorem convex_both_iff_hull {C : Set E} :
     Convex ℝ C ∧ Convex ℝ Cᶜ ↔
       ∀ S : Set E, S.Nonempty →
@@ -600,25 +554,12 @@ theorem convex_both_iff_hull {C : Set E} :
     exact ⟨key C fun x hx y hy => (h {x, y} (Set.insert_nonempty _ _)).1 (pair C x y hx hy),
       key Cᶜ fun x hx y hy => (h {x, y} (Set.insert_nonempty _ _)).2 (pair Cᶜ x y hx hy)⟩
 
-/-- (i) ⇔ (ii): `C` and `Cᶜ` convex iff the hull never changes the answer field of a nonempty
-set.  (Instance of `enlargement_preserves_iff`.) -/
 theorem convex_both_iff_answerField {C : Set E} :
     Convex ℝ C ∧ Convex ℝ Cᶜ ↔
       ∀ S : Set E, S.Nonempty → answerField (convexHull ℝ S) C = answerField S C := by
   rw [convex_both_iff_hull]
   exact (enlargement_preserves_iff (convexHull ℝ) (subset_convexHull ℝ) C).symm
 
-/-- (i) ⇔ (iii): both sides closed under finite convex combinations. -/
-theorem convex_both_iff_sum {C : Set E} :
-    Convex ℝ C ∧ Convex ℝ Cᶜ ↔
-      (∀ (t : Finset E) (w : E → ℝ), (∀ i ∈ t, 0 ≤ w i) → ∑ i ∈ t, w i = 1 →
-          (∀ x ∈ t, x ∈ C) → (∑ x ∈ t, w x • x) ∈ C) ∧
-        (∀ (t : Finset E) (w : E → ℝ), (∀ i ∈ t, 0 ≤ w i) → ∑ i ∈ t, w i = 1 →
-          (∀ x ∈ t, x ∈ Cᶜ) → (∑ x ∈ t, w x • x) ∈ Cᶜ) :=
-  and_congr convex_iff_sum_mem convex_iff_sum_mem
-
-/-- **Two-point witness.**  If `C` is not convex, two points of `C` have a hull point outside `C`,
-so the pair `{x, y}` has answer field `{True}` and its hull does not. -/
 theorem two_point_witness {C : Set E} (h : ¬ Convex ℝ C) :
     ∃ x ∈ C, ∃ y ∈ C, ∃ z ∈ convexHull ℝ ({x, y} : Set E), z ∉ C := by
   rw [convex_iff_segment_subset] at h
@@ -648,18 +589,6 @@ theorem field_hull_zero_two {C : Set ℝ} (h1 : Convex ℝ C) (h2 : Convex ℝ C
   rw [← hull_zero_two]
   exact convex_both_iff_answerField.1 ⟨h1, h2⟩ _ (insert_nonempty _ _)
 
-/-- **Rays cannot tell `{0, 2}` from `[0, 2]`.** -/
-theorem same_field_rays (c : ℝ) :
-    answerField (Icc (0 : ℝ) 2) (Iic c) = answerField ({0, 2} : Set ℝ) (Iic c) ∧
-    answerField (Icc (0 : ℝ) 2) (Ici c) = answerField ({0, 2} : Set ℝ) (Ici c) ∧
-    answerField (Icc (0 : ℝ) 2) (Iio c) = answerField ({0, 2} : Set ℝ) (Iio c) ∧
-    answerField (Icc (0 : ℝ) 2) (Ioi c) = answerField ({0, 2} : Set ℝ) (Ioi c) :=
-  ⟨field_hull_zero_two (convex_Iic c) (by rw [compl_Iic]; exact convex_Ioi c),
-   field_hull_zero_two (convex_Ici c) (by rw [compl_Ici]; exact convex_Iio c),
-   field_hull_zero_two (convex_Iio c) (by rw [compl_Iio]; exact convex_Ici c),
-   field_hull_zero_two (convex_Ioi c) (by rw [compl_Ioi]; exact convex_Iic c)⟩
-
-/-- **A band separates them**: `{0, 2}` misses `[1/2, 3/2]`, `[0, 2]` meets it. -/
 theorem band_separates :
     ({0, 2} : Set ℝ) ⊆ (Icc (1/2 : ℝ) (3/2))ᶜ ∧ (Icc (0 : ℝ) 2 ∩ Icc (1/2) (3/2)).Nonempty ∧
       answerField (Icc (0 : ℝ) 2) (Icc (1/2 : ℝ) (3/2)) ≠
@@ -677,7 +606,7 @@ theorem band_separates :
 
 end ConvexReal
 
-/-! ## Target 7: two readings with joint additive error -/
+/-! ## 5. Two readings with joint additive error -/
 
 section TwoReadings
 
@@ -689,7 +618,6 @@ def P2 (B : Set (ℝ × ℝ)) (T w : ℝ × ℝ) : Prop := w - T ∈ B
 /-- The rise `T₂ - T₁`. -/
 def rise (T : ℝ × ℝ) : ℝ := T.2 - T.1
 
-/-- **Compatible rises are the observed rise minus the error rises.** -/
 theorem rise_values (B : Set (ℝ × ℝ)) (w : ℝ × ℝ) :
     values univ (P2 B) rise w = (fun b : ℝ × ℝ => (w.2 - w.1) - (b.2 - b.1)) '' B := by
   ext r
@@ -752,7 +680,6 @@ theorem rise_B₂ : values univ (P2 B₂) rise ((19 : ℝ), (21 : ℝ)) = Icc (-
     · exact abs_le.2 ⟨by linarith, by linarith⟩
     · ring
 
-/-- Under `B₁` the rise is certainly positive; under `B₂` cooling is compatible. -/
 theorem rise_B₁_pos : values univ (P2 B₁) rise ((19 : ℝ), (21 : ℝ)) ⊆ Ioi 0 := by
   rw [rise_B₁]; intro r hr; exact lt_of_lt_of_le one_pos hr.1
 
@@ -760,7 +687,6 @@ theorem rise_B₂_open : ReadingVerdicts.IsOpen (values univ (P2 B₂) rise ((19
   rw [rise_B₂]
   exact ⟨⟨1, by norm_num, by norm_num⟩, ⟨-1, by norm_num, by norm_num⟩⟩
 
-/-- Marginal of the first temperature, for any error set between `B₀` and `B₂`. -/
 theorem marginal_fst {B : Set (ℝ × ℝ)} (h0 : B₀ ⊆ B) (h2 : B ⊆ B₂) (w₁ w₂ : ℝ) :
     Prod.fst '' compat univ (P2 B) (w₁, w₂) = Icc (w₁ - 2) (w₁ + 2) := by
   ext t
@@ -778,7 +704,6 @@ theorem marginal_fst {B : Set (ℝ × ℝ)} (h0 : B₀ ⊆ B) (h2 : B ⊆ B₂) 
     rw [e]
     exact ⟨abs_le.2 ⟨by linarith, by linarith⟩, abs_le.2 ⟨by linarith, by linarith⟩, rfl⟩
 
-/-- Marginal of the second temperature, for any error set between `B₀` and `B₂`. -/
 theorem marginal_snd {B : Set (ℝ × ℝ)} (h0 : B₀ ⊆ B) (h2 : B ⊆ B₂) (w₁ w₂ : ℝ) :
     Prod.snd '' compat univ (P2 B) (w₁, w₂) = Icc (w₂ - 2) (w₂ + 2) := by
   ext t
@@ -796,8 +721,6 @@ theorem marginal_snd {B : Set (ℝ × ℝ)} (h0 : B₀ ⊆ B) (h2 : B ⊆ B₂) 
     rw [e]
     exact ⟨abs_le.2 ⟨by linarith, by linarith⟩, abs_le.2 ⟨by linarith, by linarith⟩, rfl⟩
 
-/-- **Same marginals**: `B₀`, `B₁`, `B₂` give the same compatible temperature sets, one
-reading at a time. -/
 theorem marginals_agree (w₁ w₂ : ℝ) :
     Prod.fst '' compat univ (P2 B₀) (w₁, w₂) = Prod.fst '' compat univ (P2 B₁) (w₁, w₂) ∧
     Prod.fst '' compat univ (P2 B₁) (w₁, w₂) = Prod.fst '' compat univ (P2 B₂) (w₁, w₂) ∧
@@ -809,13 +732,11 @@ theorem marginals_agree (w₁ w₂ : ℝ) :
     marginal_snd subset_rfl (a.trans b), marginal_snd a b, marginal_snd (a.trans b) subset_rfl]
   exact ⟨rfl, rfl, rfl, rfl⟩
 
-/-- **Every reading pair is compatible** when temperatures are unrestricted and `B` is nonempty. -/
 theorem every_reading_compatible {B : Set (ℝ × ℝ)} (hB : B.Nonempty) (w : ℝ × ℝ) :
     (compat univ (P2 B) w).Nonempty := by
   obtain ⟨b, hb⟩ := hB
   exact ⟨w - b, trivial, by simp only [P2, sub_sub_cancel]; exact hb⟩
 
-/-- Hence readings alone cannot discriminate `B₀`, `B₁`, `B₂`: each can produce every reading. -/
 theorem readings_do_not_discriminate (w : ℝ × ℝ) :
     (compat univ (P2 B₀) w).Nonempty ∧ (compat univ (P2 B₁) w).Nonempty ∧
       (compat univ (P2 B₂) w).Nonempty := by
@@ -825,14 +746,12 @@ theorem readings_do_not_discriminate (w : ℝ × ℝ) :
 
 end TwoReadings
 
-/-! ## Target 8: guard sharpness -/
+/-! ## 6. Guard sharpness -/
 
 section Guard
 
 open Set
 
-/-- **Exact case.**  With `O = f = R = id` on `ℝ` and gain `1`, the guard `R w + 1·ε ≤ c` is
-exactly the direct test `values ⊆ Iic c`. -/
 theorem guard_exact_id (w ε c : ℝ) (hε : 0 ≤ ε) :
     values univ (fun x w : ℝ => ‖id x - w‖ ≤ ε) id w ⊆ Iic c ↔ id w + 1 * ε ≤ c := by
   constructor
@@ -862,7 +781,6 @@ theorem Ravg_apply (z : ℝ × ℝ) : Ravg z = (1/2) * (z.1 + z.2) := by
 theorem Ravg_comp : Ravg.comp Odiag = LinearMap.id := by
   ext; simp [Ravg_apply, Odiag_apply]; ring
 
-/-- Gain `1` in the sup norm. -/
 theorem Ravg_gain (z : ℝ × ℝ) : ‖Ravg z‖ ≤ 1 * ‖z‖ := by
   rw [Ravg_apply, Real.norm_eq_abs, one_mul]
   have h1 : |z.1| ≤ ‖z‖ := by simpa [Real.norm_eq_abs] using norm_fst_le z
@@ -871,7 +789,6 @@ theorem Ravg_gain (z : ℝ × ℝ) : ‖Ravg z‖ ≤ 1 * ‖z‖ := by
   have := abs_add_le z.1 z.2
   linarith
 
-/-- The compatible values of the diagonal reading. -/
 theorem values_diag (w : ℝ × ℝ) (ε : ℝ) :
     values univ (fun x w => ‖Odiag x - w‖ ≤ ε) id w = Icc (max w.1 w.2 - ε) (min w.1 w.2 + ε) := by
   ext x
@@ -890,9 +807,6 @@ theorem values_diag (w : ℝ × ℝ) (ε : ℝ) :
     have := min_le_right w.1 w.2
     exact ⟨abs_le.2 ⟨by linarith, by linarith⟩, abs_le.2 ⟨by linarith, by linarith⟩⟩
 
-/-- **The guard is strictly conservative for the diagonal reading.**  If `w₁ ≠ w₂`, at
-`c = min w₁ w₂ + ε` the direct test certifies `x ≤ c` while the guard with `R = Ravg`, gain `1`,
-fails. -/
 theorem guard_conservative_diag (w : ℝ × ℝ) (hw : w.1 ≠ w.2) (ε : ℝ) :
     values univ (fun x w => ‖Odiag x - w‖ ≤ ε) id w ⊆ Iic (min w.1 w.2 + ε) ∧
       ¬ (Ravg w + 1 * ε ≤ min w.1 w.2 + ε) := by
@@ -903,7 +817,6 @@ theorem guard_conservative_diag (w : ℝ × ℝ) (hw : w.1 ≠ w.2) (ε : ℝ) :
     · rw [min_eq_left h.le]; linarith
     · rw [min_eq_right h.le]; linarith
 
-/-- A concrete instance: `w = (0, 1)`, `ε = 1`, `c = 1`. -/
 theorem guard_conservative_example :
     values univ (fun x w => ‖Odiag x - w‖ ≤ 1) id ((0 : ℝ), (1 : ℝ)) ⊆ Iic 1 ∧
       ¬ (Ravg (0, 1) + 1 * 1 ≤ (1 : ℝ)) := by
@@ -913,64 +826,18 @@ theorem guard_conservative_example :
 
 end Guard
 
-/-! ## Corollaries: the earlier experimental declarations -/
+section ExactTolerance
 
-section Corollaries
-
-variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
-  [NormedSpace ℝ W]
-
-/-- The bound a linear recovery with gain `κ` gives on every compatible condition. -/
-theorem linear_recovery_bound {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    {O : V →ₗ[ℝ] W} {f : V →ₗ[ℝ] Z} {R : W →ₗ[ℝ] Z} (hR : R.comp O = f) {κ : ℝ}
-    (hκ : ∀ z, ‖R z‖ ≤ κ * ‖z‖) (hκ0 : 0 ≤ κ) {w : W} {ε : ℝ} {x : V}
-    (hx : ‖O x - w‖ ≤ ε) : ‖f x - R w‖ ≤ κ * ε := by
-  have e : f x - R w = R (O x - w) := by rw [map_sub, ← hR]; rfl
-  rw [e]; exact (hκ _).trans (mul_le_mul_of_nonneg_left hx hκ0)
-
-/-- **`Cascade.Observation.Recovery.guarded_decision`**, proved again as an instance of
-`guard_accepts` with `Γ = univ` and `P x w := ‖O x - w‖ ≤ ε`. -/
-example {O : V →ₗ[ℝ] W} {f : V →ₗ[ℝ] ℝ} {R : W →ₗ[ℝ] ℝ} (hR : R.comp O = f)
-    {κ : ℝ} (hκ : ∀ z, ‖R z‖ ≤ κ * ‖z‖) (hκ0 : 0 ≤ κ) {w : W} {ε c : ℝ}
-    (hmargin : R w + κ * ε ≤ c) {x : V} (hx : ‖O x - w‖ ≤ ε) : f x ≤ c := by
-  have hsub := guard_accepts (Γ := Set.univ) (P := fun x w => ‖O x - w‖ ≤ ε) (f := f) (R := R)
-    (w := w) (fun y hy => by
-      have := linear_recovery_bound hR hκ hκ0 hy.2
-      rw [Real.norm_eq_abs] at this
-      linarith [(abs_le.1 this).2]) hmargin
-  exact hsub ⟨x, ⟨trivial, hx⟩, rfl⟩
-
-/-- **`Cascade.Observation.Recovery.target_error_bound`**, proved again from `confusable_norm_iff`
-(two conditions compatible with one reading are within `2ε` in output). -/
-example {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    {O : V →ₗ[ℝ] W} {F : V →ₗ[ℝ] Z} {κ : ℝ}
-    (hκ : ∀ x, ‖F x‖ ≤ κ * ‖O x‖) (hκ0 : 0 ≤ κ) {w : W} {ε : ℝ} {x x' : V}
-    (hx : ‖O x - w‖ ≤ ε) (hx' : ‖O x' - w‖ ≤ ε) : ‖F x - F x'‖ ≤ 2 * κ * ε := by
-  have h1 : ‖O (x - x')‖ ≤ 2 * ε := by
-    rw [map_sub]
-    exact (confusable_norm_iff (O x) (O x')).1 ⟨w, by rw [norm_sub_rev]; exact hx,
-      by rw [norm_sub_rev]; exact hx'⟩
-  calc ‖F x - F x'‖ = ‖F (x - x')‖ := by rw [map_sub]
-    _ ≤ κ * ‖O (x - x')‖ := hκ _
-    _ ≤ κ * (2 * ε) := mul_le_mul_of_nonneg_left h1 hκ0
-    _ = 2 * κ * ε := by ring
-
-end Corollaries
-
-section CorollaryA06
-
-/-- **`Cascade.Observation.Recovery.LocalRankLimit.tolerance_resolved`**, proved again: the exact reading
-`Cascade.Observation.Recovery.LocalRankLimit.h` settles `x² ≤ 1` at every reading (the value factors through the reading),
-translated by `settled_exact_iff_resolves_decide`. -/
+/-- The value `x²` factors through the exact reading `x²`, so every reading settles `x² ≤ 1`. -/
 example :
-    Cascade.Observation.Resolves Set.univ Recovery.LocalRankLimit.h (fun x => decide (x ^ 2 ≤ 1)) := by
+    Cascade.Observation.Resolves Set.univ (fun x : ℝ => x ^ 2) (fun x => decide (x ^ 2 ≤ 1)) := by
   classical
-  have := (settled_exact_iff_resolves_decide (Γ := Set.univ) (O := Recovery.LocalRankLimit.h)
-    (f := Recovery.LocalRankLimit.h)
+  have := (settled_exact_iff_resolves_decide (Γ := Set.univ) (O := fun x : ℝ => x ^ 2)
+    (f := fun x : ℝ => x ^ 2)
     (C := Set.Iic 1)).1 (settled_exact_of_factor id (fun _ _ => rfl))
   intro x hx y hy hxy
   exact decide_eq_decide.2 (decide_eq_decide.1 (this x hx y hy hxy))
 
-end CorollaryA06
+end ExactTolerance
 
 end Cascade.Observation.ReadingVerdicts

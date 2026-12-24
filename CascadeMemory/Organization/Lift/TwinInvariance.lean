@@ -1,39 +1,28 @@
 import Organization.Lift
-import Cascade.Abstraction
 import CascadeMemory.Organization.Lift.Visibility
-import CascadeMemory.Organization.Lift.RegionRoutes
 
 open Cascade.Organization.Lift.Visibility (fold inc2 inc3)
 
-
 /-!
-# Critic review of A001 (critic-1)
+# Lifts under maps of participants
 
-C1: the TransGen strengthening that makes Book II's `tc_of_tc_lift` (not just Book I's `zoom_exact`)
-a corollary of one every-pair theorem.
+The every-pair and coverage lifts are invariant under any surjective map of participants along which membership of the
+wholes and the relation are both pulled back exactly (`all_pullback_iff`, `cov_pullback_iff`).  For coverage and the
+some-pair lift it is enough that the surjection preserves the relation and lifts each related target
+(`cov_ex_iff_of_lifts`).
 
-C2: the separating notion for twins.  `All` and `Cov` are invariant under any *strict surjective*
-participant map (adding twins in the strict sense, where the twin's relation to itself and to its
-original is also copied); under a *lax* twin (relations to the old participants copied, the twin's
-self-relation not) `Cov` survives but `All` fails.
+A surjection with exact pullbacks adds strict twins: a twin is in the same wholes as its original, and the relation of
+a twin to itself and to its original is copied too. For a lax twin, whose relations to the old participants are copied
+and whose relation to itself is not, coverage survives and the every-pair lift can fail, as in a whole compared with
+itself (`lax_twin`).
+The map `Visibility.fold` pulls membership and a relation back exactly and is not surjective (`twin_strict`).
 -/
 
 namespace Cascade.Organization.Lift.TwinInvariance
 open _root_.Organization.Lift
 
-/-! ## C1 -/
-section C1
-variable {X : Type} {𝒱 : Set (Set X)} {R : X → X → Prop}
-
-
-example : @tc_of_tc_lift_derived = @Organization.Lift.tc_of_tc_lift := rfl
-end C1
-
-/-! ## C2: twins -/
-section C2
 variable {P P' W : Type}
 
-/-- A strict participant map: incidence and relation are pulled back exactly. -/
 theorem all_pullback_iff (g : P' → P) (hg : Function.Surjective g) (R : P → P → Prop)
     (U V : Set P) :
     All (fun x y => R (g x) (g y)) (g ⁻¹' U) (g ⁻¹' V) ↔ All R U V := by
@@ -43,22 +32,26 @@ theorem all_pullback_iff (g : P' → P) (hg : Function.Surjective g) (R : P → 
     exact h a' ha b' hb
   · intro h a ha b hb; exact h _ ha _ hb
 
+theorem cov_ex_iff_of_lifts {g : P' → P} (hg : Function.Surjective g) {R : P → P → Prop} {R' : P' → P' → Prop}
+    (hR : ∀ x y, R' x y → R (g x) (g y)) (hback : ∀ x b, R (g x) b → ∃ y, g y = b ∧ R' x y) (U V : Set P) :
+    (Cov R' (g ⁻¹' U) (g ⁻¹' V) ↔ Cov R U V) ∧ (Ex R' (g ⁻¹' U) (g ⁻¹' V) ↔ Ex R U V) := by
+  refine ⟨⟨fun h a ha => ?_, fun h x hx => ?_⟩, fun ⟨x, hx, y, hy, h⟩ => ⟨g x, hx, g y, hy, hR x y h⟩, ?_⟩
+  · obtain ⟨x, rfl⟩ := hg a
+    obtain ⟨y, hy, h⟩ := h x ha
+    exact ⟨g y, hy, hR x y h⟩
+  · obtain ⟨b, hb, h⟩ := h _ hx
+    obtain ⟨y, rfl, h'⟩ := hback x b h
+    exact ⟨y, hb, h'⟩
+  · rintro ⟨a, ha, b, hb, h⟩
+    obtain ⟨x, rfl⟩ := hg a
+    obtain ⟨y, rfl, h'⟩ := hback x b h
+    exact ⟨x, ha, y, hb, h'⟩
+
 theorem cov_pullback_iff (g : P' → P) (hg : Function.Surjective g) (R : P → P → Prop)
     (U V : Set P) :
-    Cov (fun x y => R (g x) (g y)) (g ⁻¹' U) (g ⁻¹' V) ↔ Cov R U V := by
-  constructor
-  · intro h a ha
-    obtain ⟨a', rfl⟩ := hg a
-    obtain ⟨b', hb', r⟩ := h a' ha
-    exact ⟨g b', hb', r⟩
-  · intro h a ha
-    obtain ⟨b, hb, r⟩ := h _ ha
-    obtain ⟨b', rfl⟩ := hg b
-    exact ⟨b', hb, r⟩
+    Cov (fun x y => R (g x) (g y)) (g ⁻¹' U) (g ⁻¹' V) ↔ Cov R U V :=
+  (cov_ex_iff_of_lifts hg (fun _ _ => id) (fun _ b h => let ⟨y, e⟩ := hg b; ⟨y, e, e ▸ h⟩) U V).1
 
-/-- **Lax twin breaks `All`**: one participant `false` with `R false false`; the twin `true` copies
-every relation to and from the old participant (`R true false`, `R false true`) but not a
-self-loop.  `All` on the one whole fails; `Cov` survives. -/
 theorem lax_twin :
     All (fun (_ _ : Unit) => True) Set.univ Set.univ ∧
     (let R' : Bool → Bool → Prop := fun x y => ¬ (x = true ∧ y = true)
@@ -75,6 +68,5 @@ theorem twin_strict :
     ¬ Function.Surjective fold := by
   refine ⟨by unfold inc3 inc2 fold; decide, by unfold fold; decide, ?_⟩
   intro h; obtain ⟨p, hp⟩ := h 1; revert p hp; unfold fold; decide
-end C2
 
 end Cascade.Organization.Lift.TwinInvariance

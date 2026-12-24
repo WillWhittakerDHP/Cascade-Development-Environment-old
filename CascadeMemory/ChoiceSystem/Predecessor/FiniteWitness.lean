@@ -1,36 +1,40 @@
 import Mathlib
 import CascadeMemory.ChoiceSystem.Predecessor.Basic
-import CascadeMemory.ChoiceSystem.Viability.FiniteSuccessors
+import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 import CascadeMemory.ChoiceSystem.Viability.Robust
+import CascadeMemory.Withdrawal.Core
 
 /-!
-# Choice-family predecessors and the finite-witness condition (B040)
+# Choice-family predecessors and the finite-witness condition
 
 The choice systems, their predecessor `P D = {s ∈ adm | ∃ c, en s c ∧ resp s c ⊆ D}`, the iterates
 `iter`, the limit `L` and the greatest post-fixed point `V` are those of
-`ChoiceSystem/Predecessor/Basic.lean`, which this file imports.
+`ChoiceSystem/Predecessor/Basic.lean`.
 
 `U` *defeats* `s` when every enabled choice at `s` has a response in `U`.  The *finite-witness
-condition* at `s` (`FW`) says that every set defeating `s` contains a finite subset defeating `s`.
+condition* at `s` (`FW`) says that every set defeating `s` contains a finite subset defeating `s`, that is, that the
+family of sets defeating `s` is compact in the sense of `Withdrawal.Compact` (`fw_iff_compact`).
 
-Main results.
 * `fw_iff_codirected`: for admitted `s`, `FW s` holds iff `P` commutes at `s` with the intersection
-  of every nonempty codirected family of sets.
+  of every nonempty codirected family of sets.  Nonemptiness cannot be dropped
+  (`Examples.Deadlock.empty_family_fails`).
 * `V_eq_L_of_fw`: if `FW` holds at every point of `L = ⋂ₙ Fₙ` (`F₀ = adm`, `Fₙ₊₁ = P Fₙ`), then the
   greatest post-fixed point `V` of `P` equals `L`.
-* `fw_of_finiteBasis`: a finite basis of enabled choices implies `FW`.
-* `ViabInstance`: at A08's `viabChoice T` (the singleton instance, whose `V` is the viability kernel)
-  `FW s ↔ succSet s` finite, recovering `Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc`
-  (hypothesis localized to `L`) by a second proof.
-* `RViabInstance`: at the A11 critic's `rviabChoice T` (the full-response-set instance, whose `V` is
-  controller-input, nature-response viability) a finite basis gives `V = L`.
-* Examples: `ExampleCofinite` (FW without finite basis); `ExampleCountable` (FW fails yet `P`
-  commutes with every ℕ-indexed intersection at the state); `fw_iff_chain` (countable state type:
-  ℕ-chain co-continuity at `s` implies `FW s`).
+* `fw_of_finiteBasis`: a finite basis of enabled choices implies `FW`; the converse fails
+  (`Examples.Cofinite`).
+* `fw_iff_chain`: on a countable state type, for admitted `s`, `FW s` holds iff `P` commutes at `s` with
+  the intersection of every antitone ℕ-chain.  On an uncountable one it can fail although `P` commutes
+  with every ℕ-indexed intersection (`Examples.Uncountable` in `ChoiceSystem/Predecessor/Limits.lean`).
+* `Examples.Viability`: for `viabChoice T`, whose choices are single admitted successors and whose `V`
+  is the viability kernel, `FW s` holds iff `succSet s`, the set of admitted successors of `s` over all inputs, is
+  finite.  So the kernel is the intersection of the formed sets when each state of that intersection has finitely
+  many admitted successors (`viab_eq_iInter_of_finiteSucc`).
 
-`Sys` and `viabChoice` are those of `Cascade.ChoiceSystem.Viability.FormedPresents`, and `succSet`
-and `rviabChoice` are those of `Cascade.ChoiceSystem.Viability`
-(`ChoiceSystem/Viability/Robust.lean`); this file imports them.
+For `rviabChoice T`, whose choices are the enabled inputs with all their responses and whose `V` is
+controller-input, nature-response viability, a finite basis at `s` is a finite set of enabled inputs
+`x₁ … x_k` such that every enabled input `x` has some `xⱼ` whose responses are all responses of `x`.
+`V_eq_L_of_finiteBasis` then says that the `∃ x ∀ s'` kernel is the limit if there is such a set at every
+state of `L`.
 -/
 
 set_option autoImplicit false
@@ -49,6 +53,15 @@ def Defeats (U : Set S) (s : S) : Prop := ∀ c, M.en s c → (M.resp s c ∩ U)
 def FW (s : S) : Prop :=
   ∀ U : Set S, Defeats M U s → ∃ F : Finset S, (↑F : Set S) ⊆ U ∧ Defeats M (↑F) s
 
+theorem fw_iff_compact (s : S) : FW M s ↔ Withdrawal.Compact {U | Defeats M U s} := by
+  constructor
+  · intro h U hU
+    obtain ⟨F, hF, hd⟩ := h U hU
+    exact ⟨↑F, hF, F.finite_toSet, hd⟩
+  · intro h U hU
+    obtain ⟨T, hT, hfin, hd⟩ := h U hU
+    exact ⟨hfin.toFinset, by simpa using hT, by simpa using hd⟩
+
 /-- A finite basis of enabled choices at `s`: finitely many enabled choices such that every
 enabled choice's response set contains the response set of one of them. -/
 def HasFiniteBasis (s : S) : Prop :=
@@ -58,7 +71,6 @@ theorem defeats_mono {U U' : Set S} {s : S} (h : U ⊆ U') (hU : Defeats M U s) 
     Defeats M U' s :=
   fun c hc => (hU c hc).mono (Set.inter_subset_inter_right _ h)
 
-/-- At an admitted state, failing `P D` is the same as being defeated by the complement of `D`. -/
 theorem not_mem_P_iff {D : Set S} {s : S} (hs : s ∈ M.adm) :
     s ∉ P M D ↔ Defeats M Dᶜ s := by
   constructor
@@ -76,8 +88,6 @@ theorem mem_P_iff_not_defeats {D : Set S} {s : S} (hs : s ∈ M.adm) :
     s ∈ P M D ↔ ¬ Defeats M Dᶜ s := by
   rw [← not_mem_P_iff M hs, not_not]
 
-/-- In a nonempty codirected family, finitely many points outside the intersection are all
-avoided by one member. -/
 theorem exists_mem_avoiding {𝒟 : Set (Set S)} (hne : 𝒟.Nonempty) (hdir : DirectedOn (· ⊇ ·) 𝒟)
     (F : Finset S) (hF : (↑F : Set S) ⊆ (⋂₀ 𝒟)ᶜ) : ∃ E ∈ 𝒟, ∀ t ∈ F, t ∉ E := by
   classical
@@ -99,9 +109,6 @@ theorem exists_mem_avoiding {𝒟 : Set (Set S)} (hne : 𝒟.Nonempty) (hdir : D
     · exact fun h => haDa (hE'Da h)
     · exact fun h => hEF t ht (hE'E h)
 
-/-- **Forward direction of the characterization.** Under the finite-witness condition at `s`,
-membership of `s` in `P D` for every member `D` of a nonempty codirected family gives
-membership in `P (⋂₀ 𝒟)`. -/
 theorem mem_P_sInter_of_fw {s : S} (hfw : FW M s) {𝒟 : Set (Set S)} (hne : 𝒟.Nonempty)
     (hdir : DirectedOn (· ⊇ ·) 𝒟) (h : ∀ D ∈ 𝒟, s ∈ P M D) : s ∈ P M (⋂₀ 𝒟) := by
   obtain ⟨D₀, hD₀⟩ := hne
@@ -113,8 +120,6 @@ theorem mem_P_sInter_of_fw {s : S} (hfw : FW M s) {𝒟 : Set (Set S)} (hne : �
   have hdefE : Defeats M Eᶜ s := defeats_mono M (fun t ht => hEF t ht) hFdef
   exact (not_mem_P_iff M hs).2 hdefE (h E hE)
 
-/-- **Exact pointwise characterization.** At an admitted state `s`, the finite-witness condition
-holds iff `P` commutes at `s` with the intersection of every nonempty codirected family. -/
 theorem fw_iff_codirected {s : S} (hs : s ∈ M.adm) :
     FW M s ↔ ∀ 𝒟 : Set (Set S), 𝒟.Nonempty → DirectedOn (· ⊇ ·) 𝒟 →
       (s ∈ P M (⋂₀ 𝒟) ↔ ∀ D ∈ 𝒟, s ∈ P M D) := by
@@ -148,8 +153,6 @@ theorem fw_iff_codirected {s : S} (hs : s ∈ M.adm) :
     rw [mem_P_iff_not_defeats M hs, compl_compl] at h2
     exact h2 hU
 
-/-- ℕ-indexed antitone chains: the finite-witness condition at `s` gives co-continuity of `P`
-at `s` along every antitone chain. -/
 theorem mem_P_iInter_of_fw {s : S} (hfw : FW M s) (D : ℕ → Set S) (hD : Antitone D)
     (h : ∀ n, s ∈ P M (D n)) : s ∈ P M (⋂ n, D n) := by
   have hdir : DirectedOn (· ⊇ ·) (Set.range D) := by
@@ -158,15 +161,12 @@ theorem mem_P_iInter_of_fw {s : S} (hfw : FW M s) (D : ℕ → Set S) (hD : Anti
   have h' := mem_P_sInter_of_fw M hfw (Set.range_nonempty D) hdir (by rintro _ ⟨n, rfl⟩; exact h n)
   rwa [Set.sInter_range] at h'
 
-/-- Localized: a point of `L` satisfying the finite-witness condition lies in `P L`. -/
 theorem mem_P_L_of_fw {s : S} (hsL : s ∈ L M) (hfw : FW M s) : s ∈ P M (L M) :=
   mem_P_iInter_of_fw M hfw (iter M) (iter_antitone M) fun n => Set.mem_iInter.1 hsL (n + 1)
 
-/-- **Corollary.** If the finite-witness condition holds at every point of `L`, then `V = L`. -/
 theorem V_eq_L_of_fw (h : ∀ s ∈ L M, FW M s) : V M = L M :=
   (V_sub_L M).antisymm ((P M).le_gfp fun s hs => mem_P_L_of_fw M hs (h s hs))
 
-/-- A finite basis of enabled choices implies the finite-witness condition. -/
 theorem fw_of_finiteBasis {s : S} (h : HasFiniteBasis M s) : FW M s := by
   classical
   obtain ⟨B, hBen, hB⟩ := h
@@ -182,13 +182,9 @@ theorem fw_of_finiteBasis {s : S} (h : HasFiniteBasis M s) : FW M s := by
     exact ⟨f b hb, hbc (hf b hb).1,
       Finset.mem_coe.2 (Finset.mem_image.2 ⟨⟨b, hb⟩, Finset.mem_attach _ _, rfl⟩)⟩
 
-/-- Under a finite basis at every point of `L`, `V = L`. -/
 theorem V_eq_L_of_finiteBasis (h : ∀ s ∈ L M, HasFiniteBasis M s) : V M = L M :=
   V_eq_L_of_fw M fun s hs => fw_of_finiteBasis M (h s hs)
 
-/-- **Countable state type.** The finite-witness condition at an admitted `s` is equivalent to
-co-continuity of `P` at `s` along antitone ℕ-chains: co-continuity along ℕ-chains implies the
-finite-witness condition (the converse holds for every state type, `mem_P_iInter_of_fw`). -/
 theorem fw_iff_chain [Countable S] {s : S} (hs : s ∈ M.adm) :
     FW M s ↔ ∀ D : ℕ → Set S, Antitone D → (∀ n, s ∈ P M (D n)) → s ∈ P M (⋂ n, D n) := by
   refine ⟨fun hfw D hD h => mem_P_iInter_of_fw M hfw D hD h, fun hchain => ?_⟩
@@ -216,7 +212,7 @@ theorem fw_iff_chain [Countable S] {s : S} (hs : s ∈ M.adm) :
 
 end General
 
-/-! ## Specialization (a): the viability kernel (A08's `viabChoice`), choices = admitted successors -/
+/-! ## The viability kernel: choices are admitted successors -/
 
 namespace Examples.Viability
 
@@ -237,8 +233,6 @@ theorem defeats_viabChoice_iff {U : Set S} {s : S} :
   · rintro h ⟨x, t⟩ ⟨hst, ht⟩
     exact ⟨t, rfl, h ⟨ht, x, hst⟩⟩
 
-/-- **3(a).** For the viability predecessor (A08's `viabChoice`), the finite-witness condition at `s`
-is exactly finiteness of the admitted successor set of `s`. -/
 theorem fw_viabChoice_iff (s : S) : FW (viabChoice T) s ↔ (succSet T s).Finite := by
   constructor
   · intro h
@@ -249,43 +243,13 @@ theorem fw_viabChoice_iff (s : S) : FW (viabChoice T) s ↔ (succSet T s).Finite
     · rw [Set.Finite.coe_toFinset]; exact (defeats_viabChoice_iff T).1 hU
     · rw [defeats_viabChoice_iff, Set.Finite.coe_toFinset]
 
-/-- **Localized finite-successor theorem**, recovered from the finite-witness condition.  Finitely
-many admitted successors at each state of the limit `L` (not every admitted state) suffice for the
-viability kernel to be the limit: this is the statement of
-`Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc`, proved here a second way, through
-`V_eq_L_of_fw` for the viability choice system. -/
-example (h : ∀ s ∈ L (viabChoice T), (succSet T s).Finite) : V (viabChoice T) = L (viabChoice T) :=
-  V_eq_L_of_fw _ fun s hs => (fw_viabChoice_iff T s).2 (h s hs)
+theorem _root_.Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc
+    (hfin : ∀ s ∈ L (viabChoice T), (succSet T s).Finite) : V (viabChoice T) = L (viabChoice T) :=
+  V_eq_L_of_fw _ fun s hs => (fw_viabChoice_iff T s).2 (hfin s hs)
 
 end Examples.Viability
 
-/-! ## Specialization (b): controller-input, nature-response viability (choices = enabled inputs,
-response = full response set) -/
-
-namespace Examples.RobustViability
-
-open Viability.FormedPresents (Sys)
-open ChoiceSystem.Viability (rviabChoice)
-
-variable {S X : Type} (T : Sys S X)
-
-theorem mem_P_rviabChoice_iff (D : Set S) (s : S) :
-    s ∈ P (Viability.rviabChoice T) D ↔
-      s ∈ T.adm ∧ ∃ x, (∃ s', T.step s x s') ∧ ∀ s', T.step s x s' → s' ∈ D :=
-  Iff.rfl
-
-/-- **3(b).** If at every state of the limit `L` finitely many enabled inputs `x₁ … x_k` are such
-that every enabled input `x` has some `xⱼ` whose responses are all responses of `x`, then the
-`∃ x ∀ s'` kernel is the limit (`D₀ = adm`, `Dₙ₊₁ = P Dₙ`). -/
-theorem rviab_eq_iInter_of_finiteBasis
-    (h : ∀ s ∈ L (Viability.rviabChoice T), ∃ B : Finset X, (∀ y ∈ B, ∃ s', T.step s y s') ∧
-      ∀ x, (∃ s', T.step s x s') → ∃ y ∈ B, ∀ s', T.step s y s' → T.step s x s') :
-    V (Viability.rviabChoice T) = L (Viability.rviabChoice T) :=
-  V_eq_L_of_finiteBasis _ h
-
-end Examples.RobustViability
-
-/-! ## Example 4(a): finite witnesses without a finite basis -/
+/-! ## Finite witnesses without a finite basis -/
 
 namespace Examples.Cofinite
 
@@ -323,50 +287,6 @@ theorem no_finiteBasis (s : ℕ) : ¬ HasFiniteBasis M s := by
 
 end Examples.Cofinite
 
-/-! ## Example 4(b): ℕ-chain co-continuity without finite witnesses -/
-
-namespace Examples.Countable
-
-/-- States ℝ, all admitted; a choice is a countable set `A`, with response set `Aᶜ`. -/
-def M : ChoiceSys ℝ (Set ℝ) where
-  adm := Set.univ
-  en _ A := A.Countable
-  resp _ A := Aᶜ
-
-theorem defeats_iff (U : Set ℝ) (s : ℝ) : Defeats M U s ↔ ¬ U.Countable := by
-  constructor
-  · intro h hU
-    obtain ⟨t, ht, htU⟩ := h U hU
-    exact ht htU
-  · intro h A hA
-    by_contra hne
-    apply h
-    refine hA.mono fun t htU => ?_
-    by_contra htA
-    exact hne ⟨t, htA, htU⟩
-
-theorem mem_P_iff (D : Set ℝ) (s : ℝ) : s ∈ P M D ↔ Dᶜ.Countable := by
-  rw [mem_P_iff_not_defeats M (Set.mem_univ s), defeats_iff, not_not]
-
-theorem not_fw (s : ℝ) : ¬ FW M s := by
-  intro h
-  obtain ⟨F, -, hF⟩ := h Set.univ ((defeats_iff _ s).2 Cardinal.not_countable_real)
-  exact (defeats_iff _ s).1 hF F.countable_toSet
-
-/-- `P` commutes at every state with the intersection of every ℕ-indexed family (antitone or not). -/
-theorem mem_P_iInter (s : ℝ) (D : ℕ → Set ℝ) (h : ∀ n, s ∈ P M (D n)) :
-    s ∈ P M (⋂ n, D n) := by
-  simp only [mem_P_iff] at h ⊢
-  rw [Set.compl_iInter]
-  exact Set.countable_iUnion h
-
-/-- Consequently codirected co-continuity fails at every state (by `fw_iff_codirected`). -/
-theorem not_codirected (s : ℝ) : ¬ ∀ 𝒟 : Set (Set ℝ), 𝒟.Nonempty → DirectedOn (· ⊇ ·) 𝒟 →
-    (s ∈ P M (⋂₀ 𝒟) ↔ ∀ D ∈ 𝒟, s ∈ P M D) :=
-  fun h => not_fw s ((fw_iff_codirected M (Set.mem_univ s)).2 h)
-
-end Examples.Countable
-
 /-! ## Boundary: the nonemptiness hypothesis on `𝒟` cannot be dropped -/
 
 namespace Examples.Deadlock
@@ -379,7 +299,6 @@ def M : ChoiceSys Unit Unit where
 
 theorem fw : FW M () := fun _ _ => ⟨∅, by simp, fun _ hc => hc.elim⟩
 
-/-- For the empty family the commutation fails, although `FW` holds. -/
 theorem empty_family_fails :
     ¬ ((() ∈ P M (⋂₀ (∅ : Set (Set Unit)))) ↔ ∀ D ∈ (∅ : Set (Set Unit)), () ∈ P M D) := by
   intro h

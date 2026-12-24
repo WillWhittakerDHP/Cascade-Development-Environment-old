@@ -3,32 +3,24 @@ import CascadeMemory.Support.Comparisons.Menus
 import CascadeMemory.Inquiry.Issues.ObstructionBreaking
 
 /-!
-# Cascade.Choice.Transversal.ExactConverses — exact converses, k-witness form, disturbing joint observations, comparison menus
+# Pair and k-element criteria, disturbing joint observations and comparison menus
 
-Research Lean (not adopted), commission B011, participant formalizer-4, against Cascade 1.0.1.
-Built on `Research/Choice/Transversal.lean` (namespace `Choice.Transversal`, commit
-531c21fcdd8aa8888cc8c03298d3c6e26c5e95a3), reusing `Sufficient`, `Breaks`, `Inseparable`,
-`jointCell`, `DownClosed`, `sufficient_iff_hits`, `sufficient_iff_separates_pairs`,
-`sufficient_partIssue_iff`.
-
-1. `PairCriterion`; `pairCriterion_sufficient_iff`: with `I` downward closed and `∅ ∈ I`, the pair
-   criterion implies sufficiency for every test family iff `I` is pairwise witnessed (B004).
-   `∅ ∈ I` is needed (`pairCriterion_needs_empty_mem`).
-2. `KWitnessed` (B004's `Cascade.Inquiry.Issues.ObstructionBreaking.KWitnessed`, encard form, imported; an earlier version of
-   this file copied it verbatim, when B004's files were absent here), `KCriterion`; `sufficient_iff_kCriterion`, `kCriterion_sufficient_iff`,
-   `kCriterion_needs_empty_mem`.
+1. `PairCriterion`: for `I` downward closed with `∅ ∈ I`, it implies sufficiency for the empty choice of any one test
+   family, on every state, iff `I` is pairwise witnessed (`pairwiseWitnessed_iff_forall_empty`), and then for every
+   choice of every test family (`sufficient_iff_separates_pairs`).  `∅ ∈ I` is needed: for the empty issue the
+   implication holds too, though it is not pairwise witnessed (`BoundaryWitnesses.pairCriterion_empty_issue`).
+2. `KCriterion`, for `Inquiry.Issues.ObstructionBreaking.KWitnessed` issues, in the same way
+   (`sufficient_iff_kCriterion`, `kWitnessed_iff_forall_empty`); the pair criterion is the case `k = 2`
+   (`kCriterion_two_iff`).  `∅ ∈ I` is needed in the first (`kCriterion_needs_empty_mem`).
 3. Disturbing joint observation `tJ : Set ι → X → P`.  It is a test family indexed by choices, and
    sufficiency of the choice `J` for it is `Sufficient I tJ {J} Γ`: ordinary sufficiency of the one
-   compound test `J` (no separate definition).  `MeetAt`, `HitsD`.
-   (a) `tEx`: sufficient for `{false}`, not for `{false, true}`;
-   (b) `sufficient_compound_iff_hits` under `MeetAt`;
-   (c) `meetAt_iff_forall_iff`: `MeetAt tJ J Γ` holds iff the hitting characterization holds for
-   every downward-closed issue (indeed two specific issues suffice).
-   The original setting is the instance `ofTests` (`sufficient_ofTests_iff`, `meetAt_ofTests`).
-4. B010 comparison menus: for `Cascade.Support.Comparisons.Agree`, `Settles`
-   (Support/Comparisons/Menus.lean, §1), `ComparisonMenus.settles_iff_sufficient`: settling is
-   sufficiency; with `Cascade.Choice.Transversal.sufficient_partIssue_iff` it gives
-   `Cascade.Support.Comparisons.settles_iff_separates`.
+   compound test `J`.  `MeetAt tJ J Γ` holds iff the compound test `J` and the single tests of `J` are equally
+   sufficient for every downward-closed issue (`meetAt_iff_forall_sufficient_iff`).  Tests that do not disturb each
+   other are the instance `ofTests` (`sufficient_ofTests_iff`, `meetAt_ofTests`).  For `tEx` the meet condition fails
+   at `{false, true}` and holds at its proper subsets (`tEx_not_meetAt`, `tEx_meetAt_of_ssubset`).
+4. Comparison menus: `ComparisonMenus.settles_iff_sufficient`: a menu settling a decision
+   (`Cascade.Support.Comparisons.Settles`) is sufficiency for the partition issue of the decision, with the rivals as
+   situations and the comparisons as tests.
 -/
 
 namespace Cascade.Choice.Transversal.ExactConverses
@@ -46,8 +38,7 @@ theorem jointCell_empty (t : ι → X → O) (Γ : Set X) (x : X) : jointCell t 
   ext y
   simp [jointCell]
 
-/-- The empty choice is sufficient on `Γ` iff `Γ` resolves (given `∅ ∈ I` and downward closure). -/
-theorem sufficient_empty_iff {I : Issue X} (t : ι → X → O) {Γ : Set X} (hI : DownClosed I)
+theorem sufficient_empty_iff {I : Issue X} (t : ι → X → O) {Γ : Set X} (hI : IsLowerSet I)
     (h0 : (∅ : Set X) ∈ I) : Sufficient I t ∅ Γ ↔ Γ ∈ I := by
   constructor
   · intro h
@@ -56,11 +47,11 @@ theorem sufficient_empty_iff {I : Issue X} (t : ι → X → O) {Γ : Set X} (hI
     · have := h x hx
       rwa [jointCell_empty] at this
   · intro h x _
-    exact hI Γ _ (jointCell_subset x) h
+    exact hI (jointCell_subset x) h
 
 end Empty
 
-/-! ## 1. The pair criterion and its exact converse -/
+/-! ## 1. The pair criterion -/
 
 section Pair
 
@@ -69,46 +60,6 @@ variable {X : Type}
 /-- The choice `J` separates every pair of `Γ` that does not resolve `I`. -/
 def PairCriterion {ι O : Type} (I : Issue X) (t : ι → X → O) (J : Set ι) (Γ : Set X) : Prop :=
   ∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set X) ∉ I → ∃ i ∈ J, t i x ≠ t i y
-
-/-- **1.** For a downward-closed issue with `∅ ∈ I`: the pair criterion is a sufficient condition
-for sufficiency, for every family of tests and every state, exactly when `I` is pairwise
-witnessed.  (`←` is `sufficient_iff_separates_pairs`; `→` uses the empty choice.) -/
-theorem pairCriterion_sufficient_iff {I : Issue X} (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I) :
-    (∀ (ι O : Type) (t : ι → X → O) (J : Set ι) (Γ : Set X),
-        PairCriterion I t J Γ → Sufficient I t J Γ) ↔ PairwiseWitnessed I := by
-  constructor
-  · intro h Γ hpairs
-    have hs := h Empty Unit (fun _ _ => ()) ∅ Γ
-      (fun x hx y hy hxy => absurd (hpairs x hx y hy) hxy)
-    exact (sufficient_empty_iff _ hI h0).1 hs
-  · intro hP ι O t J Γ hc
-    exact (sufficient_iff_separates_pairs hI hP).2 hc
-
-/-- **1, fixed types.** The same with tests indexed by `Unit` and valued in `Bool` only. -/
-theorem pairCriterion_sufficient_iff_fixed {I : Issue X} (hI : DownClosed I)
-    (h0 : (∅ : Set X) ∈ I) :
-    (∀ (t : Unit → X → Bool) (J : Set Unit) (Γ : Set X),
-        PairCriterion I t J Γ → Sufficient I t J Γ) ↔ PairwiseWitnessed I := by
-  constructor
-  · intro h Γ hpairs
-    have hs := h (fun _ _ => true) ∅ Γ (fun x hx y hy hxy => absurd (hpairs x hx y hy) hxy)
-    exact (sufficient_empty_iff _ hI h0).1 hs
-  · intro hP t J Γ hc
-    exact (sufficient_iff_separates_pairs hI hP).2 hc
-
-/-- **1, boundary.** `∅ ∈ I` is needed: the empty issue is downward closed, the pair criterion
-implies sufficiency for it (both force `Γ = ∅`, resp. hold vacuously there), yet it is not
-pairwise witnessed. -/
-theorem pairCriterion_needs_empty_mem :
-    DownClosed (∅ : Issue X) ∧
-    (∀ (ι O : Type) (t : ι → X → O) (J : Set ι) (Γ : Set X),
-        PairCriterion (∅ : Issue X) t J Γ → Sufficient (∅ : Issue X) t J Γ) ∧
-    ¬ PairwiseWitnessed (∅ : Issue X) := by
-  refine ⟨fun _ _ _ h => absurd h (Set.notMem_empty _), ?_, fun h =>
-    Set.notMem_empty _ (h ∅ fun x hx => absurd hx (Set.notMem_empty _))⟩
-  intro ι O t J Γ hc x hx
-  obtain ⟨i, -, hne⟩ := hc x hx x hx (Set.notMem_empty _)
-  exact absurd rfl hne
 
 end Pair
 
@@ -124,46 +75,49 @@ open Inquiry.Issues.ObstructionBreaking (KWitnessed)
 def KCriterion (k : ℕ) (I : Issue X) (t : ι → X → O) (J : Set ι) (Γ : Set X) : Prop :=
   ∀ T ⊆ Γ, T.encard ≤ k → T ∉ I → ∃ i ∈ J, Breaks t i T
 
-/-- **2.** For a downward-closed, k-witnessed issue with `∅ ∈ I`, a choice is sufficient iff it
-breaks every non-resolving subset of `Γ` of at most `k` elements.  No finiteness. -/
 theorem sufficient_iff_kCriterion {k : ℕ} {I : Issue X} {t : ι → X → O} {J : Set ι}
-    {Γ : Set X} (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I) (hk : KWitnessed k I) :
+    {Γ : Set X} (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I) (hk : KWitnessed k I) :
     Sufficient I t J Γ ↔ KCriterion k I t J Γ := by
-  rw [sufficient_iff_hits hI]
-  constructor
-  · intro h T hT _ hTI
-    rcases T.eq_empty_or_nonempty with rfl | hne
-    · exact absurd h0 hTI
-    · exact h T hT hne hTI
-  · intro h S hS _ hSI
-    by_contra hc
-    push_neg at hc
-    apply hSI
-    apply hk S
-    intro T hTS hTk
-    by_contra hTI
-    obtain ⟨i, hi, hb⟩ := h T (hTS.trans hS) hTk hTI
-    exact hc i hi (hb.mono hTS)
+  have := sufficient_union_iff_of_cofinal (t := t) (A := ∅) (B := J) (Γ := Γ) (C := {T | T.encard ≤ k ∧ T ∉ I}) hI
+    (fun T hT _ => ⟨Set.nonempty_iff_ne_empty.2 fun e => hT.2 (e ▸ h0), hT.2⟩) fun S ⟨_, _, hSI, _⟩ => by
+      by_contra hc
+      exact hSI (hk S fun T hT hTk => by_contra fun hn => hc ⟨T, ⟨hTk, hn⟩, hT⟩)
+  rw [Set.empty_union] at this
+  rw [this]
+  exact ⟨fun h T hT hk hn => h T ⟨hk, hn⟩ hT fun _ h => h.elim, fun h T hT hΓ _ => h T hΓ hT.1 hT.2⟩
 
-/-- **2, exact converse.** For downward-closed `I` with `∅ ∈ I`: the k-criterion implies
-sufficiency for every family of tests and every state exactly when `I` is k-witnessed. -/
-theorem kCriterion_sufficient_iff (k : ℕ) {I : Issue X} (hI : DownClosed I)
-    (h0 : (∅ : Set X) ∈ I) :
-    (∀ (ι O : Type) (t : ι → X → O) (J : Set ι) (Γ : Set X),
-        KCriterion k I t J Γ → Sufficient I t J Γ) ↔ KWitnessed k I := by
-  constructor
-  · intro h Γ hsmall
-    have hs := h Empty Unit (fun _ _ => ()) ∅ Γ
-      (fun T hT hTk hTI => absurd (hsmall T hT hTk) hTI)
-    exact (sufficient_empty_iff _ hI h0).1 hs
-  · intro hk ι O t J Γ hc
-    exact (sufficient_iff_kCriterion hI h0 hk).2 hc
+theorem kWitnessed_iff_forall_empty {k : ℕ} {I : Issue X} (t : ι → X → O) (hI : IsLowerSet I)
+    (h0 : (∅ : Set X) ∈ I) : KWitnessed k I ↔ ∀ Γ, KCriterion k I t ∅ Γ → Sufficient I t ∅ Γ :=
+  ⟨fun hk _ => (sufficient_iff_kCriterion hI h0 hk).2, fun h Γ hs =>
+    (sufficient_empty_iff t hI h0).1 (h Γ fun T hT hk hn => (hn (hs T hT hk)).elim)⟩
 
-/-- **2, boundary.** `∅ ∈ I` is needed in `sufficient_iff_kCriterion`: the empty issue is
-k-witnessed for every `k`, every choice is (vacuously) sufficient on `∅`, but the k-criterion fails
-there (the subset `∅` does not resolve and nothing breaks it). -/
+theorem kCriterion_two_iff {I : Issue X} {t : ι → X → O} {J : Set ι} {Γ : Set X} (h0 : (∅ : Set X) ∈ I) :
+    KCriterion 2 I t J Γ ↔ PairCriterion I t J Γ := by
+  constructor
+  · intro h x hx y hy hn
+    obtain ⟨i, hi, a, ha, b, hb, hne⟩ := h {x, y} (Set.pair_subset hx hy)
+      ((Set.encard_insert_le _ _).trans (by rw [Set.encard_singleton]; exact one_add_one_eq_two.le)) hn
+    refine ⟨i, hi, fun e => hne ?_⟩
+    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp [e]
+  · intro h T hT hk hn
+    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.2 fun e : T = ∅ => hn (e ▸ h0)
+    have : ∃ y ∈ T, ({x, y} : Set X) = T := by
+      by_cases hs : T = {x}
+      · exact ⟨x, hx, by simp [hs]⟩
+      · obtain ⟨y, hy, hne⟩ := ((Set.nontrivial_iff_ne_singleton hx).2 hs).exists_ne x
+        exact ⟨y, hy, (Set.finite_of_encard_le_coe hk).eq_of_subset_of_encard_le' (Set.pair_subset hx hy)
+          (by rw [Set.encard_pair hne.symm]; exact hk)⟩
+    obtain ⟨y, hy, rfl⟩ := this
+    obtain ⟨i, hi, hne⟩ := h x (hT hx) y (hT hy) hn
+    exact ⟨i, hi, x, hx, y, hy, hne⟩
+
+theorem pairwiseWitnessed_iff_forall_empty {I : Issue X} (t : ι → X → O) (hI : IsLowerSet I)
+    (h0 : (∅ : Set X) ∈ I) : PairwiseWitnessed I ↔ ∀ Γ, PairCriterion I t ∅ Γ → Sufficient I t ∅ Γ := by
+  rw [Inquiry.Issues.ObstructionBreaking.pairwiseWitnessed_iff_kWitnessed_two, and_iff_left h0]
+  simpa only [kCriterion_two_iff h0] using kWitnessed_iff_forall_empty (k := 2) t hI h0
+
 theorem kCriterion_needs_empty_mem (k : ℕ) (t : ι → X → O) (J : Set ι) :
-    DownClosed (∅ : Issue X) ∧ KWitnessed k (∅ : Issue X) ∧
+    IsLowerSet (∅ : Issue X) ∧ KWitnessed k (∅ : Issue X) ∧
     Sufficient (∅ : Issue X) t J ∅ ∧ ¬ KCriterion k (∅ : Issue X) t J ∅ := by
   refine ⟨fun _ _ _ h => absurd h (Set.notMem_empty _), fun Γ h => ?_,
     fun x hx => absurd hx (Set.notMem_empty _), fun h => ?_⟩
@@ -192,69 +146,11 @@ single test `tJ {i}`, `i ∈ J`, does. -/
 def MeetAt (tJ : Set ι → X → P) (J : Set ι) (Γ : Set X) : Prop :=
   ∀ x ∈ Γ, ∀ y ∈ Γ, (tJ J x = tJ J y ↔ ∀ i ∈ J, tJ {i} x = tJ {i} y)
 
-/-- The hitting characterization with single tests `tJ {i}`. -/
-def HitsD (I : Issue X) (tJ : Set ι → X → P) (J : Set ι) (Γ : Set X) : Prop :=
-  ∀ S ⊆ Γ, S.Nonempty → S ∉ I → ∃ i ∈ J, Breaks (single tJ) i S
+variable {tJ : Set ι → X → P} {J : Set ι} {Γ : Set X}
 
-variable {I : Issue X} {tJ : Set ι → X → P} {J : Set ι} {Γ : Set X}
-
-theorem jointCell_compound_eq_single (h : MeetAt tJ J Γ) {x : X} (hx : x ∈ Γ) :
-    jointCell tJ {J} Γ x = jointCell (single tJ) J Γ x := by
-  ext y
-  simp only [jointCell, single, Set.mem_setOf_eq, Set.mem_singleton_iff, forall_eq]
-  constructor
-  · rintro ⟨hy, he⟩; exact ⟨hy, (h y hy x hx).1 he⟩
-  · rintro ⟨hy, he⟩; exact ⟨hy, (h y hy x hx).2 he⟩
-
-/-- Under the meet condition, disturbing sufficiency is ordinary sufficiency of the single tests. -/
-theorem sufficient_compound_iff_single (h : MeetAt tJ J Γ) :
-    Sufficient I tJ {J} Γ ↔ Sufficient I (single tJ) J Γ := by
-  constructor
-  · intro hs x hx; rw [← jointCell_compound_eq_single h hx]; exact hs x hx
-  · intro hs x hx; rw [jointCell_compound_eq_single h hx]; exact hs x hx
-
-/-- **3(b).** Under the meet condition at `J` on `Γ` (and downward closure), `J` is sufficient for
-the joint observation iff every nonempty non-resolving subset of `Γ` is broken by a single test
-`tJ {i}`, `i ∈ J`. -/
-theorem sufficient_compound_iff_hits (hI : DownClosed I) (h : MeetAt tJ J Γ) :
-    Sufficient I tJ {J} Γ ↔ HitsD I tJ J Γ := by
-  rw [sufficient_compound_iff_single h]
-  exact sufficient_iff_hits hI
-
-/-- **3(b)+(c).** The meet condition at `J` on `Γ` is exactly what makes the single-test hitting
-characterization valid at `J` on `Γ` for every downward-closed issue.  For the converse (3(c)) two
-issues suffice: the `Inseparable` sets of the single tests (for `→`) and the partition issue of
-`tJ J` (for `←`). -/
-theorem meetAt_iff_forall_iff :
-    MeetAt tJ J Γ ↔ ∀ I : Issue X, DownClosed I → (Sufficient I tJ {J} Γ ↔ HitsD I tJ J Γ) := by
-  refine ⟨fun h _ hI => sufficient_compound_iff_hits hI h, fun h => ?_⟩
-  intro x hx y hy
-  constructor
-  · intro hxy i hi
-    let I2 : Issue X := {S | Inseparable (single tJ) J S}
-    have hd : DownClosed I2 := fun s u hus hs i hi a ha b hb => hs i hi a (hus ha) b (hus hb)
-    have hhits : HitsD I2 tJ J Γ := fun S _ _ hSI => by
-      by_contra hc
-      push_neg at hc
-      exact hSI (inseparable_iff_not_breaks.2 hc)
-    have hsuff := (h I2 hd).2 hhits
-    exact hsuff x hx i hi x ⟨hx, fun _ _ => rfl⟩ y
-      ⟨hy, fun K hK => by rw [Set.mem_singleton_iff.1 hK]; exact hxy.symm⟩
-  · intro hall
-    by_contra hne
-    let I1 : Issue X := {S | ∃ c, ∀ a ∈ S, tJ J a = c}
-    have hd : DownClosed I1 := fun s u hus ⟨c, hc⟩ => ⟨c, fun a ha => hc a (hus ha)⟩
-    have hsuff : Sufficient I1 tJ {J} Γ := fun z _ => ⟨tJ J z, fun a ha => ha.2 J rfl⟩
-    have hnot : ({x, y} : Set X) ∉ I1 := by
-      rintro ⟨c, hc⟩
-      exact hne ((hc x (Or.inl rfl)).trans (hc y (Or.inr rfl)).symm)
-    obtain ⟨i, hi, a, ha, b, hb, hab⟩ := (h I1 hd).1 hsuff {x, y}
-      (Set.insert_subset hx (Set.singleton_subset_iff.2 hy)) ⟨x, Or.inl rfl⟩ hnot
-    have key : ∀ z ∈ ({x, y} : Set X), single tJ i z = tJ {i} x := by
-      rintro z (rfl | rfl)
-      · rfl
-      · exact (hall i hi).symm
-    exact hab ((key a ha).trans (key b hb).symm)
+theorem meetAt_iff_forall_sufficient_iff :
+    MeetAt tJ J Γ ↔ ∀ I : Issue X, IsLowerSet I → (Sufficient I tJ {J} Γ ↔ Sufficient I (single tJ) J Γ) := by
+  rw [forall_sufficient_iff_iff]; simp [MeetAt, single]
 
 end Disturbing
 
@@ -280,22 +176,17 @@ theorem ofTests_eq_iff (t : ι → X → O) (J : Set ι) (x y : X) :
     · simp [ofTests, hi, h i hi]
     · simp [ofTests, hi]
 
-/-- Fixed test families always satisfy the meet condition. -/
 theorem meetAt_ofTests (t : ι → X → O) (J : Set ι) (Γ : Set X) : MeetAt (ofTests t) J Γ := by
   intro x _ y _
   simp only [ofTests_eq_iff, Set.mem_singleton_iff, forall_eq]
 
-/-- Sufficiency of the compound test `J` of `ofTests t` is sufficiency of the choice `J` of `t`. -/
 theorem sufficient_ofTests_iff {I : Issue X} (t : ι → X → O) (J : Set ι) (Γ : Set X) :
-    Sufficient I (ofTests t) {J} Γ ↔ Sufficient I t J Γ := by
-  have hc : ∀ x, jointCell (ofTests t) {J} Γ x = jointCell t J Γ x := fun x => by
-    ext y
-    simp only [jointCell, Set.mem_setOf_eq, Set.mem_singleton_iff, forall_eq, ofTests_eq_iff]
-  simp only [Sufficient, hc]
+    Sufficient I (ofTests t) {J} Γ ↔ Sufficient I t J Γ :=
+  sufficient_congr (by simp [ofTests_eq_iff])
 
 end OfTests
 
-/-! ### 3(a). A non-monotone witness -/
+/-! ### The meet condition at every proper subset and not at the set -/
 
 section Example
 
@@ -308,41 +199,26 @@ theorem tEx_false (x : Bool) : tEx {false} x = x := by simp [tEx]
 
 theorem tEx_both (x : Bool) : tEx {false, true} x = «false» := by simp [tEx]
 
-/-- **3(a).** `{a}` is sufficient for the partition issue of the identity. -/
-theorem tEx_sufficient_a : Sufficient (partIssue (id : Bool → Bool)) tEx {{false}} Set.univ := by
-  intro x _
-  refine ⟨x, fun w hw => ?_⟩
-  have h : tEx {false} w = tEx {false} x := hw.2 _ rfl
-  simpa [tEx_false] using h
-
-/-- **3(a).** ... but `{a, b}` is not: sufficiency is not monotone for disturbing joint observations
-(contrast `Cascade.Choice.Transversal.sufficient_mono`). -/
-theorem tEx_not_sufficient_ab :
-    ¬ Sufficient (partIssue (id : Bool → Bool)) tEx {{false, true}} Set.univ := by
-  intro h
-  obtain ⟨a, ha⟩ := h false trivial
-  have h1 : id true = a := ha true
-    ⟨trivial, fun K hK => by rw [Set.mem_singleton_iff.1 hK, tEx_both, tEx_both]⟩
-  have h2 : id false = a := ha false ⟨trivial, fun _ _ => rfl⟩
-  exact absurd (h1.trans h2.symm) (by decide)
-
-/-- The meet condition fails at `{a, b}`, as 3(b) requires (otherwise monotonicity would hold). -/
 theorem tEx_not_meetAt : ¬ MeetAt tEx {false, true} Set.univ := by
   intro h
   have := (h true trivial false trivial).1 (by rw [tEx_both, tEx_both]) false (Or.inl rfl)
   rw [tEx_false, tEx_false] at this
   exact absurd this (by decide)
 
-/-- **3(a), packaged.** -/
-theorem disturbing_not_monotone :
-    ({false} : Set Bool) ⊆ {false, true} ∧
-    Sufficient (partIssue (id : Bool → Bool)) tEx {{false}} Set.univ ∧
-    ¬ Sufficient (partIssue (id : Bool → Bool)) tEx {{false, true}} Set.univ :=
-  ⟨Set.singleton_subset_iff.2 (Or.inl rfl), tEx_sufficient_a, tEx_not_sufficient_ab⟩
+theorem tEx_meetAt_of_ssubset {J : Set Bool} (hJ : J ⊂ {false, true}) : MeetAt tEx J Set.univ := by
+  obtain rfl | ⟨i, rfl⟩ : J = ∅ ∨ ∃ i, J = {i} := by
+    refine J.eq_empty_or_nonempty.imp id fun ⟨i, hi⟩ => ⟨i, Set.eq_singleton_iff_unique_mem.2 ⟨hi, fun j hj => ?_⟩⟩
+    by_contra hij
+    refine hJ.2 fun k _ => ?_
+    cases i <;> cases j <;> cases k <;> simp_all
+  · intro x _ y _
+    simp [tEx]
+  · intro x _ y _
+    simp
 
 end Example
 
-/-! ## 4. Comparison menus (B010) as an instance -/
+/-! ## 4. Comparison menus as an instance -/
 
 namespace ComparisonMenus
 
@@ -355,10 +231,6 @@ variable {X D : Type}
 /-- The comparison `K` as a test on rivals: does `U` contain `K`? (Outcome type `Prop`.) -/
 def cmp (X : Type) : X → Set X → Prop := fun K U => K ∈ U
 
-/-- Settling is sufficiency: situations = rivals `R`, tests = comparisons, choice = the menu,
-issue = the partition issue of the decision.  **4.** `Cascade.Support.Comparisons.settles_iff_separates` is
-the corollary by `Cascade.Choice.Transversal.sufficient_partIssue_iff`: rewrite with this theorem and that
-one, and read `cmp X K U ≠ cmp X K V` as `¬ (K ∈ U ↔ K ∈ V)`. -/
 theorem settles_iff_sufficient {R : Set (Set X)} {M : Set X} {d : Set X → D} :
     Settles R M d ↔ Sufficient (partIssue d) (cmp X) M R := by
   constructor

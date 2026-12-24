@@ -4,34 +4,26 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fintype.Fin
 
 /-!
-# BookIIR.Realize — existential signatures of an open holder, abstractly
+# Existential signatures
 
-**Status: Book II Phase A research (commission of 29 Nov 2026, "Relevance and Organizational
-Inference").  Nothing here mentions Book I or Book II vocabulary; it is the finite combinatorics
-that every signature encoding below relies on.**
+Fix a list `F` of tests, an evaluation `ev i t` of test `i` on a kind `t`, and a list `K` of the kinds that are possible
+for an anonymous portion.  The portions directly in an open holder realize a finite, possibly empty, list `T` of kinds.
+Its existential signature records, for each test, whether some realized kind passes it, and separately whether `T` is
+empty.
 
-Fix a list `F` of *tests* (later: the local formulas a claim reads at one holder), an evaluation
-`ev i t` of test `i` on a *kind* `t` (later: a kind of portion), and a list `K` of the kinds that
-are **possible** for an anonymous portion.  The portions directly in an open holder realize a
-finite (possibly empty) list `T` of kinds.  Its **existential signature** records, for each test,
-whether *some* realized kind passes it; separately, whether `T` is empty.
-
-## Main results
-* `realizable_iff` — **realizability**.  A signature `b` with presence bit `e` is realized by some
-  `T ⊆ K` iff: `e = false` forces `b = 0`; and if `e = true`, the set `A_b` of possible kinds that
-  pass *no* test `b` marks false is nonempty and contains a witness for every test `b` marks
-  true.  The realizing set can always be taken to be `A_b` itself (`realizes_compatSet`): **one
-  representative per kind compatible with `b` suffices**, and nothing about any question is used.
-* `realCond_iff_profiles` — the condition depends on `K` only through its set of **profiles**
-  (the sublist of tests a kind passes): kinds with the same profile are interchangeable.
-* `hsig_append` — signatures of a union are pointwise joins: the realizable nonempty signatures
-  are closed under join (`realizable_join`).  Existential signatures can never express an
-  *exclusive* alternative between portions, nor counting (`count_not_signature`).
-* `hsig_coarsest` — relative to the fixed tests `F`, the signature is the coarsest view that
-  determines every single test; `cowitness_needs_conjunction` shows that a test list without the
-  conjunction cannot see a shared witness.
-* `absorb_any` — the absorption pass used to shrink the monotone DNF of the realizability axiom
-  is exact.
+* `realizable_iff`: a signature `b` with presence bit `e` is realized by some `T ⊆ K` iff `e = false` forces `b = 0` on
+  the tests and, if `e = true`, the set of possible kinds that pass no test `b` marks false (`compatSet`) is nonempty
+  and contains a witness for every test `b` marks true.  That set itself is then a realization (`realizes_compatSet`),
+  so one representative of each compatible kind suffices.
+* `realCond_iff_profiles`: the condition depends on `K` only through its profiles, the sublists of tests that its kinds
+  pass.  Kinds with the same profile are interchangeable.
+* `hsig_append`, `realizable_join`: the signature of a union is the pointwise join, so the realizable nonempty
+  signatures are closed under join.  So the choice of possible kinds cannot make two tests exclude each other: if each
+  is positive in some realizable signature, both are positive in another.  Nor does the signature determine how many
+  portions pass a test (`count_not_signature`).
+* `cowitness_needs_conjunction`: the signature over `[A, B]` does not determine whether some kind passes both.  Nor
+  does it determine whether every kind that passes `A` passes `B` (`universal_needs_counterexample_test`).
+* `absorb_any`: dropping absorbed terms from the monotone DNF of the realizability condition is exact.
 -/
 
 namespace Cascade.Organization.Incidence.ExistentialSignatures
@@ -39,7 +31,7 @@ namespace Cascade.Organization.Incidence.ExistentialSignatures
 section Signatures
 variable {ι κ : Type} (ev : ι → κ → Bool) (F : List ι)
 
-/-- The existential signature of a list of realized kinds, read as a function on tests. -/
+/-- The existential signature of a list of realized kinds, as a function on tests. -/
 def hsig (T : List κ) (i : ι) : Bool := T.any (ev i)
 
 /-- `t` is **compatible** with the signature `b`: every test of `F` that `t` passes is marked. -/
@@ -77,7 +69,6 @@ theorem realizes_compatSet {K : List κ} {b : ι → Bool} (h : RealCond ev F K 
   · rintro ⟨t, ht, he⟩
     exact (compatB_iff ev F).1 (List.mem_filter.1 ht).2 i hi he
 
-/-- **Realizability of a signature** — the key lemma of the signature compiler. -/
 theorem realizable_iff (K : List κ) (e : Bool) (b : ι → Bool) :
     (∃ T, Realizes ev F K e b T) ↔ RealCond ev F K e b := by
   constructor
@@ -105,12 +96,10 @@ theorem realizable_iff (K : List κ) (e : Bool) (b : ι → Bool) :
       · intro i hi; simp [h.1 rfl i hi]
     | true => exact ⟨_, realizes_compatSet ev F h⟩
 
-/-- Every realized set lies inside `A_b`. -/
 theorem realizes_sub_compatSet {K : List κ} {e : Bool} {b : ι → Bool} {T : List κ}
     (h : Realizes ev F K e b T) : ∀ t ∈ T, t ∈ compatSet ev F K b := fun t ht =>
   List.mem_filter.2 ⟨h.1 t ht, (compatB_iff ev F).2 fun i hi hev => (h.2.2 i hi).2 ⟨t, ht, hev⟩⟩
 
-/-- A realization fixes `b` on the tests: `b` is the signature of `T`. -/
 theorem realizes_hsig {K : List κ} {e : Bool} {b : ι → Bool} {T : List κ}
     (h : Realizes ev F K e b T) : ∀ i ∈ F, b i = hsig ev T i := by
   intro i hi
@@ -139,8 +128,6 @@ def ProfCond (S : List (List ι)) (e : Bool) (b : ι → Bool) : Prop :=
   (e = true → (∃ s ∈ S, ∀ j ∈ s, b j = true) ∧
     ∀ i ∈ F, b i = true → ∃ s ∈ S, i ∈ s ∧ ∀ j ∈ s, b j = true)
 
-/-- **The condition depends only on the profiles**: for any `S` whose members are exactly the
-profiles of the possible kinds. -/
 theorem realCond_iff_profiles {K : List κ} {S : List (List ι)}
     (hS : ∀ s, s ∈ S ↔ ∃ t ∈ K, prof ev F t = s) (e : Bool) (b : ι → Bool) :
     RealCond ev F K e b ↔ ProfCond F S e b := by
@@ -165,7 +152,6 @@ theorem realCond_iff_profiles {K : List κ} {S : List (List ι)}
 theorem hsig_append (T T' : List κ) (i : ι) : hsig ev (T ++ T') i = (hsig ev T i || hsig ev T' i) := by
   simp [hsig, List.any_append]
 
-/-- **Realizable nonempty signatures are closed under join.** -/
 theorem realizable_join {K : List κ} {b b' : ι → Bool} {T T' : List κ}
     (h : Realizes ev F K true b T) (h' : Realizes ev F K true b' T') :
     Realizes ev F K true (fun i => b i || b' i) (T ++ T') := by
@@ -185,27 +171,13 @@ theorem realizable_join {K : List κ} {b b' : ι → Bool} {T T' : List κ}
       · exact Or.inl ⟨t, ht, he⟩
       · exact Or.inr ⟨t, ht, he⟩
 
-/-- **Counting is not a function of the signature**: one portion of a kind and two portions of
-the same kind have the same signature for every test list, yet differ on "at most one portion
-passes test `i`".  (Uniqueness needs data beyond existential signatures.) -/
 theorem count_not_signature (t : κ) (i : ι) (hi : ev i t = true) :
     (∀ j, hsig ev [t] j = hsig ev [t, t] j) ∧
     ([t].countP (ev i) ≤ 1) ∧ ¬ ([t, t].countP (ev i) ≤ 1) := by
   refine ⟨fun j => by simp [hsig], by simp [hi], by simp [hi]⟩
 
-/-- **Relative coarseness.**  Any view `β` of holder contents that determines every single test
-of `F` determines the whole signature on `F`.  (Coarsest relative to these tests only — not
-relative to every formula, proof cost or physical fact.) -/
-theorem hsig_coarsest {V : Type} (β : List κ → V)
-    (hβ : ∀ i ∈ F, ∀ T T', β T = β T' → hsig ev T i = hsig ev T' i) :
-    ∀ T T', β T = β T' → ∀ i ∈ F, hsig ev T i = hsig ev T' i :=
-  fun T T' h i hi => hβ i hi T T' h
-
 end Signatures
 
-/-- **A shared witness is invisible to separate tests.**  Kinds are pairs of Booleans
-(`A`, `B`).  Two holder contents — `A` on one portion and `B` on another, versus one portion
-carrying both — have the same signature over `[A, B]`, but differ on the conjunction test. -/
 theorem cowitness_needs_conjunction :
     let ev : Fin 3 → Bool × Bool → Bool := fun i t =>
       if i = 0 then t.1 else if i = 1 then t.2 else t.1 && t.2
@@ -213,9 +185,6 @@ theorem cowitness_needs_conjunction :
     hsig ev [(true, false), (false, true)] 2 = false ∧ hsig ev [(true, true)] 2 = true := by
   decide
 
-/-- **Quantifier polarity.**  "Every `A` is `B`" is decided by the test `A ∧ ¬B`; the union
-signature over `[A, B]` cannot see it: `{A∧¬B, A∧B}`-type contents versus `{A∧B, ¬A∧¬B}`… here,
-contents `[(A,¬B), (¬A,B)]` and `[(A,B), (¬A,B)]` agree on `[A, B]` and disagree on `A ∧ ¬B`. -/
 theorem universal_needs_counterexample_test :
     let ev : Fin 3 → Bool × Bool → Bool := fun i t =>
       if i = 0 then t.1 else if i = 1 then t.2 else t.1 && !t.2
@@ -225,10 +194,9 @@ theorem universal_needs_counterexample_test :
 
 /-! ## Absorption of a monotone DNF
 
-The realizability axiom is a monotone DNF over the flags: a disjunction, over profiles `s`, of
+The realizability condition is a monotone DNF over the flags: a disjunction, over profiles `s`, of
 "every flag of `s` is set".  A term absorbed by a smaller term can be dropped.  `absorb` does this
-in one insertion pass whose invariant is exactly DNF equivalence, so no well-foundedness argument
-or minimality claim is needed. -/
+in one insertion pass. -/
 
 section Absorb
 variable {α : Type} [DecidableEq α]
@@ -286,40 +254,23 @@ theorem absorb_foldl_any : ∀ (S acc : List (List α)),
     rw [absorb_foldl_any S (absorbIns acc s), absorbIns_any]
     cases acc.any (termB b) <;> cases termB b s <;> simp
 
-/-- **Absorption is exact** for every assignment of the flags. -/
 theorem absorb_any (S : List (List α)) : (absorb S).any (termB b) = S.any (termB b) := by
   simp [absorb, absorb_foldl_any]
 
 end Absorb
 end Cascade.Organization.Incidence.ExistentialSignatures
 
-
 /-!
-# Cascade.Organization.Incidence.ExistentialSignatures — the small-witness bound for existential signatures
+## Realizations with few kinds
 
-**Status: Book II Phase A research (commission of 29 Nov 2026).  It extends
-`BookIIR.Realize` (imported unmodified) with new theorems; nothing there is changed.**
+* `small_realizes`: a realizable signature with a portion present has a realization, `smallT`, with at most
+  `max 1 (F.filter b).length` kinds: one for each positive test, or a single one if no test is positive.
+* `small_tight`: the bound is attained, by three pairwise exclusive tests that are all positive.
+* `unrealizable_marginals`: a signature can be realizable for each test by itself and not for all together.
+* `realCond_iff_witnessFn`: a signature with a portion present is realizable iff one can choose a possible kind
+  compatible with it for presence and, for each positive test, a possible compatible kind that passes the test.
 
-The review of the 29 Nov return proposed, as a deduction it did not check, that a realizable
-signature with present anonymous contents needs at most `max 1 (#positive tests)` witness kinds.
-This module proves it under the actual `BookIIR.Realize` hypotheses and records its limits.
-
-* `small_realizes` — **the bound**: if `RealCond ev F K true b`, then `smallT ev F K b` (one
-  compatible kind per positive test, found by search in `K`; one compatible kind for presence
-  when no test is positive) realizes `b`, and its length is at most
-  `max 1 (F.filter b).length`.  It is computed by `List.find?`, not by enumerating subsets.
-* `small_tight` — the bound is attained: with pairwise exclusive tests every realization has at
-  least as many kinds as positive tests.
-* `present_needs_compatible` (F3) — presence with no positive test still needs a kind that passes
-  no test; `unrealizable_marginals` — a flag pattern each of whose tests is separately realizable
-  can be jointly unrealizable (the shared witness scope matters).
-* `realCond_iff_witnessFn` — the realizability condition is exactly the existence of a
-  **witness function** (one kind for presence, one per positive test); this is the semantic basis
-  for a solve-time witness-variable encoding with `|positive tests| + 1` kind variables instead of
-  a compile-time profile enumeration.
-* **Limits** (`bound_not_counting`): the bound is about kinds, not portions; a minimal realizer has
-  one portion per kind, so it says nothing about counting or identity, which the signature does not
-  determine (`Cascade.Organization.Incidence.ExistentialSignatures.count_not_signature`).  Incidence is outside `Realize` altogether.
+The bound counts kinds.  The signature does not determine the number of portions (`count_not_signature`).
 -/
 
 namespace Cascade.Organization.Incidence.ExistentialSignatures.Examples.SmallTestList
@@ -334,7 +285,8 @@ def witOf (K : List κ) (b : ι → Bool) (i : ι) : Option κ :=
 /-- A compatible kind (for presence). -/
 def presOf (K : List κ) (b : ι → Bool) : Option κ := K.find? (compatB ev F b)
 
-/-- **The small realizer.** -/
+/-- One compatible kind for each positive test, found by search in `K`, and one compatible kind for presence when no
+test is positive. -/
 def smallT (K : List κ) (b : ι → Bool) : List κ :=
   if (F.filter b).isEmpty then (presOf ev F K b).toList else (F.filter b).filterMap (witOf ev F K b)
 
@@ -360,7 +312,6 @@ theorem smallT_spec {K : List κ} {b : ι → Bool} {t : κ} (ht : t ∈ smallT 
   · obtain ⟨i, -, hi⟩ := List.mem_filterMap.1 ht
     exact ⟨(witOf_spec hi).1, (witOf_spec hi).2.1⟩
 
-/-- **The small-witness bound.** -/
 theorem small_realizes {K : List κ} {b : ι → Bool} (h : RealCond ev F K true b) :
     Realizes ev F K true b (smallT ev F K b) ∧ (smallT ev F K b).length ≤ max 1 (F.filter b).length := by
   obtain ⟨-, h2⟩ := h
@@ -402,7 +353,6 @@ theorem small_realizes {K : List κ} {b : ι → Bool} (h : RealCond ev F K true
     · exact le_trans (by cases presOf ev F K b <;> simp) (le_max_left _ _)
     · exact le_trans (List.length_filterMap_le _ _) (le_max_right _ _)
 
-/-- **The bound is attained**: three pairwise exclusive tests, all marked true. -/
 theorem small_tight :
     ∀ T : List (Fin 3), Realizes (fun i t => decide (i = t)) [0, 1, 2] [0, 1, 2] true (fun _ => true) T →
       3 ≤ T.length := by
@@ -414,25 +364,6 @@ theorem small_tight :
   have := (List.Nodup.subperm (by decide) hsub).length_le
   simpa using this
 
-/-- **F3**: presence with no positive test still needs a kind passing no test. -/
-theorem present_needs_compatible (K : List κ) :
-    (∃ T, Realizes ev F K true (fun _ => false) T) ↔ ∃ t ∈ K, ∀ i ∈ F, ev i t = false := by
-  rw [realizable_iff]
-  constructor
-  · rintro ⟨-, h⟩
-    obtain ⟨⟨t, ht, hc⟩, -⟩ := h rfl
-    refine ⟨t, ht, fun i hi => ?_⟩
-    have := (compatB_iff ev F).1 hc i hi
-    cases he : ev i t
-    · rfl
-    · exact absurd (this he) (by decide)
-  · rintro ⟨t, ht, hall⟩
-    refine ⟨fun h => by simp at h, fun _ => ⟨⟨t, ht, (compatB_iff ev F).2 fun i hi he => ?_⟩,
-      fun i _ hb => by simp at hb⟩⟩
-    rw [hall i hi] at he; exact absurd he (by decide)
-
-/-- **Separately realizable, jointly unrealizable**: tests `A`, `B`, `A∧B` over kinds `Bool × Bool`;
-the pattern `A = false, B = true, A∧B = true` is realizable for each single test but not jointly. -/
 theorem unrealizable_marginals :
     let ev : Fin 3 → Bool × Bool → Bool := fun i t =>
       if i = 0 then t.1 else if i = 1 then t.2 else t.1 && t.2
@@ -444,28 +375,14 @@ theorem unrealizable_marginals :
   · fin_cases i <;> simp [RealCond, compatB, ev, K, b]
   · simp [RealCond, compatB, ev, K, b]
 
-/-- **The witness-function form of realizability.** -/
 theorem realCond_iff_witnessFn (K : List κ) (b : ι → Bool) :
     RealCond ev F K true b ↔
       ∃ (w₀ : κ) (w : ι → κ), w₀ ∈ K ∧ compatB ev F b w₀ = true ∧
         ∀ i ∈ F, b i = true → w i ∈ K ∧ compatB ev F b (w i) = true ∧ ev i (w i) = true := by
-  classical
-  constructor
-  · rintro ⟨-, h⟩
-    obtain ⟨⟨t0, ht0, hc0⟩, hw⟩ := h rfl
-    refine ⟨t0, fun i => if hb : i ∈ F ∧ b i = true then Classical.choose (hw i hb.1 hb.2) else t0,
-      ht0, hc0, fun i hi hb => ?_⟩
-    simp only [dif_pos (And.intro hi hb)]
-    exact Classical.choose_spec (hw i hi hb)
-  · rintro ⟨w₀, w, h0, hc0, hw⟩
-    exact ⟨fun h => by simp at h, fun _ =>
-      ⟨⟨w₀, h0, hc0⟩, fun i hi hb => ⟨w i, (hw i hi hb).1, (hw i hi hb).2.1, (hw i hi hb).2.2⟩⟩⟩
-
-/-- **Limit**: a smallest realizer has one portion per kind; the signature of `[t]` and `[t, t]`
-agree while a count differs (`Cascade.Organization.Incidence.ExistentialSignatures.count_not_signature`), so no realizer size certifies a
-counting or identity claim. -/
-theorem bound_not_counting (t : κ) (i : ι) (hi : ev i t = true) :
-    (∀ j, hsig ev [t] j = hsig ev [t, t] j) ∧ ¬ ([t, t].countP (ev i) ≤ 1) :=
-  ⟨(count_not_signature ev t i hi).1, (count_not_signature ev t i hi).2.2⟩
+  refine ⟨fun h => ?_, fun ⟨t, w, h, h', hw⟩ => ⟨nofun, fun _ => ⟨⟨t, h, h'⟩, fun i hi hb => ⟨w i, hw i hi hb⟩⟩⟩⟩
+  obtain ⟨⟨t, h, h'⟩, hw⟩ := h.2 rfl
+  have : Nonempty κ := ⟨t⟩
+  choose! w hw using hw
+  exact ⟨t, w, h, h', hw⟩
 
 end Cascade.Organization.Incidence.ExistentialSignatures.Examples.SmallTestList

@@ -1,20 +1,12 @@
-import Cascade.Reference
+import CascadeMemory.Reference.Locality.AtomMaps
 import Mathlib.Logic.Equiv.Defs
 import Mathlib.Data.Option.Basic
 import Mathlib.Data.List.Basic
 
 /-!
-# RegisterRecovery.Renaming — input-level bearer renaming (Foundation Register XW-4)
+# Renaming the bearers of an input
 
-**Source.** Foundation Register v6 (Book I final stabilization, 2026-11-24), entry XW-4
-"Input-level bearer renaming theorem": *a simultaneous bearer renaming of cands, μ, bearer literals
-and interpretations should preserve `semanticAnswer`. This is a paper argument only.*  §9 of that
-register records it as "not established; not claimed"; Version N keeps only the anonymous-fragment
-statement (`Cascade.fsem_rename`, `Cascade.answerOf_neutral`), where `refIs` is not neutral
-(`Cascade.refIs_not_neutral`).
-
-**What is proved here, over Version N's supplier-generic reference semantics** (`Cascade.Reference`):
-for a permutation `σ` of bearers, rename simultaneously
+For a permutation `σ` of bearers, rename simultaneously
 * the bearer literals of every formula (`exists_ b`, `refIs t b`), in constraints, laws and the question;
 * the candidate referents of every description;
 * the atom supplier (its four structural families are read through `σ⁻¹`);
@@ -23,12 +15,10 @@ for a permutation `σ` of bearers, rename simultaneously
 Then meaning (`fsemA_ren`), joint admissibility (`admissibleA_ren`), the answer in each
 interpretation (`answerOfA_ren`), every possible answer (`possibleAnsA_ren`) and the semantic verdict
 (`semanticAnswerA_ren`) are invariant.  The full language is covered, including `refIs` and `exists_`,
-because their bearer literals are renamed with everything else; this is exactly what the anonymous
-fragment cannot do.  Organizations are one supplier among others (`Organization.Supplier`); the
-organization instance needs the supplier of a renamed organization to be the renamed supplier, which
-is stated for the higraph evaluator in `Renaming.Org` when proved, and is not claimed here.
-
-Nothing in Version N is changed: this module only imports it.
+because their bearer literals are renamed with everything else.  When the interpretation alone is renamed,
+invariance is proved for the anonymous fragment (`Cascade.fsem_rename`, `Cascade.answerOf_neutral`), and it fails for
+`refIs` (`Cascade.refIs_not_neutral`).  The atom supplier here is arbitrary; for the supplier of an organization,
+renaming the organization's model renames the supplier (`Org.atoms_ren` in `Organization.lean`).
 -/
 
 set_option linter.unusedVariables false
@@ -95,7 +85,6 @@ theorem candOf_ren (I : InputA) (d : Nat) :
 
 theorem policyOf_ren (I : InputA) (s : Nat) : (InputA.ren σ I).policyOf s = I.policyOf s := rfl
 
-/-- The basic transport: a referent read through `σ` and a property read through `σ⁻¹`. -/
 theorem exists_map_iff (o : Option Nat) (P : Nat → Prop) :
     (∃ b, o.map σ = some b ∧ P (σ.symm b)) ↔ (∃ b, o = some b ∧ P b) := by
   constructor
@@ -112,82 +101,21 @@ theorem map_some_ren_iff (o : Option Nat) (b : Nat) : o.map σ = some (σ b) ↔
     rw [hc, σ.injective he]
   · intro h; rw [h]; rfl
 
-/-- **Meaning is invariant under a simultaneous bearer renaming**, for the whole language. -/
-theorem fsemA_ren (A : Atoms) (n : Nat) (W : World) :
-    ∀ (L : List Law) (env : List Nat) (φ : Fml),
-      (fsemA (Atoms.ren σ A) n (World.ren σ W) (L.map (Law.ren σ)) env (Fml.ren σ φ) ↔
-        fsemA A n W L env φ)
-  | L, env, .tt => by simp only [Fml.ren, fsemA]
-  | L, env, .ff => by simp only [Fml.ren, fsemA]
-  | L, env, .not p => by
-    simp only [Fml.ren, fsemA]; rw [fsemA_ren A n W L env p]
-  | L, env, .and p q => by
-    simp only [Fml.ren, fsemA]; rw [fsemA_ren A n W L env p, fsemA_ren A n W L env q]
-  | L, env, .or p q => by
-    simp only [Fml.ren, fsemA]; rw [fsemA_ren A n W L env p, fsemA_ren A n W L env q]
-  | L, env, .denotes t => by
-    simp only [Fml.ren, fsemA, World.ren]; cases W.ref (t.eval env) <;> simp
-  | L, env, .exists_ b => by simp [Fml.ren, fsemA, World.ren]
-  | L, env, .refIs t b => by
-    simp only [Fml.ren, fsemA, World.ren]; exact map_some_ren_iff σ _ b
-  | L, env, .coref t u => by
-    simp only [Fml.ren, fsemA, World.ren]
-    constructor
-    · rintro ⟨b, h1, h2⟩
-      obtain ⟨c, hc, rfl⟩ := Option.map_eq_some_iff.mp h1
-      exact ⟨c, hc, (map_some_ren_iff σ _ c).mp h2⟩
-    · rintro ⟨b, h1, h2⟩
-      exact ⟨σ b, by rw [h1]; rfl, by rw [h2]; rfl⟩
-  | L, env, .attrIs a t v => by
-    simp only [Fml.ren, fsemA, World.ren]
-    exact exists_map_iff σ _ (fun b => W.val a b = v)
-  | L, env, .constituent X t => by
-    simp only [Fml.ren, fsemA, World.ren, Atoms.ren]
-    exact exists_map_iff σ _ (fun b => A.constituent X b)
-  | L, env, .member X t => by
-    simp only [Fml.ren, fsemA, World.ren, Atoms.ren]
-    exact exists_map_iff σ _ (fun b => A.member X b)
-  | L, env, .inComponent X c t => by
-    simp only [Fml.ren, fsemA, World.ren, Atoms.ren]
-    exact exists_map_iff σ _ (fun b => A.inComponent X c b)
-  | L, env, .reaches t Y l => by
-    simp only [Fml.ren, fsemA, World.ren, Atoms.ren]
-    exact exists_map_iff σ _ (fun b => A.reaches b Y l)
-  | L, env, .law i args => by
-    simp only [Fml.ren]
-    rw [fsemA, fsemA]
-    have hget : (L.map (Law.ren σ))[i]? = (L[i]?).map (Law.ren σ) := List.getElem?_map
-    split
-    · rename_i lw' hL'
-      split
-      · rename_i lw hL
-        have hlw : lw' = Law.ren σ lw := by
-          rw [hget, hL] at hL'; exact (Option.some.inj hL').symm
-        have := (List.getElem?_eq_some_iff.mp hL).1
-        subst hlw
-        rw [← List.map_take]
-        exact fsemA_ren A n W (L.take i) _ lw.body
-      · rename_i hL
-        rw [hget, hL] at hL'; simp at hL'
-    · rename_i hL'
-      split
-      · rename_i lw hL
-        rw [hget, hL] at hL'; simp at hL'
-      · exact Iff.rfl
-  | L, env, .allQ κ p => by
-    simp only [Fml.ren, fsemA]
-    exact forall_congr' fun x => imp_congr_right fun _ => imp_congr
-      (fsemA_ren A n W L _ κ) (fsemA_ren A n W L _ p)
-  | L, env, .someQ κ p => by
-    simp only [Fml.ren, fsemA]
-    exact exists_congr fun x => and_congr_right fun _ => and_congr
-      (fsemA_ren A n W L _ κ) (fsemA_ren A n W L _ p)
-termination_by L _ φ => (L.length, sizeOf φ)
-decreasing_by
-  all_goals first
-    | (apply Prod.Lex.left; simp only [List.length_take]; omega)
-    | (apply Prod.Lex.right; simp only [Fml.allQ.sizeOf_spec, Fml.someQ.sizeOf_spec,
-        Fml.not.sizeOf_spec, Fml.and.sizeOf_spec, Fml.or.sizeOf_spec]; omega)
+theorem fsemA_ren (A : Atoms) (n : Nat) (W : World) (L : List Law) (env : List Nat) (φ : Fml) :
+    fsemA (Atoms.ren σ A) n (World.ren σ W) (L.map (Law.ren σ)) env (Fml.ren σ φ) ↔ fsemA A n W L env φ := by
+  refine fsemA_atomMap (T := Fml.ren σ) (P := fun _ => True) (D := Eq) {} (fun _ => rfl)
+    (fun a ha _ env env' he L L' => ?_) L env env φ (fun _ _ _ lw _ => atomwise_true lw.body) (fun _ => rfl)
+    (atomwise_true φ)
+  cases a <;> simp only [Atomic] at ha <;> simp only [Fml.ren, fsemA, he, World.ren, Atoms.ren]
+  case denotes t => simp
+  case exists_ b => simp
+  case refIs t b => exact map_some_ren_iff σ _ b
+  case coref t u => cases W.ref (t.eval env) <;> cases W.ref (u.eval env) <;> simp
+  case attrIs a t v => exact exists_map_iff σ _ (fun b => W.val a b = v)
+  case constituent X t => exact exists_map_iff σ _ (fun b => A.constituent X b)
+  case member X t => exact exists_map_iff σ _ (fun b => A.member X b)
+  case inComponent X c t => exact exists_map_iff σ _ (fun b => A.inComponent X c b)
+  case reaches t Y l => exact exists_map_iff σ _ (fun b => A.reaches b Y l)
 
 theorem reportHolds_ren (W : World) (r : Report) (p : Policy) :
     reportHolds (World.ren σ W) r p ↔ reportHolds W r p := by
@@ -205,7 +133,6 @@ theorem reportHolds_ren (W : World) (r : Report) (p : Policy) :
     simp only [reportHolds, World.ren]
     exact exists_map_iff σ _ (fun b => W.val r.attr b = r.claim)
 
-/-- **Joint admissibility is invariant** under the simultaneous renaming. -/
 theorem admissibleA_ren (A : Atoms) (I : InputA) (W : World) :
     AdmissibleA (Atoms.ren σ A) (InputA.ren σ I) (World.ren σ W) ↔ AdmissibleA A I W := by
   have hcons : ∀ c, fsemA (Atoms.ren σ A) I.nDesc (World.ren σ W) (I.laws.map (Law.ren σ)) []
@@ -255,7 +182,6 @@ theorem World.ren_symm (W : World) : World.ren σ (World.ren σ.symm W) = W := b
     · funext b; simp
     · funext a b; simp
 
-/-- **Every possible answer is invariant.** -/
 theorem possibleAnsA_ren (A : Atoms) (I : InputA) (q : Question) (a : Ans) :
     PossibleAnsA (Atoms.ren σ A) (InputA.ren σ I) (Question.ren σ q) a ↔ PossibleAnsA A I q a := by
   constructor
@@ -265,9 +191,6 @@ theorem possibleAnsA_ren (A : Atoms) (I : InputA) (q : Question) (a : Ans) :
   · rintro ⟨W, hW, ha⟩
     exact ⟨World.ren σ W, (admissibleA_ren σ A I W).mpr hW, (answerOfA_ren σ A I q W).trans ha⟩
 
-/-- **The semantic verdict is invariant under a simultaneous bearer renaming** of the supplier, the
-candidate referents, the bearer literals of constraints, laws and question, and the
-interpretations (Foundation Register XW-4, at the supplier-generic scope). -/
 theorem semanticAnswerA_ren (A : Atoms) (I : InputA) (q : Question) :
     semanticAnswerA (Atoms.ren σ A) (InputA.ren σ I) (Question.ren σ q) = semanticAnswerA A I q := by
   unfold semanticAnswerA possSemA

@@ -5,10 +5,12 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Tauto
 
 /-!
-# 4(a): gluing without an elimination order
+# Gluing without an elimination order
 
 `S = {000, 002, 011, 021, 110, 202} ⊆ (Fin 3)^3`, indexed by `Fin 6`, readings the three
-pair projections `xy, yz, xz` (indices `0, 1, 2`).
+pair projections `xy, yz, xz` (indices `0, 1, 2`).  Every attainable join-consistent family is realized (`realized`),
+yet the readings cannot be eliminated one by one (`not_eliminable`): the first condition of the ear step fails for
+every reading (`ear_condition_fails`).
 -/
 
 namespace Cascade.Form.Glue.Examples.NoEar
@@ -42,16 +44,12 @@ theorem clsA_spec (k l : Fin 3) (hkl : k ≠ l) (s t : Fin 6) :
   · revert k l hkl; decide
   · revert k l hkl; decide
 
-/-- Join-consistency, pointwise, with the decided join classes. -/
 theorem jc_step {e : ∀ _ : Fin 3, Set (Fin 3 × Fin 3)} (hJ : JoinConsistent va Set.univ e)
     (k l : Fin 3) (hkl : k ≠ l) (s : Fin 6) (h : va k s ∈ e k) :
     ∃ t : Fin 6, va l t ∈ e l ∧ clsA k l s = clsA k l t := by
   obtain ⟨t, ht, hst⟩ := (jimg_eq_iff.mp (hJ k trivial l trivial hkl)).1 s h
   exact ⟨t, ht, (clsA_spec k l hkl s t).mp hst⟩
 
-/-- The propositional core: the 30 pairwise implications force a realizer for each value.
-Atoms: `X·` for `xy` values `00,01,02,11,20`; `Y·` for `yz` values `00,02,11,21,10`;
-`Z·` for `xz` values `00,02,01,10,22`. -/
 theorem core (X0 X1 X2 X3 X4 Y0 Y1 Y2 Y3 Y4 Z0 Z1 Z2 Z3 Z4 : Prop)
     (a1 : X0 → Y0 ∨ Y1) (b1 : X0 → Z0 ∨ Z1) (b5 : X4 → Z4)
     (c3 : Y2 → X1) (c4 : Y3 → X2) (c5 : Y4 → X3)
@@ -66,6 +64,8 @@ theorem core (X0 X1 X2 X3 X4 Y0 Y1 Y2 Y3 Y4 Z0 Z1 Z2 Z3 Z4 : Prop)
     (Z0 → X0 ∧ Y0 ∧ Z0) ∧ (Z1 → X0 ∧ Y1 ∧ Z1) ∧
     (Z2 → (X1 ∧ Y2 ∧ Z2) ∨ (X2 ∧ Y3 ∧ Z2)) ∧ (Z3 → X3 ∧ Y4 ∧ Z3) ∧
     (Z4 → X4 ∧ Y1 ∧ Z4) := by
+  -- `X·` stands for the `xy` values `00,01,02,11,20`, `Y·` for the `yz` values `00,02,11,21,10`,
+  -- `Z·` for the `xz` values `00,02,01,10,22`
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x0
     rcases a1 x0 with y0 | y1
@@ -97,10 +97,10 @@ theorem core (X0 X1 X2 X3 X4 Y0 Y1 Y2 Y3 Y4 Z0 Z1 Z2 Z3 Z4 : Prop)
 /-- One pairwise implication, read off from join-consistency. -/
 syntax "jc" term:max term:max term:max term:max : tactic
 macro_rules
-  | `(tactic| jc $hJ $k $l $s) => `(tactic| (intro h; obtain ⟨t, ht, hc⟩ := jc_step $hJ $k $l (by decide) $s h; fin_cases t <;> first | exact absurd hc (by decide) | exact ht | exact Or.inl ht | exact Or.inr ht))
+  | `(tactic| jc $hJ $k $l $s) => `(tactic|
+      (intro h; obtain ⟨t, ht, hc⟩ := jc_step $hJ $k $l (by decide) $s h
+       fin_cases t <;> first | exact absurd hc (by decide) | exact ht | exact Or.inl ht | exact Or.inr ht))
 
-/-- **4(a), gluing:** every attainable join-consistent family on the three readings is
-realized. -/
 theorem realized (e : ∀ _ : Fin 3, Set (Fin 3 × Fin 3)) (hA : Attainable va Set.univ e)
     (hJ : JoinConsistent va Set.univ e) : RealizedOn va Set.univ e := by
   obtain ⟨q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15⟩ :=
@@ -146,16 +146,12 @@ theorem realized (e : ∀ _ : Fin 3, Set (Fin 3 × Fin 3)) (hA : Attainable va S
   · exact ⟨4, Rm 4 (q14 hs), rfl⟩
   · exact ⟨5, Rm 5 (q15 hs), rfl⟩
 
-/-- Any two of the three pair projections determine the point. -/
 theorem two_determine : ∀ i : Fin 3, ∀ s t : Fin 6, (∀ k, k ≠ i → va k s = va k t) → s = t := by
   decide
 
-/-- No kernel is below another. -/
 theorem not_ker_le : ∀ i j : Fin 3, i ≠ j → ∃ s t : Fin 6, va j s = va j t ∧ va i s ≠ va i t := by
   decide
 
-/-- **4(a), no ear:** for every reading `i` (with `R` the other readings) and every `j ∈ R`,
-condition (a) of the ear step fails. -/
 theorem ear_condition_fails (R : Set (Fin 3)) (i j : Fin 3) (hi : i ∉ R) (hj : j ∈ R)
     (hU : insert i R = Set.univ) :
     ker (va i) ⊔ kerOn va R ≠ ker (va i) ⊔ ker (va j) := by
@@ -175,7 +171,6 @@ theorem ear_condition_fails (R : Set (Fin 3)) (i j : Fin 3) (hi : i ∉ R) (hj :
   obtain ⟨s, t, h1, h2⟩ := not_ker_le i j (fun h => hi (h ▸ hj))
   exact h2 (ker_def.mp (Setoid.le_def.mp hji (ker_def.mpr h1)))
 
-/-- **4(a), no elimination order:** the full index set is not eliminable. -/
 theorem not_eliminable : ¬ Eliminable va (Set.univ : Set (Fin 3)) := by
   intro hE
   generalize hU : (Set.univ : Set (Fin 3)) = U at hE

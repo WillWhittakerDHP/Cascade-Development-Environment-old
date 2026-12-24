@@ -1,18 +1,18 @@
 import CascadeMemory.Answer.Field.Repricing.CheapestExplanations
 
 /-!
-# Critic bridges for gf2j9x2v (B062, critic-1)
+# Sequences of overwrites, and repricing several reports together
 
-* `overwrite_overwrite`: a sequence of overwrites is one overwrite, so "every prefix of every
-  sequence" reduces to `overwrite_all_iff`.
-* `seq_iff`: agreement after every step of every finite sequence ↔ coordinatewise `Equiv`.
-* `equiv_ordConnected`: each `~ᵢ` class is order-convex (corollary of `F_update_interval`).
-* `equiv_of_threshold`: all prices above a free explanation's cost are `~ᵢ`.
-* `withdraw_card_lt`, `Sharp.withdraw_agree`, `Cascade.Answer.Field.Repricing.Examples.SharpSeparation.separate`: the n−1 horizon and
-  its witness for withdrawal-only (`v = 0`) instructions.
-* `two_coord_difference_separates_now`: class tuples differing at two coordinates can already
-  differ in the present field (so "differ only at r and s" does not by itself explain why a
-  single repricing fails to separate).
+* `overwrite_overwrite`: two overwrites in turn are one overwrite.
+* `equiv_ordConnected`: with finitely many explanations, each `~ᵢ` class is order-convex (from `F_update_interval`).
+* `two_coord_difference_separates_now`: two price lists whose prices are interchangeable at neither of two reports and
+  whose present fields differ.
+* `Diag_not_interval`: repricing two reports together, the prices that give a fixed field need not form an interval.
+
+All prices above the finite cost of an explanation that rejects nothing are `~ᵢ`, by `Field.F_update_threshold`.
+`Field.card_lt_of_separating` and `Examples.SharpSeparation.agree` hold for overwrites with any prices, and
+`Examples.SharpSeparation.separate` attains the bound `card ι - 1` by writing price `0`.  So the bound and its sharpness
+hold also when the only instruction is to withdraw reports.
 -/
 
 namespace Cascade.Answer.Field.Repricing.Overwrites
@@ -22,68 +22,37 @@ open Finset Function Repricing
 variable {ι E α : Type*} [DecidableEq ι]
 
 lemma overwrite_overwrite (S T : Finset ι) (u v w : ι → ℕ∞) :
-    Field.overwrite T v (Field.overwrite S u w) =
-      Field.overwrite (S ∪ T) (Field.overwrite T v u) w := by
+    T.piecewise v (S.piecewise u w) = (S ∪ T).piecewise (T.piecewise v u) w := by
   funext j
-  by_cases hT : j ∈ T <;> by_cases hS : j ∈ S <;> simp [Field.overwrite, hT, hS]
+  by_cases hT : j ∈ T <;> by_cases hS : j ∈ S <;> simp [Finset.piecewise, hT, hS]
 
 /-- Apply a list of overwrite instructions in order. -/
 def run : List (Finset ι × (ι → ℕ∞)) → (ι → ℕ∞) → (ι → ℕ∞)
   | [], w => w
-  | (S, v) :: l, w => run l (Field.overwrite S v w)
-
-lemma run_eq_overwrite (l : List (Finset ι × (ι → ℕ∞))) :
-    ∃ S v, ∀ w, run l w = Field.overwrite S v w := by
-  induction l with
-  | nil => exact ⟨∅, 0, fun w => by funext j; simp [run, Field.overwrite]⟩
-  | cons hd l ih =>
-    obtain ⟨S, v, h⟩ := ih
-    refine ⟨hd.1 ∪ S, Field.overwrite S v hd.2, fun w => ?_⟩
-    simp only [run, h, overwrite_overwrite]
-
-/-- Agreement of the observed field after every prefix of every sequence of overwrites is
-exactly coordinatewise `~ᵢ`. -/
-theorem seq_iff [Fintype ι] (P : Repricing.Field ι E α) (w w' : ι → ℕ∞) :
-    (∀ l : List (Finset ι × (ι → ℕ∞)), P.F (run l w) = P.F (run l w')) ↔
-      ∀ i, P.Equiv i (w i) (w' i) := by
-  rw [← P.overwrite_all_iff]
-  constructor
-  · intro h S v
-    simpa [run] using h [(S, v)]
-  · intro h l
-    obtain ⟨S, v, hl⟩ := run_eq_overwrite l
-    rw [hl, hl]; exact h S v
+  | (S, v) :: l, w => run l (S.piecewise v w)
 
 theorem equiv_ordConnected [Fintype E] (P : Repricing.Field ι E α) (i : ι) {a b c : ℕ∞}
     (hab : a ≤ b) (hbc : b ≤ c) (h : P.Equiv i a c) : P.Equiv i a b :=
   fun w => (P.F_update_interval w i hab hbc (h w)).symm
 
-theorem equiv_of_threshold (P : Repricing.Field ι E α) (i : ι) {f : E} (hf : P.D f = ∅)
-    {t t' : ℕ∞} (ht : P.c f < t) (ht' : P.c f < t') : P.Equiv i t t' :=
-  fun w => P.F_update_threshold w i hf ht ht'
-
-theorem withdraw_card_lt [Fintype ι] (P : Repricing.Field ι E α) {w w' : ι → ℕ∞} {S : Finset ι}
-    (h : P.F (Field.overwrite S 0 w) ≠ P.F (Field.overwrite S 0 w')) :
-    S.card < Fintype.card ι :=
-  P.card_lt_of_separating h
-
-theorem Sharp.withdraw_agree (n : ℕ) (S : Finset (Fin (n + 1))) (hS : S.card < n) :
-    (Examples.SharpSeparation.P n).F (Field.overwrite S 0 (Examples.SharpSeparation.w₁ n)) =
-      (Examples.SharpSeparation.P n).F (Field.overwrite S 0 (Examples.SharpSeparation.w₂ n)) :=
-  Examples.SharpSeparation.agree n S hS 0
-
-
-/-- Two price lists on two reports whose classes differ at both coordinates and whose present
-fields already differ (no instruction needed). -/
 theorem two_coord_difference_separates_now :
-    (Examples.SharpSeparation.P 1).F (fun _ => 0) ≠ (Examples.SharpSeparation.P 1).F (fun _ => 2) := by
-  rw [Examples.SharpSeparation.F_eq, Examples.SharpSeparation.F_eq]
-  intro h
-  have := congrArg (fun s : Set Bool => true ∈ s) h
-  simp at this
+    (∀ i, ¬ (Examples.SharpSeparation.P 1).Equiv i 0 2) ∧
+      (Examples.SharpSeparation.P 1).F (fun _ => 0) ≠ (Examples.SharpSeparation.P 1).F (fun _ => 2) := by
+  constructor
+  · intro i h
+    have := h fun _ => 0
+    rw [Examples.SharpSeparation.F_eq, Examples.SharpSeparation.F_eq] at this
+    have := congrArg (fun s : Set Bool => true ∈ s) this
+    revert this
+    fin_cases i <;> simp [Function.update]
+  · rw [Examples.SharpSeparation.F_eq, Examples.SharpSeparation.F_eq]
+    intro h
+    have := congrArg (fun s : Set Bool => true ∈ s) h
+    simp at this
 
-/-! ## Moving two reports together breaks the interval property (j6yprft4 "Open: several
-reports").  Explanations (`Fin 3`): `0` rejects both reports, cost 0, answer `true`;
+/-! ## Two reports at one common price
+
+Explanations (`Fin 3`): `0` rejects both reports, cost 0, answer `true`;
 `1` rejects nothing, cost 5, answer `true`; `2` rejects report `0`, cost 2, answer `false`.
 Setting both prices to `t`: the field is `{true}` at `t = 1` and `t = 4` but contains `false`
 at `t = 2`. -/
@@ -100,8 +69,8 @@ lemma Diag_K (t : ℕ∞) :
 
 theorem Diag_false_mem_two : false ∈ Diag.F (fun _ => (2 : ℕ∞)) := by
   obtain ⟨h0, h1, h2⟩ := Diag_K 2
-  refine ⟨2, rfl, ?_, fun f => ?_⟩
-  · rw [h2]; decide
+  refine ⟨2, ⟨?_, fun f => ?_⟩, rfl⟩
+  · change Diag.K _ 2 < ⊤; rw [h2]; decide
   · fin_cases f
     · simp only [Fin.zero_eta, h0, h2]; decide
     · simp only [Fin.mk_one, h1, h2]; decide
@@ -109,7 +78,7 @@ theorem Diag_false_mem_two : false ∈ Diag.F (fun _ => (2 : ℕ∞)) := by
 
 theorem Diag_false_not_mem (t : ℕ∞) (ht : t = 1 ∨ t = 4) :
     false ∉ Diag.F (fun _ => t) := by
-  rintro ⟨e, he, -, hmin⟩
+  rintro ⟨e, ⟨-, hmin⟩, he⟩
   obtain ⟨h0, h1, h2⟩ := Diag_K t
   fin_cases e
   · simp [Diag] at he
@@ -118,7 +87,6 @@ theorem Diag_false_not_mem (t : ℕ∞) (ht : t = 1 ∨ t = 4) :
     · have := hmin 0; simp only [Fin.reduceFinMk, h0, h2] at this; revert this; decide
     · have := hmin 1; simp only [Fin.reduceFinMk, h1, h2] at this; revert this; decide
 
-/-- The field along the diagonal `t ↦ (t, t)` is not order-convex in `t`. -/
 theorem Diag_not_interval :
     Diag.F (fun _ => (1 : ℕ∞)) ≠ Diag.F (fun _ => (2 : ℕ∞)) ∧
       Diag.F (fun _ => (2 : ℕ∞)) ≠ Diag.F (fun _ => (4 : ℕ∞)) := by
@@ -128,8 +96,8 @@ theorem Diag_not_interval :
 
 lemma Diag_true_mem_one : true ∈ Diag.F (fun _ => (1 : ℕ∞)) := by
   obtain ⟨h0, h1, h2⟩ := Diag_K 1
-  refine ⟨0, rfl, ?_, fun f => ?_⟩
-  · rw [h0]; decide
+  refine ⟨0, ⟨?_, fun f => ?_⟩, rfl⟩
+  · change Diag.K _ 0 < ⊤; rw [h0]; decide
   · fin_cases f
     · exact le_rfl
     · simp only [Fin.mk_one, h0, h1]; decide
@@ -137,8 +105,8 @@ lemma Diag_true_mem_one : true ∈ Diag.F (fun _ => (1 : ℕ∞)) := by
 
 lemma Diag_true_mem_four : true ∈ Diag.F (fun _ => (4 : ℕ∞)) := by
   obtain ⟨h0, h1, h2⟩ := Diag_K 4
-  refine ⟨1, rfl, ?_, fun f => ?_⟩
-  · rw [h1]; decide
+  refine ⟨1, ⟨?_, fun f => ?_⟩, rfl⟩
+  · change Diag.K _ 1 < ⊤; rw [h1]; decide
   · fin_cases f
     · simp only [Fin.zero_eta, h0, h1]; decide
     · exact le_rfl

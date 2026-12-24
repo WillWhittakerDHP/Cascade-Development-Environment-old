@@ -17,8 +17,6 @@ foundation, not what was tested). For the source actually in use, on the active 
   current       the latest receipt for this exact digest on the active build passed
   incompatible  the latest receipt for this exact digest on the active build failed
   unchecked     no receipt for this exact digest on the active build (or only skips there)
-  historical    a passing receipt for this digest on an earlier build, and the entry declares a foundation `pin`
-                that build's foundation satisfies
 
 Receipts live in Git under `CascadeLab/receipts/<build>/`, attached to the Lab pull request that made them and
 kept by release sweeps. No service, database or watcher is involved.
@@ -40,7 +38,7 @@ SCHEMA = "CASCADELAB-RECEIPT-1"
 SHARED_ENTRY = ("bin/cascadelab", "cascadelab/__init__.py", "cascadelab/cli.py")
 INAPPLICABLE = "INAPPLICABLE: "
 RECEIPTS = LAB_ROOT / "receipts"
-STATES = ("current", "unchecked", "incompatible", "historical")
+STATES = ("current", "unchecked", "incompatible")
 
 
 # ----------------------------------------------------------------------------------------------- tested digest
@@ -252,7 +250,7 @@ def build_receipt(records, capabilities, only=None, command=None, started=None, 
     for i, r in inst.items():
         d = tested_digest(caps[i])
         r.update({"outcome": combine([t["outcome"] for t in r["tests"]]), "tested_digest": d["digest"],
-                  "digest_files": d["files"], **({"pin": caps[i]["pin"]} if caps[i].get("pin") else {})})
+                  "digest_files": d["files"]})
         if d["missing"]:
             r["outcome"] = "fail"
             r["missing_files"] = d["missing"]
@@ -338,24 +336,11 @@ def freshness(capabilities, names=None, receipt_dirs=None, contract=None):
                     row["why"] = (f"Owner ruling (CE-02, 1): {t} needs a passing receipt for this exact source from "
                                   f"where {PROTECTED_TESTS[t]} live; the receipts here ran on shared copies, which skip it")
         else:
-            older = [(r, x) for r, x in mine if r["build"]["registered"] != ordinary]
-            latest = {}
-            for r, x in older:                                     # the latest receipt per earlier build wins
-                latest[r["build"]["registered"]] = (r, x)
-            hist = [(r, x) for r, x in latest.values() if x["outcome"] == "pass" and c.get("pin")
-                    and r["build"]["foundation"] == c["pin"]]
-            if hist:
-                r, x = sorted(hist, key=lambda y: y[0]["created_at"])[-1]
-                row.update({"execution": "historical", "pin": c["pin"],
-                            "evidence": {"receipt": r["_path"], "created_at": r["created_at"], "outcome": "pass",
-                                         "build": r["build"]["exact"] or r["build"]["registered"]}})
-            else:
-                row["execution"] = "unchecked"
-                why = ("no receipt for this exact source on the active build" if not mine else
-                       "receipts for this source exist only on other builds" + ("" if c.get("pin") else
-                       " and the entry declares no foundation pin") if not [1 for r, x in mine if r["build"]["registered"] == ordinary]
-                       else "on the active build this source was only skipped")
-                row["why"] = why
+            row["execution"] = "unchecked"
+            row["why"] = ("no receipt for this exact source on the active build" if not mine else
+                          "receipts for this source exist only on other builds"
+                          if not [1 for r, x in mine if r["build"]["registered"] == ordinary]
+                          else "on the active build this source was only skipped")
         row["contract"] = (contract or {}).get(c["id"], {"state": "not reviewed",
                                                           "note": "no contract review recorded for this instrument"})
         if row["contract"].get("state") == "review needed":

@@ -1,22 +1,21 @@
 import CascadeMemory.Form.Glue.Windows.JoinDependency
+import CascadeMemory.Histories.JointReturns.OrderedCuts
 import CascadeMemory.Histories.JointReturns.PossibleRecords
 
 /-!
 # Records as windows onto one order of occurrences
 
 A history says, of every two occurrences, whether both happened and in which order (`order`).  An observer
-sees this table through the window of pairs of kinds they watch.  The questions of `CommonHistory` and
-`PossibleRecords` are then the two questions of `Form.Glue.Windows.JoinDependency` about the class of all such
-tables:
+sees this table through the window of pairs of kinds they watch (`window`).  For the class of all such tables:
 
 * `pairs_suffice_iff_jd`: records that agree in pairs always have a common history exactly when this class
   satisfies the join dependency;
 * `possiblePairsSuffice_iff_glue`: possible records that agree in pairs always combine exactly when it glues.
 
-For finitely many observers the shape of the windows therefore decides both for this class: `jd_orders_iff`
-and `glue_orders_iff`.  That running intersection is needed for gluing is special to it: the class
-`Form.Glue.Windows.JoinDependency.Triangle.diag` glues without it (`diag_glue`, `not_running`).  For the windows of
-`PossibleRecords.Examples.FourRecords` the join dependency holds and gluing fails (`jd_not_glue`).
+For finitely many observers the shape of the windows decides both (`jd_orders_iff`, `glue_orders_iff`).  Running
+intersection is not needed for gluing in every class: `Form.Glue.Windows.JoinDependency.Triangle.diag` glues without it
+(`diag_glue`, `not_running`).  For the windows of `PossibleRecords.Examples.FourRecords` the join dependency holds and
+gluing fails (`jd_not_glue`).
 -/
 
 set_option autoImplicit false
@@ -38,7 +37,6 @@ def orders (L : Type) [DecidableEq L] : Set ((L × ℕ) × (L × ℕ) → Prop) 
 /-- What observer `i` sees: the pairs of occurrences of kinds they watch. -/
 def window (A : ι → L → Prop) (i : ι) : Set ((L × ℕ) × (L × ℕ)) := {p | A i p.1.1 ∧ A i p.2.1}
 
-/-- Two histories have the same order on the kinds in `P` exactly when they have the same projection to `P`. -/
 theorem order_eq_on_iff (P : L → Prop) [DecidablePred P] {u v : List L} :
     (∀ p : (L × ℕ) × (L × ℕ), P p.1.1 → P p.2.1 → order u p = order v p) ↔ proj P u = proj P v := by
   have hproj : ∀ (w : List L) {p : (L × ℕ) × (L × ℕ)}, P p.1.1 → P p.2.1 →
@@ -78,8 +76,6 @@ theorem res_order_iff {i : ι} {u v : List L} :
   rw [← order_eq_on_iff]
   exact ⟨fun h p h1 h2 => congrFun h ⟨p, h1, h2⟩, fun h => funext fun p => h p.1 p.2.1 p.2.2⟩
 
-/-- Records of `i` and `j` have the same order where the windows overlap exactly when they agree on what both
-watch. -/
 theorem order_eq_on_overlap_iff {i j : ι} {u v : List L} (hu : ∀ x ∈ u, A i x) (hv : ∀ x ∈ v, A j x) :
     (∀ p ∈ window A i ∩ window A j, order u p = order v p) ↔ proj (A j) u = proj (A i) v := by
   rw [← shared_eq_proj_right (A i) (A j) hu, ← shared_eq_proj_left (A i) (A j) hv, ← order_eq_on_iff]
@@ -92,8 +88,6 @@ theorem res_order_proj {i : ι} (w : List L) :
     res (window A i) (order (proj (A i) w)) = res (window A i) (order w) :=
   res_order_iff.2 (proj_of_all _ (proj_within w))
 
-/-- **Agreement in pairs is enough exactly when the orders of histories satisfy the join dependency** for the
-observers' windows. -/
 theorem pairs_suffice_iff_jd :
     (∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ) ↔
       JD (orders L) (window A) := by
@@ -122,8 +116,6 @@ theorem pairs_suffice_iff_jd :
     rw [← proj_of_all (A i) (hu i), ← res_order_iff]
     exact funext fun p => (hw p.1 ⟨i, p.2⟩).trans (hg i p.1 p.2)
 
-/-- **Possible records that agree in pairs always combine exactly when the orders of histories glue** along the
-observers' windows. -/
 theorem possiblePairsSuffice_iff_glue : PossiblePairsSuffice A ↔ Glue (orders L) (window A) := by
   constructor
   · intro h e hA hc
@@ -141,8 +133,8 @@ theorem possiblePairsSuffice_iff_glue : PossiblePairsSuffice A ↔ Glue (orders 
     · intro x hx
       obtain ⟨u, hu, rfl⟩ := hR i x hx
       obtain ⟨w, hwu, hw⟩ := hcomb i u hu
-      exact ⟨order w, ⟨⟨w, rfl⟩, fun j => by rw [← res_order_proj w]; exact (hw j).2⟩, by
-        rw [← hwu, res_order_proj]⟩
+      exact ⟨order w, ⟨⟨w, rfl⟩, fun j => show res (window A j) (order w) ∈ e j by
+        rw [← res_order_proj w]; exact (hw j).2⟩, by rw [← hwu, res_order_proj]⟩
   · intro h R hR hp
     let e : ∀ i, Set (∀ _ : window A i, Prop) := fun i => (fun u => res (window A i) (order u)) '' R i
     have hov : ∀ i j, ∀ u ∈ R i, ∃ v ∈ R j, ∀ p ∈ window A i ∩ window A j, order u p = order v p :=
@@ -158,16 +150,13 @@ theorem possiblePairsSuffice_iff_glue : PossiblePairsSuffice A ↔ Glue (orders 
         obtain ⟨u, hu, huv⟩ := hov j i v hv
         exact ⟨_, ⟨u, hu, rfl⟩, funext fun p => (huv p.1 p.2.symm).symm⟩
     intro i u hu
-    obtain ⟨s, hs, hsu⟩ : res (window A i) (order u) ∈ Answer.Field G (res (window A i)) :=
-      hGe i ▸ ⟨u, hu, rfl⟩
+    obtain ⟨s, hs, hsu⟩ := (hGe i).superset ⟨u, hu, rfl⟩
     obtain ⟨w, rfl⟩ := hG hs
     refine ⟨w, (res_order_iff.1 hsu).trans (proj_of_all _ (hR i u hu)), fun j => ?_⟩
     obtain ⟨v, hv, hvw⟩ : res (window A j) (order w) ∈ e j := hGe j ▸ ⟨_, hs, rfl⟩
     rw [← res_order_iff.1 hvw, proj_of_all _ (hR j v hv)]
     exact hv
 
-/-- The orders of histories satisfy the join dependency exactly when the graph of kinds watched together has no
-induced cycle of length at least 4 and every triangle in it is watched by one observer. -/
 theorem jd_orders_iff [Finite ι] : JD (orders L) (window A) ↔
     (∀ n ≥ 4, IsEmpty (SimpleGraph.cycleGraph n ↪g Together A)) ∧
     ∀ x y z, (Together A).Adj x y → (Together A).Adj y z → (Together A).Adj z x →
@@ -175,7 +164,6 @@ theorem jd_orders_iff [Finite ι] : JD (orders L) (window A) ↔
   pairs_suffice_iff_jd.symm.trans pairwise_suffices_iff
 
 omit [DecidableEq L] [∀ i, DecidablePred (A i)] in
-/-- The windows have running intersection exactly when the sets of watched kinds do. -/
 theorem runningIntersection_window_iff {n : ℕ} (σ : Fin n → ι) :
     RunningIntersection (fun k => window A (σ k)) ↔ RunningIntersection fun k => watched A (σ k) := by
   constructor
@@ -186,7 +174,6 @@ theorem runningIntersection_window_iff {n : ℕ} (σ : Fin n → ι) :
     obtain ⟨m, hm, H⟩ := h k hk
     exact ⟨m, hm, fun p hp ⟨j, hj, hjp⟩ => ⟨H _ hp.1 ⟨j, hj, hjp.1⟩, H _ hp.2 ⟨j, hj, hjp.2⟩⟩⟩
 
-/-- The orders of histories glue exactly when the windows can be ordered with running intersection. -/
 theorem glue_orders_iff [Finite ι] : Glue (orders L) (window A) ↔
     ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => window A (σ k) := by
   simp only [runningIntersection_window_iff]
@@ -195,9 +182,8 @@ theorem glue_orders_iff [Finite ι] : Glue (orders L) (window A) ↔
 end
 
 open PossibleRecords.Examples.FourRecords in
-/-- **The join dependency without gluing.** -/
 theorem jd_not_glue : JD (orders (Fin 4)) (window Watches) ∧ ¬ Glue (orders (Fin 4)) (window Watches) := by
-  refine ⟨pairs_suffice_iff_jd.1 pairwise_suffices, fun h => ?_⟩
+  refine ⟨pairs_suffice_iff_jd.1 (PossibleRecords.Examples.pairwise_suffices_missing_one le_rfl), fun h => ?_⟩
   obtain ⟨hw, hp, hno⟩ := middle_pairwise_no_history
   obtain ⟨w, -, h⟩ := possiblePairsSuffice_iff_glue.2 h _ hw hp 0 [1, 2, 3] (by simp [middle])
   exact hno ⟨w, h⟩

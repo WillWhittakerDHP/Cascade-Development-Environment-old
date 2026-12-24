@@ -1,17 +1,21 @@
 import CascadeMemory.ChoiceSystem.Simulation.Certificates
+import CascadeMemory.ChoiceSystem.Simulation.FreshState
+import CascadeMemory.ChoiceSystem.Simulation.HorizonOrder
 
 /-!
-# Critic probe for ekeen34e (B068, critic-1)
+# The restrictions in the simulation clause, and finite ranks
 
-1. `IsSimFull`: alternating simulation with no restriction on the matched choice.  Both
-   restrictions built into `IsSim` (admitted responses, nonempty responses) are load-bearing for
-   `V_eq_L_iff_star_isSim`: `EmptyChoice` and `ExitAdm` have `V = L` (so the restricted `IsSim`
-   holds for `hle (star M)`) while `hle (star M)` is not an unrestricted simulation.
+1. `IsSimFull` is alternating simulation with no restriction on the matched choice.  Both restrictions
+   built into `IsSim` (admitted responses, nonempty responses) are needed for `V_eq_L_iff_star_isSim`:
+   `Examples.EmptyChoice` and `Examples.ExitingAdmitted` have `V = L`, so `hle (star M)` is a simulation
+   in the sense of `IsSim`, but it is not one in the sense of `IsSimFull`.
    Conversely, under `IsSimFull` the inclusion in `hle` needs no `NoEmptyResp`
-   (`simFull_le_hle`): the hypothesis of `sim_le_hle` is the price of the nonempty restriction.
-2. General finite-rank lemma behind the card's "combined reading":
-   `not_mem_L_iff_finite_rank` (s ∉ L iff some ordinal ranking certifies s with a finite rank)
-   and `mem_L_diff_V_iff` (s ∈ L ∖ V iff s is lost and every ranking certifying it gives rank ≥ ω).
+   (`simFull_le_hle`).
+2. A state is lost at a finite horizon iff some ordinal ranking certifies it with a finite rank
+   (`not_mem_L_iff_finite_rank`), and iff some ranking by natural numbers certifies it
+   (`not_mem_L_iff_nat_ranking`).  The states so lost are certified together by the last horizon they
+   survive (`horizon_isCert_compl_L`).  So `s ∈ L ∖ V` iff `s ∉ V` and every ranking certifying it gives it
+   rank at least `ω` (`mem_L_diff_V_iff`).
 -/
 
 set_option autoImplicit false
@@ -32,86 +36,53 @@ def IsSimFull (R : S → S → Prop) : Prop :=
 theorem isSim_of_isSimFull {R : S → S → Prop} (h : IsSimFull M R) : IsSim M R :=
   fun x y hxy hx c hc _ _ => h x y hxy hx c hc
 
-/-- Under the unrestricted notion, simulations lie below `hle` with no `NoEmptyResp`. -/
+variable {M} in
+theorem IsSimFull.stay {R : S → S → Prop} (h : IsSimFull M R) : IsSimStay M R :=
+  ⟨isSim_of_isSimFull M h, fun x y hxy hx c hc he =>
+    (h x y hxy hx c hc).imp fun _ h' => ⟨h'.1, fun y' hy' => by obtain ⟨x', hx', -⟩ := h'.2 y' hy'; simp [he] at hx'⟩⟩
+
 theorem simFull_le_hle {R : S → S → Prop} (hR : IsSimFull M R)
-    (ha : AdmPres M R) : ∀ x y, R x y → hle M x y := by
-  intro x y hxy n
-  induction n generalizing x y with
-  | zero => exact ha x y hxy
-  | succ n ih =>
-    change x ∈ P M (iter M n) → y ∈ P M (iter M n)
-    rintro ⟨hx, c, hc, hr⟩
-    obtain ⟨c', hc', hsim⟩ := hR x y hxy hx c hc
-    refine ⟨ha x y hxy hx, c', hc', fun y' hy' => ?_⟩
-    obtain ⟨x', hx', hR'⟩ := hsim y' hy'
-    exact ih x' y' hR' (hr hx')
+    (ha : AdmPres M R) : ∀ x y, R x y → hle M x y := fun _ _ h => (hR.stay.le_hle ha h).1
 
-/-- A finite ordinal rank `≤ n` in any ranking certificate forces loss by horizon `n + 1`. -/
-theorem not_mem_iter_of_rank_le {W : Set S} {ρ : S → Ordinal.{0}} (h : IsRanking M W ρ) :
-    ∀ n : ℕ, ∀ w ∈ W, ρ w ≤ n → w ∉ iter M (n + 1) := by
-  intro n
-  induction n with
-  | zero =>
-    intro w hw hρ hmem
-    change w ∈ P M (iter M 0) at hmem
-    obtain ⟨ha, c, hc, -⟩ := hmem
-    obtain ⟨w', -, -, hlt⟩ := h w hw ha c hc
-    have h0 : ρ w' < ((0 : ℕ) : Ordinal.{0}) := lt_of_lt_of_le hlt hρ
-    simp at h0
-  | succ m ih =>
-    intro w hw hρ hmem
-    change w ∈ P M (iter M (m + 1)) at hmem
-    obtain ⟨ha, c, hc, hr⟩ := hmem
-    obtain ⟨w', hw', hw'W, hlt⟩ := h w hw ha c hc
-    have h1 : ρ w' < (m : Ordinal.{0}) + 1 := by
-      have := lt_of_lt_of_le hlt hρ
-      push_cast at this
-      exact this
-    have h2 : ρ w' ≤ m := Order.lt_add_one_iff.1 h1
-    exact ih w' hw'W h2 (hr hw')
-
-/-- The least horizon a state fails. -/
-noncomputable def finRank (s : S) : ℕ := sInf {n | s ∉ iter M n}
-
-theorem finRank_spec {s : S} (hs : s ∉ L M) : s ∉ iter M (finRank M s) := by
-  have h : ∃ n, s ∉ iter M n := by
-    by_contra h
-    push Not at h
-    exact hs ((mem_L_iff M).2 h)
-  exact Nat.sInf_mem (show ({n | s ∉ iter M n} : Set ℕ).Nonempty from h)
-
-theorem finRank_le {s : S} {n : ℕ} (hn : s ∉ iter M n) : finRank M s ≤ n := Nat.sInf_le hn
-
-/-- The complement of `L` is certified by the ℕ-valued rank `finRank`. -/
-theorem natRanking_compl_L :
-    IsCert M (L M)ᶜ (fun a b => finRank M a < finRank M b) := by
+theorem horizon_isCert_compl_L : IsCert M (L M)ᶜ (fun a b => horizon M a < horizon M b) := by
+  classical
   intro w hw ha c hc
-  have hk := finRank_spec M hw
-  rcases hkw : finRank M w with _ | j
-  · rw [hkw] at hk; exact absurd ha hk
-  · rw [hkw] at hk
-    change w ∉ P M (iter M j) at hk
-    obtain ⟨w', hw', hw'n⟩ := (not_mem_P_iff M ha).1 hk c hc
-    refine ⟨w', hw', fun hL => hw'n ((mem_L_iff M).1 hL j), ?_⟩
-    show finRank M w' < finRank M w
-    rw [hkw]
-    exact lt_of_le_of_lt (finRank_le M hw'n) (Nat.lt_succ_self j)
+  have hex : ∃ n, w ∉ iter M n := by simpa [mem_L_iff] using hw
+  obtain hj | ⟨j, hj⟩ : Nat.find hex = 0 ∨ ∃ j, Nat.find hex = j + 1 := by
+    cases Nat.find hex <;> simp
+  · exact absurd ha (hj ▸ Nat.find_spec hex : w ∉ iter M 0)
+  · obtain ⟨t, ht, hn⟩ := (not_mem_P_iff M ha).1 (hj ▸ Nat.find_spec hex : w ∉ iter M (j + 1)) c hc
+    have hwj : w ∈ iter M j := not_not.1 (Nat.find_min hex (by omega))
+    exact ⟨t, ht, fun hL => hn ((mem_L_iff M).1 hL j),
+      (not_le.1 fun h => hn ((mem_iter_iff_le_horizon M t j).2 h)).trans_le
+        ((mem_iter_iff_le_horizon M w j).1 hwj)⟩
 
-/-- `s ∉ L` iff some ordinal ranking certificate gives `s` a finite rank. -/
 theorem not_mem_L_iff_finite_rank (s : S) :
     s ∉ L M ↔ ∃ (W : Set S) (ρ : S → Ordinal.{0}), s ∈ W ∧ IsRanking M W ρ ∧ ρ s < omega0 := by
   constructor
   · intro hs
-    refine ⟨(L M)ᶜ, fun a => (finRank M a : Ordinal.{0}), hs, ?_, natCast_lt_omega0 _⟩
-    intro w hw ha c hc
-    obtain ⟨w', h1, h2, h3⟩ := natRanking_compl_L M w hw ha c hc
-    exact ⟨w', h1, h2, Nat.cast_lt.2 h3⟩
-  · rintro ⟨W, ρ, hsW, hR, hlt⟩ hL
-    obtain ⟨n, hn⟩ := Ordinal.lt_omega0.1 hlt
-    exact not_mem_iter_of_rank_le M hR n s hsW hn.le ((mem_L_iff M).1 hL (n + 1))
+    obtain ⟨n, hn⟩ := not_forall.1 (mt (mem_L_iff M).2 hs)
+    obtain ⟨W, ρ, hW, h, hle⟩ := (not_mem_P_gfpApprox_iff M n s).1 fun hP =>
+      hn ((iter_interleave_gfpApprox M n).1 hP)
+    exact ⟨W, ρ, hW, h, hle.trans_lt (natCast_lt_omega0 n)⟩
+  · rintro ⟨W, ρ, hW, h, hlt⟩ hL
+    exact not_le.2 hlt (omega0_le.2 fun n => le_of_mem_iter M h hW ((mem_L_iff M).1 hL n))
 
-/-- The card's "combined reading", proved: `s ∈ L ∖ V` iff `s` is lost and every ranking
-certificate containing `s` gives it rank at least `ω`. -/
+theorem not_mem_L_iff_nat_ranking (s : S) :
+    s ∉ L M ↔ ∃ (W : Set S) (ρ : S → ℕ), s ∈ W ∧ IsCert M W (fun a b => ρ a < ρ b) := by
+  rw [not_mem_L_iff_finite_rank]
+  constructor
+  · rintro ⟨W, ρ, hs, h, hlt⟩
+    refine ⟨{a | a ∈ W ∧ ρ a < ω}, fun a => Cardinal.toNat (ρ a).card, ⟨hs, hlt⟩, ?_⟩
+    rintro w ⟨hw, hwω⟩ ha c hc
+    obtain ⟨t, ht, htW, htw⟩ := h w hw ha c hc
+    obtain ⟨n, hn⟩ := lt_omega0.1 hwω
+    obtain ⟨m, hm⟩ := lt_omega0.1 (htw.trans hwω)
+    exact ⟨t, ht, ⟨htW, htw.trans hwω⟩, by simpa [hn, hm] using htw⟩
+  · rintro ⟨W, ρ, hs, h⟩
+    exact ⟨W, fun a => ρ a, hs, fun w hw ha c hc => (h w hw ha c hc).imp fun _ h =>
+      ⟨h.1, h.2.1, Nat.cast_lt.2 h.2.2⟩, natCast_lt_omega0 _⟩
+
 theorem mem_L_diff_V_iff (s : S) :
     (s ∈ L M ∧ s ∉ V M) ↔
       (s ∉ V M ∧ ∀ (W : Set S) (ρ : S → Ordinal.{0}), s ∈ W → IsRanking M W ρ → ω ≤ ρ s) := by
@@ -142,8 +113,6 @@ theorem V_eq_L : V M = L M := by
     (P M).le_gfp (fun _ _ => ⟨trivial, (), trivial, Set.empty_subset _⟩)
   exact fun x _ => hU (Set.mem_univ x)
 
-/-- `V = L`, so the restricted `IsSim` holds for `hle (star M)`, but the unrestricted one fails:
-`some ()` (empty-response choice) sits below `⋆`, whose only choice has a response. -/
 theorem restricted_but_not_full :
     V M = L M ∧ IsSim (star M) (hle (star M)) ∧ ¬ IsSimFull (star M) (hle (star M)) := by
   refine ⟨V_eq_L, (V_eq_L_iff_star_isSim M).1 V_eq_L, ?_⟩
@@ -197,8 +166,6 @@ theorem hle02 : hle (star M) (some 0) (some 2) := by
     rw [iter_one] at h
     exact absurd h (Set.notMem_empty _)
 
-/-- `V = L`, so the restricted `IsSim` holds for `hle (star M)`, but the unrestricted one fails:
-`0`'s choice leaves `adm`, and `2` (above `0` in the horizon order) has no choice to answer it. -/
 theorem restricted_but_not_full :
     V M = L M ∧ IsSim (star M) (hle (star M)) ∧ ¬ IsSimFull (star M) (hle (star M)) := by
   refine ⟨V_eq_L, (V_eq_L_iff_star_isSim M).1 V_eq_L, ?_⟩

@@ -51,7 +51,7 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `commission_*`, `participant_issue` | Commission registry in the card repository | An independent store, with a separate service only if needed. The `commission_status` text that says A and B mathematics is "in the current cards" changes. | A (first) |
 | `inspect_definition`, `inspect_experimental` | Add a `research` block from cards | Add reviews, applications and scope from the new stores | A |
 | `trace_dependencies` | `used_by` annotated with card counts | Drop the card annotation | R |
-| `sweep_candidates`, `sweep_mark` | Sweep ledger; open card questions; adopted build plus per-commit experimental Lean | Open questions from `Wanted`; the one current population; filters for generated declarations, binders and size (DESIGN §12) | R / A |
+| `sweep_candidates` | Open card questions; adopted build plus per-commit experimental Lean | Open questions from `Wanted`; the one current population; filters for generated declarations, binders and size (DESIGN §12) | R / A |
 | `atlas_info`, `atlas_accept` | Card atlas editions per memory commit | The current corpus edition only; card editions go | X |
 | `bank_draw`, `bank_add` (`claim_record`) | Card id | Declaration and digest, or claim id. Resolve original and current references for eligibility and exposure. Use the ledger for premise evidence on existing cases as well as new ones | A |
 | `bank_seal`, `bank_answers`, `bank_unseal`, `bank_amend`, `bank_close` | Sealed examination | Unchanged; interpretive conclusions rest here | R |
@@ -108,7 +108,6 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `gateway/atlas.py`, service `_atlas_*`, editions under `/srv/cascade-research/atlas/editions/` | X: the current corpus edition. The `atlas` branch already has a Lean release index (`BuildIndex.lean`, `pack.py`). |
 | `Atlas/app/index.html` (`#card=` permalinks), `Atlas/README.md`, lesson slide links | A: re-key to declarations. Old permalinks answer with the page that says the material has gone. |
 | `Lessons/check.py`, `lessons/cascade_lessons_service.py`, `gateway/lessons.py`, `deploy/67-lessons.sh`, `lessons.yml` | R: already checks lessons against declarations |
-| `scripts/structure_page.py`, `scripts/changes_page.py` | A if they render the current mathematics, otherwise D |
 
 ## Hooks, scripts and CI
 
@@ -117,8 +116,7 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `.claude/hooks/cascade_stop.py`: `cards_only()`, `NOTICE_CARDS`, startup lines, `research_*` regexes, preservation state | A: remove coverage markers, preservation, openings and return notices. Keep the stop and the save of uncommitted Lean. `cascade_stop_test.py` and `stop-hook.yml` follow. |
 | `.github/workflows/gateway-retrieval.yml` | D |
 | `.github/workflows/memory.yml` | A: keep `check`, `verify` and facts; drop dispositions; add the regeneration comparison of reference views |
-| `cascade-integration.yml` → `scripts/research-register.py` (earlier register) | D |
-| `research-lean.yml`, `lean-smoke.yml`, `cascade-paranoid-check.yml`, `release-verify`, `foundation-publish`, `live-pointers`, `scripts/c_inventory.py`, `scripts/research-lean.py` | R |
+| `lean-smoke.yml`, `cascade-paranoid-check.yml`, `release-verify`, `foundation-publish`, `live-pointers`, `scripts/research-lean.py` | R |
 | `scripts/eng-state.sh`, `session-check.sh`, `provision-session.sh` | A (minor) |
 | `scripts/owner-recovery-check.sh` (REPOS includes `Cascade-Research-Memory`; REQUIRE includes `research atlas`) | A: optional since 19 Dec 2026 (no longer a gate or an obligation); the server's automated drill covers the commission store and, in a separate sealed archive, the frozen repository |
 
@@ -133,7 +131,7 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `sbin/cascade-admin research …`, `cascade-ops reconcile`, `ops.py` | A / D |
 | `RECOVERY.md` (rows 14–15; steps 55–59, 73, 87–90), `tests/backup_drill_test.sh` | A |
 | `tests/e2e.sh` 268–333 (research, maintained `sh79jsfg`, editions, atlas) | X: declaration-view, open-statement, review and regeneration checks |
-| Gateway tests: `maintained_test` (D); `atlas_test`, `editions_route_test`, `historical_recovery_test`, `verify_receipt_link_test`, `commission_binding_test`, `capabilities_test`, `usage_test` (A) | |
+| Gateway tests: `atlas_test`, `editions_route_test`, `historical_recovery_test`, `verify_receipt_link_test`, `commission_binding_test`, `capabilities_test`, `usage_test` (A) | |
 
 ## Documents
 

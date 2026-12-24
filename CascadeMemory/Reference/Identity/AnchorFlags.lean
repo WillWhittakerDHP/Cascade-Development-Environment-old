@@ -1,46 +1,30 @@
 import Cascade.Reference
 
 /-!
-# The worked inquiry in native N-r2: an anchor with identity flags, linked to native reference
+# An anchor with identity flags, linked to native reference
 
-Nothing here is adopted; this file only imports locked N-r2.
+A plan calls for α, an observer reports β absent, and a third source says that α is β.  Description `0`, the anchor,
+has the only candidate `0`; descriptions `1` and `2` are the handles α and β, and each may denote bearer `1`, bearer
+`2` or nothing.  Flags of the anchor say that a handle's subject exists (`eA`), that it is called for (`sA`) and that
+α and β are one subject (`idF`).  The `couplings` make existence of a handle's subject equivalent to denotation, and
+the other flags congruent with identity.
 
-This is the strongest existing-language reconstruction found for B3-A03.  It extends the B3-A02
-critic's anchor encoding in two ways:
+* A description that co-refers with anything denotes an existing bearer (`coref_forces_existence`), so co-reference
+  cannot say that two absent subjects are one.  Under the couplings it holds exactly when the subjects are identified
+  and present (`coref_iff_identified_present`), which is possible (`present_identity_native`).
+* With all three reports accepted, α's subject is called for, absent and identified with β's in every admitted world,
+  and some world is admitted (`accepted_discrepancy`).
+* With the identifier only recorded, α's presence and the identification are open, and β's subject is still absent
+  (`withdrawal_reopens`).
 
-* **identity is a sourced flag.**  One anchor flag `idF` says that handles α and β concern one
-  subject.  The identifying source reports it like any other claim, so acceptance and withdrawal are
-  a policy change on one report.  Standing couplings make the other flags congruent with it.
-* **handles are also native descriptions.**  Description `1` is α and `2` is β; each may denote
-  bearer `1`, bearer `2` or nothing.  A coupling makes "α's subject exists" equivalent to `denotes 1`,
-  and two couplings make native co-reference equivalent to "identified and present".  So native
-  reference carries identity exactly when the subject is present, and the anchor carries it when it
-  is absent, where native co-reference cannot (`coref_forces_existence`).
-
-Unlike B3-A02's per-candidate couplings `eA k ↔ exists_ k`, no handle is tied to a fixed bearer
-token: tying α to token 1 and β to token 2 would build their distinctness into the labels.
-
-The anchor is description `0`, whose only candidate is bearer `0`.  Its cross-case identity, and the
-reading of descriptions `1` and `2` as the same handles in every case, are supplied, as they are for
-the abstract designation account's handles.  So is the token supply: each handle description lists
-as many bearer tokens as there can be distinct present subjects (here two); with fewer, coupling 3
-would force an identification.
-
-**Scope.**  This is a two-handle instance; no theorem relates it to the abstract `Flags` bridge for
-`n` handles.  Native co-reference supplies transitivity of identity only for *present* subjects;
-for three or more handles, absent subjects need explicit triangle couplings
-(`CriticProbe.intransitive_absent_admitted`, `CriticProbe.transitive_when_present`).  Only existence
-and identity are linked to native reference: the anchor's `sA` flag is not coupled to the native
-attribute of the referent (`CriticProbe.hybrid_attribute_disconnect`).
+Couplings of this form for each pair of three handles do not make identity of absent subjects transitive
+(`Counterexamples.intransitive_absent_admitted`).
 -/
 
 namespace Cascade.Reference.Identity.AnchorFlags
 
 open Cascade Cascade.Reference
 
-/-- **Native co-reference requires existence.**  On an admitted world, a declared description that
-co-refers with anything denotes an existing bearer.  So "α and β are the same absent candidate"
-cannot be said with native co-reference (cf. B3-A02's naming trap for existence). -/
 theorem coref_forces_existence {A : Atoms} {I : InputA} {W : World} (h : AdmissibleA A I W)
     {d : Nat} (hd : d < I.nDesc) {u : Tm} {L : List Law} {env : List Nat}
     (hc : fsemA A I.nDesc W L env (.coref (.d d) u)) :
@@ -49,7 +33,10 @@ theorem coref_forces_existence {A : Atoms} {I : InputA} {W : World} (h : Admissi
   obtain ⟨b, hb, -⟩ := hc
   exact ⟨b, hb, h.exist d b hd hb⟩
 
+/-- The anchor attribute whose value is read as "handle `h` exists".  The addresses are distinct for the handles 1 and
+2 used here, but not in general: `eA 101 = sA 1`. -/
 def eA (h : Nat) : Nat := 100 + h
+/-- The anchor attribute whose value is read as "handle `h` is called for"; see `eA` for its range. -/
 def sA (h : Nat) : Nat := 200 + h
 def idF : Nat := 300
 
@@ -57,7 +44,9 @@ def flag (a : Nat) : Fml := .attrIs a (.d 0) true
 def imp (p q : Fml) : Fml := .or (.not p) q
 def iff (p q : Fml) : Fml := .and (imp p q) (imp q p)
 
-/-- Standing couplings for two handles. -/
+/-- Standing couplings for two handles.  They link only existence and identity to native reference: the flag `sA h`
+and the attribute with the same address at the referent of `.d h` may differ
+(`Counterexamples.hybrid_attribute_disconnect`). -/
 def couplings : List Fml :=
   [ iff (flag (eA 1)) (.denotes (.d 1)),
     iff (flag (eA 2)) (.denotes (.d 2)),
@@ -73,7 +62,7 @@ def hybIn (rs : List Report) (ps : List (Nat × Policy)) : InputA := ⟨3, cands
 /-- Plan (source 0): α called for.  Observer (1): β's subject absent.  Identifier (2): α is β. -/
 def reps : List Report := [⟨0, 0, sA 1, true⟩, ⟨1, 0, eA 2, false⟩, ⟨2, 0, idF, true⟩]
 def accepted : List (Nat × Policy) := [(0, .strict), (1, .strict), (2, .strict)]
-/-- Withdrawal: the identifier is only recorded. -/
+/-- The identifier is only recorded. -/
 def withdrawn : List (Nat × Policy) := [(0, .strict), (1, .strict), (2, .record)]
 
 theorem anchor_ref {A rs ps W} (h : AdmissibleA A (hybIn rs ps) W) : W.ref 0 = some 0 := by
@@ -82,8 +71,6 @@ theorem anchor_ref {A rs ps W} (h : AdmissibleA A (hybIn rs ps) W) : W.ref 0 = s
 theorem cons_of {A rs ps W} (h : AdmissibleA A (hybIn rs ps) W) (c : Fml) (hc : c ∈ couplings) :
     fsemA A 3 W [] [] c := h.cons c (by simpa [hybIn] using hc)
 
-/-- **Native co-reference is identification of a present subject** on every admitted world, whatever
-the reports and policies.  (This restates couplings 1, 3 and 4.) -/
 theorem coref_iff_identified_present {A rs ps W} (h : AdmissibleA A (hybIn rs ps) W) :
     fsemA A 3 W [] [] (.coref (.d 1) (.d 2)) ↔ W.val idF 0 = true ∧ W.val (eA 1) 0 = true := by
   have hr := anchor_ref h
@@ -110,8 +97,7 @@ theorem coref_iff_identified_present {A rs ps W} (h : AdmissibleA A (hybIn rs ps
     · exact absurd ⟨by simp [hi], by simp [he]⟩ h4
     · exact h4
 
-/-- The identified subject, absent: α and β denote nothing, and the anchor says they are one
-subject, called for and not present. -/
+/-- α and β denote nothing, and the anchor says that they are one subject, called for and not present. -/
 def oneAbsentW : World :=
   ⟨fun d => if d = 0 then some 0 else none, fun b => b == 0,
    fun a b => b == 0 && (a == sA 1 || a == sA 2 || a == idF)⟩
@@ -158,9 +144,6 @@ theorem apartW_adm (A : Atoms) : AdmissibleA A (hybIn reps withdrawn) apartW := 
     rcases hr with rfl | rfl | rfl <;>
       simp [InputA.policyOf, reportHolds, apartW, hybIn, withdrawn, eA, sA]
 
-/-- **Accepted: a determined discrepancy about one absent subject, natively.**  Every admitted world
-makes α's subject called for, absent and identified with β's; neither description denotes; and
-some world is admitted. -/
 theorem accepted_discrepancy (A : Atoms) :
     (∀ W, AdmissibleA A (hybIn reps accepted) W →
       W.val (sA 1) 0 = true ∧ W.val (eA 1) 0 = false ∧ W.val idF 0 = true ∧
@@ -193,9 +176,6 @@ theorem accepted_discrepancy (A : Atoms) :
     · simpa using h2
     · simp [r1] at h2
 
-/-- **Withdrawn: α's presence and the identification reopen; β's absence stays.**  With the
-identifier only recorded, one admitted world has α's subject present and not identified with β's,
-another has the identified absent subject; every admitted world still has β's subject absent. -/
 theorem withdrawal_reopens (A : Atoms) :
     AdmissibleA A (hybIn reps withdrawn) apartW ∧
     AdmissibleA A (hybIn reps withdrawn) oneAbsentW ∧
@@ -215,8 +195,6 @@ theorem withdrawal_reopens (A : Atoms) :
   · simpa using h2
   · simp [r1] at h2
 
-/-- **A present identified subject is natively co-referred.**  With only the plan and identifier
-accepted, some admitted world has α and β co-referring to an existing bearer. -/
 theorem present_identity_native (A : Atoms) :
     ∃ W, AdmissibleA A (hybIn [⟨0, 0, sA 1, true⟩, ⟨2, 0, idF, true⟩]
         [(0, .strict), (2, .strict)]) W ∧

@@ -1,45 +1,37 @@
 import CascadeMemory.Withdrawal.FollowUps.Referent
 
 /-!
-# B007 — follow-up: referent form, three-valve separation, the No side
+# Follow-ups about a referent: three valves, and the No side
 
-Research Lean (not adopted), commission B007, participant formalizer-1, Cascade 1.0.1
-(build 1.0.1+lean4.36.0).  Imports `Research/B007/Referent.lean` (674f329a, unchanged).
-
-Answers critic-2's observation (`Cascade.Withdrawal.FollowUps.Limits.Referent.valve_followup_function_of_set_and_own_bit`,
-lab/critic-b007-referent @ e434d2f1): in the two-valve model the post-withdrawal follow-up verdict
-*is* a function of the warranted sets and the reply's own warrant bits.
-
-* (1) `referent_yes_iff`, `referent_no_iff` (definitional): for `Q a = R(·, f a)` the follow-up
-  reads the referent's warrant (`f a ∈ up R Γ`) and the referent's exclusion
-  (`f a ∈ up (¬R) Γ`), not the reply's.
-* (2) `Three.*`: three valves, `f = next`, withdraw `tC`.  `Examples.ThreeValves.separation`,
-  `Examples.ThreeValves.followup_not_function_of_warrant_and_own_bits`.
-* (3) `NoSide.*`: a model where the follow-up's No occurs and a withdrawal moves it to open while
-  the reply stays warranted: `NoSide.no_to_open`.
+* A follow-up `Q a = R(·, f a)` reads whether the referent `f a` is warranted and whether it is excluded, not whether
+  the reply is (`referent_yes_iff`, `referent_no_iff`).
+* With two valves the verdict after a withdrawal is a function of the warranted set and the reply's own warrant
+  (`Limits.Referent.valve_followup_function_of_set_and_own_bit`).  With three valves, each reply followed by a question
+  about the next valve, it is not: two replies agree in the families, the warranted sets and their own warrants before
+  and after a withdrawal, and differ in the follow-up (`Examples.ThreeValves.separation`).  On the family left by the
+  withdrawal alone the verdict is not a function of the family, its warranted set and the reply's own warrant
+  (`Limits.static_not_function`).
+* A withdrawal can move a follow-up from No to open while the reply stays warranted (`Examples.NoSide.no_to_open`).
 -/
 
 namespace Cascade.Withdrawal.FollowUps.Referent
 
 open _root_.Organization.Incidence Cascade.Support Support.Grounds
 
-/-! ## (1) Referent form -/
+/-! ## Referent form -/
 
 section RefForm
 variable {M A B : Type} (R : M → B → Prop) (f : A → B)
 
-/-- **(1).** The follow-up "does the referent `f a` work?" is Yes on `Γ` iff the referent is
-warranted on `Γ` (definitional). -/
 theorem referent_yes_iff (a : A) (Γ : Set M) :
     (verdict (fun m => R m (f a)) Γ).1 ↔ f a ∈ up R Γ := Iff.rfl
 
-/-- **(1).** … and No on `Γ` iff the referent is uniformly excluded on `Γ` (definitional). -/
 theorem referent_no_iff (a : A) (Γ : Set M) :
     (verdict (fun m => R m (f a)) Γ).2 ↔ f a ∈ up (fun m c => ¬ R m c) Γ := Iff.rfl
 
 end RefForm
 
-/-! ## (2) Three valves -/
+/-! ## Three valves -/
 
 end Cascade.Withdrawal.FollowUps.Referent
 namespace Cascade.Withdrawal.FollowUps.Examples.ThreeValves
@@ -71,7 +63,6 @@ abbrev Γ (S : Set V) : Set St := fam Set.univ prem S
 abbrev W : Set V := Set.univ \ {V.C}
 
 open Classical in
-/-- Valve `a` is warranted on `Γ_S` iff its premise is in `S`. -/
 theorem up_iff (S : Set V) (a : V) : a ∈ up R (Γ S) ↔ a ∈ S := by
   constructor
   · intro h
@@ -87,7 +78,6 @@ theorem up_iff (S : Set V) (a : V) : a ∈ up R (Γ S) ↔ a ∈ S := by
 theorem allTrue_mem (S : Set V) : (fun _ => true : St) ∈ Γ S :=
   ⟨trivial, fun _ _ => rfl⟩
 
-/-- No valve is excluded on any `Γ_S`. -/
 theorem not_excluded (S : Set V) (a : V) : a ∉ up (fun m c => ¬ R m c) (Γ S) :=
   fun h => h (allTrue_mem S) rfl
 
@@ -100,9 +90,6 @@ theorem A_mem_W : V.A ∈ W := ⟨trivial, by simp⟩
 theorem B_mem_W : V.B ∈ W := ⟨trivial, by simp⟩
 theorem C_not_mem_W : V.C ∉ W := fun h => h.2 rfl
 
-/-- **(2).** Replies `A` and `B`: both warranted at `C = {tA,tB,tC}` and after withdrawing `tC`;
-the warranted sets are `univ` before and `{A, B}` after (the same data for both replies); yet
-`A`'s follow-up ("does B work?") is Yes after the withdrawal and `B`'s ("does C work?") is open. -/
 theorem separation :
     (V.A ∈ up R (Γ Set.univ) ∧ V.A ∈ up R (Γ W)) ∧
     (V.B ∈ up R (Γ Set.univ) ∧ V.B ∈ up R (Γ W)) ∧
@@ -114,26 +101,25 @@ theorem separation :
     (up_iff W .B).2 B_mem_W, fun h => C_not_mem_W ((up_iff W .C).1 h),
     not_excluded W .C⟩
 
-/-- **(2).** No `F` of `(Γ_C, Γ_{C∖tC}, warranted set at C, warranted set at C∖tC, the reply's own
-warrant bit at C, its own bit at C∖tC)` reproduces the post-withdrawal follow-up verdict for every
-warranted reply. -/
-theorem followup_not_function_of_warrant_and_own_bits :
-    ¬ ∃ F : Set St → Set St → Set V → Set V → Prop → Prop → Prop × Prop,
-      ∀ a ∈ up R (Γ Set.univ),
-        Referent.verdict (Q a) (Γ W) =
-          F (Γ Set.univ) (Γ W) (up R (Γ Set.univ)) (up R (Γ W))
-            (a ∈ up R (Γ Set.univ)) (a ∈ up R (Γ W)) := by
-  rintro ⟨F, hF⟩
-  obtain ⟨⟨hA, hA'⟩, ⟨hB, hB'⟩, -, -, hyA, hnB, -⟩ := separation
-  have h1 := hF _ hA
-  have h2 := hF _ hB
-  rw [eq_true hA, eq_true hA'] at h1
-  rw [eq_true hB, eq_true hB'] at h2
-  exact hnB (cast (congrArg Prod.fst (h1.trans h2.symm)) hyA)
-
 end Cascade.Withdrawal.FollowUps.Examples.ThreeValves
 
-/-! ## (3) The No side -/
+namespace Cascade.Withdrawal.FollowUps.Limits
+open _root_.Organization.Incidence Cascade.Support FollowUps.Referent Examples.ThreeValves
+
+theorem static_not_function :
+    ¬ ∃ F : Set St → Set V → Prop → Prop × Prop,
+      ∀ a ∈ up R (Γ W), verdict (Q a) (Γ W) = F (Γ W) (up R (Γ W)) (a ∈ up R (Γ W)) := by
+  rintro ⟨F, hF⟩
+  obtain ⟨⟨-, hA'⟩, ⟨-, hB'⟩, -, -, hyA, hnB, -⟩ := separation
+  have h1 := hF _ hA'
+  have h2 := hF _ hB'
+  rw [eq_true hA'] at h1
+  rw [eq_true hB'] at h2
+  exact hnB (cast (congrArg Prod.fst (h1.trans h2.symm)) hyA)
+
+end Cascade.Withdrawal.FollowUps.Limits
+
+/-! ## The No side -/
 
 namespace Cascade.Withdrawal.FollowUps.Examples.NoSide
 open _root_.Organization.Incidence Cascade.Support Cascade.Support.Grounds
@@ -174,9 +160,6 @@ theorem mBoth_mem_W : mBoth ∈ Γ W :=
     | tL => rfl
     | nR => exact absurd rfl hp.2⟩
 
-/-- **(3).** On `C = {tL, nR}` reply Left is warranted and its follow-up ("does Right work?") is
-No (and not Yes: `Γ_C` is nonempty).  Withdrawing `nR`: Left stays warranted, the follow-up becomes
-open (neither Yes nor No). -/
 theorem no_to_open :
     (Valve.Side.left ∈ up R (Γ Set.univ) ∧ (Referent.verdict (Q .left) (Γ Set.univ)).2 ∧
       ¬ (Referent.verdict (Q .left) (Γ Set.univ)).1) ∧
@@ -193,12 +176,5 @@ theorem no_to_open :
       (h mLR ⟨trivial, fun p _ => by cases p <;> rfl⟩)⟩,
     ⟨hl _ ⟨trivial, by simp⟩, fun h => Bool.false_ne_true (h mLR mLR_mem_W),
       fun h => h mBoth mBoth_mem_W rfl⟩⟩
-
-/-- The same, in referent form: the follow-up's No at `C` is the referent Right's exclusion. -/
-theorem no_is_referent_excluded :
-    other .left ∈ up (fun m c => ¬ R m c) (Γ Set.univ) ∧
-      other .left ∉ up (fun m c => ¬ R m c) (Γ W) :=
-  ⟨(Referent.referent_no_iff R other .left _).1 no_to_open.1.2.1,
-    fun h => no_to_open.2.2.2 ((Referent.referent_no_iff R other .left _).2 h)⟩
 
 end Cascade.Withdrawal.FollowUps.Examples.NoSide

@@ -1,16 +1,24 @@
 import Organization.CellScope
 
-/-! Retrospective extension of the signed per-class encoding in the detached
-N-r2 repair. Classes sharing a perspective see the same coverage flag.
-We characterize when that flag decodes a supplied partial record entrywise. -/
+/-!
+# When a perspective's coverage flag decodes a partial record
+
+A record says of each class and bearer *yes*, *no* or nothing.  Its signed encoding has two classes for each class `j`,
+"in `j`" (`2j`) and "not in `j`" (`2j + 1`), in a perspective chosen by `tag`.  Classes sharing a perspective see the
+same coverage flag, "in some class of this perspective".  On the listed bearers that flag says for every class whether
+the record decides it iff classes with the same tag are decided at the same bearers (`signed_exact_iff`), as with one
+perspective for each class (`tag = id`).  The two sign classes of a class return every entry, whatever the tags
+(`signed_pair_readback`).
+-/
 
 namespace Cascade.Organization.CellScope.SignedCoverage
 
 open _root_.Organization.CellGen
 
+/-- A record over classes and bearers: `some true` decided in, `some false` decided not in, `none` open. -/
 abbrev Record := Nat → Nat → Option Bool
 
-/-- Both signs of class j receive its chosen perspective. -/
+/-- Both signs of class `j` receive the perspective `tag j`. -/
 def signed (n np : Nat) (tag : Nat → Nat) (bs : List Nat) (r : Record) : Spec :=
   ⟨np, (List.range (2*n)).map (fun k => tag (k/2)), bs,
     fun k b => if k%2 = 0 then r (k/2) b == some true else r (k/2) b == some false⟩
@@ -54,8 +62,6 @@ theorem signed_covered_iff (n np : Nat) (tag : Nat → Nat) (bs : List Nat) (r :
         have hm : (2*j)%2=0 := by omega
         simp [signed, hd, hm, hr, hjp]
 
-/-- On the listed bearers, coverage decodes the decided/open bit at every
-class precisely when equal tags imply equal decision domains. -/
 theorem signed_exact_iff (n np : Nat) (tag : Nat → Nat) (bs : List Nat) (r : Record) :
     (∀ j < n, ∀ b ∈ bs, ((signed n np tag bs r).inPersp (tag j) b = true ↔
       (r j b).isSome = true)) ↔
@@ -71,18 +77,6 @@ theorem signed_exact_iff (n np : Nat) (tag : Nat → Nat) (bs : List Nat) (r : R
       rw [← h i hi j hj hij b hb]; exact hdec
     · exact fun hdec => ⟨j, hj, rfl, hdec⟩
 
-/-- Different decision domains force different tags in every entrywise-exact
-signed grouping. Conversely, assigning classes by their decision domains
-is exact, as given by the reverse direction of signed_exact_iff. -/
-theorem incompatible_domains_separate {n np i j b : Nat} {tag : Nat → Nat} {bs : List Nat} {r : Record}
-    (hex : ∀ k < n, ∀ x ∈ bs, ((signed n np tag bs r).inPersp (tag k) x = true ↔
-      (r k x).isSome = true))
-    (hi : i < n) (hj : j < n) (hb : b ∈ bs) (hne : (r i b).isSome ≠ (r j b).isSome) :
-    tag i ≠ tag j := fun hij => hne ((signed_exact_iff n np tag bs r).1 hex i hi j hj hij b hb)
-
-/-- If a reader may inspect *both* sign classes, the signed structure itself
-retains every entry, regardless of the perspective grouping. The grouping
-criterion above concerns a different channel: one coverage flag per tag. -/
 theorem signed_pair_readback (n np : Nat) (tag : Nat → Nat) (bs : List Nat) (r : Record) (k b : Nat) :
     (if (signed n np tag bs r).cls (2*k) b then some true
      else if (signed n np tag bs r).cls (2*k+1) b then some false

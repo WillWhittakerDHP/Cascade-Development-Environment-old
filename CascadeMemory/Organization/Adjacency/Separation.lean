@@ -1,32 +1,16 @@
 import Cascade.Pipeline
 
 /-!
-# Research.Adjacency.Separation — a supplied adjacency is not a function of the organization
+# A supplied adjacency is not a function of the organization
 
-Against release 1.0.0.  The organization of an input (`Cascade.Input.org : Cascade.Org`) is a finite
-higraph presentation (`FinHigraph`: immediate subblobs `sub`, component labels `comp`, Harel edges
-`edge`) with a model `μ` placing bearers in blobs.  Everything else an input carries — candidate
-referents, reports, policies, constraints and **definitional laws** — is not organization.  A law is
-a relation the input *supplies* (`Cascade.Supplied.callsSupplied`: a question that calls a law the
-input does not supply is refused for a missing meaning).
+A binary law of the input is read as adjacency between two bearers.  Two inputs have the same organization `O` and
+differ only in the body of that law, and the question "is the referent of `d0` adjacent to the referent of `d1`?" is
+determined *yes* in one and *no* in the other.
 
-Here a binary law plays the role of adjacency between two rooms.  Two inputs share the *same*
-organization (the same field, for an arbitrary organization `O`) and differ only in the body of the
-adjacency law; the polar question "is the referent of `d0` adjacent to the referent of `d1`?" is
-determined `yes` in one and determined `no` in the other.
-
-* `adj_semantic`, `non_semantic` — the two semantic verdicts, for every organization `O`.
-* `adjacency_separation` — the separation for every organization `O`.
-* `house_run` — the same verdicts returned by the reference evaluator on a concrete house
-  (two rooms in one blob, a Harel edge between them), via `Reference.run_eq_semanticAnswer`.
-* `no_org_descent` — for every function from organizations to answers, some well-formed input
-  over the house organization gets the adjacency answer wrong.
-* `no_org_invariant_rule` — every rule on inputs that is constant on inputs with the same
-  organization is wrong, over every organization, on one of the two inputs.
-
-What this does not show: that no rule works on a *restricted* class of inputs (e.g. inputs whose
-laws are themselves defined from structural atoms, or inputs carrying geometry).  The space
-quantified over is the release's input space, in which the law body is a free parameter.
+* `adj_semantic`, `non_semantic`: the two verdicts, for every organization `O`.
+* `adjacency_separation`: the two inputs are equal once their laws are erased, and their verdicts differ.
+* `no_org_descent`: for every function from organizations to answers, some well-formed input over the house organization
+  gets another adjacency verdict.
 -/
 
 namespace Cascade.Organization.Adjacency
@@ -73,7 +57,6 @@ theorem adm_W01 (O : Org) (body : Fml) : Admissible (mkI O body) W01 where
   cons := by intro c hc; simp [mkI] at hc
   rep := by intro r hr; simp [mkI] at hr
 
-/-- The adjacency question reads the law body at the two referents. -/
 theorem fsem_qAdj (O : Org) (body : Fml) (W : World) :
     fsem (mkI O body) W (mkI O body).laws [] qAdj.body ↔
       fsem (mkI O body) W [] [0, 1] body := by
@@ -107,23 +90,18 @@ theorem adjBody_holds (O : Org) {W : World} (hW : Admissible (mkI O adjBody) W) 
 theorem ff_fails (O : Org) (W : World) : ¬ fsem (mkI O .ff) W [] [0, 1] .ff := by
   rw [fsem]; exact id
 
-/-- **Supplied adjacency: determined `yes`**, whatever the organization. -/
 theorem adj_semantic (O : Org) : semanticAnswer (Iadj O) qAdj = .determined .yes := by
   rw [semanticAnswer_determined_iff]
   refine ⟨⟨W01, adm_W01 O adjBody⟩, fun W hW => ?_⟩
   unfold Iadj at hW ⊢
   rw [answer_eq, if_pos (adjBody_holds O hW)]
 
-/-- **Supplied non-adjacency: determined `no`**, whatever the organization. -/
 theorem non_semantic (O : Org) : semanticAnswer (Inon O) qAdj = .determined .no := by
   rw [semanticAnswer_determined_iff]
   refine ⟨⟨W01, adm_W01 O .ff⟩, fun W _ => ?_⟩
   unfold Inon
   rw [answer_eq, if_neg (ff_fails O W)]
 
-/-- **The separation.**  For every organization `O`: the two inputs have the same organization
-(indeed they are equal once their laws are erased), and the adjacency question has different
-semantic verdicts. -/
 theorem adjacency_separation (O : Org) :
     (Iadj O).org = (Inon O).org ∧
     { Iadj O with laws := [] } = { Inon O with laws := [] } ∧
@@ -131,7 +109,7 @@ theorem adjacency_separation (O : Org) :
   refine ⟨rfl, rfl, ?_⟩
   rw [adj_semantic, non_semantic]; decide
 
-/-! ## A concrete house, and the evaluator -/
+/-! ## A concrete house -/
 
 /-- Blob 0 (the house) has the atomic subblobs 1 and 2 (two rooms) in one component, and there is
 one Harel edge `1 → 2`. -/
@@ -142,19 +120,8 @@ def Ohouse : Org := ⟨3, Hhouse, fun x => if x.val = 1 then [0] else if x.val =
 theorem house_wf : (Iadj Ohouse).checkWF = true ∧ (Inon Ohouse).checkWF = true ∧
     (Iadj Ohouse).checkQ qAdj = true ∧ (Inon Ohouse).checkQ qAdj = «true» := by decide
 
-/-- **The reference evaluator returns the two different verdicts** on the house. -/
-theorem house_run :
-    Reference.run (Iadj Ohouse) (.polar qAdj) none = .verdict (.determined .yes) ∧
-    Reference.run (Inon Ohouse) (.polar qAdj) none = .verdict (.determined .no) := by
-  rw [Reference.run_eq_semanticAnswer _ _ house_wf.1 house_wf.2.2.1,
-    Reference.run_eq_semanticAnswer _ _ house_wf.2.1 house_wf.2.2.2, adj_semantic, non_semantic]
-  exact ⟨rfl, rfl⟩
+/-! ## Rules on organizations -/
 
-/-! ## Quantified forms -/
-
-/-- **No descent rule from the organization.**  For every function `f` from organizations to
-answers, some well-formed input over the house organization, with a supported adjacency question,
-has a semantic verdict other than `determined (f org)`. -/
 theorem no_org_descent (f : Org → Ans) :
     ∃ I : Input, I.org = Ohouse ∧ I.checkWF = true ∧ I.checkQ qAdj = true ∧
       semanticAnswer I qAdj ≠ .determined (f I.org) := by
@@ -171,15 +138,5 @@ theorem no_org_descent (f : Org → Ans) :
     refine ⟨Iadj Ohouse, rfl, house_wf.1, house_wf.2.2.1, ?_⟩
     show semanticAnswer (Iadj Ohouse) qAdj ≠ .determined (f Ohouse)
     rw [adj_semantic, h]; decide
-
-/-- **No organization-invariant rule.**  Every rule `g : Input → Verdict` that gives the same
-verdict to inputs with the same organization is wrong, for every organization `O`, on one of the
-two inputs over `O`. -/
-theorem no_org_invariant_rule (g : Input → Verdict)
-    (hg : ∀ I J : Input, I.org = J.org → g I = g J) (O : Org) :
-    g (Iadj O) ≠ semanticAnswer (Iadj O) qAdj ∨ g (Inon O) ≠ semanticAnswer (Inon O) qAdj := by
-  by_contra hc
-  rw [not_or, not_not, not_not] at hc
-  exact (adjacency_separation O).2.2 (hc.1.symm.trans ((hg (Iadj O) (Inon O) rfl).trans hc.2))
 
 end Cascade.Organization.Adjacency

@@ -1,34 +1,27 @@
 import CascadeMemory.Inquiry.Acceptance.Tests
 
 /-!
-# B058 critic-1: revocation of relief versus loss of evidence of the grant
+# Revocation of a grant, and loss of the evidence for it
 
-Checks on zpgt7b6f (B058.Acceptance at exp:7b9a469a).
-
-* `disappears_iff_not_subset` : `Disappears P1 P0` is literally `¬ P1 ⊆ P0`, so `disappears_iff`
-  characterises when the before- and after-pair sets are *not nested*.
-* `revocation_changes_pairs_iff` : with a sufficient grant, revocation changes the pair set
-  iff some open case is a possible breach (`(J ∩ D).Nonempty`), a weaker condition than
-  "some reading establishes the breach".
-* `pairs_lost_grant_eq` / `revocation_as_growth_iff` : add a grant coordinate (`Bool`, `true`
-  = grant in force). Losing the evidence of whether the grant is in force is the growth
-  `J ×ˢ {true} ⊆ J ×ˢ univ` with duty fixed, and its pair set is `P1 ∪ P0`. It equals the
-  after-revocation set `P0` iff no pair disappears on revocation. So at the level of
-  (reading, duty) pairs, revocation can be modelled as growth of evidence exactly when no
-  reading establishes the breach.
-* `example_revocation_visible_not_disappearing` : the two-joint case (`J = univ`,
-  `D = {new}`, `K = univ`, constant reading): revocation changes the pair set but no pair
-  disappears, and it coincides with lost evidence of the grant.
-* `example_unreached_reading` : `false_not_mem_P0_iff` is vacuous at a reading outside `r '' J`.
-* `truth_teller` : authority conditioned on *compliance* (rather than noncompliance), evaluated
-  throughout force, has two consistent validity values when `¬ base`: underdetermination,
-  the dual of `no_fixed_point`.
-* `owed_conditioned_is_comp` : authority conditioned on "correction owed" with the grant's own
-  effect is an instance of `comp` with `base := ¬ d`, so relief of remedy (case 1 of §6) is also
-  self-defeating when authority reads the duty it relieves.
-* `identification_limit_separate_without_correction` and
-  `identification_limit_agree_downward` : G1 and G2 separate on the retained joint with no
-  correction of any reading, and agree on the new joint under a downward correction.
+* Some pair disappears on revocation iff the pairs before are not included in those after
+  (`disappears_iff_not_subset`).
+* With a sufficient grant, revocation changes the pair set iff some open case is a breach
+  (`revocation_changes_pairs_iff`), a weaker condition than "some reading establishes the breach", under which a pair
+  disappears (`disappears_iff`).
+* The reading in `disappears_iff` must be attained: if no case has a reading, every case with it is a breach, and yet no
+  pair with it is there to disappear (`example_unreached_reading`).
+* Add a grant coordinate (`Bool`, `true` = grant in force).  Losing the evidence of whether the grant is in force is
+  the growth `J ×ˢ {true} ⊆ J ×ˢ univ` with duty fixed, and its pair set is `P1 ∪ P0` (`pairs_lost_grant_eq`).  It
+  equals the after-revocation set `P0` iff no pair disappears on revocation (`revocation_as_growth_iff`).
+* With two joints, one of them a breach, and one reading for both, revocation changes the pair set and yet no pair
+  disappears (`example_revocation_visible_not_disappearing`).
+* Authority conditioned on compliance, rather than on noncompliance, and evaluated throughout force has two consistent
+  validity values when `¬ base` (`truth_teller`), where the condition of `exists_fixed_point_iff` has none.
+* Authority conditioned on "correction owed", with the grant's own effect, is an instance of `comp` with `base := ¬ d`
+  (`owed_conditioned_is_comp`).  So a grant that relieves the duty to correct defeats itself when its authority reads
+  the duty it relieves (`relief_self_defeats`).
+* With no correction of any reading, the limit grant `G2` covers the retained joint and the identifying grant `G1` does
+  not (`identification_limit_separate_without_correction`).
 -/
 
 namespace Cascade.Inquiry.Acceptance.Revocation
@@ -47,7 +40,6 @@ theorem P0_eq_owed_empty : P0 r J D = pairs r J (owed D ∅) := by
     funext c; simp [owed]
   simp only [P0, this]
 
-/-- With a sufficient grant, revocation changes the pair set iff some open case is a breach. -/
 theorem revocation_changes_pairs_iff (h : J ∩ D ⊆ K) :
     P1 r J D K ≠ P0 r J D ↔ (J ∩ D).Nonempty := by
   constructor
@@ -78,7 +70,6 @@ theorem pairs_in_force :
   · rintro ⟨c, hc, he⟩
     exact ⟨c, true, ⟨hc, rfl⟩, by simpa [owedG] using he⟩
 
-/-- Losing the evidence of whether the grant is in force: pairs over `J ×ˢ univ`. -/
 theorem pairs_lost_grant_eq :
     pairs (fun cg : α × Bool => r cg.1) (J ×ˢ Set.univ) (owedG D K)
       = P1 r J D K ∪ P0 r J D := by
@@ -95,19 +86,13 @@ theorem pairs_lost_grant_eq :
     · exact ⟨c, true, hc, by simpa [owedG] using he⟩
     · exact ⟨c, false, hc, by simpa [owedG] using he⟩
 
-/-- The growth `J ×ˢ {true} ⊆ J ×ˢ univ` (evidence of the grant lost, duty fixed) yields
-exactly the after-revocation pair set iff no pair disappears on revocation. -/
 theorem revocation_as_growth_iff :
     pairs (fun cg : α × Bool => r cg.1) (J ×ˢ Set.univ) (owedG D K) = P0 r J D
       ↔ ¬ Disappears (P1 r J D K) (P0 r J D) := by
   rw [pairs_lost_grant_eq, disappears_iff_not_subset, not_not, Set.union_eq_right]
 
-theorem growth_is_growth : J ×ˢ ({true} : Set Bool) ⊆ J ×ˢ Set.univ :=
-  Set.prod_mono le_rfl (Set.subset_univ _)
-
 end Pairs
 
-/-- Two joints, coarse (constant) reading, sufficient grant univ, D = {new}. -/
 theorem example_revocation_visible_not_disappearing :
     P1 (fun _ : Joint => ()) Set.univ {new} Set.univ ≠ P0 (fun _ : Joint => ()) Set.univ {new} ∧
     ¬ Disappears (P1 (fun _ : Joint => ()) Set.univ {new} Set.univ)
@@ -126,8 +111,6 @@ theorem example_revocation_visible_not_disappearing :
     exact ⟨new, trivial, rfl⟩
   · exact (revocation_as_growth_iff (fun _ : Joint => ()) Set.univ {new} Set.univ).mpr hND
 
-/-- `false_not_mem_P0_iff` at a reading outside `r '' J`: the right side holds vacuously,
-yet `(x, False)` was never in `P1`, so nothing is "removed" there. -/
 theorem example_unreached_reading :
     (false, False) ∉ P1 (fun _ : Joint => true) Set.univ {new} Set.univ ∧
     (∀ c ∈ (Set.univ : Set Joint), (fun _ : Joint => true) c = false → c ∈ ({new} : Set Joint)) := by
@@ -137,34 +120,23 @@ theorem example_unreached_reading :
   · intro c _ h
     simp at h
 
-/-! ## Self-reference: the dual (truth-teller) case -/
+/-! ## Authority that reads what the grant changes -/
 
-/-- Authority conditioned on compliance (`v ↔ comp base v`), evaluated throughout force:
-when `¬ base`, both `True` and `False` are consistent validity values. -/
 theorem truth_teller (base : Prop) (hb : ¬ base) :
     (True ↔ comp base True) ∧ (False ↔ comp base False) := by
   simp [comp, hb]
 
-/-- Authority conditioned on "correction owed", with the grant's own effect
-(`d ∧ ¬ v`), is `v ↔ ¬ comp (¬ d) v`: case 1 (relief of remedy) self-defeats when `d`. -/
 theorem owed_conditioned_is_comp (d v : Prop) : (v ↔ (d ∧ ¬ v)) ↔ (v ↔ ¬ comp (¬ d) v) := by
   unfold comp
   by_cases hd : d <;> by_cases hv : v <;> simp [hd, hv]
 
-theorem relief_self_defeats (d v : Prop) (hd : d) : ¬ (v ↔ (d ∧ ¬ v)) := by
-  rw [owed_conditioned_is_comp]
-  exact no_fixed_point (¬ d) v (fun h => h hd)
+theorem relief_self_defeats (d v : Prop) (hd : d) : ¬ (v ↔ (d ∧ ¬ v)) :=
+  (validity_iff fun v => d ∧ ¬ v).2.1.2 (by simp [hd]) v
 
-/-! ## Identification vs limit: separation without correction; agreement under a downward one -/
-
-def widthDown : Joint → ℕ | retained => 3 | new => 2
+/-! ## Identification vs limit without correction -/
 
 theorem identification_limit_separate_without_correction :
     ¬ G1 new retained ∧ G2 widthReported retained := by
   refine ⟨by simp [G1], by simp [G2, widthReported]⟩
-
-theorem identification_limit_agree_downward :
-    G1 new new ∧ G2 widthReported new ∧ G2 widthDown new := by
-  refine ⟨rfl, ?_, ?_⟩ <;> simp [G2, widthReported, widthDown]
 
 end Cascade.Inquiry.Acceptance.Revocation

@@ -4,8 +4,13 @@ import CascadeMemory.Agreement.Rejoining.Reconstruction
 /-!
 # Which answers survive reconstruction from local descriptions
 
-Verbatim copy of Research/B026/AnswerPreservation.lean at
-exp:88dc060a47c07bea86bf39e3471fbe3f121609bf (sha256 82ed2577...), for re-elaboration by B026 critic-1.
+Reconstructing a family inside a carrier from its images under local descriptions loses no answer to a view
+(`image_subset_image_R_E`), but it can add some.  It adds none, for any family inside the carrier, iff at each admitted
+case some single description settles the view among the admitted cases (`preserves_all_iff`).  For several questions at
+once, the joint profile is preserved iff at each case one description settles all of them (`profile_preserves_all_iff`),
+while for the separate fields the description may depend on the question (`each_preserves_all_iff`).  Two Boolean
+coordinates, each read by its own description, separate the two conditions (`Examples.Rectangle`).  On three
+coordinates, the windows `{0, 1}` and `{1, 2}` do not settle whether `x₀ = x₂` (`Examples.Diagonal`).
 -/
 
 set_option autoImplicit false
@@ -16,7 +21,6 @@ open Reconstruction (E R le_R_E)
 
 variable {X ι Ω : Type} {L : ι → Type}
 
-/-- The view always gains nothing it can lose: `v '' A ⊆ v '' R (E A)`. -/
 theorem image_subset_image_R_E (S : Set X) (r : ∀ i, X → L i) (v : X → Ω) {A : Set X}
     (hA : A ⊆ S) : v '' A ⊆ v '' R S r (E r A) :=
   Set.image_mono (le_R_E hA)
@@ -25,7 +29,6 @@ theorem image_subset_image_R_E (S : Set X) (r : ∀ i, X → L i) (v : X → Ω)
 def LocallySettled (S : Set X) (r : ∀ i, X → L i) (v : X → Ω) : Prop :=
   ∀ x ∈ S, ∃ i, ∀ a ∈ S, r i a = r i x → v a = v x
 
-/-- **Uniform answer preservation is pointwise single-description settlement.** -/
 theorem preserves_all_iff (S : Set X) (r : ∀ i, X → L i) (v : X → Ω) :
     (∀ A ⊆ S, v '' R S r (E r A) ⊆ v '' A) ↔ LocallySettled S r v := by
   constructor
@@ -56,8 +59,6 @@ variable {Q : Type} {Ans : Q → Type}
 /-- The joint profile of a family of questions. -/
 def profile (w : ∀ q, X → Ans q) : X → ∀ q, Ans q := fun x q => w q x
 
-/-- **Joint profile**: preserved for every family iff at each case one description settles every
-question at once. -/
 theorem profile_preserves_all_iff (S : Set X) (r : ∀ i, X → L i) (w : ∀ q, X → Ans q) :
     (∀ A ⊆ S, profile w '' R S r (E r A) ⊆ profile w '' A) ↔
       ∀ x ∈ S, ∃ i, ∀ a ∈ S, r i a = r i x → ∀ q, w q a = w q x := by
@@ -66,16 +67,15 @@ theorem profile_preserves_all_iff (S : Set X) (r : ∀ i, X → L i) (w : ∀ q,
     imp_congr_right fun _ => ?_
   exact ⟨fun h q => congrFun h q, fun h => funext h⟩
 
-/-- **Separate fields**: each question's field is preserved for every family iff for each question
-and case some description (depending on both) settles that question. -/
 theorem each_preserves_all_iff (S : Set X) (r : ∀ i, X → L i) (w : ∀ q, X → Ans q) :
     (∀ q, ∀ A ⊆ S, w q '' R S r (E r A) ⊆ w q '' A) ↔
       ∀ q, ∀ x ∈ S, ∃ i, ∀ a ∈ S, r i a = r i x → w q a = w q x :=
   forall_congr' fun q => preserves_all_iff S r (w q)
 
-/-! ## Separating example: every field survives, the joint profile does not -/
-
 end Cascade.Agreement.Rejoining.AnswerPreservation
+
+/-! ## Every field survives, the joint profile does not -/
+
 namespace Cascade.Agreement.Rejoining.Examples.Rectangle
 open Cascade.Agreement.Rejoining.Reconstruction (E R le_R_E)
 variable {X ι Ω : Type} {L : ι → Type}

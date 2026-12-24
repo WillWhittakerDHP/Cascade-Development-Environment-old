@@ -38,6 +38,8 @@ IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_'!?]*$")
 RANK = {"identity": 0, "correspondence": 1, "unresolved": 2}
 HERE = pathlib.Path(__file__).resolve().parent
 
+KIND = re.compile(r"[a-z-]+(: [^\s,]+(, [^\s,]+)*)?")      # why a declaration went, as assess.py records it: a kind, and names
+
 
 def module_of(file):
     """The module a cited file is recorded under: earlier roots of the tree are dropped, as the ledgers drop them."""
@@ -119,6 +121,11 @@ class Resolver:
         return {"asked": asked, "status": "unresolved",
                 "why": "no declaration of this name is in the served corpus and no migration records one: it may be "
                        "Mathlib's, unpublished, uncompiled, or newer than this edition"}
+
+    def known(self, name):
+        """ValueError where no declaration has, or is recorded to have had, this name."""
+        if name not in self.present and name not in self.old:
+            raise ValueError("no declaration has or had this name")
 
     def cite(self, name):
         """`Name@statement digest`: how a store keeps a citation so that it stays readable through later changes.
@@ -210,7 +217,7 @@ def build(facts, out):
             new, mods2, how, extra = s.apply(cur, mods)
             if how in ("removed", "replaced"):
                 return [module, None, None, "unresolved", via + [s.id],
-                        f"removed ({extra})" if how == "removed" else "replaced by an expression, not a declaration",
+                        "removed" + (f" ({extra})" if KIND.fullmatch(extra or "") else "") if how == "removed" else "replaced by an expression, not a declaration",
                         [str(extra)] if how == "replaced" else []]
             if how == "explicit":
                 hit = [relation.get((s.id, m, cur)) for m in [*mods, None]]

@@ -1,9 +1,14 @@
 import Form.LeafClaim
 
 /-!
-Critic probe: existential attribution over an OPEN interior in Book I (1.0.0), with no new
-declarations.  Encoding: the attribute valuation of anonymous leaves is carried by declared,
-open, existence-unsettled *cell* referents (one per Boolean valuation pattern) under the pipe run.
+# Attributing features to unnamed portions of a run
+
+Leaf claims can say that some unnamed portion of a run has given attributes, without atoms for attributes.  The
+attributes of unnamed leaves are carried by declared, open cells of unsettled existence under the pipe run, one for
+each Boolean valuation pattern.  In the example `P` a leaking portion at the furnace (`leakToFurnace_possYes`) and two
+portions with one attribute each (`crossCut_possYes`) are possible; each contains a leak (`someLeak`), and there need be
+none (`someLeak_possNo`).  With one holder for each attribute instead, no portion can bear both
+(`bothNaive_impossible`).
 
 Pipe run `1` is a closed whole whose parts are four open cells (2^k cells for k = 2 attributes):
   2 = leaks ∧ corroded, 3 = leaks ∧ ¬corroded, 4 = ¬leaks ∧ corroded, 5 = neither.
@@ -13,6 +18,8 @@ Furnace `6` is a point.  Every leaf of the run is an anonymous leaf of exactly o
 namespace Cascade.Form.LeafClaim.ExistentialAttribution
 open _root_.Form _root_.Form.LeafClaim
 
+/-- The run with its four cells and the furnace. An attribute of an unnamed leaf is given by the cell that owns it, so
+it varies with the completion. -/
 def P : Pres where
   refs := [1, 2, 3, 4, 5, 6]
   parent := [(2, 1), (3, 1), (4, 1), (5, 1)]
@@ -23,9 +30,9 @@ def P : Pres where
   possible := []
   excluded := []
 
-/-- "the leaf bound to `i` leaks" -/
+/-- "the leaf bound to `i` leaks": it is owned by one of the two leaking cells. -/
 def leaks (i : Nat) : Claim := .or (.within i 2) (.within i 3)
-/-- "the leaf bound to `i` is corroded" -/
+/-- "the leaf bound to `i` is corroded": it is owned by one of the two corroded cells. -/
 def corr (i : Nat) : Claim := .or (.within i 2) (.within i 4)
 
 /-- "some not-yet-identified portion of the run carries a leak" -/
@@ -34,12 +41,6 @@ def someLeak : Claim := .ex 0 1 (leaks 0)
 def leakToFurnace : Claim := .ex 0 1 (.and (leaks 0) (.reach (.var 0) (.names [6]) 1))
 /-- "some portion leaks and is not corroded, and some portion is corroded and does not leak" -/
 def crossCut : Claim := .and (.ex 0 1 (.within 0 3)) (.ex 1 1 (.within 1 4))
-
-theorem P_wellDeclared : P.wellDeclared = true := by decide
-theorem P_nonempty : P.presOK = true ∧ P.knownOK = true := by decide
-
-theorem someLeak_possYes : ∃ G, P.Completes G ∧ Claim.holds P G Env.empty someLeak :=
-  (possYesPositiveB_iff P ((PF.isPositive_iff _).1 (by decide))).1 (by decide)
 
 theorem leakToFurnace_possYes : ∃ G, P.Completes G ∧ Claim.holds P G Env.empty leakToFurnace :=
   (possYesPositiveB_iff P ((PF.isPositive_iff _).1 (by decide))).1 (by decide)
@@ -64,14 +65,12 @@ theorem Gdry_completes : P.Completes Gdry := by
   · intro e he; simp [Gdry] at he
   · intro e he; simp [P] at he
 
-theorem someLeak_possNo : ∃ G, P.Completes G ∧ ¬ Claim.holds P G Env.empty someLeak := by
-  refine ⟨Gdry, Gdry_completes, fun h => ?_⟩
+theorem someLeak_possNo : P.Completes Gdry ∧ ¬ Claim.holds P Gdry Env.empty someLeak := by
+  refine ⟨Gdry_completes, fun h => ?_⟩
   have := (Claim.eval_iff P Gdry (by intro e he; simp [Gdry] at he) someLeak Env.empty).2 h
   revert this; decide
 
-/-- Rival check: the *naive* holder encoding (two sibling attribute holders under an open run)
-cannot express a portion bearing both attributes — single ownership forces nesting.  This is why
-the exact encoding needs one cell per valuation pattern. -/
+/-- One holder for each attribute, the two side by side under an open run. -/
 def Q : Pres where
   refs := [1, 7, 8]
   parent := [(7, 1), (8, 1)]

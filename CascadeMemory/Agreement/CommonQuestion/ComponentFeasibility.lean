@@ -2,20 +2,18 @@ import Mathlib
 import CascadeMemory.Language.Identifications.GeneratedEquivalence
 
 /-!
-# One question under several descriptions (B052)
+# One question under several descriptions
 
-Standalone model. The comparisons (links), operations and the common answer
-language are *inputs*; nothing here derives them.
-
-* `exists_compatible_iff`: a single answer assignment that respects every link
-  exists iff, on each connected component of the links, the allowed-answer sets
-  have a common member.
-* Survivors: pairwise common survivors without a global one; the three
-  quantifier orders and the vacuity of a reading with no history.
-* Selector: the pulse-count decoders, and the closure of report-links under
-  presses.
-* Two losses on erasing structure: reconstruction from marginals adds a case;
-  per-time answer fields can be right while the sequences are wrong.
+* An answer assignment that respects every link exists iff, on each connected component of the links, the
+  allowed-answer sets have a common member (`exists_compatible_iff`); on a feasible component the possible answers are
+  these common members (`compatible_values`).
+* Survivors: sets that meet pairwise without a common member (`survivors_pairwise`); nonempty sets at every history of a
+  reading need not have a member common to all its histories (`some_not_named`).
+* The selector: which functions of the position the pulse count decodes under both wirings (`count_decoder_iff`); the
+  count also decodes the second switch, whose state depends on the wiring too (`second_switch_decoded`); and the
+  questions that respect equal counts and their images under a press are constant (`report_links_press_closed_const`).
+* Reconstruction from marginals can add a case (`reconstruction_adds_00`), and every per-time answer field can be right
+  while a sequence through the fields is produced by neither wiring (`fields_right_sequences_wrong`).
 -/
 
 namespace Cascade.Agreement.CommonQuestion
@@ -26,13 +24,12 @@ section Component
 
 variable {X A : Type*} (R : X → X → Prop) (P : X → Set A)
 
-/-- An answer assignment allowed at every case and equal across every link. -/
+/-- An answer assignment allowed at every case and equal across every link.  `X` holds the cases of every
+description, tagged.  A link `R x y` requires only that the answers agree, not that the cases are one.  `A` is one
+answer language for all descriptions. -/
 def Compatible (f : X → A) : Prop :=
   (∀ x, f x ∈ P x) ∧ ∀ x y, R x y → f x = f y
 
-/-- **Component test.** A compatible assignment exists exactly when every
-connected component of the links (the `EqvGen R`-class of each `x`) has a
-common allowed answer. -/
 theorem exists_compatible_iff :
     (∃ f, Compatible R P f) ↔
       ∀ x, ∃ a, ∀ y, Relation.EqvGen R x y → a ∈ P y := by
@@ -50,9 +47,6 @@ theorem exists_compatible_iff :
         simp only [rep, Quot.sound hxy]
       simp only [this]
 
-/-- On a feasible component, the answers a compatible assignment can give at
-`x` are exactly the common members of the component's sets: any common member
-extends to a compatible assignment. -/
 theorem compatible_values (hfeas : ∀ x, ∃ a, ∀ y, Relation.EqvGen R x y → a ∈ P y)
     (x : X) (a : A) :
     (∃ f, Compatible R P f ∧ f x = a) ↔ ∀ y, Relation.EqvGen R x y → a ∈ P y := by
@@ -91,36 +85,6 @@ theorem survivors_pairwise :
       ¬ ∃ c, ∀ r, c ∈ survivors r := by
   decide
 
-/-- With all three readings linked in one component, the component test
-fails: no single named survivor, though every pair passes. -/
-theorem survivors_no_common_answer :
-    ¬ ∃ f : Fin 3 → Fin 3, Compatible (fun _ _ => True) (fun r => (survivors r : Set (Fin 3))) f := by
-  rintro ⟨f, hP, hR⟩
-  have h01 := hR 0 1 trivial
-  have h02 := hR 0 2 trivial
-  have m0 := hP 0; have m1 := hP 1; have m2 := hP 2
-  simp only [survivors, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-    Set.mem_singleton_iff] at m0 m1 m2
-  rw [← h01] at m1; rw [← h02] at m2
-  omega
-
-variable {Rd C : Type*} {H : Rd → Type*} (S : ∀ r, H r → Set C)
-
-theorem name_outer_imp_name_per_reading :
-    (∃ c, ∀ r h, c ∈ S r h) → ∀ r, ∃ c, ∀ h, c ∈ S r h := by
-  rintro ⟨c, hc⟩ r; exact ⟨c, hc r⟩
-
-theorem name_per_reading_imp_some :
-    (∀ r, ∃ c, ∀ h, c ∈ S r h) → ∀ r h, ∃ c, c ∈ S r h := by
-  intro hr r h; obtain ⟨c, hc⟩ := hr r; exact ⟨c, hc h⟩
-
-/-- A reading with no compatible history imposes nothing on any demand
-quantified over its histories: every candidate passes it. -/
-theorem empty_reading_vacuous (r : Rd) (hr : IsEmpty (H r)) (c : C) :
-    ∀ h, c ∈ S r h := fun h => (hr.«false» h).elim
-
-/-- One reading, two histories with survivors `{0}` and `{1}`: some component
-continues in every case, but none can be named even with the reading fixed. -/
 theorem some_not_named :
     let S : Unit → Bool → Set (Fin 2) := fun _ h => {if h then 1 else 0}
     (∀ r h, ∃ c, c ∈ S r h) ∧ ¬ ∀ r, ∃ c, ∀ h, c ∈ S r h := by
@@ -160,21 +124,10 @@ def press : Pos → Pos
   | .one => .two
   | .two => .off
 
-/-- "Is the second switch closed?" is decoded by "two pulses?" under both
-wirings, though it is a different selector position under each. -/
 theorem second_switch_decoded (w : Wiring) (s : Pos) :
     (switches w s).2 = decide (count w s = 2) := by
   cases w <;> cases s <;> decide
 
-/-- Permission (a positive count) is wiring-free after any number of presses
-from any common position. -/
-theorem permission_wiring_free (w : Wiring) (s : Pos) (n : ℕ) :
-    0 < count w (press^[n] s) ↔ press^[n] s ≠ .off := by
-  generalize press^[n] s = t
-  cases w <;> cases t <;> decide
-
-/-- A count decoder for a function `g` of the selector exists under both
-wirings exactly when `g one = g two`. -/
 theorem count_decoder_iff {β : Type*} (g : Pos → β) :
     (∃ d : ℕ → β, ∀ w s, d (count w s) = g s) ↔ g .one = g .two := by
   constructor
@@ -186,19 +139,6 @@ theorem count_decoder_iff {β : Type*} (g : Pos → β) :
     refine ⟨fun n => if n = 0 then g .off else g .one, fun w s => ?_⟩
     cases w <;> cases s <;> simp [count, switches, pulses, h]
 
-/-- **Selector theorem.** A selector question answerable from the current
-count both now and one press later (by separate decoders) is constant. -/
-theorem decodable_now_and_next_const (p : Pos → Bool)
-    (h0 : ∃ d : ℕ → Bool, ∀ w s, d (count w s) = p s)
-    (h1 : ∃ d : ℕ → Bool, ∀ w s, d (count w s) = p (press s)) :
-    ∀ s t, p s = p t := by
-  have a := (count_decoder_iff p).1 h0
-  have b := (count_decoder_iff (p ∘ press)).1 h1
-  simp only [Function.comp, press] at b
-  intro s t; cases s <;> cases t <;> simp_all
-
-/-- Report links, closed under one common press, already connect every tagged
-case: only constant tagged questions respect them. -/
 theorem report_links_press_closed_const (q : Wiring × Pos → Bool)
     (h0 : ∀ a b : Wiring × Pos, count a.1 a.2 = count b.1 b.2 → q a = q b)
     (h1 : ∀ a b : Wiring × Pos, count a.1 a.2 = count b.1 b.2 →
@@ -222,8 +162,7 @@ section Erasure
 
 def admitted : Finset (Bool × Bool) := {(true, false), (false, true)}
 
-/-- Reconstruct from the two marginals under the original restriction
-against `11`. -/
+/-- The pairs with both marginals admitted, except `(true, true)`. -/
 def reconstructed : Finset (Bool × Bool) :=
   ((admitted.image Prod.fst) ×ˢ (admitted.image Prod.snd)).filter
     (fun p => ¬ (p.1 = true ∧ p.2 = true))
@@ -231,8 +170,6 @@ def reconstructed : Finset (Bool × Bool) :=
 theorem reconstruction_adds_00 :
     reconstructed = {(false, false), (true, false), (false, true)} := by decide
 
-/-- "Exactly one switch closed?" is settled on the admitted pairs and open on
-the reconstruction. -/
 theorem exactly_one_settled_then_open :
     (∀ p ∈ admitted, (p.1 != p.2) = true) ∧
       ∃ p ∈ reconstructed, ∃ p' ∈ reconstructed, (p.1 != p.2) ≠ (p'.1 != p'.2) := by
@@ -245,8 +182,6 @@ def countSeq (w : Wiring) : List ℕ :=
 /-- Per-time fields, with tags erased. -/
 def fieldAt (i : Fin 3) : Finset ℕ := {(countSeq .A)[i]!, (countSeq .B)[i]!}
 
-/-- Every per-time field is right, yet `[0,1,1]` lies in the product of the
-fields and is produced by neither wiring. -/
 theorem fields_right_sequences_wrong :
     (∀ i : Fin 3, ∀ w, (countSeq w)[i]! ∈ fieldAt i) ∧
       (∀ i : Fin 3, [0, 1, 1][i]! ∈ fieldAt i) ∧ ∀ w, countSeq w ≠ [0, 1, 1] := by

@@ -1,38 +1,32 @@
 import Cascade.Sufficiency
 import Cascade.Observation
-import Cascade.Substitution
 import Cascade.Assembly
 import Cascade.Relational
 import Cascade.Approximation
 import Cascade.Bracket
-import CascadeMemory.Assembly.Surgery.Examples.ProductOfBits
+import CascadeMemory.Assembly.FieldLocality.Rectangles
 import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 
-open Cascade.Assembly.Surgery.Examples.ProductOfBits (prodS)
+open Cascade.Assembly.FieldLocality.Rectangles (rectangle rectangle_amalg)
 
 
 /-!
-# B1-A03 (lead) — fibre constancy, the update interval, and the bracket as closure equality
+# Fibre constancy, the update interval, and the bracket as closure equality
 
-Research Lean, not adopted.  Built on Cascade 1.0.1.
-
-A. **Fibre constancy.**  `Cascade.Observation.Resolves D α f` (f constant on the fibres of α
-   within D) is the one predicate behind §6 resolving, §6.4 recognizing, sufficiency, cache
-   soundness and §10 right saturation; the payload `f` sets the strength, and a payload is
-   fibre-constant iff every yes/no predicate of it is recognized.  One level up (families, with the
-   image map Γ ↦ α '' Γ as view): field factorization on every fibre is pointwise resolving, and
-   §9.6 replaceability is constancy of the field on the single family-fibre through Γ.
-   Amalgamation (§10) is fibre constancy of the *section* map on occurring inside parts, so middle
-   exchange (`amalg_iff_exchange`) is section constancy; the FD on the interface value implies it,
-   not conversely.
-B. **§6.4 update as §7.3 bounds.**  Given the retained image S, the possible survivors' images are
-   exactly the interval [lowerS, upperS] (every intermediate set attained, not only the ends), and
-   for a sufficient view the possible updated fields are exactly the interval of fields between
-   the bounds (`Cascade.Approximation.field_attained` in the view space).
-C. **The bracket as closure equality.**  `t` tops Γ in the reflexive–transitive closure iff Γ and
-   {t} have the same down-closure; the specialization relation of all monotone questions is the
-   closure itself; for a mere class of questions, exactness need not give a top in its own
-   specialization relation; along equality only singletons have tops.
+A. **Fibre constancy.**  `Cascade.Observation.Resolves D α f` says that `f` is constant on the fibres of `α`
+   within `D`.  This holds iff every yes/no predicate of `f` is recognized (`resolves_iff_all_recognized`).
+   Amalgamation, and so middle exchange of the interface value, is fibre constancy of the section map on occurring
+   inside parts (`amalg_iff_section_const`, `exchange_iff_section_const`); a functional dependency on the interface
+   value implies it (`amalg_of_fd`), not conversely (`amalg_without_fd`).
+B. **The update as bounds.**  Given the retained image `S`, the possible survivors' images are
+   exactly the interval `[lowerS, upperS]` (`survivor_images_eq`).  For a sufficient view the possible updated fields
+   are the interval of fields between the bounds
+   (`Cascade.Sufficiency.PointDetermination.Ladder.updated_fields_eq_Icc`).
+C. **The bracket as closure equality.**  In a reflexive transitive relation `t` tops `Γ` iff `Γ` and `{t}` have the
+   same down-closure (`tops_iff_down_eq`), and dually for bottoms; both together say that two points decide all
+   monotone questions over `Γ` (`twoSearch_iff_closures`).  The specialization relation of all monotone questions is the
+   closure itself (`spec_mono_eq`); for a mere class of questions, exactness need not give a top in its own
+   specialization relation (`class_exact_not_tops`); along equality only singletons have tops (`tops_eq_iff`).
 -/
 
 namespace Cascade.Observation.FibreConstancy
@@ -42,17 +36,6 @@ open Cascade.Answer Cascade.Family Cascade.Observation Cascade.Sufficiency
 section Fibre
 variable {M V W A : Type}
 
-/-! Recognizing evidence is resolving it, read as a Prop-valued payload:
-`Cascade.Observation.PointDetermination.Correspondences.recognizes_iff_resolves`. -/
-
-/-! Sufficiency (some decoder) is resolving, for an inhabited answer type: this is the release's
-`Cascade.Observation.resolves_iff_factor`, `Resolves D α q ↔ ∃ q', SuffOn D q α q'`. -/
-
-/-! Cache soundness is resolving on the whole carrier: `Cascade.Observation.PointDetermination.Correspondences.cache_rhs_iff_resolves`. -/
-
-
-/-- **Strength is payload.**  A payload is constant on the fibres iff every yes/no predicate of it
-is recognized. -/
 theorem resolves_iff_all_recognized {D : Set M} {α : M → V} {f : M → W} :
     Resolves D α f ↔ ∀ p : W → Prop, Recognizes D α (p ∘ f) := by
   constructor
@@ -61,38 +44,6 @@ theorem resolves_iff_all_recognized {D : Set M} {α : M → V} {f : M → W} :
     rw [h m hm m' hm' hα]
   · intro h m hm m' hm' hα
     exact ((h (fun w => w = f m) m hm m' hm' hα).1 rfl).symm
-
-
-/-- **§9.6 replaceability is fibre constancy one level up, on one fibre.**  With the full grammar,
-deleted information is replaceable by a fact about the view iff every subfamily of `Rest` with the
-same view image as `Γ` has `Γ`'s field. -/
-theorem replaceable_univ_iff_fibre {Γ Rest : Set M} {v : M → V} {q : M → A} {a : A}
-    (hΓ : Γ ⊆ Rest) (hd : Field.Determined Γ q a) :
-    Cascade.Substitution.Replaceable Set.univ Γ Rest v q ↔
-      ∀ Γ' ⊆ Rest, v '' Γ' = v '' Γ → Field Γ' q = Field Γ q := by
-  rw [Cascade.Substitution.replaceable_univ_iff hΓ hd, Cascade.Answer.Field.determined_iff.1 hd]
-  constructor
-  · intro h Γ' hΓ' e
-    ext b
-    constructor
-    · rintro ⟨s, hs, rfl⟩
-      have : v s ∈ v '' Γ := e ▸ ⟨s, hs, rfl⟩
-      obtain ⟨t, ht, et⟩ := this
-      exact h s (hΓ' hs) ⟨t, ht, et⟩
-    · rintro rfl
-      obtain ⟨m, hm⟩ := hd.1
-      have : v m ∈ v '' Γ' := e.symm ▸ ⟨m, hm, rfl⟩
-      obtain ⟨s, hs, es⟩ := this
-      exact ⟨s, hs, h s (hΓ' hs) ⟨m, hm, es.symm⟩⟩
-  · intro h s hs ⟨t, ht, et⟩
-    have himg : v '' (Γ ∪ {s}) = v '' Γ := by
-      rw [Set.image_union, Set.image_singleton]
-      exact Set.union_eq_left.2 (Set.singleton_subset_iff.2 ⟨t, ht, et⟩)
-    have hsub : Γ ∪ {s} ⊆ Rest := Set.union_subset hΓ (Set.singleton_subset_iff.2 hs)
-    have := h _ hsub himg
-    have hq : q s ∈ Field (Γ ∪ {s}) q := ⟨s, Or.inr rfl, rfl⟩
-    rw [this] at hq
-    exact hq
 
 end Fibre
 
@@ -104,9 +55,6 @@ open Cascade.Assembly
 /-- The outside parts that co-occur in the family with inside part `x`. -/
 def sect (S : PreSurgery Γ X Y I) (x : X) : Set Y := {y | ∃ m ∈ Γ, S.ins m = x ∧ S.out m = y}
 
-/-- **Amalgamation is fibre constancy of the section map** on the inside parts that occur:
-inside parts with one interface value co-occur with the same outside parts (a multivalued
-dependency on the interface value). -/
 theorem amalg_iff_section_const (S : PreSurgery Γ X Y I) :
     Amalg S ↔ Resolves (S.ins '' Γ) S.ι (sect S) := by
   constructor
@@ -127,15 +75,11 @@ theorem amalg_iff_section_const (S : PreSurgery Γ X Y I) :
     obtain ⟨m'', hm'', e1, e2⟩ := hy
     exact ⟨m'', hm'', e1, e2⟩
 
-/-- **Middle exchange of the interface value is section constancy** (a use of
-`Cascade.Assembly.amalg_iff_exchange`). -/
 theorem exchange_iff_section_const (S : PreSurgery Γ X Y I) :
     Cascade.Relational.MiddleExchange (insRel S) (val S) (outRel S) ↔
       Resolves (S.ins '' Γ) S.ι (sect S) :=
   (amalg_iff_exchange S).symm.trans (amalg_iff_section_const S)
 
-/-- **The functional dependency implies amalgamation**: if the outside part is constant on the
-fibres of the interface value within the family, the family amalgamates. -/
 theorem amalg_of_fd (S : PreSurgery Γ X Y I) (h : Resolves Γ (val S) S.out) : Amalg S := by
   intro m hm m' hm' e
   have hv : val S m = val S m' := by
@@ -143,20 +87,18 @@ theorem amalg_of_fd (S : PreSurgery Γ X Y I) (h : Resolves Γ (val S) S.out) : 
   exact ⟨m, hm, rfl, h m hm m' hm' hv⟩
 
 
-/-- **Not conversely**: the product amalgamates, but its outside part is not a function of the
-interface value. -/
-theorem amalg_without_fd : Amalg prodS ∧ ¬ Resolves Set.univ (val prodS) prodS.out := by
-  refine ⟨fun m _ m' _ _ => ⟨(m.1, m'.2), trivial, rfl, rfl⟩, fun h => ?_⟩
+theorem amalg_without_fd : Amalg (rectangle Bool Bool) ∧
+    ¬ Resolves Set.univ (val (rectangle Bool Bool)) (rectangle Bool Bool).out := by
+  refine ⟨rectangle_amalg, fun h => ?_⟩
   have := h (true, true) trivial (true, false) trivial rfl
   exact Bool.noConfusion this
 
 end Amalg
 
-/-! ## B. §6.4's update is §7.3's bounds in the view space -/
+/-! ## B. The update is the bounds in the view space -/
 section Update
 variable {M V A : Type}
 
-/-- **Every survivors' image between the bounds is attained**, not only the two ends. -/
 theorem survivors_attained {D : Set M} {α : M → V} {e : M → Prop} {S T : Set V}
     (hS : S ⊆ α '' D) (hl : lowerS D α e S ⊆ T) (hu : T ⊆ upperS D α e S) :
     ∃ Γ ⊆ D, α '' Γ = S ∧ α '' restrict Γ e = T := by
@@ -184,8 +126,6 @@ theorem survivors_attained {D : Set M} {α : M → V} {e : M → Prop} {S T : Se
       subst hmv
       exact ⟨m, ⟨⟨hm, hvS, Or.inl hvT⟩, he⟩, rfl⟩
 
-/-- **The possible survivors' images, given the retained image, are exactly the interval between
-the two bounds.** -/
 theorem survivor_images_eq {D : Set M} {α : M → V} {e : M → Prop} {S : Set V} (hS : S ⊆ α '' D) :
     {T | ∃ Γ ⊆ D, α '' Γ = S ∧ α '' restrict Γ e = T} =
       Set.Icc (lowerS D α e S) (upperS D α e S) := by
@@ -196,19 +136,6 @@ theorem survivor_images_eq {D : Set M} {α : M → V} {e : M → Prop} {S : Set 
   · rintro ⟨hl, hu⟩
     exact survivors_attained hS hl hu
 
-/-! **The possible updated fields, given the retained image, are exactly the interval of fields
-between the bounds** (for a view sufficient on `D`): for `SuffOn D q α q'` and `S ⊆ α '' D`,
-
-    {F | ∃ Γ ⊆ D, α '' Γ = S ∧ Field (restrict Γ e) q = F} =
-      Set.Icc (q' '' lowerS D α e S) (q' '' upperS D α e S).
-
-`updated_field_recoverable_iff` is the case in which this interval is a single point; this is
-`Cascade.Approximation.field_attained` in the view space.  The theorem is
-`Cascade.Sufficiency.PointDetermination.Ladder.updated_fields_eq_Icc`
-(`Sufficiency/PointDetermination/FixedImageLadder.lean`), where it is the sufficient-view case of
-the forced-answers interval; the direct proof that stood here went through `updated_field_view`,
-`survivors_between`, `survivors_attained` and `field_attained`. -/
-
 end Update
 
 /-! ## C. The bracket as closure equality -/
@@ -216,34 +143,19 @@ section Bracket
 open Relation Cascade.Bracket
 variable {M : Type*}
 
-/-- **`t` tops `Γ` (in the closure) iff `Γ` and `{t}` have the same down-closure.** -/
-theorem tops_iff_down_eq {le : M → M → Prop} {Γ : Set M} {t : M} :
-    Tops (ReflTransGen le) Γ t ↔ ∀ x, (∃ m ∈ Γ, ReflTransGen le x m) ↔ ReflTransGen le x t := by
-  constructor
-  · rintro ⟨hup, m0, hm0, htm0⟩ x
-    exact ⟨fun ⟨m, hm, hxm⟩ => hxm.trans (hup m hm), fun hxt => ⟨m0, hm0, hxt.trans htm0⟩⟩
-  · intro h
-    exact ⟨fun m hm => (h m).1 ⟨m, hm, ReflTransGen.refl⟩, (h t).2 ReflTransGen.refl⟩
+theorem tops_iff_down_eq {r : M → M → Prop} {Γ : Set M} {t : M} (hr : ∀ x, r x x)
+    (ht : ∀ {x y z}, r x y → r y z → r x z) : Tops r Γ t ↔ ∀ x, (∃ m ∈ Γ, r x m) ↔ r x t :=
+  ⟨fun ⟨hup, m, hm, h⟩ _ => ⟨fun ⟨m, hm, hx⟩ => ht hx (hup m hm), fun hx => ⟨m, hm, ht hx h⟩⟩,
+    fun h => ⟨fun m hm => (h m).1 ⟨m, hm, hr m⟩, (h t).2 (hr t)⟩⟩
 
-/-- **`b` bottoms `Γ` (in the closure) iff `Γ` and `{b}` have the same up-closure.** -/
-theorem bottoms_iff_up_eq {le : M → M → Prop} {Γ : Set M} {b : M} :
-    Bottoms (ReflTransGen le) Γ b ↔ ∀ x, (∃ m ∈ Γ, ReflTransGen le m x) ↔ ReflTransGen le b x := by
-  constructor
-  · rintro ⟨hlow, m0, hm0, hm0b⟩ x
-    exact ⟨fun ⟨m, hm, hmx⟩ => (hlow m hm).trans hmx, fun hbx => ⟨m0, hm0, hm0b.trans hbx⟩⟩
-  · intro h
-    exact ⟨fun m hm => (h m).1 ⟨m, hm, ReflTransGen.refl⟩, (h b).2 ReflTransGen.refl⟩
-
-/-- **Two-point search is exact for every monotone question iff `Γ` has the down-closure of `{t}`
-and the up-closure of `{b}`.** -/
 theorem twoSearch_iff_closures {le : M → M → Prop} {Γ : Set M} {b t : M} :
     (∀ q, Mono le q → ((∃ m ∈ Γ, q m) ↔ q t) ∧ ((∃ m ∈ Γ, ¬ q m) ↔ ¬ q b)) ↔
       (∀ x, (∃ m ∈ Γ, ReflTransGen le m x) ↔ ReflTransGen le b x) ∧
-        (∀ x, (∃ m ∈ Γ, ReflTransGen le x m) ↔ ReflTransGen le x t) := by
-  rw [twoSearch_iff, bottoms_iff_up_eq, tops_iff_down_eq]
+        (∀ x, (∃ m ∈ Γ, ReflTransGen le x m) ↔ ReflTransGen le x t) :=
+  twoSearch_iff.trans <| and_congr
+    (tops_iff_down_eq (r := Function.swap (ReflTransGen le)) (fun _ => .refl) fun h h' => h'.trans h)
+    (tops_iff_down_eq (fun _ => .refl) .trans)
 
-/-- **The polarity closes at the reflexive–transitive closure**: the relation "every monotone
-question carried from `x` holds at `y`" is exactly `ReflTransGen le`. -/
 theorem spec_mono_eq (le : M → M → Prop) (x y : M) :
     (∀ q, Mono le q → q x → q y) ↔ ReflTransGen le x y := by
   constructor
@@ -258,9 +170,6 @@ def spec (Q : Set (M → Prop)) (x y : M) : Prop := ∀ q ∈ Q, q x → q y
 theorem mono_spec (Q : Set (M → Prop)) : ∀ q ∈ Q, Mono (spec Q) q :=
   fun q hq _ _ h hx => h q hq hx
 
-/-- **For a mere class of questions, exactness of the top search does not give a top in the
-class's own specialization relation**: two questions, each exact at `2` over `{0, 1}`, but no member
-lies above `2` for both (the converse needs the class closed under the meets that `tops_iff` uses). -/
 theorem class_exact_not_tops :
     ∃ (Q : Set (Fin 3 → Prop)) (Γ : Set (Fin 3)) (t : Fin 3),
       (∀ q ∈ Q, (∃ m ∈ Γ, q m) ↔ q t) ∧ ¬ Tops (spec Q) Γ t := by
@@ -280,7 +189,6 @@ theorem class_exact_not_tops :
       subst hm
       exact (h (fun z => z ≠ 1) (Set.mem_insert _ _) (show (2 : Fin 3) ≠ 1 by decide)) rfl
 
-/-- **Along equality (every question monotone) only a singleton family has a top.** -/
 theorem tops_eq_iff {Γ : Set M} {t : M} : Tops (· = ·) Γ t ↔ Γ = {t} := by
   constructor
   · rintro ⟨hup, m0, hm0, rfl⟩

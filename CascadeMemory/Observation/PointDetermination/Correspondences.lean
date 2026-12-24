@@ -2,7 +2,7 @@ import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 import Cascade.Sufficiency
 import Cascade.Observation
 import Cascade.Assembly
-import CascadeMemory.Assembly.Surgery.Examples.ProductOfBits
+import CascadeMemory.Assembly.FieldLocality.Rectangles
 import Cascade.Relational
 import Mathlib.Order.Setoid.Basic
 import Mathlib.Basic.Rel
@@ -11,10 +11,19 @@ open Cascade.Sufficiency.PointDetermination (ext ext_descent_iff)
 
 
 /-!
-# B1-B91 lexicographer-1 probes (research Lean, not adopted; Cascade 1.0.1)
+# Equivalent forms of `Resolves`, of additive extension and of amalgamation
 
-Correspondences checked for the naming questions of B1-B91.  Each probe says which property of
-the statement it preserves; none edits the corpus.
+* `Resolves D α f` is `Function.FactorsThrough` on `D` (`resolves_iff_factorsThrough`), and on the whole carrier
+  `Setoid.ker α ≤ Setoid.ker f` (`resolves_univ_iff_ker_le`).  `Recognizes` is `Resolves` for a `Prop`-valued payload
+  (`recognizes_iff_resolves`), and `RightSat` and `LeftSat` are `Resolves` on the whole carrier for the row and the
+  column payload (`rightSat_iff_resolves_univ`, `leftSat_iff_resolves_univ`).
+* `SuffOn` carries a decoder.  With an empty family, an empty answer type and an inhabited view type `Resolves` holds
+  and there is no decoder (`resolves_without_decoder`).
+* The additive extension of a contribution is a relation image (`ext_eq_setRel_image`) and a bounded union
+  (`ext_eq_biUnion`).
+* A family amalgamates iff its pair image is the fibre product of its part images over the interface
+  (`amalg_iff_image_eq_join`).  The product family of `FibreConstancy.amalg_without_fd` amalgamates, and its inside
+  readout is not a function of the interface value (`prod_no_fdins`).
 -/
 
 namespace Cascade.Observation.PointDetermination.Correspondences
@@ -24,24 +33,19 @@ open Cascade.Observation Cascade.Sufficiency Cascade.Assembly
 section Pointwise
 variable {M V A : Type}
 
-/-- `Resolves D α f` is Mathlib's `Function.FactorsThrough`, restricted to `D`
-(argument order: `FactorsThrough g f` = "g factors through f"). -/
 theorem resolves_iff_factorsThrough (D : Set M) (α : M → V) (f : M → A) :
     Resolves D α f ↔ Function.FactorsThrough (fun m : D => f m) (fun m : D => α m) :=
   ⟨fun h a b e => h a a.2 b b.2 e, fun h m hm m' hm' e => @h ⟨m, hm⟩ ⟨m', hm'⟩ e⟩
 
-/-- On the whole carrier, `Resolves` is kernel inclusion `Setoid.ker α ≤ Setoid.ker f`. -/
 theorem resolves_univ_iff_ker_le (α : M → V) (f : M → A) :
     Resolves Set.univ α f ↔ Setoid.ker α ≤ Setoid.ker f :=
   ⟨fun h a b e => h a trivial b trivial e, fun h _ _ _ _ e => h e⟩
 
-/-- `Recognizes` is `Resolves` at a `Prop` payload (needs `propext`). -/
 theorem recognizes_iff_resolves (D : Set M) (α : M → V) (e : M → Prop) :
     Recognizes D α e ↔ Resolves D α e :=
   ⟨fun h m hm m' hm' hα => propext (h m hm m' hm' hα),
    fun h m hm m' hm' hα => by rw [h m hm m' hm' hα]⟩
 
-/-- `RightSat` has no domain parameter: it is `Resolves` on the whole carrier at the row payload. -/
 theorem rightSat_iff_resolves_univ {γ : Type} (h : M → V) (S : M → γ → Prop) :
     Cascade.Relational.RightSat h S ↔ Resolves Set.univ h (fun m => {c | S m c}) := by
   constructor
@@ -52,7 +56,6 @@ theorem rightSat_iff_resolves_univ {γ : Type} (h : M → V) (S : M → γ → P
     have h2 : c ∈ {c | S m' c} := hc
     rw [← hrow] at h2; exact h2
 
-/-- `LeftSat` (the forth condition) is `Resolves` on the whole carrier at the column payload. -/
 theorem leftSat_iff_resolves_univ {α' : Type} (R : α' → M → Prop) (h : M → V) :
     Cascade.Relational.LeftSat R h ↔ Resolves Set.univ h (fun m => {a | R a m}) := by
   constructor
@@ -63,18 +66,10 @@ theorem leftSat_iff_resolves_univ {α' : Type} (R : α' → M → Prop) (h : M �
     have h2 : a ∈ {a | R a m} := ha
     rw [hcol] at h2; exact h2
 
-/-- **`SuffOn` is not the same predicate.**  It carries a named decoder; its existential closure is
-`Resolves` only when a decoder can be built.  Separating case: empty family, empty answer type,
-inhabited view type. -/
 theorem resolves_without_decoder :
     Resolves (∅ : Set Empty) (fun _ => ()) (fun e : Empty => e) ∧
       ¬ ∃ q' : Unit → Empty, SuffOn (∅ : Set Empty) (fun e : Empty => e) (fun _ => ()) q' :=
   ⟨fun m hm => absurd hm (Set.notMem_empty m), fun ⟨q', _⟩ => (q' ()).elim⟩
-
-/-- Cache soundness (`cache_sound_iff`, right side) is literally `Resolves Set.univ`. -/
-theorem cache_rhs_iff_resolves {K X W : Type} (κ : X → K) (val : X → W) :
-    (∀ x y, κ x = κ y → val x = val y) ↔ Resolves Set.univ κ val :=
-  ⟨fun h x _ y _ e => h x y e, fun h x y e => h x trivial y trivial e⟩
 
 end Pointwise
 
@@ -89,29 +84,23 @@ theorem ext_eq_biUnion (R : M → Set X) (Γ : Set M) :
     PointDetermination.ext R Γ = ⋃ m ∈ Γ, R m := by
   ext x; simp [PointDetermination.ext]
 
-/-! RR-06's `outputs` (`RECOVERIES/RR-06/Fields.lean` at exp:f089b4dd) was `Cascade.Sufficiency.PointDetermination.ext` by `rfl`, and
-its `every_image_iff` had the statement of `Cascade.Sufficiency.PointDetermination.ext_descent_iff` up to unfolding `Resolves`; both
-are now that one definition and that one theorem. -/
-
 end Additive
 
-/-! ## 3. B1A03 vs RR14C2 FD/MVD statements; amalgamation as fibre product -/
+/-! ## 3. Functional dependence on the interface value; amalgamation as fibre product -/
 section FD
 variable {M X Y I : Type} {Γ : Set M}
 
-/-! RR14C2's functional dependencies of the outside and of the inside readout on the interface
-value (`∀ m ∈ Γ, ∀ m' ∈ Γ, val S m = val S m' → S.out m = S.out m'`, and the same for `S.ins`)
-are the adopted `Resolves Γ (val S) S.out` and `Resolves Γ (val S) S.ins`: B1A03's hypothesis and
-RR14C2's are one predicate.  B1A03 has no counterpart of RR14C2's `amalg_of_fdins`. -/
+/-! The functional dependencies of the outside and of the inside readout on the interface value
+(`∀ m ∈ Γ, ∀ m' ∈ Γ, val S m = val S m' → S.out m = S.out m'`, and the same for `S.ins`)
+are `Resolves Γ (val S) S.out` and `Resolves Γ (val S) S.ins`. -/
 
-/-- RR14C2's `prod_amalg_no_fd` has one more conjunct than B1A03's `amalg_without_fd`. -/
-theorem prod_no_fdins : ¬ Resolves Set.univ (val Surgery.Examples.ProductOfBits.prodS) Surgery.Examples.ProductOfBits.prodS.ins := fun h => by
+theorem prod_no_fdins :
+    ¬ Resolves Set.univ (val (FieldLocality.Rectangles.rectangle Bool Bool))
+      (FieldLocality.Rectangles.rectangle Bool Bool).ins :=
+  fun h => by
   have := h (true, true) trivial (false, true) trivial rfl
-  simp [Surgery.Examples.ProductOfBits.prodS] at this
+  simp [FieldLocality.Rectangles.rectangle] at this
 
-/-- **Amalgamation is "the family's pair image is the fibre product of its part images over the
-interface"** (the adopted `join`; cf. `Form.Pres.Open.Cut.fibre_product`, `Tree.cut_image`).
-In categorical terms: the square (Γ ⇉ ins''Γ, out''Γ ⇉ I) is a weak pullback. -/
 theorem amalg_iff_image_eq_join (S : PreSurgery Γ X Y I) :
     Amalg S ↔ (fun m => (S.ins m, S.out m)) '' Γ =
       join (S.ins '' Γ) (S.out '' Γ) (fun x y => S.ι x = S.κ y) := by

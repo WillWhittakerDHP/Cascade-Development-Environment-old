@@ -18,7 +18,7 @@ authorized working revision, carries out what the engine can carry out and prove
                          [--source-revision SHA] [--out DIR]
         Edits the working revision.  Each round: plan, `migrate.py run`, `migrate.py verify`, rebuild of what the
         round touched, then the checks: every file that compiled still compiles, every file the reader read is
-        read again, every negative control still fails as recorded, no pinned file and no file beyond the round's
+        read again, every negative control still fails as recorded, no file beyond the round's
         reach changed, every deleted name is gone; then a checkpoint; until no supported merge is left.  A round
         that fails a check is undone file by file: only the files its engine could rewrite are put back, none is
         removed, and the text put back over is kept.  Then the account and the index are refreshed.  It never
@@ -36,12 +36,12 @@ many more there are, and `--json` lists all.
 One verdict line ends every run, and the exit status is the verdict's:
 
     clean       0   every file of the affected set compiles (expected negative controls aside), nothing the engine
-                    could merge, no family left unsettled
+                    could merge, no family it was asked to merge and cannot
     actionable 10   the engine supports merges that `apply` would make
     incomplete 11   coverage is missing or stale, or a compiled file was not read by the finder, or a file of the
                     tree or of the maintained subjects fails or is blocked, or copies outside the built set could
                     not be looked for, or a result could not be refreshed
-    blocked    12   a family needs a merge the engine cannot carry out and no ledger has settled it, or every
+    blocked    12   a family needs a merge the engine cannot carry out, or every
                     merge the engine would plan was already tried on this same tree and taken back
     stopped    13   a failed check (a negative control compiles or is nowhere, a verification failed, a
                     file that compiled fails, a deleted name is still there), an error of the routine itself, no
@@ -56,7 +56,7 @@ One verdict line ends every run, and the exit status is the verdict's:
 
 When several hold, the first of these is the verdict and the line names the rest: a failed check; stale or missing
 results (what is read from them cannot be relied on); supported merges (`apply` can act whatever else stands);
-failing or blocked files; unsettled families.  Only `clean` is a pass.  Nothing here runs on import or by itself, and nothing is implemented twice: the build is
+failing or blocked files; families it cannot merge.  Only `clean` is a pass.  Nothing here runs on import or by itself, and nothing is implemented twice: the build is
 `tree.py`, the reading and grouping `finder.py`, the merges and their proof `migrate.py`, the standing of each
 family `account.py`, the stored index `index.py`.  README.md beside this file is the manual.
 """
@@ -86,17 +86,17 @@ RESULT_SCHEMA = "CASCADE-CONSOLIDATION-RESULT-1"
 CHECKPOINT_SCHEMA = "CASCADE-CONSOLIDATION-CHECKPOINT-1"
 TOOLS = ("consolidate.py", "tree.py", "finder.py", "Dump.lean", "families.py", "equivalences.py", "migrate.py",
          "account.py", "index.py")
-SIDE_INPUTS = ("population.json", "population.workspaces.json", "alternates.json")   # what the index is cut by
+SIDE_INPUTS = ("withheld.json",)   # what the index is cut by
 FAMILY_TOOLS = ("finder.py", "Dump.lean", "families.py", "equivalences.py")
 REPORT_FILES = ("ACCOUNT.md", "account.json", "account.names.json")      # written by `account.py report`
-RESIDUAL_FILES = ("RESIDUALS.md", "mapping.json", "residuals.json")       # written by `account.py residuals`
+RESIDUAL_FILES = ("mapping.json",)              # written by `account.py residuals`, beside what the index is made from
 EXIT = {"clean": 0, "actionable": 10, "incomplete": 11, "blocked": 12, "stopped": 13, "refused": 14,
         "usage": 2, "tool-failure": 3}
 ORDINARY = "server-ordinary"                    # the one identity whose results are the live account and index
 CANDIDATE = "server-candidate"                  # a candidate foundation (candidate.py): its own directories, given by tree
-SETTLED = ("justified-difference", "pinned history", "foundation", "already-done")
+NOT_THE_ENGINES = ("justified-difference", "already-done")      # ledger decisions that leave a family as it is
 WAITS = ("merged on the foundation candidate", "needs-foundation")
-KEPT = "recorded as a justified difference (ledger/kept.json)"
+KEPT = "named in ledger/kept.json"
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 
@@ -163,7 +163,6 @@ STAGES = {"build": "building the affected files (tree.py build)",
           "verify": "comparing the surviving declarations (migrate.py verify)",
           "refresh-build": "building the whole tree (tree.py build)",
           "refresh-dump": "reading the whole tree (finder.py dump)",
-          "refresh-coverage": "the coverage report (finder.py coverage)",
           "refresh-residuals": "the standing of the families (account.py residuals)",
           "refresh-account": "the before/after account (account.py report)",
           "refresh-index": "writing the index (index.py build)",
@@ -942,8 +941,10 @@ def last_json_block(text):
 
 
 def family_rows(core, whole, units, judgment):
-    """Every family with a member in the files asked for, with where it stands and what that means here."""
+    """Every family with a member in the files asked for, with where it stands and what the engine does with it."""
+    import account
     import migrate
+    left_as_is = {i for i, d in account.load_ledgers()[1].items() if d["decision"] in NOT_THE_ENGINES}
     doc = json.loads((DATA / "families" / "families.json").read_text(encoding="utf-8"))
     standing = {r["id"]: r for r in json.loads((DATA / "account" / "residuals.json").read_text(encoding="utf-8"))}
     supported = {dl["digest"] for dels in units.values() for dl in dels}
@@ -956,22 +957,35 @@ def family_rows(core, whole, units, judgment):
         if not whole and not files & core:
             continue
         s = standing.get(f["id"], {})
-        status, why = s.get("status") or "not classified", s.get("why")
+        reasons = left.get(f.get("digest"), set())
+        status, why = s.get("status") or "not consolidated", "; ".join(sorted(reasons - {KEPT})) or None
         lead = f.get("rank") == "lead"
         if f.get("digest") in supported:
             where = "supported"
-        elif status in SETTLED or (status == "left by the engine" and left.get(f.get("digest")) == {KEPT}):
-            where = "settled"
-        elif lead and status in ("not examined", "left by the engine", "not classified"):
-            where = "lead"
+        elif status == "foundation":
+            where = "foundation"
         elif status in WAITS:
             where = "waits"
+        elif lead and status == "not consolidated":
+            where = "lead"
+        elif f["id"] in left_as_is or reasons == {KEPT}:
+            where = "stands"
         else:
             where = "blocked"
         out.append({"id": f["id"], "class": f["class"], "standing": status, "why": why, "where": where,
+                    **({"separated_by": s["separated_by"]} if s.get("separated_by") else {}),
                     "members": [{"name": migrate.shown(m["name"]), "file": m["file"]} for m in f["members"][:6]],
                     "member_count": f["member_count"]})
     return out
+
+
+def families_of(fams):
+    """What a report says of the families: where each stands, and how many keep the verdict from `clean`."""
+    by = collections.Counter(f["where"] for f in fams)
+    return {"touching": len(fams), "by_class": dict(collections.Counter(f["class"] for f in fams)),
+            "by_standing": dict(collections.Counter(f["standing"] for f in fams)),
+            "standing": [{k: v for k, v in f.items() if k != "where"} for f in fams if f["where"] in ("blocked", "waits", "stands")],
+            "cannot_merge": by["blocked"], "waiting": by["waits"], "leads_to_read": by["lead"]}
 
 
 def stored_index(identity):
@@ -1138,14 +1152,10 @@ def survey(T, seeds, whole, opts, identity, build=True, carried=None):
                "survivor": dl["new"], "survivor_file": dl["survivor_file"],
                "callers_moved_in": sorted(tree.TREE_PREFIX + u for u in dl["users"] if u != rel)}
               for rel, dels in sorted(units.items()) for dl in dels]
-    by_where = collections.Counter(f["where"] for f in fams)
     return {"seeds": sorted(seeds), "core": sorted(core), "affected": sorted(affected), "coverage": cov,
             "lookup": lookup, "added": sorted(added), "widen": not (whole or getattr(opts, "no_widen", False)),
             "results": results, "steps": steps, "notes": notes, "engine": summary,
-            "families": {"touching": len(fams), "by_class": dict(collections.Counter(f["class"] for f in fams)),
-                         "by_standing": dict(by_where),
-                         "unsettled": [f for f in fams if f["where"] in ("blocked", "waits")],
-                         "leads_to_read": by_where.get("lead", 0)},
+            "families": families_of(fams),
             "merges": merges,
             # copies whose proofs rest on significantly different constants from their survivors' (migrate.py,
             # LEAD_MIN_DIFFERENT and LEAD_DISTANCE): independent arguments possibly worth keeping, not blockers
@@ -1160,7 +1170,7 @@ def judge(sv, identity_problem=None):
     """The verdict of a survey, and the reasons in the order a reader needs them.  A failed check comes first.
     Results that are stale or missing come next, because nothing read from them can be relied on; then the merges
     the engine supports, since `apply` can act on them whatever else stands; then files that fail; then families
-    nobody has settled."""
+    the engine cannot merge."""
     cov, nc = sv["coverage"], sv["coverage"]["negative_controls"]
     counts = cov["counts"]
     mt = cov.get("maintained") or {}
@@ -1205,7 +1215,7 @@ def judge(sv, identity_problem=None):
                        f"{lk.get('why')} (--whole-tree builds and compares everything; --no-widen accepts the "
                        "narrower comparison)")
     failing += sv.get("not_refreshed", [])
-    unsettled = sv["families"]["unsettled"]
+    cannot, waits = sv["families"]["cannot_merge"], sv["families"]["waiting"]
     tried = sv.get("tried") or []
     merges = ([f"{len(sv['merges'])} supported merge(s) in {len({m['file'] for m in sv['merges']})} file(s)"]
               if sv["merges"] else [])
@@ -1217,7 +1227,7 @@ def judge(sv, identity_problem=None):
         verdict, reasons = "actionable", merges + failing
     elif failing:
         verdict, reasons = "incomplete", failing
-    elif unsettled or tried:
+    elif cannot or waits or tried:
         verdict, reasons = "blocked", []
     else:
         verdict = "clean"
@@ -1226,25 +1236,28 @@ def judge(sv, identity_problem=None):
         reasons.append(f"{len(tried)} merge(s) the engine already tried on this same tree, with the same tools and "
                        "ledgers, and took back (" + ", ".join(f"{label} round {n}" for label, n, _ in where[:3])
                        + f"; checkpoint {where[0][2]}): they need a hand merge or an entry in ledger/kept.json")
-    if unsettled:
-        waits = sum(1 for f in unsettled if f["where"] == "waits")
-        reasons.append(f"{len(unsettled)} family(ies) the engine cannot merge and no ledger has settled"
+    if cannot or waits:
+        reasons.append(f"{cannot + waits} family(ies) the engine cannot merge"
                        + (f" ({waits} wait on the foundation)" if waits else ""))
     if verdict == "clean":
         looked = ("; the stored index names no copy of the target's declarations in the others" if lk.get("made") else
                   f"; copies in the others were not looked for ({lk.get('why')})")
-        reasons = [f"{counts.get('ok', 0)} file(s) compile, nothing to merge, nothing unsettled"
+        reasons = [f"{counts.get('ok', 0)} file(s) compile, nothing the engine would merge"
                    + (f"; compared with {cw['compiled_here']} of {cw['tree_files']} tree files" + looked
                       if cw["partial"] else "")]
-    return verdict, reasons + standing_notes(cov)
+    return verdict, reasons + standing_notes(sv)
 
 
-def standing_notes(cov):
-    """What every verdict line says beside its reasons: expected failures, and what was declared and not compared."""
+def standing_notes(sv):
+    """What every verdict line says beside its reasons: the families that still stand, expected failures, and what was
+    declared and not compared."""
+    cov, stand = sv["coverage"], [f for f in sv["families"]["standing"] if f["standing"] not in WAITS]
     nc, ex = cov["negative_controls"], cov["excluded_history"]
     mt = cov.get("maintained") or {}
     mx = mt.get("excluded_history") or {"failed": [], "blocked_only_behind_them": [], "now_compile": []}
     notes = []
+    if stand:
+        notes.append(f"{len(stand)} family(ies) not consolidated: " + some([f"{f['id']} ({f['class']})" for f in stand]))
     expected = len(nc["failed_as_expected"]) + len((mt.get("negative_controls") or {}).get("failed_as_expected", []))
     if expected:
         notes.append(f"{expected} negative control(s) failing as expected")
@@ -1281,7 +1294,7 @@ def inputs_of(T, affected, identity, widen=True):
     return tree.digest_obj({"files": T.hashes(affected), "foundation": identity["build_id"], "tools": tool_digest(),
                             "controls": controls()[1], "set_aside": set_aside_digest(), "ledgers": dir_digest(LEDGER),
                             "dump": dump_digest(), "maintained": maintained_digest(), "lists": side_digest(),
-                            "settings": {"tree_root": tree.TREE_PREFIX, "pinned": list(tree.PINNED)},
+                            "settings": {"tree_root": tree.TREE_PREFIX},
                             "lookup": index_sha(identity) if widen else "not asked"})
 
 
@@ -1307,7 +1320,7 @@ def record(T, key, sv, verdict, identity, how, extra=None):
         "affected": sv["affected"], "added": sv.get("added", []),
         "inputs": inputs_of(T, sv["affected"], identity, sv.get("widen", True)),
         "foundation": {"build_id": identity["build_id"], "kind": identity["kind"]},
-        "notes": standing_notes(sv["coverage"]), "excluded_history": all_excluded(sv["coverage"]),
+        "notes": standing_notes(sv), "excluded_history": all_excluded(sv["coverage"]),
         **(extra or {})})
 
 
@@ -1448,13 +1461,13 @@ def text_report(doc):
             L.append("  Each needs a hand merge, or a decision recorded in ledger/kept.json (checkpoint "
                      + some(sorted({m["tried"]["checkpoint"] for m in tried}), 2)
                      + ").  A change to a Lean file of the tree, a ledger or the tools makes them count as supported again.")
-        blocked = [f for f in fam["unsettled"] if f["where"] == "blocked"]
-        waiting = len(fam["unsettled"]) - len(blocked)
-        L += rows(blocked, lambda f: f"not carried out: {f['id']} {f['class']} [{f['standing']}] "
+        stand = [f for f in fam["standing"] if f["standing"] not in WAITS]
+        L += rows(stand, lambda f: f"{f['standing']}: {f['id']} {f['class']} "
                   + ", ".join(m["name"] for m in f["members"][:2]) + (" ..." if f["member_count"] > 2 else "")
-                  + f": {cut(f['why'], 90)}", 2 if len(blocked) <= 2 else 1)
-        if waiting:
-            L.append(f"  waiting on the foundation: {waiting} family(ies) (merged on a candidate that is not adopted, or "
+                  + (f"; separated by {f['separated_by']}" if f.get("separated_by") else "")
+                  + (f": {cut(f['why'], 90)}" if f["why"] else ""), 2 if len(stand) <= 2 else 1)
+        if fam["waiting"]:
+            L.append(f"  waiting on the foundation: {fam['waiting']} family(ies) (merged on a candidate that is not adopted, or "
                      "asked of the foundation); their members still stand here")
         for note in sv["notes"][:SHOWN]:
             L.append("Note: " + note)
@@ -1735,7 +1748,7 @@ def changed_elsewhere(rdir, hashes):
     then = tree.read_json(rdir / "tree-before.json")
     if not then:
         return []
-    # `then` also holds the files outside the population that the tree imports (Inherited/, Pinned/)
+    # `then` also holds the files outside the population that the tree imports (Inherited/, Tooling/)
     here = {rel: tree.file_sha(tree.ROOT / rel) for rel in {*tree.files(), *then} if (tree.ROOT / rel).is_file()}
     return sorted(rel for rel in set(then) | set(here) if rel not in hashes and then.get(rel) != here.get(rel))
 
@@ -2042,10 +2055,6 @@ def refresh(a, identity, T, state, sv, whole, git, complete, git_problem=None):
         if families_state() != "fresh":
             regroup()
         sv = survey(Tree(), set(T.g), True, a, identity, build=False)
-    if (HERE / "population.json").is_file():
-        must("finder.py", ["coverage"], "refresh-coverage", "the coverage report")
-    else:
-        lines.append("  coverage report: not made (no population.json beside the tools)")
     # Only what this refresh makes is the account of this tree on this build.  The scratch directory is shared by
     # every build of the workspace, so a file an earlier run left there is neither copied nor given to the index.
     must("account.py", ["residuals"], "refresh-residuals", "the standing of the families")
@@ -2081,7 +2090,7 @@ def refresh(a, identity, T, state, sv, whole, git, complete, git_problem=None):
                "coverage": cov["counts"],
                "negative_controls": {"failed_as_expected": len(nc["failed_as_expected"]), "compiled": len(nc["compiled"])},
                "excluded_history": len(cov["excluded_history"]["failed"]) + len(cov["excluded_history"]["blocked_only_behind_them"]),
-               "supported_merges_remaining": len(sv["merges"]), "families_blocked": len(sv["families"]["unsettled"]),
+               "supported_merges_remaining": len(sv["merges"]), "families_blocked": sv["families"]["cannot_merge"] + sv["families"]["waiting"],
                "foundation": identity["build_id"], "finished_at": now()}
     dest["index"].parent.mkdir(parents=True, exist_ok=True)
     result_file = WORK / "refresh" / "routine-result.json"
@@ -2525,10 +2534,6 @@ def one_round(a, cp, state, T, sv, identity, whole):
                    ["  A control is a file that must fail with its recorded error; the round changed that."])
     now_hashes = T2.hashes(T2.files)
     differing = sorted(rel for rel in set(tree_before) | set(now_hashes) if tree_before.get(rel) != now_hashes.get(rel))
-    held = [rel for rel in differing if tree.pinned(rel)]
-    if held:
-        raise Halt("stopped", f"round {n}: pinned material of the tree was changed: " + ", ".join(held[:6]),
-                   ["  Files named by the `pinned` setting are kept as they came; the engine is meant to leave them out."])
     beyond = [rel for rel in differing if rel not in pre_hashes]
     if beyond:
         raise Halt("stopped", f"round {n}: {len(beyond)} file(s) the round's merges could not have rewritten changed while "
@@ -2578,7 +2583,7 @@ def one_round(a, cp, state, T, sv, identity, whole):
                                       "every maintained file outside the tree that compiled and was read still is",
                                       "every file read before, and every file the round could rewrite, is read after",
                                       "every negative control still fails as recorded",
-                                      "no pinned file and no file beyond the round's reach changed",
+                                      "no file beyond the round's reach changed",
                                       "every deleted name is gone",
                                       "every declaration read before is read after or is a deletion of the ledger",
                                       "compare.py under σ: survivors M0/M1, deletions merges of the ledger"],

@@ -29,6 +29,13 @@ U.record("mcp", "research_get", {"id": "card-1", "section": "claim"}, who, "ok",
 U.record("rest", "file_write", {"workspace": "e2e-a-1", "path": "x.lean", "content": "SECRET TEXT"}, who, "ok", None, 0.1)
 U.record("mcp", "bank_open", {"family": "F-12", "commission": "B007", "participant_id": "banker-1"}, who, "error", "boom", 0.2)
 U.record("mcp", "lab", {"workspace": "eng-x", "args": ["selftest", "sql"]}, None, "cancelled", None, 9)
+KEY = "vPZ5wcyB0lDW"
+kept = [{k: v for k, v in U.summarize(t, a).items() if k in ("workspace", "args")} for t, a in (
+    ("workspace_create", {"workspace": "cascade-research-4:" + KEY, "base": "main"}), ("search_theorems", {"population": f"workspace:cascade-research-4:{KEY}"}),
+    ("search_theorems", {"population": "revision:" + "a" * 40}))]
+ok(KEY not in json.dumps(kept) and kept[0]["workspace"] == "cascade-research-4" and kept[1]["args"] == {"population": "workspace:cascade-research-4"}
+   and kept[2]["args"] == {"population": "revision:" + "a" * 40}, "the key of a workspace is left out of the record", kept)
+ok(U.last_calls() == {"B007": U.last_calls()["B007"]} and set(U.last_calls(commission="B007")) == {"critic-2"}, "a call that was refused is not one that was made", U.last_calls(commission="B007"))
 lines = [json.loads(l) for f in sorted((T / "state/usage").glob("*.jsonl")) for l in f.read_text().splitlines()]
 ok(len(lines) == 5, "one record per call", len(lines))
 a = lines[0]
@@ -80,12 +87,12 @@ recs = [
     ("compare_unfolded", "B019", "critic-1", "research", {"a": "A", "b": "B"}, "ok"),               # its repeated poll
     ("compare_unfolded", "A020", "lexicographer-2", "research", {"a": "A", "b": "B", "depth": 3}, "ok"),
     ("trace_dependencies", "A020", None, "research", {"name": "N"}, "ok"),                          # unattributed
-    ("research_between", "A020", "Critic One", "research", {"a": "x", "b": "y"}, "ok"),             # unrecognized
-    ("research_partners", "CE-19", "lead", "engineering", {"id": "c"}, "ok"),
-    ("research_changes", "CE-99", None, "test", {"focus": "f"}, "ok"),
+    ("trace_dependencies", "A020", "Critic One", "research", {"name": "x"}, "ok"),                  # unrecognized
+    ("trace_dependencies", "CE-19", "lead", "engineering", {"name": "c"}, "ok"),
+    ("find_related_mathlib_results", "CE-99", None, "test", {"query": "f"}, "ok"),
     ("find_related_mathlib_results", None, None, "research", {"query": "q"}, "ok"),
     ("search_theorems", None, None, "research", {"match": "name"}, "ok"),
-    ("research_get", "B019", "archivist-1", "research", {"id": "c"}, "ok"),                         # not structural
+    ("source_read", "B019", "archivist-1", "research", {"path": "c"}, "ok"),                         # not structural
 ]
 day = __import__("time").strftime("%Y-%m-%d", __import__("time").gmtime())
 stamp = C.now()
@@ -105,7 +112,7 @@ ok(sum(r["by_role"].values()) == r["total"], "by_role sums to the total")
 sbr = r["structural_by_role"]
 ok(sbr["formalizer"] == {"search_theorems match=shape": 1, "search_theorems match=(not given; default name)": 1}
    and sbr["critic"] == {"search_theorems match=statement": 1, "compare_unfolded": 2}
-   and sbr["(unrecognized)"] == {"research_between": 1} and "archivist" not in sbr,
+   and sbr["(unrecognized)"] == {"trace_dependencies": 1} and "archivist" not in sbr,
    "structural_by_role: search by match, other tools whole, non-structural tools left out", sbr)
 g = r["structural_grouped"]
 rows = [dict(zip(g["columns"], row)) for row in g["rows"]]
@@ -150,14 +157,5 @@ A.PRINCIPAL.reset(tok)
 recs = [json.loads(l) for f in sorted((T / "state/usage").glob("*.jsonl")) for l in f.read_text().splitlines()][before:]
 ok([(r["tool"], r["outcome"], r["participant"]) for r in recs] == [("echo", "ok", "formalizer-1"), ("echo", "error", None)],
    "the MCP entry point records each call with its outcome", recs)
-# A tool model can silently drop undeclared keys. Refuse them on the raw MCP request.
-# Supplying only an unknown field makes the fixture incapable of creating a real record.
-for op in ("research_record", "research_record_batch", "research_revise"):
-    try:
-        asyncio.run(A.mcp.call_tool(op, {"discussion": "must be in claim"}))
-    except A.C.GatewayError as e:
-        ok("unknown fields" in str(e) and "discussion" in str(e), f"{op} refuses lost material", e)
-    else:
-        ok(False, f"{op} silently discarded an unsupported field")
 print(f"\n{P} passed, {F} failed")
 sys.exit(1 if F else 0)

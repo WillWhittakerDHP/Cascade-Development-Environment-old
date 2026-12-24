@@ -2,8 +2,8 @@
 
 A trial is a directory holding TRIAL.json (schema CASCADELAB-TRIAL-1) and the files it names.  Maintained trials
 live in `CascadeLab/trials/<capability>/`; an investigator's own in `Research/Trials/<capability>/` of a workspace.
-`cascadelab trial list` finds both.  The trial is the durable source: a successor resumes from it and Git, never
-from its author's conversation.
+`cascadelab trial list` finds both.  What a trial keeps is files that run and what they
+returned.
 
 TRIAL.json
   schema       "CASCADELAB-TRIAL-1"
@@ -18,22 +18,21 @@ TRIAL.json
                as stale, never as pass).  Each run also keeps the demand text it was judged against.
   reference    {"file": "reference.py", "note"}         independent, explicit finite semantics: the same
                interface as a python alternative, plus optional lawful(precondition, state, op) -> bool
-  alternatives {name: {"status": "active" | "retired", "reason"?: text, "kind": text?,
+  alternatives {name: {"kind": text?,
                        "versions": {"1": {"file", "demand", "note"?, "inherits"?: "alt@v",
-                                          "status"?: "active" | "retired", "reason"?}}}}
+                                          "status"?: "active" | "retired", "failing"?}}}}
                Version files are never edited once a run cites them: change one by `trial branch`, which copies
-               it to a new version.  Rivals stay active side by side; `trial retire` keeps the files and runs.
+               it to a new version.  Rivals stay active side by side; `trial retire` names the failing run or
+               witness that retires a version, and keeps the files and runs.
   workloads    [file, ...]       CASCADELAB-TRIAL-WORKLOAD-1: {"initial": ..., "ops": [[name, arg, ...], ...],
                                  "limits"?: {...}, "note"?}.  "initial" may be {"situation": PATH, "relation": R}
                                  to reuse a Lab fixture (e.g. a Toy Box or SQL example situation) by reference.
   regressions  [file, ...]       workloads that came back from a witness (`trial regress`)
   grounds      [{"id", "file", "declarations": [...], "assumptions": [...], "supports": ["alt@v", ...],
-                 "recorded": {"sha256", "build"}, "history": [...]}]
+                 "recorded": {"sha256", "build"}}]
                Lean (or other) evidence SPECIFIC to an alternative: it may import the theory, the theory never
                imports it.  A Lean proof about a model of an updater does not verify the executable alternative.
-  tradeoffs, limits, costs, rebuild   text the maintainer keeps current
-  A version may carry "changed": {"evidence" | "demand" | "access" | "representation" | "procedure" |
-  "resources": text}: when a result gets easier, which of these actually changed.
+  limits       what the trial's inputs and confinement cover
 
 Each run (`trial run`) writes runs/<stamp>__<alt>@<v>__<workload>.json (CASCADELAB-TRIAL-RUN-1) with the digests of
 everything it depended on (`keys`), what the alternative was passed, every checkpoint's reference and raw outcome,
@@ -156,12 +155,12 @@ def listing():
             out.append({"capability": t.get("capability", f.parent.name), "title": t.get("title"),
                         "path": _rel(f.parent),
                         "demands": sorted(t.get("demands") or {}),
-                        "active": sorted(f"{a}@{v}" for a, ad in alts.items() if ad.get("status", "active") == "active"
+                        "active": sorted(f"{a}@{v}" for a, ad in alts.items()
                                          for v, vd in (ad.get("versions") or {}).items()
                                          if vd.get("status", "active") == "active"),
                         "retired": sorted(f"{a}@{v}" for a, ad in alts.items() for v, vd in
                                           (ad.get("versions") or {}).items()
-                                          if ad.get("status") == "retired" or vd.get("status") == "retired")})
+                                          if vd.get("status") == "retired")})
     return out
 
 
@@ -231,7 +230,7 @@ def versions_of(t, alt=None, include_retired=False):
         for v, vd in (ad.get("versions") or {}).items():
             if alt and "@" in alt and v != alt.split("@")[1]:
                 continue
-            retired = ad.get("status") == "retired" or vd.get("status") == "retired"
+            retired = vd.get("status") == "retired"
             if retired and not include_retired and not (alt and "@" in alt):
                 continue
             out.append((a, v, vd))
@@ -406,8 +405,7 @@ def status(cap):
     runs = runs_of(d)
     rows = []
     for a, v, vd in versions_of(t, include_retired=True):
-        ad = t["alternatives"][a]
-        retired = ad.get("status") == "retired" or vd.get("status") == "retired"
+        retired = vd.get("status") == "retired"
         for wf in workloads_of(t):
             w, fixture = load_workload(d, wf)
             cur = keys_for(d, t, a, v, vd, wf, fixture)          # the workload's own limits, default timeout
@@ -429,27 +427,22 @@ def status(cap):
 
 
 def show(cap):
-    """Everything a successor needs, from durable sources: the manifest, each alternative's lineage and status,
-    the evidence (runs, witnesses, regressions, grounds) and the limits, costs and rebuild notes."""
+    """The manifest, each alternative's versions and status, and the evidence: runs, witnesses, regressions, grounds."""
     d, t = load(cap)
-    readme = (d / "README.md").read_text() if (d / "README.md").is_file() else None
     st = status(cap)
     wit = sorted(_rel(p) for p in (d / "witnesses").glob("*.json")) if (d / "witnesses").is_dir() else []
-    return {"capability": t["capability"], "title": t.get("title"), "path": _rel(d), "readme": readme,
+    return {"capability": t["capability"], "title": t.get("title"), "path": _rel(d),
             "demands": t["demands"], "reference": t["reference"],
-            "alternatives": {a: {"status": ad.get("status", "active"), "reason": ad.get("reason"),
-                                 "active_versions": [v for v, vd in ad["versions"].items()
-                                                     if ad.get("status", "active") == "active"
-                                                     and vd.get("status", "active") == "active"],
+            "alternatives": {a: {"active_versions": [v for v, vd in ad["versions"].items()
+                                                     if vd.get("status", "active") == "active"],
                                  "kind": ad.get("kind"),
                                  "versions": {v: {k: vd.get(k) for k in ("file", "demand", "note", "inherits",
-                                                                         "changed", "status", "reason") if vd.get(k)}
+                                                                         "status", "failing") if vd.get(k)}
                                               for v, vd in ad["versions"].items()}}
                              for a, ad in t["alternatives"].items()},
             "workloads": t.get("workloads"), "regressions": t.get("regressions"), "witnesses": wit,
             "runs": len(runs_of(d)), "status": st["status"], "grounds": st["grounds"],
-            "tradeoffs": t.get("tradeoffs"), "limits": t.get("limits"), "costs": t.get("costs"),
-            "rebuild": t.get("rebuild")}
+            "limits": t.get("limits")}
 
 
 def search(term):
@@ -462,9 +455,6 @@ def search(term):
             txt = f.read_text(errors="replace")
             if term in txt.lower():
                 hits.append(_rel(f))
-        for f in root.glob("*/README.md"):
-            if term in f.read_text(errors="replace").lower():
-                hits.append(_rel(f))
     for root in roots():                       # runs: match on the file name (alternative, version, workload)
         for f in root.glob("*/runs/*.json"):
             if term in f.name.lower():
@@ -474,7 +464,7 @@ def search(term):
 
 # ------------------------------------------------------------------------------------------------ lineage
 
-def branch(cap, src, as_name=None, note=None, demand=None):
+def branch(cap, src, as_name=None, demand=None):
     d, t = load(cap)
     if "@" not in src:
         raise TrialError("branch names a version: ALT@V")
@@ -485,42 +475,42 @@ def branch(cap, src, as_name=None, note=None, demand=None):
     na = as_name or a
     if demand and demand not in t["demands"]:
         raise TrialError(f"unknown demand {demand!r}")
-    ad = t["alternatives"].setdefault(na, {"status": "active", "versions": {}})
+    ad = t["alternatives"].setdefault(na, {"versions": {}})
     nv = str(max([int(x) for x in ad["versions"]] or [0]) + 1)
     src_file = d / vd["file"]
     suffix = "".join(src_file.suffixes)
     dst = Path("alternatives") / na / f"v{nv}{suffix}"
     (d / dst).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src_file, d / dst)
-    ad["versions"][nv] = {"file": str(dst), "demand": demand or vd["demand"], "inherits": src,
-                          "changed": {k: "state what changed, or 'unchanged'" for k in
-                                      ("evidence", "demand", "access", "representation", "procedure", "resources")},
-                          "note": note or f"branched from {src}; edit {dst}, then `trial run {t['capability']} "
-                                          f"--alt {na}@{nv}`"}
+    ad["versions"][nv] = {"file": str(dst), "demand": demand or vd["demand"], "inherits": src}
     save(d, t)
     return {"created": f"{na}@{nv}", "file": _rel(d / dst), "inherits": src, "demand": ad["versions"][nv]["demand"],
             "note": "the new version has no verdict until it is run; its parent's runs stay with the parent"}
 
 
-def retire(cap, target, reason, by=None):
-    if not reason:
-        raise TrialError("retiring needs a reason")
+def retire(cap, target, failing):
+    """Retire a version, ALT@V, on a failing run or witness of this trial against it."""
     d, t = load(cap)
     a, _, v = target.partition("@")
-    ad = t["alternatives"].get(a)
-    if not ad:
-        raise TrialError(f"no alternative {a!r}")
-    entry = {"status": "retired", "reason": reason, "by": by,
-             "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
-    if v:
-        if v not in ad["versions"]:
-            raise TrialError(f"no {target}")
-        ad["versions"][v].update(entry)
+    entry = t["alternatives"].get(a, {}).get("versions", {}).get(v)
+    if entry is None:
+        raise TrialError(f"no version {target!r}: name one as ALT@V")
+    p = Path(failing or "").resolve()
+    if p.suffix != ".json" or not p.is_file() or not p.is_relative_to(d.resolve()):
+        raise TrialError("retiring names a failing run or witness file of this trial")
+    ev = json.loads(p.read_text())
+    if ev.get("schema") == WITNESS_SCHEMA:
+        against, fails = ev["alternative"], True
+    elif ev.get("schema") == RUN_SCHEMA:
+        against, fails = f"{ev['alternative']}@{ev['version']}", ev["verdict"] in ("fail", "error")
     else:
-        ad.update(entry)
+        against, fails = None, False
+    if not fails or against != target:
+        raise TrialError(f"{failing} records no failure of {target}")
+    entry.update(status="retired", failing=str(p.relative_to(d.resolve())))
     save(d, t)
-    return {"retired": target, "reason": reason, "note": "files and runs are kept; `trial run --alt "
-                                                         f"{target if v else a + '@V'}` still replays it"}
+    return {"retired": target, "failing": entry["failing"], "note": "files and runs are kept; "
+                                                         f"`trial run --alt {target}` still replays it"}
 
 
 def replay(run_path):
@@ -653,10 +643,9 @@ def _build_id():
         return None
 
 
-def grounds(cap, check=False, accept=None, by=None):
-    """Each ground's recorded digest and build against the current ones.  A changed ground does not delete or
-    rewrite anything: the old record moves to its history, and the alternatives it supported are listed for
-    review.  --check runs Lean on it (cascadelab lean) and keeps the receipt under grounds/receipts/."""
+def grounds(cap, check=False, accept=None):
+    """Each ground's recorded digest and build against the current ones.  The alternatives a changed ground
+    supported are listed for review.  --check runs Lean on it (cascadelab lean) and keeps the receipt under grounds/receipts/."""
     d, t = load(cap)
     build = _build_id()
     out = []
@@ -692,11 +681,8 @@ def grounds(cap, check=False, accept=None, by=None):
             if row["check"]["exec_class"] != "ok" or unproved:
                 raise TrialError(f"{g['id']}: the Lean check did not pass (not kernel-checked without sorry: "
                                  f"{unproved or row['check']['exec_class']}); not accepted")
-            g.setdefault("history", []).append(dict(rec, superseded_by=by,
-                                                    at=datetime.datetime.now(datetime.timezone.utc)
-                                                    .strftime("%Y-%m-%dT%H:%M:%SZ")))
             g["recorded"] = cur
-            row.update(state="current", accepted_by=by)
+            row.update(state="current")
         out.append(row)
     if accept:
         save(d, t)
@@ -722,9 +708,9 @@ def new(name, where=None):
              "demands": {"main": {"statement": "", "lawful_inputs": "", "reads": "", "operations": [],
                                   "continuations": "", "query": "q", "success": {"by": "equal"}}},
              "reference": {"file": "reference.py", "note": ""},
-             "alternatives": {"first": {"status": "active", "versions": {"1": {"file": "alternatives/first/v1.py",
+             "alternatives": {"first": {"versions": {"1": {"file": "alternatives/first/v1.py",
                                                                                "demand": "main"}}}},
              "workloads": ["workloads/w1.json"], "regressions": [], "grounds": [],
-             "limits": "", "costs": "", "rebuild": ""})
+             "limits": ""})
     return {"created": _rel(d), "next": f"edit {_rel(d)}/TRIAL.json, reference.py and alternatives/, then "
                                         f"`cascadelab trial run {name}`"}

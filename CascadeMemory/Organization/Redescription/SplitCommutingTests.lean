@@ -1,15 +1,20 @@
 import Mathlib.Data.Finset.Basic
 
-/-! RR-05. A fixed homogeneous classification and shared old-name placement may
-be treated as parameters. On a nonempty fibre an evidence profile is a finite
-set of feature indices, and the coarse profile is the union of its fine profiles.
-Characterize all existential local tests that commute with every such split. -/
+/-!
+# Local tests that commute with every split
+
+The evidence profile of a fine site is a finite set of feature indices, and the profile of a coarse site is the union
+over its nonempty fibre.  The existential local tests that commute with every such split are the constantly true test
+and the tests asking for some feature of a fixed set (`split_iff_singletons`); universal tests are dual
+(`universal_iff_singletons`).
+-/
 
 namespace Cascade.Organization.Redescription.PointSplit.CommutingTests
 
 variable {I : Type*} [DecidableEq I]
 
-/-- The seed makes the list of fine profiles nonempty, even when the seed is empty. -/
+/-- `T` holds of the union of a nonempty finite family of profiles iff it holds of one of them.  `seed` makes the family
+nonempty. -/
 def Commuting (T : Finset I → Prop) : Prop :=
   ∀ (seed : Finset I) (others : List (Finset I)),
     T (others.foldr (· ∪ ·) seed) ↔ T seed ∨ ∃ a ∈ others, T a
@@ -26,8 +31,6 @@ theorem split_iff_binary (T : Finset I → Prop) :
       simp only [List.foldr_cons, h, ih, List.mem_cons, exists_eq_or_imp]
       tauto
 
-/-- At a fixed homogeneous classification the test is constant true, or asks whether
-at least one feature in its accepted singleton inventory is present. No syntax assumed. -/
 theorem split_iff_singletons (T : Finset I → Prop) :
     Commuting T ↔ ∀ u, T u ↔ T ∅ ∨ ∃ i ∈ u, T {i} := by
   rw [split_iff_binary]
@@ -45,25 +48,11 @@ theorem split_iff_singletons (T : Finset I → Prop) :
     simp only [Finset.mem_union]
     grind
 
-/-- Universal transport is the dual: across a nonempty fibre a universal succeeds exactly
-when no fine profile is a local counterexample. Local counterexamples have the previous form. -/
 theorem universal_iff_singletons (T : Finset I → Prop) :
     (∀ (seed : Finset I) (others : List (Finset I)),
       T (others.foldr (· ∪ ·) seed) ↔ T seed ∧ ∀ a ∈ others, T a) ↔
       ∀ u, (¬ T u) ↔ (¬ T ∅) ∨ ∃ i ∈ u, ¬ T {i} := by
   rw [← split_iff_singletons]
-  unfold Commuting
-  constructor
-  · intro h seed others
-    change (¬ T _) ↔ (¬ T _) ∨ _
-    rw [h]
-    classical
-    simp [not_and_or]
-    tauto
-  · intro h seed others
-    specialize h seed others
-    classical
-    have hn := not_congr h
-    simpa only [not_or, not_not, not_exists, not_and, Classical.not_not] using hn
+  exact forall₂_congr fun s o => by rw [← not_iff_not (b := _ ∧ _), not_and_or]; simp only [not_forall, exists_prop]
 
 end Cascade.Organization.Redescription.PointSplit.CommutingTests

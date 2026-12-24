@@ -1,31 +1,46 @@
+import Form.Witness
 import Organization.ProductMeaning
 
 /-!
-# A002 — nested product presentations generated from a nested classification
+# Nested product presentations generated from a nested classification
 
 A *nested classification* (`NSpec`) is a finite tree of nodes `0 … m-1` (root `0`; the parent of
-`j ≠ 0` is `par j < j`), each node an *aspect node* (orthogonal: its children are components), a
-*class node* (unpartitioned: its children are subclasses) or a *leaf* (carrying a membership test
+`j ≠ 0` is `par j < j`), each node an *aspect node* (its children are components), a
+*class node* (its children are subclasses) or a *leaf* (carrying a membership test
 on listed bearers).  Its generated presentation `NSpec.H` has one blob per tree node and one atomic
 *bearer cell* per listed bearer (blob `m + k` holds `bs[k]`), placed below every leaf whose test
 accepts it.  Only aspect nodes get distinct component labels (`comp x y = y`).
 
-Theorems (all for every `NSpec`):
 * `wellFormed_iff`: well formed iff the listing has no duplicates and at every aspect node no
-  listed bearer lies below two different components (`NoShare`, generalizing `Spec.OnePersp`).
+  listed bearer lies below two different components (`NoShare`).
 * `leaf_meaning`, `cls_meaning`, `asp_meaning`, `asp_meaning_small`: the label-ordered meaning
-  (`Cascade.FinHigraph.OrdMeans`) at every tree node.
-* `asp_empty_iff`, `cls_empty_iff`, `leaf_empty_iff`: annihilation with converse at every aspect
-  node with at least two components; a class node is empty iff all its children are.
+  (`Cascade.FinHigraph.OrdMeans`) at every tree node.  An aspect node with fewer than two components is not
+  partitioned and means the union of its children, not a set of 1-tuples.
+* `asp_empty_iff`: an aspect node with at least two components is empty iff some component is.
+* `cls_empty_iff`, `leaf_empty_iff`: a class node is empty iff all its children are, a leaf iff its test accepts no
+  listed bearer.
+* `constituent_iff`: the constituents of a tree node are the listed bearers below it, whatever the kinds of the
+  aspect and class nodes.
 -/
 
 namespace Cascade.Organization.ProductMeaning.NestedClassification
 open Cascade Cascade.FinHigraph _root_.Organization.CellGen
 
+theorem exists_forall₂_iff {α β : Type} {P : α → β → Prop} {l : List α} :
+    (∃ vs, List.Forall₂ P l vs) ↔ ∀ c ∈ l, ∃ w, P c w := by
+  refine ⟨fun ⟨_, h⟩ c hc => let ⟨w, _, hw⟩ := Form.Pres.forall₂_left h c hc; ⟨w, hw⟩, fun h => ?_⟩
+  induction l with
+  | nil => exact ⟨[], .nil⟩
+  | cons c l ih =>
+    obtain ⟨w, hw⟩ := h c (by simp)
+    obtain ⟨vs, hvs⟩ := ih fun c hc => h c (by simp [hc])
+    exact ⟨w :: vs, .cons hw hvs⟩
+
 inductive Kind | leaf | cls | asp
   deriving DecidableEq, Repr
 
-/-- A finite nested classification. -/
+/-- A finite nested classification.  Nodes placed below a leaf are unreachable, since a leaf's subblobs are its cells:
+they do not affect the meanings or constituents of the leaf and its ancestors, but `NoShare` still applies to them. -/
 structure NSpec where
   /-- number of tree nodes; node `0` is the root -/
   m : ℕ
@@ -130,7 +145,6 @@ theorem subStar_le {u a : Fin S.N} (h : S.H.SubStar u a) : u.val ≤ a.val := by
   | refl => exact le_refl _
   | tail _ hs ih => exact le_trans ih (le_of_lt (S.subN_gt (S.mem_sub.1 hs)).1)
 
-/-- A tree node has at most one parent blob. -/
 theorem parent_unique {p q a : Fin S.N} (ha : a.val < S.m) (hp : a ∈ S.H.sub p)
     (hq : a ∈ S.H.sub q) : p = q := by
   have key : ∀ {p : Fin S.N}, a ∈ S.H.sub p → S.par a.val = p.val := by
@@ -144,7 +158,6 @@ theorem parent_unique {p q a : Fin S.N} (ha : a.val < S.m) (hp : a ∈ S.H.sub p
       exact (S.mem_tkids.1 h).2.2
   exact Fin.ext ((key hp).symm.trans (key hq))
 
-/-- Ancestors of a tree node form a chain. -/
 theorem chain : ∀ (k : ℕ) (a : Fin S.N), a.val < k → a.val < S.m → ∀ u v : Fin S.N,
     S.H.SubStar u a → S.H.SubStar v a → S.H.SubStar u v ∨ S.H.SubStar v u
   | 0, _, h, _, _, _, _, _ => absurd h (Nat.not_lt_zero _)
@@ -158,7 +171,6 @@ theorem chain : ∀ (k : ℕ) (a : Fin S.N), a.val < k → a.val < S.m → ∀ u
     have hlt := (S.subN_gt (S.mem_sub.1 hpa)).1
     exact chain k p (by omega) (by omega) u v hup hvp
 
-/-- Two different children of one node share no reflexive descendant that is a tree node. -/
 theorem no_shared_tree {x y z : Fin S.N} (hy : y ∈ S.H.sub x) (hz : z ∈ S.H.sub x) (hyz : y ≠ z)
     {a : Fin S.N} (ha : a.val < S.m) (h1 : S.H.SubStar y a) (h2 : S.H.SubStar z a) : False := by
   have side : ∀ {y z : Fin S.N}, y ∈ S.H.sub x → z ∈ S.H.sub x → y ≠ z → S.H.SubStar z a →
@@ -220,7 +232,6 @@ theorem subStar_iff_tstar {u a : Fin S.N} (ha : a.val < S.m) :
       show a ∈ S.H.sub ⟨k, hkN⟩
       rw [S.mem_sub, ha]; exact hkj.1
 
-/-- Cells below a blob are exactly the bearers below it (as indices). -/
 theorem subPlus_cell_iff (y : Fin S.N) {k : ℕ} (hk : k < S.bs.length) :
     S.H.SubPlus y ⟨S.m + k, by unfold N; omega⟩ ↔
       ∃ l, S.TStar y.val l ∧ l < S.m ∧ S.kind l = .leaf ∧ S.test l (S.bs.getD k 0) = true := by
@@ -348,7 +359,6 @@ theorem atomicPairs_iff : S.org.atomicPairs = true ↔ S.bs.Nodup := by
     have := h (a₁ := ⟨_, hxl⟩) (a₂ := ⟨_, hyl⟩) e
     apply hxy; apply Fin.ext; simp at this; omega
 
-/-- **Well-formedness of the nested product presentation, exactly.** -/
 theorem wellFormed_iff : S.org.wellFormed = true ↔ S.bs.Nodup ∧ S.NoShare := by
   rw [Org.wellFormed_eq_pairs]
   have hc : S.org.H.acyclicCheck = true := S.acyclic
@@ -372,8 +382,6 @@ theorem partitioned_false {x : Fin S.N} (h : ¬ (x.val < S.m ∧ S.kind x.val = 
   unfold FinHigraph.partitioned FinHigraph.labels
   rw [decide_eq_false_iff_not]; omega
 
-/-- A tree node that is not partitioned means the union of its subblobs' meanings (its own `μ`
-is empty). -/
 theorem union_meaning {x : Fin S.N} (hx : x.val < S.m) (hp : S.H.partitioned x = false)
     (v : Value ℕ) : OrdMeans S.H S.μF x v ↔ ∃ y ∈ S.H.sub x, OrdMeans S.H S.μF y v := by
   constructor
@@ -385,7 +393,6 @@ theorem union_meaning {x : Fin S.N} (hx : x.val < S.m) (hp : S.H.partitioned x =
   · rintro ⟨y, hy, hm⟩
     exact OrdMeans.union (List.ne_nil_of_mem hy) hp hy hm
 
-/-- A bearer cell means its bearer. -/
 theorem cell_meaning {x : Fin S.N} (hx : S.m ≤ x.val) (v : Value ℕ) :
     OrdMeans S.H S.μF x v ↔ v = .atom (S.bs.getD (x.val - S.m) 0) := by
   have hs : S.H.sub x = [] := by
@@ -393,7 +400,6 @@ theorem cell_meaning {x : Fin S.N} (hx : S.m ≤ x.val) (v : Value ℕ) :
   rw [ordMeans_atomic_iff S.H S.μF hs]
   simp [μF, μN, hx]
 
-/-- **Leaf**: a leaf means the listed bearers its test accepts. -/
 theorem leaf_meaning {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .leaf) (v : Value ℕ) :
     OrdMeans S.H S.μF x v ↔ ∃ b, v = .atom b ∧ b ∈ S.bs ∧ S.test x.val b = true := by
   rw [S.union_meaning hx (S.partitioned_false (fun h => by rw [hk] at h; exact absurd h.2 (by decide))) v]
@@ -416,7 +422,6 @@ theorem union_kids {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val ≠ .leaf
   rw [S.union_meaning hx hp]
   simp only [S.mem_sub, S.subN_nonleaf hx hk]
 
-/-- **Class node**: the union of its children's meanings. -/
 theorem cls_meaning {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .cls) (v : Value ℕ) :
     OrdMeans S.H S.μF x v ↔ ∃ y : Fin S.N, y.val ∈ S.tkids x.val ∧ OrdMeans S.H S.μF y v :=
   S.union_kids hx (by rw [hk]; decide)
@@ -442,8 +447,6 @@ theorem mem_component_asp {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = 
   have hnl : S.kind x.val ≠ .leaf := by rw [hk]; decide
   rw [FinHigraph.mem_component_iff, S.mem_sub, S.subN_nonleaf hx hnl, comp_eq, if_pos ⟨hx, hk⟩]
 
-/-- **Aspect node** with at least two components: the label-ordered tuples with one entry per
-component (child), in child order, each entry drawn from that child's meaning. -/
 theorem asp_meaning {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .asp)
     (h2 : 2 ≤ (S.tkids x.val).length) (v : Value ℕ) :
     OrdMeans S.H S.μF x v ↔ ∃ vs, v = .tup vs ∧
@@ -459,8 +462,6 @@ theorem asp_meaning {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .asp)
     · rintro ⟨y, e, hm⟩; exact ⟨y, ⟨by rw [e]; exact hc, e⟩, hm⟩
   simp only [forall₂_congr_mem hc]
 
-/-- **Aspect node with fewer than two components** is not partitioned in Harel's sense: it means
-the union of its children (one child: that child's meaning, not 1-tuples; none: empty). -/
 theorem asp_meaning_small {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .asp)
     (h1 : (S.tkids x.val).length ≤ 1) (v : Value ℕ) :
     OrdMeans S.H S.μF x v ↔ ∃ y : Fin S.N, y.val ∈ S.tkids x.val ∧ OrdMeans S.H S.μF y v := by
@@ -470,26 +471,8 @@ theorem asp_meaning_small {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = 
     · have := (S.partitioned_asp_iff hx hk).1 h; omega
   exact S.union_kids hx (by rw [hk]; decide) hp v
 
-/-! ### Annihilation with converse, at every node -/
+/-! ### Emptiness at every node -/
 
-theorem exists_forall₂ {β : Type} {P : ℕ → β → Prop} :
-    ∀ l : List ℕ, (∀ c ∈ l, ∃ w, P c w) → ∃ vs, List.Forall₂ P l vs
-  | [], _ => ⟨[], .nil⟩
-  | c :: l, h => by
-    obtain ⟨w, hw⟩ := h c List.mem_cons_self
-    obtain ⟨vs, hvs⟩ := exists_forall₂ l (fun c' hc' => h c' (List.mem_cons_of_mem _ hc'))
-    exact ⟨w :: vs, .cons hw hvs⟩
-
-theorem forall₂_left_mem {β : Type} {P : ℕ → β → Prop} :
-    ∀ {l : List ℕ} {vs : List β}, List.Forall₂ P l vs → ∀ c ∈ l, ∃ w, P c w
-  | [], _, _, c, hc => by simp at hc
-  | _ :: _, _, .cons h1 h2, c, hc => by
-    rcases List.mem_cons.1 hc with rfl | hc
-    · exact ⟨_, h1⟩
-    · exact forall₂_left_mem h2 c hc
-
-/-- **Annihilation with converse at every aspect node**: an aspect node with at least two
-components has empty meaning iff some component has empty meaning. -/
 theorem asp_empty_iff {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .asp)
     (h2 : 2 ≤ (S.tkids x.val).length) :
     (∀ v, ¬ OrdMeans S.H S.μF x v) ↔
@@ -502,16 +485,15 @@ theorem asp_empty_iff {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .asp
       have hcN : c < S.N := by have := (S.mem_tkids.1 hc).1; unfold N; omega
       by_contra hw
       exact hne ⟨⟨c, hcN⟩, hc, fun w hm => hw ⟨w, _, rfl, hm⟩⟩
-    obtain ⟨vs, hvs⟩ := exists_forall₂ _ hall
+    obtain ⟨vs, hvs⟩ := exists_forall₂_iff.2 hall
     exact h _ ((S.asp_meaning hx hk h2 _).2 ⟨vs, rfl, hvs⟩)
   · rintro ⟨y, hy, hno⟩ v hv
     obtain ⟨vs, -, hvs⟩ := (S.asp_meaning hx hk h2 v).1 hv
-    obtain ⟨w, y', e, hm⟩ := forall₂_left_mem hvs _ hy
+    obtain ⟨w, y', e, hm⟩ := exists_forall₂_iff.1 ⟨vs, hvs⟩ _ hy
     have : y' = y := Fin.ext e
     subst this
     exact hno w hm
 
-/-- **A class node is empty iff every child is** (no annihilation through class nodes). -/
 theorem cls_empty_iff {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .cls) :
     (∀ v, ¬ OrdMeans S.H S.μF x v) ↔
       ∀ y : Fin S.N, y.val ∈ S.tkids x.val → ∀ w, ¬ OrdMeans S.H S.μF y w := by
@@ -520,7 +502,6 @@ theorem cls_empty_iff {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .cls
   · intro h y hy w hw; exact h w ⟨y, hy, hw⟩
   · rintro h v ⟨y, hy, hw⟩; exact h y hy v hw
 
-/-- A leaf is empty iff its test accepts no listed bearer. -/
 theorem leaf_empty_iff {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .leaf) :
     (∀ v, ¬ OrdMeans S.H S.μF x v) ↔ ∀ b ∈ S.bs, S.test x.val b = false := by
   simp only [S.leaf_meaning hx hk]
@@ -531,20 +512,6 @@ theorem leaf_empty_iff {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .le
     · exact absurd ⟨b, rfl, hb, ht⟩ (h (.atom b))
   · rintro h v ⟨b, rfl, hb, ht⟩; rw [h b hb] at ht; cases ht
 
-/-- **Emptiness propagates upward through aspect nodes**: one empty component empties every
-aspect ancestor reached through aspect nodes with at least two components. -/
-theorem asp_empty_of_child {x y : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .asp)
-    (h2 : 2 ≤ (S.tkids x.val).length) (hy : y.val ∈ S.tkids x.val)
-    (hempty : ∀ w, ¬ OrdMeans S.H S.μF y w) : ∀ v, ¬ OrdMeans S.H S.μF x v :=
-  (S.asp_empty_iff hx hk h2).2 ⟨y, hy, hempty⟩
-
-/-- **...but not through class nodes**: one inhabited child keeps a class node inhabited. -/
-theorem cls_nonempty_of_child {x y : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .cls)
-    (hy : y.val ∈ S.tkids x.val) {w : Value ℕ} (hw : OrdMeans S.H S.μF y w) :
-    OrdMeans S.H S.μF x w :=
-  (S.cls_meaning hx hk w).2 ⟨y, hy, hw⟩
-
-/-- Constituency of a node: the listed bearers below it (blind to aspect/class kinds). -/
 theorem constituent_iff (y : Fin S.N) (hy : y.val < S.m) (b : ℕ) :
     ConstituentOf S.H S.μF y b ↔ S.Below y.val b := by
   constructor

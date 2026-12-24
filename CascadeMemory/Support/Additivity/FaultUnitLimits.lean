@@ -1,22 +1,19 @@
 import CascadeMemory.Support.Additivity.ClassesOfGrounds
 
 /-!
-# Scope probes for the fault-unit model of `Cascade.Support.Additivity` (B046, critic-1)
+# Limits of the fault-unit model
 
-1. The fault bound is global over the unit type: learning that a unit with no present
-   ground is faulty spends the bound and can establish a conclusion the present grounds
-   did not establish.
-2. "Faulty" in `Admitted` means *unconstrained* (Byzantine), not *wrong*. Under a liar
-   reading (a faulty unit's present grounds are false), establishing a unit faulty is not
-   "withdraw its grounds and spend one unit": it can establish strictly more.
+1. The fault bound is global over the unit type: given that a unit with no present ground is faulty, a conclusion can be
+   established that the present grounds alone do not establish (`absent_unit_fault_rescues`).
+2. Faulty in `Admitted` means unconstrained, not wrong.  If the present grounds of a faulty unit are false, establishing
+   that a unit is faulty can establish strictly more than withdrawing its grounds and spending one unit of the bound
+   (`liar_reading_differs`).
 -/
 
 namespace Cascade.Support.Additivity.FaultUnitLimits
 
 open Finset Additivity
 
-/-- (1) Copies with distinct producers, bound 1, only ground `1` present: not established;
-but given that unit `0` (whose ground is absent) is faulty, established. -/
 theorem absent_unit_fault_rescues :
     ¬ Established cc id Cc 1 {1} ∧ Established cc id Cc 1 {1} (fun _ F => 0 ∈ F) := by
   refine ⟨copies_withdraw_reopens, ?_⟩
@@ -25,8 +22,8 @@ theorem absent_unit_fault_rescues :
   rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hF), cc_entails_iff]
   decide
 
-/-- Liar reading of "given `v` faulty", as a condition on a state: `v` is faulty and its
-present grounds are false.  Establishment under it is `Established … (Liar c u v T)`. -/
+/-- The liar reading of "given `v` faulty", as a condition on a state: `v` is faulty and its present grounds are
+false. -/
 def Liar {G M U : Type*} (c : G → Set M) (u : G → U) (v : U) (T : Finset G) (m : M)
     (F : Finset U) : Prop :=
   v ∈ F ∧ ∀ g ∈ T, u g = v → m ∉ c g
@@ -35,8 +32,6 @@ def Liar {G M U : Type*} (c : G → Set M) (u : G → U) (v : U) (T : Finset G) 
 def cl (_ : Unit) : Set Bool := {true}
 def Cl : Set Bool := {false}
 
-/-- (2) Under the liar reading, knowing the unit faulty establishes "false"; withdrawing its
-ground and spending the bound (the content of `establishedGiven_succ_iff`) does not. -/
 theorem liar_reading_differs :
     Established cl id Cl 1 {()} (Liar cl id () {()}) ∧
       ¬ Established cl id Cl 0 (({()} : Finset Unit).filter (fun g => id g ≠ ())) ∧

@@ -6,17 +6,35 @@ import Cascade.Answer.Readings
 
 
 /-!
-# B1-B91 formalizer-1 — the fixed-image ladder, point evidences, hitting families
+# Fields at a fixed image, point evidences, hitting families
 
-Research Lean, not adopted.  Cascade 1.0.1.  Builds on the lead's trunk
-(`PointDetermination.lean`, namespace `B1B91`, copied unchanged from lab/b1b91-lead @ e2805433).
+The fields attained by the subfamilies of `D` with one given view image `S` are the hitting family of the fibre system
+over `S` (`attainable_eq_hitting`); so are the possible updated fields, with the fibre system of the update
+(`updated_eq_hitting`).  For `S ⊆ α '' D`, uniqueness at `S` asks that every answer over `S` be pinned on
+*some* fibre over `S` (`uniqueAt_iff_pinned`).  Resolving on the situations over `S` asks that it be pinned on *its
+own* fibre (`resolves_sat_iff_own`), and this is uniqueness at every sub-image of `S` (`resolves_sat_iff_uniqueAt_sub`),
+which uniqueness at `S` does not give (`uniqueAt_not_sub`) unless some subfamily with image `S` has at most one answer
+(`uniqueAt_iff_resolves_sat_of_subsingleton`).  Resolving on `D` is uniqueness at every image
+(`resolves_iff_uniqueAt_all`).  Replaceability is uniqueness at one image (`replaceable_iff_uniqueAt`).
+
+The two sides of the field equation for one question are images of additive extensions, of the column map and of the
+predicted columns (`fieldEq_lhs`, `fieldEq_rhs`).  An `example` derives from this that the equations hold iff the family
+amalgamates (`Assembly.LocalAmalgamation.fieldEqQ_iff_amalg`).
+
+For `S ⊆ α '' D`, the attainable fields are an interval up to the ambient answers iff the forced answers, those that
+are the only answer on some fibre of the system, hit every fibre of the system (`attainable_interval_iff`).  The same
+equivalence holds for the possible updated fields, with the fibre system of the update (`updated_interval_iff`); under a
+sufficient view they are always an interval (`updated_fields_eq_Icc`).  If every stratum member has a reading within its
+contract, it holds for the possible fields of multi-readings, with the fibre system of the reading space
+(`reading_interval_iff`).
 -/
 
 namespace Cascade.Sufficiency.PointDetermination.Ladder
 open Cascade.Observation Cascade.Answer Cascade.Family Cascade.Sufficiency
 open Sufficiency.PointDetermination
+open Family.UpperSets.Boundary (blocker)
 
-/-! ## 1. The fixed-image ladder for one question -/
+/-! ## 1. One question at a fixed image -/
 section Ladder
 variable {M V A : Type}
 
@@ -49,8 +67,6 @@ theorem fibres_wf (hS : S ⊆ α '' D) :
   · rintro _ ⟨m, ⟨hm, rfl⟩, rfl⟩; exact ⟨m, ⟨hm, hs⟩, rfl⟩
   · obtain ⟨m, hm, rfl⟩ := hS hs; exact ⟨q m, m, ⟨hm, rfl⟩, rfl⟩
 
-/-- **Attainable fields at a fixed image are the hitting family of the fibre system.**
-(No feasibility hypothesis needed.) -/
 theorem attainable_eq_hitting :
     attainable D α q S = hitting (fibres D α q S) (amb D α q S) := by
   ext F; constructor
@@ -72,33 +88,19 @@ theorem attainable_eq_hitting :
         obtain ⟨m, ⟨hm, hs⟩, rfl⟩ := hF ha
         exact ⟨m, ⟨hm, hs, ha⟩, rfl⟩
 
-/-- **Interval at `S` iff the forced answers hit the fibre system.** -/
 theorem attainable_interval_iff (hS : S ⊆ α '' D) :
     (∃ L, attainable D α q S = Set.Icc L (amb D α q S)) ↔
-      Hits (fibres D α q S) (forced (fibres D α q S)) := by
+      forced (fibres D α q S) ∈ blocker (fibres D α q S) := by
   rw [attainable_eq_hitting]; exact hitting_interval_iff (fibres_wf hS)
 
-/-- A hitting family whose forced set hits is exactly `[forced, U]`. -/
-theorem hitting_eq_Icc_forced {X : Type} {𝒜 : Set (Set X)} {U : Set X}
-    (h𝒜 : ∀ B ∈ 𝒜, B ⊆ U ∧ B.Nonempty) (hf : Hits 𝒜 (forced 𝒜)) :
-    hitting 𝒜 U = Set.Icc (forced 𝒜) U := by
-  ext F; constructor
-  · intro hF
-    exact ⟨(sInter_hitting_eq_forced h𝒜) ▸ Set.sInter_subset_of_mem hF, hF.1⟩
-  · rintro ⟨h1, h2⟩
-    refine ⟨h2, fun B hB => ?_⟩
-    obtain ⟨a, ha, haf⟩ := hf B hB
-    exact ⟨a, ha, h1 haf⟩
-
 theorem attainable_eq_Icc_forced (hS : S ⊆ α '' D)
-    (hf : Hits (fibres D α q S) (forced (fibres D α q S))) :
+    (hf : forced (fibres D α q S) ∈ blocker (fibres D α q S)) :
     attainable D α q S = Set.Icc (forced (fibres D α q S)) (amb D α q S) := by
   rw [attainable_eq_hitting]; exact hitting_eq_Icc_forced (fibres_wf hS) hf
 
 theorem amb_mem_attainable (hS : S ⊆ α '' D) : amb D α q S ∈ attainable D α q S := by
   rw [attainable_eq_hitting]; exact univ_mem_hitting (fibres_wf hS)
 
-/-- **Unique at `S` iff every ambient answer is forced (the hitting family is the point `{U}`).** -/
 theorem uniqueAt_iff_forced_eq (hS : S ⊆ α '' D) :
     UniqueAt D α q S ↔ forced (fibres D α q S) = amb D α q S := by
   have hsI := sInter_hitting_eq_forced (fibres_wf (q := q) hS)
@@ -135,8 +137,6 @@ theorem fibreField_eq_singleton_iff {s : V} (hs : s ∈ α '' D) (a : A) :
       obtain ⟨n, hn, hns⟩ := hs
       exact ⟨n, ⟨hn, hns⟩, h n hn hns⟩
 
-/-- **Unique at `S`, RR-06 form** (`Cascade.Supply.RetainedImage.fixed_image_exact_iff` for singleton
-contributions): every answer occurring over `S` is pinned on *some* fibre over `S`. -/
 theorem uniqueAt_iff_pinned (hS : S ⊆ α '' D) :
     UniqueAt D α q S ↔ ∀ m ∈ D, α m ∈ S → ∃ s ∈ S, ∀ n ∈ D, α n = s → q n = q m := by
   rw [uniqueAt_iff_forced_eq hS]
@@ -153,8 +153,6 @@ theorem uniqueAt_iff_pinned (hS : S ⊆ α '' D) :
       obtain ⟨s, hs, hp⟩ := h m hm hmS
       exact ⟨s, hs, (fibreField_eq_singleton_iff (hS hs) _).2 hp⟩
 
-/-- **Pointwise resolving on the saturated domain, written out**: every answer is pinned on *its
-own* fibre.  (Compare `uniqueAt_iff_pinned`: there the fibre is existential.) -/
 theorem resolves_sat_iff_own :
     Resolves (D ∩ α ⁻¹' S) α q ↔ ∀ m ∈ D, α m ∈ S → ∀ n ∈ D, α n = α m → q n = q m := by
   constructor
@@ -163,8 +161,6 @@ theorem resolves_sat_iff_own :
   · intro h m hm m' hm' e
     exact (h m' hm'.1 hm'.2 m hm.1 e)
 
-/-- **The missing quantifier.**  Resolving on the saturated domain over `S` is uniqueness at every
-sub-image `S' ⊆ S` (the trunk on `D ∩ α⁻¹' S`). -/
 theorem resolves_sat_iff_uniqueAt_sub :
     Resolves (D ∩ α ⁻¹' S) α q ↔ ∀ S' ⊆ S, UniqueAt D α q S' := by
   rw [← field_factors_iff]
@@ -177,17 +173,12 @@ theorem resolves_sat_iff_uniqueAt_sub :
     refine h (α '' Γ₁) ?_ Γ₁ (fun m hm => (h₁ hm).1) Γ₂ (fun m hm => (h₂ hm).1) rfl e.symm
     rintro _ ⟨m, hm, rfl⟩; exact (h₁ hm).2
 
-/-- **The trunk as the top of the ladder**: fibre constancy on `D` is uniqueness at every
-feasible image. -/
 theorem resolves_iff_uniqueAt_all :
     Resolves D α q ↔ ∀ S ⊆ α '' D, UniqueAt D α q S := by
   have hD : D ∩ α ⁻¹' (α '' D) = D :=
     Set.inter_eq_left.2 fun m hm => ⟨m, hm, rfl⟩
   rw [← resolves_sat_iff_uniqueAt_sub, hD]
 
-/-- **One fibre suffices when the field there is a subsingleton.**  If some subfamily with image
-`S` has at most one answer (e.g. a determined `Γ`), uniqueness at `S` alone is resolving on the
-saturated domain. -/
 theorem uniqueAt_iff_resolves_sat_of_subsingleton (hS : S ⊆ α '' D) {Γ₀ : Set M}
     (h₀ : Γ₀ ⊆ D) (i₀ : α '' Γ₀ = S) (hsub : (Field Γ₀ q).Subsingleton) :
     UniqueAt D α q S ↔ Resolves (D ∩ α ⁻¹' S) α q := by
@@ -208,55 +199,29 @@ theorem uniqueAt_iff_resolves_sat_of_subsingleton (hS : S ⊆ α '' D) {Γ₀ : 
 
 end Ladder
 
-/-! ### Replaceability (§9.6) on the ladder -/
+/-! ### Replaceability -/
 section Replace
 variable {M V A : Type}
 
 
-/-- **Replaceability is uniqueness at the one image `v '' Γ`** (determined `Γ`). -/
 theorem replaceable_iff_uniqueAt {Γ Rest : Set M} {v : M → V} {q : M → A} {a : A}
     (hΓ : Γ ⊆ Rest) (hd : Field.Determined Γ q a) :
-    Cascade.Substitution.Replaceable Set.univ Γ Rest v q ↔ UniqueAt Rest v q (v '' Γ) := by
-  rw [Cascade.Substitution.replaceable_univ_iff hΓ hd]
-  constructor
-  · intro h
-    have key : ∀ Γ' ⊆ Rest, v '' Γ' = v '' Γ → Field Γ' q = {a} := by
-      intro Γ' hΓ' e
-      ext b; constructor
-      · rintro ⟨s, hs, rfl⟩
-        have : v s ∈ v '' Γ := e ▸ ⟨s, hs, rfl⟩
-        obtain ⟨t, ht, et⟩ := this
-        exact h s (hΓ' hs) ⟨t, ht, et⟩
-      · rintro rfl
-        obtain ⟨t, ht⟩ := hd.1
-        have : v t ∈ v '' Γ' := e.symm ▸ ⟨t, ht, rfl⟩
-        obtain ⟨s, hs, es⟩ := this
-        exact ⟨s, hs, h s (hΓ' hs) ⟨t, ht, es.symm⟩⟩
-    intro Γ₁ h₁ Γ₂ h₂ i₁ i₂
-    rw [key Γ₁ h₁ i₁, key Γ₂ h₂ i₂]
-  · intro hu s hs ⟨t, ht, et⟩
-    have himg : v '' (Γ ∪ {s}) = v '' Γ := by
-      rw [Set.image_union, Set.image_singleton]
-      exact Set.union_eq_left.2 (Set.singleton_subset_iff.2 ⟨t, ht, et⟩)
-    have hsub : Γ ∪ {s} ⊆ Rest := Set.union_subset hΓ (Set.singleton_subset_iff.2 hs)
-    have := hu _ hsub Γ hΓ himg rfl
-    have hq : q s ∈ Field (Γ ∪ {s}) q := ⟨s, Or.inr rfl, rfl⟩
-    rw [this, Field.determined_iff.1 hd] at hq
-    exact hq
+    Cascade.Substitution.Replaceable Set.univ Γ Rest v q ↔ UniqueAt Rest v q (v '' Γ) :=
+  (FibreConstancy.Limits.replaceable_univ_iff_resolves_sat hΓ hd).trans
+    (uniqueAt_iff_resolves_sat_of_subsingleton (Set.image_mono hΓ) hΓ rfl
+      (Field.determined_iff.1 hd ▸ Set.subsingleton_singleton)).symm
 
-
-/-- **The separation, on the ladder** (witness `Cascade.Observation.FibreConstancy.Limits.family_fibre_const_not_pointwise`):
-uniqueness at one image does not give uniqueness at its sub-images. -/
 theorem uniqueAt_not_sub :
     UniqueAt Set.univ FibreConstancy.Limits.v4 FibreConstancy.Limits.q4 (FibreConstancy.Limits.v4 '' Set.univ) ∧
-      ¬ ∀ S' ⊆ FibreConstancy.Limits.v4 '' Set.univ, UniqueAt Set.univ FibreConstancy.Limits.v4 FibreConstancy.Limits.q4 S' := by
+      ¬ ∀ S' ⊆ FibreConstancy.Limits.v4 '' Set.univ,
+        UniqueAt Set.univ FibreConstancy.Limits.v4 FibreConstancy.Limits.q4 S' := by
   obtain ⟨h1, h2⟩ := FibreConstancy.Limits.family_fibre_const_not_pointwise
   refine ⟨fun Γ₁ _ Γ₂ _ i₁ i₂ => (h1 Γ₁ i₁).trans (h1 Γ₂ i₂).symm, fun h => h2 ?_⟩
   exact resolves_sat_iff_uniqueAt_sub.2 h
 
 end Replace
 
-/-! ## 2. Point evidences: FieldEq through the trunk -/
+/-! ## 2. The field equation and point evidences -/
 section Points
 variable {M X Y I A : Type} {Γ : Set M}
 open Cascade.Assembly
@@ -283,8 +248,6 @@ theorem fieldEq_rhs (S : PreSurgery Γ X Y I) (q : X → A) (i : X → Prop) (o 
   · rintro ⟨_, ⟨hi, y, hy, ⟨m', hm', rfl⟩, ⟨m, hm, rfl⟩, hι⟩, rfl⟩
     exact Set.mem_iUnion₂.2 ⟨S.κ (S.out m'), ⟨m', hm', hy, rfl⟩, m, ⟨hm, hi, hι⟩, rfl⟩
 
-/-- The non-additive step: `q ''` of an intersection with an inside evidence.  A point inside
-evidence recovers membership. -/
 theorem mem_iff_of_point_image {P Q : Set X} {q : X → A} {x : X}
     (h : q '' ({x' | x' = x} ∩ P) = q '' ({x' | x' = x} ∩ Q)) : x ∈ P ↔ x ∈ Q := by
   constructor
@@ -297,10 +260,10 @@ theorem mem_iff_of_point_image {P Q : Set X} {q : X → A} {x : X}
     rw [← h] at this
     obtain ⟨x', ⟨rfl, hx'⟩, -⟩ := this; exact hx'
 
-/-- **RR-14 `fieldEq_q_iff_amalg`, derived through the trunk**: FieldEq for `q ∘ ins` is
-`q '' (i ∩ ext col O) = q '' (i ∩ ext predicted O)`; point inside evidences strip `q ''`, and
-`ext_eq_iff_points` + `col_eq_predicted_iff` finish. -/
-theorem fieldEq_q_iff_amalg (S : PreSurgery Γ X Y I) (q : X → A) :
+/-- A second proof of `Assembly.LocalAmalgamation.fieldEqQ_iff_amalg`, through columns: the equation for `q ∘ ins` is
+`q '' (i ∩ ext col O) = q '' (i ∩ ext predicted O)`; point inside evidences strip `q ''`, and `ext_eq_iff_points` and
+`col_eq_predicted_iff` finish. -/
+example (S : PreSurgery Γ X Y I) (q : X → A) :
     (∀ (i : X → Prop) (o : Y → Prop),
       Field (restrict Γ (fun m => i (S.ins m) ∧ o (S.out m))) (q ∘ S.ins) =
         ⋃ v ∈ {v | ∃ m ∈ Γ, o (S.out m) ∧ S.κ (S.out m) = v},
@@ -316,45 +279,10 @@ theorem fieldEq_q_iff_amalg (S : PreSurgery Γ X Y I) (q : X → A) :
   · intro hA i o
     rw [(col_eq_predicted_iff S).2 hA |> funext]
 
-/-- **RR-14 `Points.fieldEq_q_points_iff_amalg`, derived through the trunk**: only the point
-evidences (inside part of `m`, outside part of `m'`) are used; they give the column equation at
-every occurring pair, which is all of it. -/
-theorem fieldEq_q_points_iff_amalg (S : PreSurgery Γ X Y I) (q : X → A) :
-    (∀ m ∈ Γ, ∀ m' ∈ Γ,
-      Field (restrict Γ (fun m₀ => S.ins m₀ = S.ins m ∧ S.out m₀ = S.out m')) (q ∘ S.ins) =
-        ⋃ v ∈ {v | ∃ m₀ ∈ Γ, S.out m₀ = S.out m' ∧ S.κ (S.out m₀) = v},
-          Field (restrict Γ (fun m₀ => S.ins m₀ = S.ins m ∧ S.ι (S.ins m₀) = v)) (q ∘ S.ins)) ↔
-      Amalg S := by
-  constructor
-  · intro h
-    rw [← col_eq_predicted_iff]
-    intro y
-    ext x
-    constructor
-    · rintro hx
-      obtain ⟨m, hm, rfl, rfl⟩ := hx
-      have e := (fieldEq_lhs S q (fun x' => x' = S.ins m) (fun y' => y' = S.out m)).symm.trans
-        ((h m hm m hm).trans (fieldEq_rhs S q (fun x' => x' = S.ins m) (fun y' => y' = S.out m)))
-      have := (mem_iff_of_point_image e).1 ⟨S.out m, rfl, m, hm, rfl, rfl⟩
-      obtain ⟨y', rfl, hp⟩ := this
-      exact hp
-    · rintro hx
-      obtain ⟨⟨m', hm', rfl⟩, ⟨m, hm, rfl⟩, -⟩ := id hx
-      have e := (fieldEq_lhs S q (fun x' => x' = S.ins m) (fun y' => y' = S.out m')).symm.trans
-        ((h m hm m' hm').trans (fieldEq_rhs S q (fun x' => x' = S.ins m) (fun y' => y' = S.out m')))
-      have := (mem_iff_of_point_image e).2 ⟨S.out m', rfl, hx⟩
-      obtain ⟨y', rfl, hc⟩ := this
-      exact hc
-  · intro hA m _ m' _
-    exact ((fieldEq_q_iff_amalg S q).2 hA) (fun x => x = S.ins m) (fun y => y = S.out m')
+/-! ### Relative base change
 
-/-! ### A12's relative base change is the same statement as `beckChevalley_iff_amalg`
-
-A12's relative Beck–Chevalley equation, `∀ O, S.ins '' (Γ ∩ S.out ⁻¹' O) =
-(S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O))`, is evidence by evidence the left side of
-`Cascade.Sufficiency.PointDetermination.beckChevalley_iff_amalg` once its right side is rewritten by `bc_rhs_eq_ext` (the images on the
-left agree by definition); so it holds iff the family amalgamates. -/
-
+The right side of the relative Beck–Chevalley equation (`Assembly.Compatibility.BeckChevalley.bc_iff_amalg`) is the
+additive extension of the predicted columns (`bc_rhs_eq_ext`), the right side of `beckChevalley_iff_amalg`. -/
 
 theorem bc_rhs_eq_ext (S : PreSurgery Γ X Y I) (O : Set Y) :
     (S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O)) = PointDetermination.ext (predicted S) O := by
@@ -364,15 +292,9 @@ theorem bc_rhs_eq_ext (S : PreSurgery Γ X Y I) (O : Set Y) :
   · rintro ⟨y, hy, ⟨m', hm', rfl⟩, ⟨m, hm, rfl⟩, he⟩
     exact ⟨⟨m, hm, rfl⟩, S.out m', ⟨⟨m', hm', rfl⟩, hy⟩, he.symm⟩
 
-example (S : PreSurgery Γ X Y I) :
-    (∀ O : Set Y, S.ins '' (Γ ∩ S.out ⁻¹' O) =
-      (S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O))) ↔ Amalg S := by
-  simp only [bc_rhs_eq_ext]
-  exact beckChevalley_iff_amalg S
-
 end Points
 
-/-! ## 3. Hitting families in the §6.4 update setting -/
+/-! ## 3. Hitting families under an update -/
 section Update
 variable {M V A : Type} {D : Set M} {α : M → V} {e : M → Prop} {q : M → A} {S : Set V}
 
@@ -395,10 +317,16 @@ theorem gFibres_wf (hS : S ⊆ α '' D) :
   · rintro _ ⟨m, ⟨hm, rfl⟩, rfl⟩; exact ⟨m, ⟨hm, hw.1, hw.2 m hm rfl⟩, rfl⟩
   · obtain ⟨m, hm, hmw⟩ := hS hw.1; exact ⟨q m, m, ⟨hm, hmw⟩, rfl⟩
 
-/-- **The possible updated fields are the hitting family of the lower-bound fibres**
-(B1-A03 critic-1's `updated_fields_general`, in trunk terms). -/
-theorem updated_eq_hitting (hS : S ⊆ α '' D) :
+theorem updated_eq_hitting :
     updated D α e q S = hitting (gFibres D α e q S) (gAmb D α e q S) := by
+  by_cases hS : S ⊆ α '' D
+  swap
+  · obtain ⟨w, hw, hn⟩ := Set.not_subset.1 hS
+    refine Set.ext fun F => iff_of_false ?_ ?_
+    · rintro ⟨Γ, hΓ, rfl, -⟩; exact hn (Set.image_mono hΓ hw)
+    · rintro ⟨-, h⟩
+      obtain ⟨_, ⟨m, ⟨hm, rfl⟩, -⟩, -⟩ := h _ ⟨w, ⟨hw, fun m hm h => (hn ⟨m, hm, h⟩).elim⟩, rfl⟩
+      exact hn ⟨m, hm, rfl⟩
   ext F
   show (∃ Γ ⊆ D, α '' Γ = S ∧ Field (restrict Γ e) q = F) ↔ _
   rw [FibreConstancy.Limits.updated_fields_general hS]
@@ -411,19 +339,16 @@ theorem updated_eq_hitting (hS : S ⊆ α '' D) :
     obtain ⟨_, ⟨m, ⟨hm, hmw⟩, rfl⟩, hq⟩ := h _ ⟨w, hw, rfl⟩
     exact ⟨m, hm, hmw, hq⟩
 
-/-- **The possible updated fields form an interval iff the forced answers hit the lower-bound
-fibres.** -/
 theorem updated_interval_iff (hS : S ⊆ α '' D) :
     (∃ L, updated D α e q S = Set.Icc L (gAmb D α e q S)) ↔
-      Hits (gFibres D α e q S) (forced (gFibres D α e q S)) := by
-  rw [updated_eq_hitting hS]; exact hitting_interval_iff (gFibres_wf hS)
+      forced (gFibres D α e q S) ∈ blocker (gFibres D α e q S) := by
+  rw [updated_eq_hitting]; exact hitting_interval_iff (gFibres_wf hS)
 
 theorem updated_eq_Icc_forced (hS : S ⊆ α '' D)
-    (hf : Hits (gFibres D α e q S) (forced (gFibres D α e q S))) :
+    (hf : forced (gFibres D α e q S) ∈ blocker (gFibres D α e q S)) :
     updated D α e q S = Set.Icc (forced (gFibres D α e q S)) (gAmb D α e q S) := by
-  rw [updated_eq_hitting hS]; exact hitting_eq_Icc_forced (gFibres_wf hS) hf
+  rw [updated_eq_hitting]; exact hitting_eq_Icc_forced (gFibres_wf hS) hf
 
-/-- Under a sufficient view each lower-bound fibre is the singleton of its decoded answer. -/
 theorem fibreField_of_suff {q' : V → A} (hq : SuffOn D q α q') {w : V} (hw : w ∈ α '' D) :
     fibreField D α q w = {q' w} :=
   (fibreField_eq_singleton_iff hw _).2 fun n hn hnw => by rw [hq n hn, hnw]
@@ -445,13 +370,10 @@ theorem gAmb_of_suff {q' : V → A} (hq : SuffOn D q α q') :
   · rintro ⟨_, ⟨hvS, m, hm, rfl, he⟩, rfl⟩
     exact ⟨m, ⟨hm, hvS, he⟩, hq m hm⟩
 
-/-- **B1-A03 `updated_fields_eq_Icc` as the special case**: a sufficient view makes every
-lower-bound fibre a singleton, so the forced answers hit, and the interval is
-`[q' '' lowerS, q' '' upperS]`. -/
 theorem updated_fields_eq_Icc {q' : V → A} (hq : SuffOn D q α q') (hS : S ⊆ α '' D) :
     {F | ∃ Γ ⊆ D, α '' Γ = S ∧ Field (restrict Γ e) q = F} =
       Set.Icc (q' '' lowerS D α e S) (q' '' upperS D α e S) := by
-  have hf : Hits (gFibres D α e q S) (forced (gFibres D α e q S)) := by
+  have hf : forced (gFibres D α e q S) ∈ blocker (gFibres D α e q S) := by
     rintro B ⟨w, hw, rfl⟩
     exact ⟨q' w, by rw [fibreField_of_suff hq (hS hw.1)]; rfl,
       by rw [forced_gFibres_of_suff hq hS]; exact ⟨w, hw, rfl⟩⟩
@@ -461,7 +383,7 @@ theorem updated_fields_eq_Icc {q' : V → A} (hq : SuffOn D q α q') (hS : S ⊆
 
 end Update
 
-/-! ### Will's example: fibres `{a}` and `{a, b}` give the interval `[{a}, {a, b}]` -/
+/-! ### Fibres `{a}` and `{a, b}` give the interval `[{a}, {a, b}]` -/
 section Example
 
 /-- Three situations: view `false` with answer `a = false`; view `true` with answers `a` and
@@ -502,8 +424,6 @@ theorem w_amb : amb Set.univ wα wq Set.univ = Set.univ := by
   · exact ⟨0, ⟨trivial, trivial⟩, rfl⟩
   · exact ⟨2, ⟨trivial, trivial⟩, rfl⟩
 
-/-- **Will's example as an instance**: the attainable fields are exactly `[{a}, {a, b}]`, although
-the question is not fibre-constant. -/
 theorem will_example :
     attainable Set.univ wα wq Set.univ = Set.Icc {false} Set.univ ∧
       ¬ Resolves Set.univ wα wq := by
@@ -512,7 +432,7 @@ theorem will_example :
     · exact ⟨0, trivial, rfl⟩
     · exact ⟨1, trivial, rfl⟩
   refine ⟨?_, fun h => ?_⟩
-  · have hf : Hits (fibres Set.univ wα wq Set.univ) (forced (fibres Set.univ wα wq Set.univ)) := by
+  · have hf : forced (fibres Set.univ wα wq Set.univ) ∈ blocker (fibres Set.univ wα wq Set.univ) := by
       rw [w_forced]
       rintro B ⟨s, -, rfl⟩
       cases s
@@ -524,12 +444,13 @@ theorem will_example :
 
 end Example
 
-/-! ## Chapter 8 (multi-readings) on the same theorem -/
+/-! ## Multi-readings -/
 section Readings
 open Cascade.Answer.Readings
 variable {Xr Sig A : Type}
 
-/-- B1-A07's hitting condition (`B1A07.Hits`, exp:86495bf6…), written out. -/
+/-- At every stratum member some in-contract meaning either fails the constraints or answers in `F`: the condition of
+`Cascade.Answer.Readings.FieldsOfReadings.multiField_attained_iff`. -/
 def ReadHits (Sp : Space Xr Sig A) (F : Set A) : Prop :=
   ∀ x, Sp.base x → ∃ σ, Sp.within x σ ∧ (Sp.cons x σ → Sp.ans x σ ∈ F)
 
@@ -546,9 +467,8 @@ theorem readFibres_wf (Sp : Space Xr Sig A) (hne : ∀ x, Sp.base x → ∃ σ, 
   · rintro a ⟨σ, hσ, rfl⟩; exact ⟨x, hb, σ, hσ, hc σ hσ, rfl⟩
   · obtain ⟨σ, hσ⟩ := hne x hb; exact ⟨_, σ, hσ, rfl⟩
 
-/-- B1-A07's hitting condition is hitting the reading fibre system (no hypothesis). -/
 theorem readHits_iff (Sp : Space Xr Sig A) (F : Set A) :
-    ReadHits Sp F ↔ Hits (readFibres Sp) F := by
+    ReadHits Sp F ↔ F ∈ blocker (readFibres Sp) := by
   classical
   constructor
   · rintro h B ⟨x, hb, hc, rfl⟩
@@ -562,7 +482,6 @@ theorem readHits_iff (Sp : Space Xr Sig A) (F : Set A) :
       obtain ⟨σ, hσ, hnc⟩ := hall
       exact ⟨σ, hσ, fun hc => absurd hc hnc⟩
 
-/-- The forced answers of the fibre system are the space's forced answers (nonempty contracts). -/
 theorem forced_readFibres (Sp : Space Xr Sig A) (hne : ∀ x, Sp.base x → ∃ σ, Sp.within x σ) :
     forced (readFibres Sp) = {a | Sp.Forced a} := by
   ext a; constructor
@@ -576,9 +495,6 @@ theorem forced_readFibres (Sp : Space Xr Sig A) (hne : ∀ x, Sp.base x → ∃ 
     · rintro rfl; obtain ⟨σ, hσ⟩ := hne x hb; exact ⟨σ, hσ, (hf σ hσ).2⟩
     · rintro ⟨σ, hσ, rfl⟩; exact (hf σ hσ).2
 
-/-- **Chapter 8: the hitting sets of possible answers (= multi-reading fields, by
-`Cascade.Answer.Readings.FieldsOfReadings.multiField_attained_iff`) form an interval iff the forced answers hit**; it is then
-`[Forced, Possible]`. -/
 theorem reading_interval_iff (Sp : Space Xr Sig A) (hne : ∀ x, Sp.base x → ∃ σ, Sp.within x σ) :
     (∃ L, {F | F ⊆ {a | Sp.Possible a} ∧ ReadHits Sp F} = Set.Icc L {a | Sp.Possible a}) ↔
       ReadHits Sp {a | Sp.Forced a} := by

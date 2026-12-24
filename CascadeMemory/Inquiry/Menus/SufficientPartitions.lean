@@ -1,16 +1,26 @@
-import Mathlib
+import CascadeMemory.Inquiry.Menus.Preservation
 
 /-!
-# Coarsest sufficient partition (B053, item 2)
+# Coarsest sufficient partition
 
-`X`: selectors (finite where needed); `Mv`: moves; `H m`: the selectors move `m` handles.
+`X`: selectors; `Mv`: moves; `H m`: the selectors move `m` handles.
 A partition of `X` (a `Setoid X`) is *sufficient* iff every block lies inside some `H m`.
-Under the hypothesis that every selector is handled by some move, a coarsest sufficient
-partition exists iff any two moves with overlapping handled sets are jointly dominated by a
-third move.
+If every selector is handled by some move and `X` is finite, a coarsest sufficient partition
+exists iff any two moves with overlapping handled sets are jointly dominated by a third move
+(`exists_coarsest_iff`).  From left to right finiteness is not needed (`unionClosed_of_exists_coarsest`).
+With three selectors and the three two-element sets as moves there is none, although any two selectors share a move
+(`no_coarsest`, `pairs_share`).
+
+A set of selectors is handled when a single move handles all of it (`Offers H A`).  A sufficient partition is maximal
+iff no two of its blocks have a handled union (`Sufficient.maximal_iff`), and lies below a maximal one if unions of
+nonempty chains of handled sets are handled (`Sufficient.exists_le_maximal`).  For the members of a down-closed family
+as moves, the handled sets are the members (`offers_val_iff`), and a partition is sufficient iff its blocks are members
+(`sufficient_val_iff`).
 -/
 
 namespace Cascade.Inquiry.Menus.SufficientPartitions
+
+open Preservation (Offers)
 
 section General
 
@@ -27,13 +37,8 @@ def IsCoarsestSufficient (s : Setoid X) : Prop :=
 def UnionClosed : Prop :=
   ∀ m m', (H m ∩ H m').Nonempty → ∃ m'', H m ∪ H m' ⊆ H m''
 
-/-- A set of selectors is handled iff some single move handles all of it (down-closure). -/
-def Handled (A : Set X) : Prop := ∃ m, A ⊆ H m
-
-/-- The move condition is the same as: the down-closed family of handled sets is closed
-under unions of intersecting members. -/
 theorem unionClosed_iff :
-    UnionClosed H ↔ ∀ A B, Handled H A → Handled H B → (A ∩ B).Nonempty → Handled H (A ∪ B) := by
+    UnionClosed H ↔ ∀ A B, Offers H A → Offers H B → (A ∩ B).Nonempty → Offers H (A ∪ B) := by
   constructor
   · rintro h A B ⟨m, hm⟩ ⟨m', hm'⟩ ⟨z, hzA, hzB⟩
     obtain ⟨m'', h''⟩ := h m m' ⟨z, hm hzA, hm' hzB⟩
@@ -84,8 +89,6 @@ def shareSetoid (hsing : ∀ x, ∃ m, x ∈ H m) (hU : UnionClosed H) : Setoid 
       obtain ⟨m'', h''⟩ := hU m m' ⟨y, hy, hy'⟩
       exact ⟨m'', h'' (Or.inl hx), h'' (Or.inr hz)⟩
 
-/-- Under `UnionClosed` and finiteness, among the moves handling `x` there is one whose
-handled set contains all the others'. -/
 theorem exists_greatest_move [Finite X] (hU : UnionClosed H) (x : X) (hx : ∃ m, x ∈ H m) :
     ∃ m, x ∈ H m ∧ ∀ m', x ∈ H m' → H m' ⊆ H m := by
   let T := {A : Set X // ∃ m, x ∈ H m ∧ H m = A}
@@ -101,31 +104,6 @@ theorem exists_greatest_move [Finite X] (hU : UnionClosed H) (x : X) (hx : ∃ m
   rw [heq]
   exact Set.subset_union_right.trans h''
 
-/-- Main theorem: with every selector handled and `X` finite, a coarsest sufficient partition
-exists iff `UnionClosed H`. -/
-theorem exists_coarsest_iff [Finite X] (hsing : ∀ x, ∃ m, x ∈ H m) :
-    (∃ s, IsCoarsestSufficient H s) ↔ UnionClosed H := by
-  constructor
-  · rintro ⟨s, hs, hmax⟩ m m' ⟨z, hzm, hzm'⟩
-    have hle : ∀ n, z ∈ H n → ∀ x ∈ H n, s z x := fun n hz x hx =>
-      hmax _ (blockSetoid_sufficient H hsing (le_refl (H n))) (Or.inr ⟨hz, hx⟩)
-    obtain ⟨m'', hm''⟩ := hs z
-    refine ⟨m'', ?_⟩
-    rintro x (hx | hx)
-    · exact hm'' (hle m hzm x hx)
-    · exact hm'' (hle m' hzm' x hx)
-  · intro hU
-    refine ⟨shareSetoid H hsing hU, ?_, ?_⟩
-    · intro x
-      obtain ⟨m, hxm, hgr⟩ := exists_greatest_move H hU x (hsing x)
-      refine ⟨m, fun y hy => ?_⟩
-      obtain ⟨n, hxn, hyn⟩ := hy
-      exact hgr n hxn hyn
-    · intro t ht x y hxy
-      obtain ⟨m, hm⟩ := ht x
-      exact ⟨m, hm (t.refl x), hm hxy⟩
-
-/-- The forward direction needs no finiteness. -/
 theorem unionClosed_of_exists_coarsest (hsing : ∀ x, ∃ m, x ∈ H m)
     (h : ∃ s, IsCoarsestSufficient H s) : UnionClosed H := by
   obtain ⟨s, hs, hmax⟩ := h
@@ -137,6 +115,73 @@ theorem unionClosed_of_exists_coarsest (hsing : ∀ x, ∃ m, x ∈ H m)
   rintro x (hx | hx)
   · exact hm'' (hle m hzm x hx)
   · exact hm'' (hle m' hzm' x hx)
+
+theorem exists_coarsest_iff [Finite X] (hsing : ∀ x, ∃ m, x ∈ H m) :
+    (∃ s, IsCoarsestSufficient H s) ↔ UnionClosed H := by
+  refine ⟨unionClosed_of_exists_coarsest H hsing, fun hU => ⟨shareSetoid H hsing hU, ?_, ?_⟩⟩
+  · intro x
+    obtain ⟨m, hxm, hgr⟩ := exists_greatest_move H hU x (hsing x)
+    refine ⟨m, fun y hy => ?_⟩
+    obtain ⟨n, hxn, hyn⟩ := hy
+    exact hgr n hxn hyn
+  · intro t ht x y hxy
+    obtain ⟨m, hm⟩ := ht x
+    exact ⟨m, hm (t.refl x), hm hxy⟩
+
+/-! ## Maximal sufficient partitions -/
+
+variable {H}
+
+theorem Sufficient.of_le {s t : Setoid X} (h : Sufficient H s) (hts : t ≤ s) : Sufficient H t :=
+  fun x => (h x).imp fun _ hm _ hy => hm (hts hy)
+
+theorem Sufficient.maximal_iff {r : Setoid X} (h : Sufficient H r) :
+    Maximal (Sufficient H) r ↔ ∀ x y, ¬ r x y → ¬ Offers H ({z | r x z} ∪ {z | r y z}) := by
+  refine ⟨fun hm σ τ hστ ⟨m, hp⟩ => ?_, fun hm => ⟨h, fun r' h' hr x y hxy => ?_⟩⟩
+  · -- merge the blocks of `σ` and `τ`
+    classical
+    let f : X → Quotient r := fun ρ => if r τ ρ then ⟦σ⟧ else ⟦ρ⟧
+    have hle : r ≤ Setoid.ker f := fun a b hab => by
+      have : r τ a ↔ r τ b := ⟨(r.trans · hab), (r.trans · (r.symm hab))⟩
+      simp only [Setoid.ker_def, f, this, Quotient.sound hab]
+    refine hστ (hm.le_of_ge (y := Setoid.ker f) (fun ρ => ?_) hle (by simp [Setoid.ker_def, f]))
+    by_cases hρ : f ρ = ⟦σ⟧
+    · refine ⟨m, fun a (ha : f ρ = f a) => hp ?_⟩
+      rw [hρ] at ha
+      by_cases h1 : r τ a
+      exacts [.inr h1, .inl (Quotient.exact (by simpa [f, h1] using ha))]
+    · have hρτ : ¬ r τ ρ := fun h1 => hρ (by simp [f, h1])
+      refine (h ρ).imp fun n hn a (ha : f ρ = f a) => hn ?_
+      by_cases h1 : r τ a
+      · exact absurd (ha.trans (by simp [f, h1])) hρ
+      · exact Quotient.exact (by simpa only [f, h1, hρτ, if_false] using ha)
+  · by_contra hn
+    obtain ⟨m, h1⟩ := h' x
+    exact hm x y hn ⟨m, Set.union_subset (fun _ hz => h1 (hr hz)) fun _ hz => h1 (r'.trans hxy (hr hz))⟩
+
+theorem Sufficient.exists_le_maximal {r : Setoid X} (h : Sufficient H r)
+    (hc : ∀ c : Set (Set X), c.Nonempty → IsChain (· ⊆ ·) c → (∀ A ∈ c, Offers H A) → Offers H (⋃₀ c)) :
+    ∃ m, r ≤ m ∧ Maximal (Sufficient H) m := by
+  refine zorn_le_nonempty₀ {r | Sufficient H r} (fun c hcs hch F hF => ?_) r h
+  let G : Setoid X := ⟨fun x y => ∃ F ∈ c, F x y, fun x => ⟨F, hF, F.refl x⟩,
+    fun ⟨F, hF, h⟩ => ⟨F, hF, F.symm h⟩, fun ⟨F, hF, h⟩ ⟨F', hF', h'⟩ =>
+      (hch.total hF hF').elim (fun hl => ⟨F', hF', F'.trans (hl h) h'⟩)
+        fun hl => ⟨F, hF, F.trans h (hl h')⟩⟩
+  refine ⟨G, fun x => ?_, fun F hF x y h => ⟨F, hF, h⟩⟩
+  have hch' : IsChain (· ⊆ ·) ((fun F : Setoid X => {y | F x y}) '' c) := by
+    rintro _ ⟨F, hF, rfl⟩ _ ⟨F', hF', rfl⟩ -
+    exact (hch.total hF hF').imp (fun h _ hy => h hy) fun h _ hy => h hy
+  refine (hc _ (Set.image_nonempty.2 ⟨F, hF⟩) hch' ?_).imp fun m hm y ⟨F, hF, h⟩ => hm ⟨_, ⟨F, hF, rfl⟩, h⟩
+  rintro _ ⟨F, hF, rfl⟩
+  exact hcs hF x
+
+theorem offers_val_iff {𝓐 : Set (Set X)} (h : IsLowerSet 𝓐) {A : Set X} :
+    Offers (Subtype.val : 𝓐 → Set X) A ↔ A ∈ 𝓐 :=
+  ⟨fun ⟨m, hm⟩ => h hm m.2, fun hA => ⟨⟨A, hA⟩, subset_rfl⟩⟩
+
+theorem sufficient_val_iff {𝓐 : Set (Set X)} (h : IsLowerSet 𝓐) {s : Setoid X} :
+    Sufficient (Subtype.val : 𝓐 → Set X) s ↔ ∀ x, {y | s x y} ∈ 𝓐 :=
+  forall_congr' fun _ => offers_val_iff h
 
 end General
 
@@ -150,89 +195,16 @@ namespace Examples.NoCoarsest
 /-- Move `i` handles every selector except `i`. -/
 def H : Fin 3 → Set (Fin 3) := fun i => {i}ᶜ
 
-theorem hsing : ∀ x, ∃ m, x ∈ H m := by
-  intro x; fin_cases x
-  · exact ⟨1, by simp [H]⟩
-  · exact ⟨0, by simp [H]⟩
-  · exact ⟨0, by simp [H]⟩
-
-/-- Every pair of selectors shares a move. -/
 theorem pairs_share : ∀ x y : Fin 3, ∃ m, x ∈ H m ∧ y ∈ H m := by
   simp only [H, Set.mem_compl_iff, Set.mem_singleton_iff]
   decide
 
-/-- No move handles all three selectors. -/
-theorem no_move_all : ¬ ∃ m, (Set.univ : Set (Fin 3)) ⊆ H m := by
-  rintro ⟨m, hm⟩
-  exact hm (Set.mem_univ m) rfl
-
-/-- `AB|C`. -/
-def sAB : Setoid (Fin 3) := Setoid.ker (fun x : Fin 3 => decide (x = 2))
-/-- `AC|B`. -/
-def sAC : Setoid (Fin 3) := Setoid.ker (fun x : Fin 3 => decide (x = 1))
-
-theorem sAB_sufficient : Sufficient H sAB := by
-  intro x
-  fin_cases x
-  · exact ⟨2, fun y hy => by
-      change decide ((0 : Fin 3) = 2) = decide (y = 2) at hy
-      fin_cases y <;> simp_all [H]⟩
-  · exact ⟨2, fun y hy => by
-      change decide ((1 : Fin 3) = 2) = decide (y = 2) at hy
-      fin_cases y <;> simp_all [H]⟩
-  · exact ⟨0, fun y hy => by
-      change decide ((2 : Fin 3) = 2) = decide (y = 2) at hy
-      fin_cases y <;> simp_all [H]⟩
-
-theorem sAC_sufficient : Sufficient H sAC := by
-  intro x
-  fin_cases x
-  · exact ⟨1, fun y hy => by
-      change decide ((0 : Fin 3) = 1) = decide (y = 1) at hy
-      fin_cases y <;> simp_all [H]⟩
-  · exact ⟨0, fun y hy => by
-      change decide ((1 : Fin 3) = 1) = decide (y = 1) at hy
-      fin_cases y <;> simp_all [H]⟩
-  · exact ⟨1, fun y hy => by
-      change decide ((2 : Fin 3) = 1) = decide (y = 1) at hy
-      fin_cases y <;> simp_all [H]⟩
-
-theorem sAB_ne_sAC : sAB ≠ sAC := by
-  intro h
-  have h01 : sAB (0 : Fin 3) 1 := by change decide _ = decide _; decide
-  rw [h] at h01
-  change decide ((0 : Fin 3) = 1) = decide ((1 : Fin 3) = 1) at h01
-  exact absurd h01 (by decide)
-
-theorem not_unionClosed : ¬ UnionClosed H := by
-  intro hU
-  obtain ⟨m, hm⟩ := hU 0 1 ⟨2, by simp [H]⟩
-  apply no_move_all
-  refine ⟨m, fun x _ => ?_⟩
-  fin_cases x
-  · exact hm (Or.inr (by simp [H]))
-  · exact hm (Or.inl (by simp [H]))
-  · exact hm (Or.inl (by simp [H]))
-
-/-- No coarsest sufficient partition exists. -/
 theorem no_coarsest : ¬ ∃ s, IsCoarsestSufficient H s := by
-  rw [exists_coarsest_iff H hsing]
-  exact not_unionClosed
-
-/-- Direct reason: any sufficient partition above both `AB|C` and `AC|B` puts all three
-selectors in one block, which no move handles. -/
-theorem no_sufficient_above_both (s : Setoid (Fin 3)) (hAB : sAB ≤ s) (hAC : sAC ≤ s) :
-    ¬ Sufficient H s := by
-  intro hs
-  have h01 : s 0 1 := hAB (by change decide _ = decide _; decide)
-  have h02 : s 0 2 := hAC (by change decide _ = decide _; decide)
-  obtain ⟨m, hm⟩ := hs 0
-  apply no_move_all
-  refine ⟨m, fun x _ => ?_⟩
-  fin_cases x
-  · exact hm (s.refl 0)
-  · exact hm h01
-  · exact hm h02
+  intro h
+  obtain ⟨m, hm⟩ := unionClosed_of_exists_coarsest H (fun x => (pairs_share x x).imp fun _ h => h.1) h 0 1
+    ⟨2, by simp [H]⟩
+  have : m ∈ H 0 ∪ H 1 := by simp only [H, Set.mem_union, Set.mem_compl_iff, Set.mem_singleton_iff]; omega
+  exact hm this rfl
 
 end Examples.NoCoarsest
 

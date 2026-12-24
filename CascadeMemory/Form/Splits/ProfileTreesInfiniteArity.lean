@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# The n-ary node substitution needs finitely many children (B035, critic-1)
+# The n-ary node substitution needs finitely many children
 
 `Cascade.Form.Splits.ProfileTrees.node_profile_congr` assumes `[Fintype J]`. This file shows the
 assumption is necessary: with children indexed by `ℕ`, each `Bool`, the criterion
@@ -26,8 +26,6 @@ theorem evQ_update (z : ℕ → Bool) (j : ℕ) (b b' : Bool) (e : Unit) :
     exact h1
   exact ⟨key b b', key b' b⟩
 
-/-- Child profiles (coordinate `j` overwritten, as in `Cascade.Form.Splits.ProfileTrees.childProf`)
-agree for the all-`true` and all-`false` node states, but the node profiles differ. -/
 theorem infinite_arity_counterexample :
     (∀ j : ℕ, (fun (z : ℕ → Bool) e => evQ (Function.update z j ((fun _ => true) j)) e) =
       (fun z e => evQ (Function.update z j ((fun _ => false) j)) e)) ∧
@@ -40,7 +38,6 @@ theorem infinite_arity_counterexample :
     obtain ⟨n, hn⟩ := h2
     exact Bool.noConfusion (hn n le_rfl)
 
-/-- Hence the conclusion of `node_profile_congr` fails without `Fintype J`. -/
 theorem not_node_profile_congr_nat :
     ¬ ∀ y y' : ℕ → Bool,
       (∀ j, (fun (z : ℕ → Bool) e => evQ (Function.update z j (y j)) e) =

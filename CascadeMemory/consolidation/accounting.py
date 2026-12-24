@@ -289,7 +289,7 @@ def stale_strings(a, dump, project_dir, plan):
 
 def families(families_json, residuals_json):
     """The finder's families that hold a declaration of the foundation, by where they stand and who else is in them.
-    Ids only: `residuals.json` has the members and the reasons."""
+    Ids only: `account.py residuals` lists the members."""
     found = json.loads(pathlib.Path(families_json).read_text(encoding="utf-8"))["families"] if families_json else []
     now = {f["id"] for f in found} if families_json else None
     now_foundation = {f["id"] for f in found if any(m["file"].startswith("Cascade:") for m in f["members"])}
@@ -372,8 +372,7 @@ def run(args):
     level = "major" if classes["M2"] or classes["M3"] else "minor" if classes["M1"] or f["additions"]["count"] else "patch"
     why = ([f"{len(unresolved)} declarations are unresolved"] if unresolved else []) + (
         [] if args.unified else ["the foundation's side of B is projected from the plan, not read from compiled source"])
-    tier = {d["name"]: "history (Inherited, Pinned)" if "Inherited" in d["module"].split(".") or root(d["module"]) == "Pinned"
-            else "corpus" for d in b.decls if d["module"] not in b.adopted}
+    tier = {d["name"]: "history (Inherited)" if "Inherited" in d["module"].split(".") else "corpus" for d in b.decls if d["module"] not in b.adopted}
     owners = {d["name"]: d["own"] for d in b.decls}
     moved = [d for d in a.decls if new.get(d["name"], d["name"]) != d["name"] or ex.module(d["module"]) != d["module"]]
     seen = {d["name"]: d for d in a.decls}
@@ -505,7 +504,7 @@ def main(argv=None):
             q.add_argument("--tag-source", help="a checkout of Cascade holding the release's commit")
             q.add_argument("--unified", help="facts of the compiled, enacted whole body, in place of the projection")
             q.add_argument("--families", help="`finder.py families` output of this dump")
-            q.add_argument("--residuals", default=str(HERE / "residuals.json"))
+            q.add_argument("--residuals", required=True, help="`account.py residuals` output of those families")
     a = p.parse_args(argv)
     try:
         return run(a) if a.cmd == "run" else recoveries(a)

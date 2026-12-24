@@ -1,15 +1,15 @@
 import CascadeMemory.MinimalFailure.Fit.Basic
 
 /-!
-# Common unknown rate error, exact stamps (critic check of yh42ktsw §6)
+# Common unknown rate error, exact stamps
 
 Round `i` under hypothesis `p` constrains the (rate, offset) pair `x = (r, δ)` to the line
-`δ = b i - r * a i p` (B's reading `b i`, A's start `a i p`).
+`δ = b i - r * a i p` (reading `b i`, start `a i p`).
 
 * `lines_crit_card_le_one`: if the lines of hypothesis `p` on `S` are pairwise distinct and
   `|S| ≥ 4`, at most one round of `S` is critical for `p`; hence
   `lines_minFail_card_le`: minimal failures have at most `max 3 m` rounds.
-* `rateDup_minFail`: without distinctness the bound fails: two hypotheses, four rounds,
+* `rateDup_exceeds`: without distinctness the bound fails: two hypotheses, four rounds,
   a minimal failure of size `4 > max 3 2`.
 -/
 
@@ -25,7 +25,6 @@ def lineC (a : ι → P → K) (b : ι → K) : P → ι → Set (K × K) :=
 
 variable [DecidableEq ι]
 
-/-- Pairwise distinct lines and at least four rounds: at most one critical round. -/
 theorem lines_crit_card_le_one (a : ι → P → K) (b : ι → K) {p : P} {S : Finset ι}
     (hdist : ∀ i ∈ S, ∀ j ∈ S, i ≠ j → (a i p, b i) ≠ (a j p, b j))
     (hS : 4 ≤ S.card) : (crit (lineC a b) p S).card ≤ 1 := by
@@ -73,7 +72,6 @@ theorem lines_crit_card_le_one (a : ι → P → K) (b : ι → K) {p : P} {S : 
     exact hy i (Finset.mem_erase.2 ⟨huv, hi⟩)
   · exact hx i (Finset.mem_erase.2 ⟨hiu, hi⟩)
 
-/-- Every set of lines with no common point has a failing sub-family of at most three. -/
 theorem lines_minFail_card_le [Fintype P] (a : ι → P → K) (b : ι → K) {S : Finset ι}
     (hdist : ∀ p, ∀ i ∈ S, ∀ j ∈ S, i ≠ j → (a i p, b i) ≠ (a j p, b j))
     (h : MinFail (lineC a b) S) : S.card ≤ max 3 (Fintype.card P) := by
@@ -87,13 +85,15 @@ theorem lines_minFail_card_le [Fintype P] (a : ι → P → K) (b : ι → K) {S
 
 /-! ## Distinctness is needed -/
 
-/-- B's readings in four rounds. -/
+/-- Readings in four rounds. -/
 def rateB : Fin 4 → ℚ := ![0, 0, 1, 1]
-/-- A's start times: rounds 0, 1 repeat pump 0's line; rounds 2, 3 repeat pump 1's line. -/
+/-- Starts: rounds 0, 1 repeat the line of hypothesis 0; rounds 2, 3 repeat the line of hypothesis 1. -/
 def rateA : Fin 4 → Fin 2 → ℚ := ![![1, 2], ![1, 3], ![2, 1], ![3, 1]]
 
-theorem rateDup_minFail : MinFail (lineC rateA rateB) (Finset.univ : Finset (Fin 4)) := by
-  constructor
+theorem rateDup_exceeds :
+    MinFail (lineC rateA rateB) (Finset.univ : Finset (Fin 4)) ∧
+      max 3 (Fintype.card (Fin 2)) < (Finset.univ : Finset (Fin 4)).card := by
+  refine ⟨⟨?_, ?_⟩, by simp⟩
   · rintro ⟨p, x, hx⟩
     have h0 := hx 0 (by simp)
     have h1 := hx 1 (by simp)
@@ -110,11 +110,5 @@ theorem rateDup_minFail : MinFail (lineC rateA rateB) (Finset.univ : Finset (Fin
       fin_cases i <;> simp [lineC, rateA, rateB] at hi ⊢ <;> norm_num
     · refine ⟨0, (1, -1), fun i hi => ?_⟩
       fin_cases i <;> simp [lineC, rateA, rateB] at hi ⊢ <;> norm_num
-
-/-- The duplicate-line record exceeds `max 3 m` (here `m = 2`). -/
-theorem rateDup_exceeds :
-    MinFail (lineC rateA rateB) (Finset.univ : Finset (Fin 4)) ∧
-      max 3 (Fintype.card (Fin 2)) < (Finset.univ : Finset (Fin 4)).card :=
-  ⟨rateDup_minFail, by simp⟩
 
 end Cascade.MinimalFailure

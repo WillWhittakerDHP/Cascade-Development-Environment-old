@@ -1,7 +1,13 @@
 import Organization.CellIso
 
-/-! Two distinct converse questions for the finite classification generator.
-    Recovery investigation, 4 December 2026, over Cascade 1.0.0. -/
+/-!
+# When a listed classification corresponds to its generated organization
+
+The blobs of a listed classification correspond to those of its generated organization iff every class is tagged with an
+existing perspective (`listedIso_iff_wellTagged`).  The cells alone correspond to the realized signatures iff bearers
+with the same signature over the perspectives have the same full signature (`cells_bijective_iff`).  The second can hold
+without the first, even with two listed bearers (`duplicate_bad`, `duplicate_cell_injective`).
+-/
 
 namespace Cascade.Organization.CellIso.ListedClassification
 open _root_.Organization _root_.Organization.Perspectives _root_.Organization.CellIso _root_.Organization.CellGen
@@ -9,14 +15,14 @@ open Organization.CellGen.Spec
 
 variable (S : Spec)
 
-/-- Choose one full signature above each realized perspective signature. -/
+/-- A full signature above each realized perspective signature. -/
 noncomputable def representative : RSig S.toClsL → Fin S.nS :=
   Function.surjInv S.cellSig_surjective
 
 theorem representative_spec (s : RSig S.toClsL) : S.cellSig (representative S s) = s :=
   Function.surjInv_eq _ s
 
-/-- Number the perspective blobs inside the generator even with an untagged class. -/
+/-- The generated blob of each blob of the listed classification; classes with an invalid tag are not among these. -/
 noncomputable def number : Blob S.toClsL → Fin S.n
   | .root => S.rootF
   | .persp p => S.perspF p.2
@@ -65,7 +71,6 @@ theorem listedIso_iff_wellTagged :
     exact bad_class_missed S ⟨k,hk⟩ bad (e.blob.symm x) hx
   · exact fun h => ⟨S.listedIso h⟩
 
-/-- Equal full vectors give equal perspective signatures even when a tag is invalid. -/
 theorem visible_of_full (b d : {x // x ∈ S.bs}) (h : S.sigOf b.1 = S.sigOf d.1) :
     sig S.toClsL b = sig S.toClsL d := by
   funext p
@@ -73,7 +78,6 @@ theorem visible_of_full (b d : {x // x ∈ S.bs}) (h : S.sigOf b.1 = S.sigOf d.1
   simp only [sig, toClsL, Set.mem_ofPred_eq]
   rw [(S.sigOf_eq_iff _ _).1 h c.1.1 c.1.2]
 
-/-- A cell represents any listed bearer with its full signature. -/
 theorem repr_for (b : {x // x ∈ S.bs}) :
     ∃ j : Fin S.nS, S.sigOf (S.cellBearer j).1 = S.sigOf b.1 ∧
       (S.cellSig j).1 = sig S.toClsL b := by
@@ -99,7 +103,7 @@ theorem cells_bijective_iff :
     rw [S.sigOf_cellBearer, S.sigOf_cellBearer, getD_eq' j.2, getD_eq' k.2] at h
     exact Fin.ext ((List.Nodup.getElem_inj S.sigs_nodup).mp h)
 
-/-- The cell comparison alone can survive an invalid tag, even with two listed bearers. -/
+/-- Two classes with the same members; the tag of the second names no perspective. -/
 def duplicateClass : Spec where
   np := 1
   ks := [0,1]

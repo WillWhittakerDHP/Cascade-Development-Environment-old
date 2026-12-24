@@ -1,4 +1,4 @@
-# SQL experiment examples (CE-12)
+# SQL experiment examples
 
 Run any of them from the repository root with the `lab` tool, e.g. `lab(args=["sql","run","CascadeLab/examples/sql/halves_delete.json"])`,
 or locally with `CascadeLab/bin/cascadelab sql run CascadeLab/examples/sql/halves_delete.json`. Each declares its expectations, so exit 0

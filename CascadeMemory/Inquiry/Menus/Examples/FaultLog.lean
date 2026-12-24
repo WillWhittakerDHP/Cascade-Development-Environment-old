@@ -2,7 +2,7 @@ import Mathlib
 import CascadeMemory.Inquiry.Menus.Preservation
 
 /-!
-# The fault log, concretely (B053, item 3)
+# The fault log
 
 States: `none` (no fault) or `some X` for a fault `X ∈ {A, B, C}`.
 Questions: "Was it X?", indexed by `Fault`.
@@ -14,6 +14,11 @@ Questions: "Was it X?", indexed by `Fault`.
 A procedure with answerable set `S` *settles* a target `g : State → α` iff there is an
 answerable question `q ∈ S` such that `g` is determined by the observation
 (first verdict: none vs fault, answer to "Was it q?").
+
+Both readers settle exactly the targets that take at most two values on the faults (`orig_settles_iff`,
+`repl_settles_iff`), every Boolean target among them (`bool_atMostTwo`).  The replacement offers every menu of at most
+two questions and not the menu of three (`repl_offers_two`, `repl_not_offers_three`), so it does not preserve the menus
+of the original, even the finite ones (`not_preserves_orig_repl`); the original offers every menu (`orig_offers_all`).
 -/
 
 namespace Cascade.Inquiry.Menus.Examples.FaultLog
@@ -47,6 +52,9 @@ def Settles {α : Type*} (S : Set Fault) (g : State → α) : Prop :=
 def AtMostTwoOnFaults {α : Type*} (g : State → α) : Prop :=
   g (some .A) = g (some .B) ∨ g (some .A) = g (some .C) ∨ g (some .B) = g (some .C)
 
+instance {α : Type*} [DecidableEq α] : DecidablePred (AtMostTwoOnFaults (α := α)) := fun g => by
+  unfold AtMostTwoOnFaults; infer_instance
+
 theorem settles_iff {α : Type*} (S : Set Fault) (g : State → α) :
     Settles S g ↔ ∃ q ∈ S, ∀ x y : Fault, x ≠ q → y ≠ q → g (some x) = g (some y) := by
   constructor
@@ -69,7 +77,6 @@ theorem settles_iff {α : Type*} (S : Set Fault) (g : State → α) :
           intro hy; subst hy; simp [hx] at h2
         exact h x y hx hy
 
-/-- Original reader settles exactly the targets taking at most two values on the faults. -/
 theorem orig_settles_iff {α : Type*} (g : State → α) :
     Settles (origS ()) g ↔ AtMostTwoOnFaults g := by
   rw [settles_iff]
@@ -84,7 +91,6 @@ theorem orig_settles_iff {α : Type*} (g : State → α) :
     · exact ⟨.B, trivial, fun x y hx hy => by cases x <;> cases y <;> simp_all⟩
     · exact ⟨.A, trivial, fun x y hx hy => by cases x <;> cases y <;> simp_all⟩
 
-/-- Replacement reader (some procedure) settles exactly the same targets. -/
 theorem repl_settles_iff {α : Type*} (g : State → α) :
     (∃ r, Settles (replS r) g) ↔ AtMostTwoOnFaults g := by
   rw [← orig_settles_iff]
@@ -96,30 +102,14 @@ theorem repl_settles_iff {α : Type*} (g : State → α) :
     refine ⟨if q = .A then .B else .A, q, ?_, h⟩
     cases q <;> simp [replS]
 
-/-- (a) Every target whose restriction to the faults takes at most two values is settled by
-both readers. -/
-theorem both_settle {α : Type*} (g : State → α) (hg : AtMostTwoOnFaults g) :
-    Settles (origS ()) g ∧ ∃ r, Settles (replS r) g :=
-  ⟨(orig_settles_iff g).2 hg, (repl_settles_iff g).2 hg⟩
-
 theorem bool_atMostTwo (f : State → Bool) : AtMostTwoOnFaults f := by
   unfold AtMostTwoOnFaults
   cases f (some .A) <;> cases f (some .B) <;> cases f (some .C) <;> simp
 
-/-- (a) Every Boolean target is settled by both readers. -/
-theorem both_settle_bool (f : State → Bool) :
-    Settles (origS ()) f ∧ ∃ r, Settles (replS r) f :=
-  both_settle f (bool_atMostTwo f)
-
 theorem card_fault : Fintype.card Fault = 3 := rfl
 
-theorem card_bool_targets : Fintype.card (State → Bool) = 16 := by
-  rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_option, card_fault]
-  rfl
+/-! ### Menus -/
 
-/-! ### (b) Menus -/
-
-/-- The replacement offers every menu of at most two questions. -/
 theorem repl_offers_two (M : Finset Fault) (hM : M.card ≤ 2) : Offers replS (M : Set Fault) := by
   obtain ⟨r, hr⟩ : ∃ r, r ∉ M := by
     by_contra h
@@ -133,22 +123,15 @@ theorem repl_offers_two (M : Finset Fault) (hM : M.card ≤ 2) : Offers replS (M
   rintro rfl
   exact hr hx
 
-/-- The replacement does not offer the three-question menu. -/
 theorem repl_not_offers_three : ¬ Offers replS (Set.univ : Set Fault) := by
   rintro ⟨r, hr⟩
   exact hr (Set.mem_univ r) rfl
 
-/-- The original offers every menu. -/
 theorem orig_offers_all (M : Set Fault) : Offers origS M := ⟨(), Set.subset_univ M⟩
 
-/-- Original → replacement fails menu preservation, even for finite menus. -/
 theorem not_preserves_orig_repl :
     ¬ Preserves Set.univ origS replS ∧ ¬ Preserves {M | M.Finite} origS replS := by
   refine ⟨fun h => repl_not_offers_three (h _ trivial (orig_offers_all _)),
     fun h => repl_not_offers_three (h _ Set.finite_univ (orig_offers_all _))⟩
-
-/-- Replacement → original holds. -/
-theorem preserves_repl_orig : Preserves Set.univ replS origS :=
-  fun M _ _ => orig_offers_all M
 
 end Cascade.Inquiry.Menus.Examples.FaultLog

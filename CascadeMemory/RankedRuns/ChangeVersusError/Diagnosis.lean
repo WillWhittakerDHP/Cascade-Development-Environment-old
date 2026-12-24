@@ -1,7 +1,7 @@
 import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 
 /-!
-# A011 · Ranked runs: most plausible explanations as minimum-weight diagnoses
+# Ranked runs: most plausible explanations as minimum-weight diagnoses
 
 Components are the reports `J` and the steps `Fin n`.  A run `h` makes a report abnormal when it
 falsifies it, and a step abnormal when it changes there (`h i ≠ h (i+1)`).  `abnormal r h` is the
@@ -11,7 +11,7 @@ some run (components outside `Δ` behave normally).  Weights: a report weighs it
 `i` weighs `s i`.
 
 `ChangeOnly c s`: the law prices a step only by whether it is a change,
-`c i w w' = if w = w' then 0 else s i` (step-dependent; the brief's uniform case is `s` constant).
+`c i w w' = if w = w' then 0 else s i` (the weight may depend on the step).
 
 * `rank_eq_weight`: under `ChangeOnly c s`, `rank c r h = weight r s (abnormal r h)`.
 * `mostPlausible_iff_minDiagnosis`: an explanation is most plausible iff its declared-false set is
@@ -19,7 +19,7 @@ some run (components outside `Δ` behave normally).  Weights: a report weighs it
   `minDiagnosis_realized` gives the converse direction from diagnoses to explanations.
 * `best_iff_minWeak`: the same with weak diagnoses.
 * `not_changeOnly_witness`: without `ChangeOnly`, the rank need not be a function of the abnormal
-  set (a direction-dependent law on `Bool`), so no component weighting represents it.
+  set (a direction-dependent law on `Bool`).
 -/
 
 set_option autoImplicit false
@@ -72,14 +72,12 @@ theorem stepCost_eq (hc : ChangeOnly c s) (h : Run W n) :
 
 variable [Fintype J] {r : J → RankedRuns.Report W n}
 
-/-- **Rank is diagnosis weight** under a change-only law. -/
 theorem rank_eq_weight (hc : ChangeOnly c s) (h : Run W n) :
     rank c r h = weight r s (abnormal r h) := by
   rw [rank, weight, abnormal, Finset.sum_disjSum]
   simp only [Sum.elim_inl, Sum.elim_inr]
   rw [stepCost_eq hc, ← errCost_violated, errCost, add_comm]
 
-/-- **Most plausible explanations are minimum-weight diagnoses** (under a change-only law). -/
 theorem mostPlausible_iff_minDiagnosis (hc : ChangeOnly c s) (h : Run W n) (F : Finset J) :
     MostPlausible c r h F ↔ F = violated r h ∧ IsMinDiagnosis r s (abnormal r h) := by
   rw [mostPlausible_iff]
@@ -95,15 +93,12 @@ theorem mostPlausible_iff_minDiagnosis (hc : ChangeOnly c s) (h : Run W n) (F : 
     rw [rank_eq_weight hc, rank_eq_weight hc]
     exact hmin _ ⟨h', rfl⟩
 
-/-- Every minimum-weight diagnosis is the abnormal set of a most plausible explanation. -/
 theorem minDiagnosis_realized (hc : ChangeOnly c s) {Δ : Finset (J ⊕ Fin n)}
     (hΔ : IsMinDiagnosis r s Δ) :
     ∃ h, abnormal r h = Δ ∧ MostPlausible c r h (violated r h) := by
   obtain ⟨h, rfl⟩ := hΔ.1
   exact ⟨h, rfl, (mostPlausible_iff_minDiagnosis hc h _).mpr ⟨rfl, hΔ⟩⟩
 
-/-- **The same with weak diagnoses**: a run is most plausible iff its abnormal set weighs no more
-than any weak diagnosis. -/
 theorem best_iff_minWeak (hc : ChangeOnly c s) (h : Run W n) :
     h ∈ best c r ↔ ∀ Δ, IsWeakDiagnosis r Δ → weight r s (abnormal r h) ≤ weight r s Δ := by
   constructor
@@ -116,9 +111,6 @@ theorem best_iff_minWeak (hc : ChangeOnly c s) (h : Run W n) :
     rw [rank_eq_weight hc, rank_eq_weight hc]
     exact H _ ⟨h', subset_refl _⟩
 
-/-- **Without a change-only law the correspondence has no component weighting**: on `Bool` with
-no reports and a direction-dependent law (`false → true` costs 1, `true → false` costs 2), two runs
-have the same abnormal set and different ranks. -/
 theorem not_changeOnly_witness :
     ∃ (c : RankedRuns.Law Bool 1) (r : Empty → RankedRuns.Report Bool 1) (h h' : Run Bool 1),
       abnormal r h = abnormal r h' ∧ rank c r h ≠ rank c r h' := by

@@ -1,25 +1,22 @@
 import CascadeMemory.Settling.Policies.KonigBridge
 
 /-!
-# Critic (B050, critic-2): what `ClosedOn` amounts to once every case stops
+# Closed policies whose cases all stop
 
-* `closedOn_iff_no_branch`: if every case of `Γ` stops, `ClosedOn t p Γ` is exactly
-  "`p` has no unstopped branch over `Γ`" (a realized branch would be a case that never stops).
-* The converse of the König bridge (a uniform bound closes the policy), found here, is now
-  `Cascade.Settling.Policies.Closure.closedOn_of_uniform_bound`, and the bridge is stated as the equivalence
-  `Cascade.Settling.Policies.Closure.closedOn_iff_uniform_bound`: for a policy whose cases all stop, closure ⇔ a
-  uniform bound.
-* `stratPolicy`, `exists_closed_policy_of_settleable`: the converse of the bridge
-  (y7cy8v5c Open): a well-founded strategy within `n` is a policy that settles eventually,
-  stops by `n`, and is closed.
-* `Examples.LiteralClosure.closedOn_not_closedLitOn`: `ClosedOn` and the literal stage-wise form
-  differ in general (two never-stopping cases, an incoherent stage-wise sequence).
+* `closedOn_iff_no_branch`: if every case of `Γ` stops, `p` is closed on `Γ` iff it has no unstopped branch over `Γ`.
+* `exists_closed_policy_of_settleable`: for two-valued tests, if `Γ` is settleable within `n`, some policy settles it
+  eventually, stops on every case by stage `n` and is closed on `Γ`.  If also every test is accessible and there is
+  some response, `Γ` is settleable at some allowance iff some policy closed on `Γ` settles it eventually
+  (`exists_settleable_iff_closed_policy`).
+* `Examples.LiteralClosure.closedOn_not_closedLitOn`: a policy closed in the sense of `ClosedOn` and not in the
+  stage-by-stage sense of `ClosedLitOn`.
 -/
 
 namespace Cascade.Settling.Policies.BranchClosure
 
 open Remedies Closure
 open Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι : Type}
 
@@ -33,22 +30,22 @@ theorem closedOn_iff_no_branch {t : ι → X → Bool} {p : Closure.Policy ι Y}
     exact (hb k).1 y (by rw [← hall k]; exact hy)
   · intro hno h hb; exact (hno ⟨h, hb⟩).elim
 
-/-! ## The converse of the bridge -/
+/-! ## From a strategy to a closed policy -/
 
-/-- Read a record down a strategy tree. -/
-def stratPolicy : Strat ι Bool Y → Closure.Policy ι Y
-  | .stop y, _ => .inr y
+/-- The policy that follows the strategy tree along the record. -/
+def stratPolicy : Tree ι Bool Y → Closure.Policy ι Y
+  | .done y, _ => .inr y
   | .ask i _, [] => .inl i
   | .ask _ k, b :: r => stratPolicy (k b) r
 
-theorem run_stop (t : ι → X → Bool) (y : Y) (c : X) :
-    ∀ j, run t (stratPolicy (.stop y : Strat ι Bool Y)) c j = []
+theorem run_done (t : ι → X → Bool) (y : Y) (c : X) :
+    ∀ j, run t (stratPolicy (.done y : Tree ι Bool Y)) c j = []
   | 0 => rfl
   | j + 1 => by
-      rw [run_succ_inr (y := y) (by rw [run_stop t y c j]; rfl)]
-      exact run_stop t y c j
+      rw [run_succ_inr (y := y) (by rw [run_done t y c j]; rfl)]
+      exact run_done t y c j
 
-theorem run_ask (t : ι → X → Bool) (i : ι) (k : Bool → Strat ι Bool Y) (c : X) :
+theorem run_ask (t : ι → X → Bool) (i : ι) (k : Bool → Tree ι Bool Y) (c : X) :
     ∀ j, run t (stratPolicy (.ask i k)) c (j + 1) =
       t i c :: run t (stratPolicy (k (t i c))) c j
   | 0 => by
@@ -62,10 +59,10 @@ theorem run_ask (t : ι → X → Bool) (i : ι) (k : Bool → Strat ι Bool Y) 
           rw [run_succ_inr (y := y) (by rw [ih]; exact h), ih, run_succ_inr h]
 
 theorem stratPolicy_settles (t : ι → X → Bool) (R : X → Y → Prop) :
-    ∀ (σ : Strat ι Bool Y) (A : Set ι) (n : ℕ) (Δ : Set X), σ.Within A n → settles R t σ Δ →
+    ∀ (σ : Tree ι Bool Y) (A : Set ι) (n : ℕ) (Δ : Set X), σ.Within A n → settles R t σ Δ →
       ∀ c ∈ Δ, ∃ y, stratPolicy σ (run t (stratPolicy σ) c n) = .inr y ∧
         ∀ c' ∈ Δ, run t (stratPolicy σ) c' n = run t (stratPolicy σ) c n → R c' y
-  | .stop y, _, n, Δ, _, hs => fun c _ =>
+  | .done y, _, n, Δ, _, hs => fun c _ =>
       ⟨y, rfl, fun c' hc' _ => hs c' hc'⟩
   | .ask _ _, _, 0, _, hw, _ => hw.elim
   | .ask i k, A, n + 1, Δ, hw, hs => fun c hc => by
@@ -78,8 +75,6 @@ theorem stratPolicy_settles (t : ι → X → Bool) (R : X → Y → Prop) :
         rw [hb] at htail
         exact hall c' ⟨hc', hb⟩ htail
 
-/-- Converse of `settleable_of_closed`: settling within `n` by a well-founded strategy gives a
-policy that settles eventually, stops on every case by stage `n`, and is closed. -/
 theorem exists_closed_policy_of_settleable {R : X → Y → Prop} {t : ι → X → Bool} {A : Set ι}
     {n : ℕ} {Γ : Set X} (h : Settleable R t A n Γ) :
     ∃ p : Closure.Policy ι Y, SettlesEventually R t p Γ ∧ (∀ c ∈ Γ, Stopped t p c n) ∧ ClosedOn t p Γ := by
@@ -91,8 +86,6 @@ theorem exists_closed_policy_of_settleable {R : X → Y → Prop} {t : ι → X 
   obtain ⟨y, hy, hall⟩ := key c hc
   exact ⟨n, y, hy, hall⟩
 
-/-- With full access the two promises coincide exactly: settleable at some deadline iff some
-closed policy settles eventually. -/
 theorem exists_settleable_iff_closed_policy [Inhabited Y] {R : X → Y → Prop}
     {t : ι → X → Bool} {Γ : Set X} :
     (∃ n, Settleable R t Set.univ n Γ) ↔
@@ -105,7 +98,7 @@ theorem exists_settleable_iff_closed_policy [Inhabited Y] {R : X → Y → Prop}
     obtain ⟨K, -, hK⟩ := settleable_of_closed (A := Set.univ) (fun _ _ _ => trivial) hs hc
     exact ⟨K, hK⟩
 
-/-! ## `ClosedOn` is strictly weaker than the literal stage-wise form -/
+/-! ## `ClosedOn` is strictly weaker than `ClosedLitOn` -/
 
 namespace Examples.LiteralClosure
 
@@ -128,7 +121,6 @@ theorem closedOn : ClosedOn t p Set.univ := by
   simp only [List.replicate_one, List.cons.injEq, and_true] at h1
   rw [← h1]; exact hc' k (le_max_left _ _)
 
-/-- Stage-wise records of different cases, glued incoherently. -/
 def h (k : ℕ) : List Bool := if k = 1 then [true] else List.replicate k false
 
 theorem not_closedLitOn : ¬ ClosedLitOn t p Set.univ := by

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The cross-population analysis of the finder (CE-36): canonical digests, families, usage, clusters.
 
-Read through `finder.py families | coverage | show`.  Input is the dump (`finder.py dump`); nothing else.
+Read through `finder.py families | show`.  Input is the dump (`finder.py dump`); nothing else.
 
 Canonical digest.  A declaration's skeleton names its constants only by position, beside the ordered list of
 those constants.  The canonical digest replaces each listed constant by *its* canonical digest when the constant
@@ -829,6 +829,3 @@ def main(a):
         return cmd_families(a)
     if a.cmd == "show":
         return cmd_show(a)
-    if a.cmd == "coverage":
-        import coverage_report
-        return coverage_report.main(a)

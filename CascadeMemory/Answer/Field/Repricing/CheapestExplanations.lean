@@ -1,21 +1,25 @@
 import Mathlib
+import CascadeMemory.RankedRuns.Field.Basic
 
 /-!
 # Answer fields of cheapest explanations under repricing one report
 
-Model: finitely many explanations `e : E`, each with a fixed cost `c e : ℕ∞`, a set of
+Finitely many explanations `e : E`, each with a fixed cost `c e : ℕ∞`, a set of
 rejected reports `D e : Finset ι` and an answer `q e : α`.  Prices `w : ι → ℕ∞`.
 The cost of `e` is `K w e = c e + ∑ i ∈ D e, w i`; the answer field `F w` is the set of
-answers of explanations of finite, minimal cost (empty if every cost is `⊤`).
+answers of explanations of finite, minimal cost (empty if every cost is `⊤`).  It is the field
+`RankedRuns.Field.field` of the question `q` for the ranking `K w`, and for finitely many explanations the cheapest cost
+`M w` of an answer is the fibre minimum `RankedRuns.Field.projCost` (`M_eq_projCost`).
 
-Results (B062):
 * `F_update_interval`: repricing one report, the set of prices giving a fixed field is
   order-convex (an interval of `ℕ∞`).
-* `F_update_threshold`: above the cost of an explanation rejecting nothing, the price of a
-  report no longer matters.
-* `F_eq_of_forall_equiv`, `F_overwrite_eq_of_forall_equiv`, `overwrite_all_iff`:
-  coordinatewise indistinguishability (`Equiv`) is exactly what survives every overwrite.
-* `card_lt_of_separating`, `Sharp.*`: the horizon `card ι - 1` and an example attaining it.
+* `F_update_threshold`: above the finite cost of an explanation rejecting nothing, the price of a
+  report no longer matters; at that cost it still can (`Examples.SharpSeparation.threshold_strict_needed`).
+* `overwrite_all_iff`: with finitely many reports, two price lists give the same field after every overwrite, by any
+  prices on any set of reports (`Finset.piecewise`), iff their prices of each report are interchangeable (`Equiv`).
+* `card_lt_of_separating`: an overwrite that separates two price lists misses a report.  In `Examples.SharpSeparation`,
+  with `n + 1` reports, no overwrite of fewer than `n` separates the two lists (`agree`) and one of `n` does
+  (`separate`).
 -/
 
 namespace Cascade.Answer.Field.Repricing
@@ -38,31 +42,20 @@ variable (P : Repricing.Field ι E α)
 def K (w : ι → ℕ∞) (e : E) : ℕ∞ := P.c e + ∑ i ∈ P.D e, w i
 
 /-- The answer field: answers of explanations of finite minimal cost. -/
-def F (w : ι → ℕ∞) : Set α :=
-  {x | ∃ e, P.q e = x ∧ P.K w e < ⊤ ∧ ∀ f, P.K w e ≤ P.K w f}
+def F (w : ι → ℕ∞) : Set α := RankedRuns.Field.field (P.K w) P.q
 
 /-- Cheapest cost of answer `x` (`⊤` if no explanation gives `x`). -/
 noncomputable def M [Fintype E] [DecidableEq α] (w : ι → ℕ∞) (x : α) : ℕ∞ :=
   (univ.filter (fun e => P.q e = x)).inf (P.K w)
 
+theorem M_eq_projCost [Fintype E] [DecidableEq α] (w : ι → ℕ∞) :
+    P.M w = RankedRuns.Field.projCost (P.K w) P.q := by
+  funext x
+  simp [M, RankedRuns.Field.projCost, Finset.inf_eq_iInf]
+
 theorem mem_F_iff [Fintype E] [DecidableEq α] (w : ι → ℕ∞) (x : α) :
     x ∈ P.F w ↔ P.M w x < ⊤ ∧ ∀ y, P.M w x ≤ P.M w y := by
-  constructor
-  · rintro ⟨e, rfl, hlt, hmin⟩
-    have hle : P.M w (P.q e) ≤ P.K w e := Finset.inf_le (by simp)
-    refine ⟨lt_of_le_of_lt hle hlt, fun y => ?_⟩
-    exact le_trans hle (Finset.le_inf fun f _ => hmin f)
-  · rintro ⟨hlt, hmin⟩
-    have hne : (univ.filter (fun e => P.q e = x)).Nonempty := by
-      by_contra h
-      rw [Finset.not_nonempty_iff_eq_empty] at h
-      simp [M, h] at hlt
-    obtain ⟨e, he, heq⟩ := Finset.exists_mem_eq_inf _ hne (P.K w)
-    change P.M w x = P.K w e at heq
-    simp only [mem_filter, mem_univ, true_and] at he
-    refine ⟨e, he, heq ▸ hlt, fun f => ?_⟩
-    rw [← heq]
-    exact le_trans (hmin (P.q f)) (Finset.inf_le (by simp))
+  rw [M_eq_projCost]; exact RankedRuns.Field.mem_field_iff
 
 theorem F_eq_empty_iff [Fintype E] (w : ι → ℕ∞) : P.F w = ∅ ↔ ∀ e, P.K w e = ⊤ := by
   constructor
@@ -71,14 +64,14 @@ theorem F_eq_empty_iff [Fintype E] (w : ι → ℕ∞) : P.F w = ∅ ↔ ∀ e, 
     have hnon : (univ : Finset E).Nonempty := ⟨e, mem_univ _⟩
     obtain ⟨e0, -, he0⟩ := Finset.exists_min_image univ (P.K w) hnon
     have : P.q e0 ∈ P.F w :=
-      ⟨e0, rfl, lt_of_le_of_lt (he0 e (mem_univ _)) (lt_top_iff_ne_top.mpr hne),
-        fun f => he0 f (mem_univ _)⟩
+      ⟨e0, ⟨lt_of_le_of_lt (he0 e (mem_univ _)) (lt_top_iff_ne_top.mpr hne),
+        fun f => he0 f (mem_univ _)⟩, rfl⟩
     simp [h] at this
   · intro h
     ext x
     simp only [Set.mem_empty_iff_false, iff_false]
-    rintro ⟨e, -, hlt, -⟩
-    simp [h e] at hlt
+    rintro ⟨e, ⟨hlt, -⟩, -⟩
+    simp [RankedRuns.Field.Feasible, h e] at hlt
 
 end Field
 
@@ -203,8 +196,6 @@ lemma isCurve_M [Fintype E] [DecidableEq α] (w : ι → ℕ∞) (i : ι) (x : �
     IsCurve (fun t => P.M (update w i t) x) :=
   isCurve_finset_inf _ (fun e t => P.K (update w i t) e) (fun e _ => P.isCurve_K w i e)
 
-/-- **Interval property.** Repricing one report: if the field is the same at prices
-`t1 ≤ t3`, it is the same at every price between them. -/
 theorem F_update_interval [Fintype E] (w : ι → ℕ∞) (i : ι) {t1 t2 t3 : ℕ∞}
     (h12 : t1 ≤ t2) (h23 : t2 ≤ t3)
     (h : P.F (update w i t1) = P.F (update w i t3)) :
@@ -241,8 +232,6 @@ theorem F_update_interval [Fintype E] (w : ι → ℕ∞) (i : ι) {t1 t2 t3 : �
       exact top_le_iff.mp ((hne e) ▸ (P.isCurve_K w i e).mono h12)
     simp [this] at hx2
 
-/-- **Threshold.** If some explanation `f` rejects nothing and costs `C < ⊤`, every price of
-report `i` above `C` (including `⊤`) gives the same field. -/
 theorem F_update_threshold (w : ι → ℕ∞) (i : ι) {f : E} (hf : P.D f = ∅)
     {t t' : ℕ∞} (ht : P.c f < t) (ht' : P.c f < t') :
     P.F (update w i t) = P.F (update w i t') := by
@@ -250,7 +239,8 @@ theorem F_update_threshold (w : ι → ℕ∞) (i : ι) {f : E} (hf : P.D f = �
   -- one inclusion, for any pair of prices above `c f`
   have key : ∀ s s' : ℕ∞, P.c f < s → P.c f < s' →
       P.F (update w i s) ⊆ P.F (update w i s') := by
-    intro s s' hs hs' x ⟨e, hq, hlt, hmin⟩
+    intro s s' hs hs' x hx
+    obtain ⟨e, hq, hlt, hmin⟩ := RankedRuns.Field.mem_field_iff_exists.1 hx
     have he : i ∉ P.D e := by
       intro hmem
       have h1 := P.le_K_update_of_mem w hmem s
@@ -258,7 +248,7 @@ theorem F_update_threshold (w : ι → ℕ∞) (i : ι) {f : E} (hf : P.D f = �
       rw [hKf] at h2
       exact absurd (h1.trans h2) (not_le.mpr hs)
     rw [P.K_update_of_not_mem w he] at hlt hmin
-    refine ⟨e, hq, by rwa [P.K_update_of_not_mem w he], fun g => ?_⟩
+    refine RankedRuns.Field.mem_field_iff_exists.2 ⟨e, hq, by rwa [P.K_update_of_not_mem w he], fun g => ?_⟩
     rw [P.K_update_of_not_mem w he]
     by_cases hg : i ∈ P.D g
     · have := hmin f
@@ -282,74 +272,49 @@ lemma Equiv.symm {i : ι} {a b : ℕ∞} (h : P.Equiv i a b) : P.Equiv i b a :=
 lemma Equiv.trans {i : ι} {a b c : ℕ∞} (h : P.Equiv i a b) (h' : P.Equiv i b c) :
     P.Equiv i a c := fun w => (h w).trans (h' w)
 
-/-- Overwrite the coordinates in `S` by those of `v`. -/
-def overwrite (S : Finset ι) (v w : ι → ℕ∞) : ι → ℕ∞ := fun j => if j ∈ S then v j else w j
-
-lemma overwrite_univ [Fintype ι] (v w : ι → ℕ∞) : overwrite univ v w = v := by
-  funext j; simp [overwrite]
-
-lemma overwrite_erase_eq_update [Fintype ι] (i : ι) (v w : ι → ℕ∞) :
-    overwrite (univ.erase i) v w = update v i (w i) := by
-  funext j
-  by_cases h : j = i
-  · subst h; simp [overwrite]
-  · simp [overwrite, h]
-
-/-- **Sufficiency.** Coordinatewise `~ᵢ` gives the same field. -/
 theorem F_eq_of_forall_equiv [Fintype ι] {w w' : ι → ℕ∞} (h : ∀ i, P.Equiv i (w i) (w' i)) :
     P.F w = P.F w' := by
-  have step : ∀ s : Finset ι, P.F (overwrite s w' w) = P.F w := by
+  have step : ∀ s : Finset ι, P.F (s.piecewise w' w) = P.F w := by
     intro s
     induction s using Finset.induction_on with
     | empty => congr 1
     | insert j s hj ih =>
-      have e1 : overwrite (insert j s) w' w = update (overwrite s w' w) j (w' j) := by
+      have e2 : s.piecewise w' w = update (s.piecewise w' w) j (w j) := by
         funext k
         by_cases hk : k = j
-        · subst hk; simp [overwrite]
-        · simp [overwrite, hk]
-      have e2 : overwrite s w' w = update (overwrite s w' w) j (w j) := by
-        funext k
-        by_cases hk : k = j
-        · subst hk; simp [overwrite, hj]
+        · subst hk; simp [Finset.piecewise, hj]
         · simp [update_of_ne hk]
-      rw [e1, ← (h j) (overwrite s w' w), ← e2, ih]
+      rw [piecewise_insert, ← (h j) (s.piecewise w' w), ← e2, ih]
   have := step univ
-  rw [overwrite_univ] at this
+  rw [piecewise_univ] at this
   exact this.symm
 
-/-- **Sufficiency under overwrites.** -/
 theorem F_overwrite_eq_of_forall_equiv [Fintype ι] {w w' : ι → ℕ∞}
     (h : ∀ i, P.Equiv i (w i) (w' i)) (S : Finset ι) (v : ι → ℕ∞) :
-    P.F (overwrite S v w) = P.F (overwrite S v w') := by
+    P.F (S.piecewise v w) = P.F (S.piecewise v w') := by
   refine P.F_eq_of_forall_equiv fun j => ?_
   by_cases hj : j ∈ S
-  · simp only [overwrite, hj, ite_true]; exact P.equiv_refl j _
-  · simp only [overwrite, hj, ite_false]; exact h j
+  · simp only [Finset.piecewise, hj, ite_true]; exact P.equiv_refl j _
+  · simp only [Finset.piecewise, hj, ite_false]; exact h j
 
-/-- **Necessity (by definition).** `w i ~ᵢ w' i` is exactly agreement after overwriting every
-coordinate except `i`. -/
 theorem equiv_iff_overwrite_erase [Fintype ι] (w w' : ι → ℕ∞) (i : ι) :
     P.Equiv i (w i) (w' i) ↔
-      ∀ v, P.F (overwrite (univ.erase i) v w) = P.F (overwrite (univ.erase i) v w') := by
-  simp only [overwrite_erase_eq_update]
+      ∀ v, P.F ((univ.erase i).piecewise v w) = P.F ((univ.erase i).piecewise v w') := by
+  simp only [piecewise_erase_univ]
   rfl
 
-/-- **The product record is exact.** Two price vectors give the same field after every
-overwrite iff they are coordinatewise `~ᵢ`. -/
 theorem overwrite_all_iff [Fintype ι] (w w' : ι → ℕ∞) :
-    (∀ S v, P.F (overwrite S v w) = P.F (overwrite S v w')) ↔ ∀ i, P.Equiv i (w i) (w' i) :=
+    (∀ (S : Finset ι) v, P.F (S.piecewise v w) = P.F (S.piecewise v w')) ↔ ∀ i, P.Equiv i (w i) (w' i) :=
   ⟨fun h i => (P.equiv_iff_overwrite_erase w w' i).mpr fun v => h _ v,
     fun h S v => P.F_overwrite_eq_of_forall_equiv h S v⟩
 
-/-! ## Horizon -/
+/-! ## The size of a separating overwrite -/
 
-/-- Any overwrite set that separates two price vectors misses a coordinate. -/
 theorem card_lt_of_separating [Fintype ι] {w w' : ι → ℕ∞} {S : Finset ι} {v : ι → ℕ∞}
-    (h : P.F (overwrite S v w) ≠ P.F (overwrite S v w')) : S.card < Fintype.card ι := by
+    (h : P.F (S.piecewise v w) ≠ P.F (S.piecewise v w')) : S.card < Fintype.card ι := by
   rw [← Finset.card_univ]
   refine Finset.card_lt_card (Finset.ssubset_univ_iff.mpr fun hS => h ?_)
-  rw [hS, overwrite_univ, overwrite_univ]
+  rw [hS, piecewise_univ, piecewise_univ]
 
 end Field
 
@@ -378,7 +343,7 @@ lemma F_eq (n : ℕ) (w : Fin (n + 1) → ℕ∞) :
     (P n).F w = {x | (x = true ∧ 1 ≤ ∑ j, w j) ∨ (x = false ∧ ∑ j, w j ≤ 1)} := by
   ext x
   constructor
-  · rintro ⟨e, rfl, hlt, hmin⟩
+  · rintro ⟨e, ⟨-, hmin⟩, rfl⟩
     have h1 := hmin true
     have h2 := hmin false
     cases e
@@ -387,14 +352,14 @@ lemma F_eq (n : ℕ) (w : Fin (n + 1) → ℕ∞) :
     · rw [K_true, K_false] at h2
       simpa [P] using h2
   · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩)
-    · refine ⟨true, rfl, by simp [K_true], fun f => ?_⟩
+    · refine RankedRuns.Field.mem_field_iff_exists.2 ⟨true, rfl, by simp [K_true], fun f => ?_⟩
       cases f <;> simp [K_true, K_false, h]
-    · refine ⟨false, rfl, by rw [K_false]; exact lt_of_le_of_lt h ENat.one_lt_top, fun f => ?_⟩
+    · refine RankedRuns.Field.mem_field_iff_exists.2
+        ⟨false, rfl, by rw [K_false]; exact lt_of_le_of_lt h ENat.one_lt_top, fun f => ?_⟩
       cases f <;> simp [K_true, K_false, h]
 
-/-- Every overwrite of fewer than `n` coordinates leaves the two fields equal. -/
 theorem agree (n : ℕ) (S : Finset (Fin (n + 1))) (hS : S.card < n) (v : Fin (n + 1) → ℕ∞) :
-    (P n).F (Field.overwrite S v (w₁ n)) = (P n).F (Field.overwrite S v (w₂ n)) := by
+    (P n).F (S.piecewise v (w₁ n)) = (P n).F (S.piecewise v (w₂ n)) := by
   -- some coordinate `j ≠ 0` is not overwritten
   have : ∃ j, j ≠ 0 ∧ j ∉ S := by
     by_contra hcon
@@ -406,8 +371,8 @@ theorem agree (n : ℕ) (S : Finset (Fin (n + 1))) (hS : S.card < n) (v : Fin (n
   obtain ⟨j, hj0, hjS⟩ := this
   have big : ∀ w : Fin (n + 1) → ℕ∞, w j = 2 → 2 ≤ ∑ k, w k := fun w hw =>
     hw ▸ Finset.single_le_sum (fun _ _ => zero_le) (mem_univ j)
-  have b1 := big (Field.overwrite S v (w₁ n)) (by simp [Field.overwrite, hjS, w₁, hj0])
-  have b2 := big (Field.overwrite S v (w₂ n)) (by simp [Field.overwrite, hjS, w₂])
+  have b1 := big (S.piecewise v (w₁ n)) (by simp [Finset.piecewise, hjS, w₁, hj0])
+  have b2 := big (S.piecewise v (w₂ n)) (by simp [Finset.piecewise, hjS, w₂])
   have e : ∀ s : ℕ∞, 2 ≤ s → {x : Bool | (x = true ∧ 1 ≤ s) ∨ (x = false ∧ s ≤ 1)} = {true} := by
     intro s hs
     have h1 : (1 : ℕ∞) ≤ s := le_trans (by norm_num) hs
@@ -415,19 +380,14 @@ theorem agree (n : ℕ) (S : Finset (Fin (n + 1))) (hS : S.card < n) (v : Fin (n
     ext x; cases x <;> simp [h1, h2]
   rw [F_eq, F_eq, e _ b1, e _ b2]
 
-/-- Overwriting the `n` coordinates other than `0` by `0` separates them. -/
 theorem separate (n : ℕ) :
-    (P n).F (Field.overwrite (univ.erase 0) 0 (w₁ n)) ≠
-      (P n).F (Field.overwrite (univ.erase 0) 0 (w₂ n)) := by
-  rw [F_eq, F_eq, Field.overwrite_erase_eq_update, Field.overwrite_erase_eq_update]
+    (P n).F ((univ.erase 0).piecewise 0 (w₁ n)) ≠
+      (P n).F ((univ.erase 0).piecewise 0 (w₂ n)) := by
+  rw [F_eq, F_eq, piecewise_erase_univ, piecewise_erase_univ]
   intro h
   have hmem := congrArg (fun s : Set Bool => false ∈ s) h
   simp [Finset.sum_update_of_mem, w₁, w₂] at hmem
 
-theorem separate_card (n : ℕ) : (univ.erase (0 : Fin (n + 1))).card = n := by simp
-
-/-- Boundary case for the threshold: with one report and `C = c true = 1`, the price `t = C`
-itself is not above the threshold, and indeed the field at `t = 1` differs from that at `t = 2`. -/
 theorem threshold_strict_needed :
     (P 0).F (update (0 : Fin 1 → ℕ∞) 0 1) ≠ (P 0).F (update (0 : Fin 1 → ℕ∞) 0 2) := by
   rw [F_eq, F_eq]

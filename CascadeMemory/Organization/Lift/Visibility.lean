@@ -1,17 +1,17 @@
 import Organization.Lift
 
 /-!
-# A001 — Which lifts a positive-existential question can see
+# Lifts of a relation to wholes, under homomorphisms and twins
 
-An incidence with a relation on participants: participants `P`, wholes `W`, incidence `inc`,
-relation `R`.  The four lifts of `R` to a pair of wholes read the contents of the wholes.
+An incidence with a relation on participants has participants `P`, wholes `W`, an incidence `inc` and a relation `R`.
+The four lifts of `R` to a pair of wholes read the contents of the wholes.
 
-* The some-pair lift is a positive-existential property of a pair of wholes, so it is carried
-  forward along every homomorphism (`exLift_hom`).
-* Every-pair and coverage are not: adding a participant with *fewer* facts (an unrelated member)
-  gives a homomorphically equivalent structure on which they fail (`Weak`).
-* Matching is not even invariant under adding a *twin* (a copy with exactly the same facts), which
-  every-pair and coverage survive (`Twin`): matching needs inequality, as multiplicity does.
+* The some-pair lift is a positive existential property of a pair of wholes, so it is carried forward along every
+  homomorphism (`exLift_hom`).
+* The every-pair and coverage lifts are not: adding a member with fewer facts, related to nothing, gives a
+  homomorphically equivalent structure on which they fail (`Examples.WeakWholes`).
+* The matching lift is not even invariant under adding a twin, a copy with the same facts, which the every-pair and
+  coverage lifts survive (`Examples.TwinWholes`).
 -/
 
 namespace Cascade.Organization.Lift.Visibility
@@ -37,7 +37,6 @@ structure Hom {P W P' W' : Type} (S : IncRel P W) (T : IncRel P' W') where
   inc : ∀ p w, S.inc p w → T.inc (fp p) (fw w)
   rel : ∀ p q, S.R p q → T.R (fp p) (fp q)
 
-/-- **The some-pair lift is carried forward along every homomorphism.** -/
 theorem exLift_hom {P W P' W' : Type} {S : IncRel P W} {T : IncRel P' W'} (h : Hom S T)
     {w w' : W} (e : S.exLift w w') : T.exLift (h.fw w) (h.fw w') := by
   obtain ⟨p, hp, q, hq, r⟩ := e
@@ -50,7 +49,7 @@ def inc2 (p : Fin 3) (w : Fin 2) : Prop := (w = 0 ∧ p = 0) ∨ (w = 1 ∧ p = 
 /-- Fold participant 1 onto 0. -/
 def fold (p : Fin 3) : Fin 3 := if p = 1 then 0 else p
 
-/-! ## Weak copy: every-pair and coverage are invisible to homomorphisms -/
+/-! ## Weak copy: homomorphisms do not preserve the every-pair and coverage lifts -/
 namespace Examples.WeakWholes
 /-- `R` only `0 → 2`; participant 1 sits in whole 0 with no relation. -/
 def big : IncRel (Fin 3) (Fin 2) := ⟨inc3, fun p q => p = 0 ∧ q = 2⟩

@@ -1,41 +1,34 @@
 import Cascade.Excursion
 import Cascade.Observation
+import Mathlib.Algebra.Group.Submonoid.Defs
+import Mathlib.Algebra.Group.Nat.Defs
+import Mathlib.Algebra.Group.Prod
 
 /-!
-# B3-A11 · Passage — hiding a part, from either side, with weights
+# Passage: hiding a part, from either side, with weights
 
-Nothing here is adopted.  This module imports locked N-r2 (`Cascade.Excursion`,
-`Cascade.Observation`).  It is a **candidate development of Book I §10.2** (the excursion theorem,
-read at organizations in Book II §7): it generalizes N-r2's excursion theorem, recovers the N-r2 statement as a specialization, turns it around so that the *inside* is
-hidden and the endpoints are *outside*, and proves the organization-level consequence that a part may
-be replaced by anything with the same port behaviour.
+**1. Weighted passage** (`wsteps_iff_summary`).  The excursion theorem `Cascade.Excursion.steps_iff_summary` for a
+weighted relation `F : ℕ → V → V → Prop` (zero weights allowed).  For unit
+weights the sealing condition and the summary are those of the unit-step theorem (`wsealed_unit_iff`,
+`wsum_unit_iff`).
 
-**1. Weighted passage** (`wsteps_iff_summary`).  N-r2's `Cascade.Excursion.steps_iff_summary` takes a
-unit-step relation `E`.  Its conclusion is a *weighted* walk.  So the theorem cannot be iterated: after
-one part is summarized, the summary is weighted, and the theorem no longer applies to it.  Here the
-same theorem is proved for a weighted relation `F : ℕ → V → V → Prop` (zero weights allowed).  The
-unit case is exactly N-r2's (an `example` compares the re-derivation from the weighted theorem with
-N-r2's own statement).
+**2. Orientation** (`sealed_dual`, `exterior_steps_iff`, `exterior_route_congr`).  Sealing passes to the complementary
+split, so the excursion theorem also applies with endpoints outside and the interior hidden.  When the interface is
+disjoint from the interior, the two splits are sealed together (`sealed_dual_iff`).  Walks and bounded routes
+between exterior endpoints depend on the interior only through its **port behaviour** `Port`: its traversals
+between interface vertices, with lengths.
 
-**2. Orientation** (`sealed_dual`, `exterior_steps_iff`, `exterior_route_congr`).  N-r2 summarizes the
-*outside* for questions with *inner* endpoints.  Will's exterior-traversal question has the opposite
-orientation: endpoints outside, the interior hidden.  Sealing is symmetric between the inside and the
-outside, so the N-r2 theorem applies to the complementary split.  This is **direct reuse** of the
-N-r2 proof, not a new proof: `exterior_route_congr` *is* `Cascade.Excursion.route_congr_summary` at
-the dual split.  What the outside can learn about the inside by traversal is carried by the
-interior's **port behaviour**: its traversals between interface vertices, with lengths.
-
-**3. Substitution of parts** (`plug`, `plug_congr`, `plug_two`).  For an organized whole written as a
-context `Ctx` together with a part `P` whose passages stay inside its own interior and interface, every
+**3. Substitution of parts** (`plug`, `plug_congr`).  For a whole written as a
+context `C` together with a part `P` whose passages stay inside its own interior and interface, every
 walk between endpoints outside the part's interior is a walk of context steps and of the part's own
-port traversals `Trav P Face`.  The port behaviour is a property of the part alone, not of the
-context.  Consequently **two parts with the same port behaviour are interchangeable in every context**
-(`plug_congr`), and the substitution iterates part by part (`plug_two`).
+port traversals `Trav P Face`.  So two parts with the same port behaviour are interchangeable in every context
+(`plug_congr`), and any number of parts, none of whose interiors meets the interior or interface of
+another, can be replaced together (`plug_family`).
 
-What this does not do: it does not say which port behaviour a physical part has, it does not supply
-detection or coverage for an observation, and it does not make the port behaviour the *only* useful
-summary.  `Excursion/Hiding/PortTesting.lean` determines which part of the port behaviour each class
-of exterior question actually needs.
+**4. Lengths compared up to a relation** (`transport`, `replace_walk`).  Let `M` be a relation of lengths closed under
+addition.  If every passage of `F` is matched along `M` by a walk of `G`, so is every walk of `F`.  With `M` reflexive,
+if every port traversal of `P` is matched by a walk of the context with `P'`, so is every walk of the context with `P`
+between endpoints outside the interior.  Three such relations are `sameLength`, `noLonger` and `staysPositive`.
 -/
 
 set_option autoImplicit false
@@ -73,15 +66,12 @@ theorem steps_iff_unit {E : V → V → Prop} {k : Nat} {a b : V} :
       obtain ⟨rfl, he⟩ := hf
       rw [Nat.add_comm]; exact .cons he ih
 
-/-- **Flattening**: if every `G`-passage is a weighted walk of `F` of the same weight, then so is
-every walk of `G`. -/
 theorem flatten {F G : WRel V} (h : ∀ j x y, G j x y → WSteps F j x y) {k : Nat} {a b : V}
     (w : WSteps G k a b) : WSteps F k a b := by
   induction w with
   | nil a => exact .nil a
   | cons hg _ ih => exact (h _ _ _ hg).append ih
 
-/-- A single passage is a walk. -/
 theorem single {F : WRel V} {j : Nat} {a b : V} (h : F j a b) : WSteps F j a b := by
   have := WSteps.cons h (WSteps.nil (F := F) b)
   simpa using this
@@ -91,6 +81,34 @@ theorem wsteps_union_left {F G : WRel V} {k : Nat} {a b : V} (w : WSteps F k a b
 
 theorem wsteps_union_right {F G : WRel V} {k : Nat} {a b : V} (w : WSteps G k a b) :
     WSteps (union F G) k a b := w.mono fun _ _ _ h => Or.inr h
+
+/-- Equal lengths. -/
+def sameLength : AddSubmonoid (ℕ × ℕ) where
+  carrier := {p | p.2 = p.1}
+  zero_mem' := rfl
+  add_mem' h h' := by simp_all
+
+/-- The second length is no greater than the first, and positive if the first is. -/
+def noLonger : AddSubmonoid (ℕ × ℕ) where
+  carrier := {p | p.2 ≤ p.1 ∧ (1 ≤ p.1 → 1 ≤ p.2)}
+  zero_mem' := ⟨le_rfl, id⟩
+  add_mem' h h' := by simp only [Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add] at *; omega
+
+/-- The second length is positive if the first is. -/
+def staysPositive : AddSubmonoid (ℕ × ℕ) where
+  carrier := {p | 1 ≤ p.1 → 1 ≤ p.2}
+  zero_mem' := id
+  add_mem' h h' := by simp only [Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add] at *; omega
+
+theorem transport (M : AddSubmonoid (ℕ × ℕ)) {F G : WRel V}
+    (h : ∀ j x y, F j x y → ∃ j', (j, j') ∈ M ∧ WSteps G j' x y) {k : ℕ} {a b : V} (w : WSteps F k a b) :
+    ∃ k', (k, k') ∈ M ∧ WSteps G k' a b := by
+  induction w with
+  | nil a => exact ⟨0, M.zero_mem, .nil a⟩
+  | cons hf _ ih =>
+    obtain ⟨j', hj, w⟩ := h _ _ _ hf
+    obtain ⟨k', hk, w'⟩ := ih
+    exact ⟨j' + k', M.add_mem hj hk, w.append w'⟩
 
 /-! ## 1. The weighted excursion theorem -/
 
@@ -114,63 +132,7 @@ def WExc (F : WRel V) (In Face : V → Prop) : WRel V := fun k x y =>
 def WSum (F : WRel V) (In Face : V → Prop) : WRel V := fun k x y =>
   WIn F In k x y ∨ WExc F In Face k x y
 
-section Weighted
-variable {F : WRel V} {In Face : V → Prop}
-
-private theorem winvariant (hs : WSealed F In Face) {c : V} (hc : In c ∨ Face c) :
-    ∀ {k : Nat} {a : V}, WSteps F k a c →
-      ((In a ∨ Face a) → WSteps (WSum F In Face) k a c) ∧
-      (¬ In a ∧ ¬ Face a → ∃ f j r, k = j + r ∧ Face f ∧ WSteps (WOut F In) j a f ∧
-        WSteps (WSum F In Face) r f c) := by
-  intro k a w
-  induction w with
-  | nil a =>
-    exact ⟨fun _ => .nil a, fun ⟨h1, h2⟩ => absurd hc (by rintro (h | h) <;> contradiction)⟩
-  | @cons j k a m b hf w ih =>
-    obtain ⟨ih1, ih2⟩ := ih hc
-    constructor
-    · intro ha
-      by_cases hin : In a ∨ In m
-      · have hm : In m ∨ Face m := by
-          rcases hin with h | h
-          · exact hs.fwd j a m hf h
-          · exact Or.inl h
-        exact .cons (Or.inl ⟨hf, hin⟩) (ih1 hm)
-      · rw [not_or] at hin
-        have hfa : Face a := ha.resolve_left hin.1
-        have hout : WOut F In j a m := ⟨hf, hin.1, hin.2⟩
-        by_cases hfm : Face m
-        · have hx : WExc F In Face j a m := ⟨hfa, hfm, j, m, 0, rfl, hout, .nil m⟩
-          exact .cons (Or.inr hx) (ih1 (Or.inr hfm))
-        · obtain ⟨f, j', r, hk, hff, ws, rest⟩ := ih2 ⟨hin.2, hfm⟩
-          have hx : WExc F In Face (j + j') a f := ⟨hfa, hff, j, m, j', rfl, hout, ws⟩
-          have := WSteps.cons (Or.inr hx) rest
-          have e : j + j' + r = j + k := by omega
-          rwa [e] at this
-    · rintro ⟨hia, hfa⟩
-      have him : ¬ In m := fun h => (hs.bwd j a m hf h).elim hia hfa
-      have hout : WOut F In j a m := ⟨hf, hia, him⟩
-      by_cases hfm : Face m
-      · exact ⟨m, j, k, rfl, hfm, single hout, ih1 (Or.inr hfm)⟩
-      · obtain ⟨f, j', r, hk, hff, ws, rest⟩ := ih2 ⟨him, hfm⟩
-        exact ⟨f, j + j', r, by omega, hff, .cons hout ws, rest⟩
-
-/-- Each summary passage is a weighted walk of the original relation. -/
-theorem wsum_walk {j : Nat} {x y : V} (h : WSum F In Face j x y) : WSteps F j x y := by
-  rcases h with ⟨hf, -⟩ | ⟨-, -, j₁, m, r, rfl, ⟨hf, -⟩, ws⟩
-  · exact single hf
-  · exact .cons hf (ws.mono fun _ _ _ h => h.1)
-
-/-- **The weighted excursion theorem.**  For a sealed split of a weighted relation and endpoints
-inside or on the interface, a walk of weight `k` exists iff a summary walk of weight `k` through
-in-passages and weighted excursions exists.  Zero weights are allowed. -/
-theorem wsteps_iff_summary (hs : WSealed F In Face) {k : Nat} {a c : V} (ha : In a ∨ Face a)
-    (hc : In c ∨ Face c) : WSteps F k a c ↔ WSteps (WSum F In Face) k a c :=
-  ⟨fun w => (winvariant hs hc w).1 ha, flatten fun _ _ _ h => wsum_walk h⟩
-
-end Weighted
-
-/-! ### N-r2's theorem as the unit specialization -/
+/-! ### The unit specialization -/
 
 section Specialization
 variable {E : V → V → Prop} {In Face : V → Prop}
@@ -203,12 +165,6 @@ theorem wsum_unit_iff {k : Nat} {x y : V} :
   simp only [WIn, unit, Summary, InStep]
   tauto
 
-
-/-- The re-derivation and N-r2's own theorem state the same thing. -/
-example (hs : Sealed E In Face) {k : Nat} {a c : V} (ha : In a ∨ Face a) (hc : In c ∨ Face c) :
-    (Steps E k a c ↔ WSteps (Summary (InStep E In) (Exc E In Face)) k a c) :=
-  Cascade.Excursion.steps_iff_summary hs ha hc
-
 end Specialization
 
 /-! ## 2. Orientation: hiding the inside from an exterior traversal -/
@@ -219,14 +175,11 @@ def Out (In Face : V → Prop) : V → Prop := fun x => ¬ In x ∧ ¬ Face x
 theorem not_out {In Face : V → Prop} {x : V} : ¬ Out In Face x ↔ In x ∨ Face x := by
   unfold Out; tauto
 
-/-- Not inside means outside or on the interface. -/
 theorem out_or_face {In Face : V → Prop} {x : V} (h : ¬ In x) : Out In Face x ∨ Face x := by
   by_cases hf : Face x
   · exact Or.inr hf
   · exact Or.inl ⟨h, hf⟩
 
-/-- **Sealing passes to the complementary split.**  (The converse needs the interface disjoint from
-the inside: a vertex both inside and on the interface may step outward in the dual split.) -/
 theorem sealed_dual {E : V → V → Prop} {In Face : V → Prop} (h : Sealed E In Face) :
     Sealed E (Out In Face) Face := by
   refine ⟨fun x y he hx => ?_, fun x y he hy => ?_⟩
@@ -241,20 +194,27 @@ theorem sealed_dual {E : V → V → Prop} {In Face : V → Prop} (h : Sealed E 
     · exact hy.1 h'
     · exact hy.2 h'
 
+theorem sealed_dual_iff {E : V → V → Prop} {In Face : V → Prop} (hd : ∀ x, Face x → ¬ In x) :
+    Sealed E (Out In Face) Face ↔ Sealed E In Face := by
+  refine ⟨fun h => ⟨fun x y he hx => ?_, fun x y he hy => ?_⟩, sealed_dual⟩
+  · by_contra hc
+    rcases h.bwd x y he (not_or.1 hc) with h' | h'
+    · exact h'.1 hx
+    · exact hd x h' hx
+  · by_contra hc
+    rcases h.fwd x y he (not_or.1 hc) with h' | h'
+    · exact h'.1 hy
+    · exact hd y h' hy
+
 /-- **The interior's port behaviour**: traversals through the inside between interface vertices —
 excursions of the complementary split. -/
 def Port (E : V → V → Prop) (In Face : V → Prop) : Nat → V → V → Prop := Exc E (Out In Face) Face
 
-/-- **What an exterior traversal sees** (N-r2's excursion theorem, read from outside).  Between
-endpoints not inside, a walk of `k` steps exists iff a weighted walk of exterior steps and interior
-traversals exists. -/
 theorem exterior_steps_iff {E : V → V → Prop} {In Face : V → Prop} (hs : Sealed E In Face)
     {k : Nat} {a c : V} (ha : ¬ In a) (hc : ¬ In c) :
     Steps E k a c ↔ WSteps (Summary (InStep E (Out In Face)) (Port E In Face)) k a c :=
   steps_iff_summary (sealed_dual hs) (out_or_face ha) (out_or_face hc)
 
-/-- **Exterior route questions depend on the interior only through its port behaviour** — N-r2's
-`route_congr_summary` at the complementary split. -/
 theorem exterior_route_congr {E E' : V → V → Prop} {In Face : V → Prop}
     (hs : Sealed E In Face) (hs' : Sealed E' In Face)
     (hext : ∀ x y, InStep E (Out In Face) x y ↔ InStep E' (Out In Face) x y)
@@ -274,7 +234,7 @@ def PartOf (P : WRel V) (In Face : V → Prop) : Prop :=
 def CtxOf (C : WRel V) (In : V → Prop) : Prop := ∀ j x y, C j x y → ¬ In x ∧ ¬ In y
 
 /-- **The port behaviour of a part, by itself**: its nonempty walks between interface vertices,
-with their weights.  This is defined from the part alone, without any context. -/
+with their weights.  It says which ports are joined by walks of which total weight, not how much flows. -/
 def Trav (P : WRel V) (Face : V → Prop) : WRel V := fun k x y =>
   Face x ∧ Face y ∧ ∃ j m r, k = j + r ∧ P j x m ∧ WSteps P r m y
 
@@ -283,52 +243,68 @@ theorem trav_walk {P : WRel V} {Face : V → Prop} {k : Nat} {x y : V} (h : Trav
   obtain ⟨-, -, j, m, r, rfl, hp, ws⟩ := h
   exact .cons hp ws
 
-section Plug
-variable {C P : WRel V} {In Face : V → Prop}
+/-- The passages of a context and of all the parts of a family. -/
+def whole {ι : Type} (C : WRel V) (P : ι → WRel V) : WRel V := union C fun j x y => ∃ i, P i j x y
 
-private theorem plug_invariant (hP : PartOf P In Face) (hC : CtxOf C In) {c : V} (hc : ¬ In c) :
-    ∀ {k : Nat} {a : V}, WSteps (union C P) k a c →
-      (¬ In a → WSteps (union C (Trav P Face)) k a c) ∧
-      (In a → ∃ f j r, k = j + r ∧ Face f ∧ WSteps P j a f ∧
-        WSteps (union C (Trav P Face)) r f c) := by
-  intro k a w
+section Family
+variable {ι : Type} {C : WRel V} {P : ι → WRel V} {In Face : ι → V → Prop}
+
+private theorem plug_family_invariant (hP : ∀ i, PartOf (P i) (In i) (Face i)) (hC : ∀ i, CtxOf C (In i))
+    (hsep : ∀ i j, i ≠ j → ∀ x, In i x ∨ Face i x → ¬ In j x) {k : ℕ} {a c : V}
+    (w : WSteps (whole C P) k a c) (hc : ∀ i, ¬ In i c) :
+    ((∀ i, ¬ In i a) → WSteps (whole C fun i => Trav (P i) (Face i)) k a c) ∧
+      ∀ i, In i a → ∃ f j r, k = j + r ∧ Face i f ∧ WSteps (P i) j a f ∧
+        WSteps (whole C fun i => Trav (P i) (Face i)) r f c := by
+  have out : ∀ {i m}, Face i m → ¬ In i m → ∀ j, ¬ In j m := fun {i m} hf hm j => by
+    by_cases h : i = j
+    · exact h ▸ hm
+    · exact hsep i j h m (.inr hf)
   induction w with
-  | nil a => exact ⟨fun _ => .nil a, fun h => absurd h hc⟩
+  | nil a => exact ⟨fun _ => .nil a, fun i h => absurd h (hc i)⟩
   | @cons j k a m b hf w ih =>
     obtain ⟨ih1, ih2⟩ := ih hc
     constructor
     · intro ha
-      rcases hf with hcx | hpx
-      · exact .cons (Or.inl hcx) (ih1 (hC j a m hcx).2)
-      · have hfa : Face a := (hP j a m hpx).1.resolve_left ha
-        by_cases hm : In m
-        · obtain ⟨f, j', r, hk, hff, ws, rest⟩ := ih2 hm
-          have ht : Trav P Face (j + j') a f := ⟨hfa, hff, j, m, j', rfl, hpx, ws⟩
-          have := WSteps.cons (Or.inr ht) rest
-          have e : j + j' + r = j + k := by omega
-          rwa [e] at this
-        · have hfm : Face m := (hP j a m hpx).2.resolve_left hm
-          have ht : Trav P Face j a m := ⟨hfa, hfm, j, m, 0, rfl, hpx, .nil m⟩
-          exact .cons (Or.inr ht) (ih1 hm)
-    · intro ha
-      rcases hf with hcx | hpx
-      · exact absurd ha (hC j a m hcx).1
-      · by_cases hm : In m
-        · obtain ⟨f, j', r, hk, hff, ws, rest⟩ := ih2 hm
-          exact ⟨f, j + j', r, by omega, hff, .cons hpx ws, rest⟩
-        · exact ⟨m, j, k, rfl, (hP j a m hpx).2.resolve_left hm, single hpx, ih1 hm⟩
+      rcases hf with hf | ⟨i, hf⟩
+      · exact .cons (.inl hf) (ih1 fun i => (hC i j a m hf).2)
+      · have hfa := (hP i j a m hf).1.resolve_left (ha i)
+        by_cases hm : In i m
+        · obtain ⟨f, j', r, rfl, hff, ws, rest⟩ := ih2 i hm
+          rw [← Nat.add_assoc]
+          exact .cons (.inr ⟨i, hfa, hff, j, m, j', rfl, hf, ws⟩) rest
+        · have hfm := (hP i j a m hf).2.resolve_left hm
+          exact .cons (.inr ⟨i, hfa, hfm, j, m, 0, rfl, hf, .nil m⟩) (ih1 (out hfm hm))
+    · intro i ha
+      rcases hf with hf | ⟨i', hf⟩
+      · exact absurd ha (hC i j a m hf).1
+      · obtain rfl : i' = i := by_contra fun h => hsep i' i h a (hP i' j a m hf).1 ha
+        by_cases hm : In i' m
+        · obtain ⟨f, j', r, rfl, hff, ws, rest⟩ := ih2 i' hm
+          exact ⟨f, j + j', r, (Nat.add_assoc ..).symm, hff, .cons hf ws, rest⟩
+        · have hfm := (hP i' j a m hf).2.resolve_left hm
+          exact ⟨m, j, k, rfl, hfm, single hf, ih1 (out hfm hm)⟩
 
-/-- **Plug-in theorem.**  Between endpoints outside the part's interior, the walks of the whole
-`C ∪ P` are exactly the walks of context passages and of the part's own port traversals. -/
+theorem plug_family (hP : ∀ i, PartOf (P i) (In i) (Face i)) (hC : ∀ i, CtxOf C (In i))
+    (hsep : ∀ i j, i ≠ j → ∀ x, In i x ∨ Face i x → ¬ In j x) {k : ℕ} {a c : V}
+    (ha : ∀ i, ¬ In i a) (hc : ∀ i, ¬ In i c) :
+    WSteps (whole C P) k a c ↔ WSteps (whole C fun i => Trav (P i) (Face i)) k a c := by
+  refine ⟨fun w => (plug_family_invariant hP hC hsep w hc).1 ha, flatten ?_⟩
+  rintro j x y (h | ⟨i, h⟩)
+  · exact single (.inl h)
+  · exact (trav_walk h).mono fun _ _ _ h => .inr ⟨i, h⟩
+
+end Family
+
+section Plug
+variable {C P : WRel V} {In Face : V → Prop}
+
 theorem plug (hP : PartOf P In Face) (hC : CtxOf C In) {k : Nat} {a c : V} (ha : ¬ In a)
     (hc : ¬ In c) :
     WSteps (union C P) k a c ↔ WSteps (union C (Trav P Face)) k a c := by
-  refine ⟨fun w => (plug_invariant hP hC hc w).1 ha, flatten ?_⟩
-  rintro j x y (h | h)
-  · exact single (Or.inl h)
-  · exact wsteps_union_right (trav_walk h)
+  have h := plug_family (ι := Unit) (fun _ => hP) (fun _ => hC) (fun _ _ h => absurd rfl h) (k := k)
+    (fun _ => ha) fun _ => hc
+  simpa only [whole, exists_const] using h
 
-/-- **Parts with the same port behaviour are interchangeable in every context.** -/
 theorem plug_congr {P' : WRel V} (hP : PartOf P In Face) (hP' : PartOf P' In Face) (hC : CtxOf C In)
     (htrav : ∀ j x y, Trav P Face j x y ↔ Trav P' Face j x y) {k : Nat} {a c : V} (ha : ¬ In a)
     (hc : ¬ In c) : WSteps (union C P) k a c ↔ WSteps (union C P') k a c := by
@@ -336,37 +312,33 @@ theorem plug_congr {P' : WRel V} (hP : PartOf P In Face) (hP' : PartOf P' In Fac
   exact ⟨fun w => w.mono fun j x y h => h.imp id (htrav j x y).1,
     fun w => w.mono fun j x y h => h.imp id (htrav j x y).2⟩
 
+theorem replace_walk {P' : WRel V} (M : AddSubmonoid (ℕ × ℕ)) (hM : ∀ k, (k, k) ∈ M) (hP : PartOf P In Face)
+    (hC : CtxOf C In) (h : ∀ j x y, Trav P Face j x y → ∃ j', (j, j') ∈ M ∧ WSteps (union C P') j' x y) {k : ℕ}
+    {a b : V} (ha : ¬ In a) (hb : ¬ In b) (w : WSteps (union C P) k a b) :
+    ∃ k', (k, k') ∈ M ∧ WSteps (union C P') k' a b :=
+  transport M (fun j x y e => e.elim (fun e => ⟨j, hM j, single (.inl e)⟩) (h j x y)) ((plug hP hC ha hb).1 w)
+
 end Plug
 
-/-- Union is associative up to the pointwise equivalence of relations used by walks. -/
+section Weighted
+variable {F : WRel V} {In Face : V → Prop}
+
+theorem wsum_walk {j : Nat} {x y : V} (h : WSum F In Face j x y) : WSteps F j x y :=
+  h.elim (fun h => single h.1) fun h => (trav_walk (P := WOut F In) h).mono fun _ _ _ h => h.1
+
+theorem wsteps_iff_summary (hs : WSealed F In Face) {k : Nat} {a c : V} (ha : In a ∨ Face a)
+    (hc : In c ∨ Face c) : WSteps F k a c ↔ WSteps (WSum F In Face) k a c := by
+  refine ⟨fun w => ?_, flatten fun _ _ _ => wsum_walk⟩
+  refine (plug (C := WIn F In) (P := WOut F In) (In := Out In Face) (Face := Face)
+    (fun j x y h => ⟨out_or_face h.2.1, out_or_face h.2.2⟩)
+    (fun j x y ⟨h, hi⟩ => ⟨not_out.2 (hi.elim .inl (hs.bwd j x y h)), not_out.2 (hi.elim (hs.fwd j x y h) .inl)⟩)
+    (not_out.2 ha) (not_out.2 hc)).1 (w.mono fun j x y h => ?_)
+  simp only [union, WIn, WOut]; tauto
+
+end Weighted
+
 theorem wsteps_union_assoc {F G H : WRel V} {k : Nat} {a b : V} :
     WSteps (union (union F G) H) k a b ↔ WSteps (union F (union G H)) k a b := by
   constructor <;> intro w <;> refine w.mono fun _ _ _ h => ?_ <;> simp only [union] at h ⊢ <;> tauto
-
-/-- **Two parts, replaced in turn.**  A whole made of a context and two parts with disjoint interiors
-(neither interior meets the other part's interface) answers every walk question between endpoints
-outside both interiors exactly as the context with the two parts' port traversals does. -/
-theorem plug_two {C P₁ P₂ : WRel V} {In₁ Face₁ In₂ Face₂ : V → Prop}
-    (h₁ : PartOf P₁ In₁ Face₁) (h₂ : PartOf P₂ In₂ Face₂) (hC₁ : CtxOf C In₁) (hC₂ : CtxOf C In₂)
-    (h₁₂ : ∀ x, In₁ x ∨ Face₁ x → ¬ In₂ x) (h₂₁ : ∀ x, In₂ x ∨ Face₂ x → ¬ In₁ x)
-    {k : Nat} {a c : V} (ha₁ : ¬ In₁ a) (ha₂ : ¬ In₂ a) (hc₁ : ¬ In₁ c) (hc₂ : ¬ In₂ c) :
-    WSteps (union (union C P₂) P₁) k a c ↔
-      WSteps (union (union C (Trav P₂ Face₂)) (Trav P₁ Face₁)) k a c := by
-  -- first replace `P₁` in the context `C ∪ P₂`
-  have hCP₂ : CtxOf (union C P₂) In₁ := by
-    rintro j x y (h | h)
-    · exact hC₁ j x y h
-    · exact ⟨h₂₁ x (h₂ j x y h).1, h₂₁ y (h₂ j x y h).2⟩
-  rw [plug h₁ hCP₂ ha₁ hc₁]
-  -- then replace `P₂` in the context `C ∪ Trav P₁`
-  have hCT₁ : CtxOf (union C (Trav P₁ Face₁)) In₂ := by
-    rintro j x y (h | ⟨hx, hy, -⟩)
-    · exact hC₂ j x y h
-    · exact ⟨h₁₂ x (Or.inr hx), h₁₂ y (Or.inr hy)⟩
-  have swap : ∀ {F G H : WRel V} {k a c},
-      WSteps (union (union F G) H) k a c ↔ WSteps (union (union F H) G) k a c := by
-    intro F G H k a c
-    constructor <;> intro w <;> refine w.mono fun _ _ _ h => ?_ <;> simp only [union] at h ⊢ <;> tauto
-  rw [swap, plug h₂ hCT₁ ha₂ hc₂, swap]
 
 end Cascade.Excursion.Hiding.Passage

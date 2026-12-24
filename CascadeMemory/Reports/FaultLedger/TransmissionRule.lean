@@ -2,18 +2,16 @@ import Mathlib
 import CascadeMemory.Reports.FaultLedger.Examples.WallWetnessLedger
 
 /-!
-# B067 — the transmission rule is the per-source cost of run-labelled reports (all logs)
+# The transmission rule is the per-source cost of run-labelled reports
 
-`Examples.WallWetness.transmission` is unchanged (runs are `List.splitBy sameRun`, run cost is the
-cost of the run's first report's source). Each report is labelled by `(run index, source)`
+In `Examples.WallWetness.transmission` the runs are `List.splitBy sameRun` and a run costs what its
+first report's source costs.  Label each report by `(run index, source)`
 (`Examples.WallWetnessLedger.labelled`).
 
 * `runs_homogeneous`: every report of a run has the source of the run's first report.
 * `transmission_eq_pcost_labelled`: for every `d`, every log and every history,
   `transmission d xs h = pcost (d * changes) (fun p => p.2.cost) (labelled xs) h`.
-* `transmission_eq_of_labelled_perm`: two logs whose labelled lists are permutations of each other
-  have the same transmission cost; `transmission_eq_pcost_of_perm`: reading the labelled reports in
-  any order gives the transmission cost (from `ledger_perm`).
+* `transmission_eq_pcost_of_perm`: reading the labelled reports in any order gives the transmission cost.
 * `transmission_CAB_eq_CBA`: example: swapping `A, B` inside their run.
 -/
 
@@ -41,7 +39,6 @@ lemma chain_src : ∀ (t : List Examples.WallWetness.Report) (a : Examples.WallW
     · rfl
     · rw [chain_src t b hc.2 r hr, hab]
 
-/-- Runs are homogeneous in source. -/
 theorem runs_homogeneous (xs : List Examples.WallWetness.Report) :
     ∀ L ∈ runs xs, ∀ r ∈ L, ∀ a ∈ L.head?, r.src = a.src := by
   intro L hL r hr a ha
@@ -57,14 +54,6 @@ def lab (n : ℕ) (r : Examples.WallWetness.Report) : LReport H (ℕ × Src) := 
 
 lemma labelRuns_cons (L : List Examples.WallWetness.Report) (Rs : List (List Examples.WallWetness.Report)) (n : ℕ) :
     labelRuns (L :: Rs) n = L.map (lab n) ++ labelRuns Rs (n + 1) := rfl
-
-lemma violSrc_append {σ : Type*} [DecidableEq σ] (xs ys : List (LReport H σ)) (h : H) :
-    violSrc (xs ++ ys) h = violSrc xs h ∪ violSrc ys h := by
-  simp [violSrc, List.filter_append, List.map_append, List.toFinset_append]
-
-lemma mem_violSrc {σ : Type*} [DecidableEq σ] {xs : List (LReport H σ)} {h : H} {p : σ} :
-    p ∈ violSrc xs h ↔ ∃ r ∈ xs, r.viol h = true ∧ r.src = p := by
-  simp [violSrc, List.mem_toFinset, List.mem_map, List.mem_filter, and_assoc]
 
 lemma labelRuns_fst : ∀ (Rs : List (List Examples.WallWetness.Report)) (m : ℕ), ∀ x ∈ labelRuns Rs m, m ≤ x.src.1
   | [], _, x, hx => by simp [labelRuns] at hx
@@ -123,22 +112,12 @@ theorem penRuns_eq_sum : ∀ (Rs : List (List Examples.WallWetness.Report)) (n :
       rw [hyx] at this
       simp [lab] at this
 
-/-- **The transmission rule is the per-source cost of the run-labelled log**, for every `d`,
-every log and every history. -/
 theorem transmission_eq_pcost_labelled (d : ℕ) (xs : List Examples.WallWetness.Report) :
     transmission d xs = pcost (fun h => d * changes h) (fun p => p.2.cost) (labelled xs) := by
   funext h
   simp only [transmission, pcost, transPen_eq_penRuns, labelled]
   rw [penRuns_eq_sum (runs xs) 0 (runs_homogeneous xs) h]
 
-/-- **Rearrangements preserving the labelled multiset** leave the transmission cost unchanged. -/
-theorem transmission_eq_of_labelled_perm (d : ℕ) {xs ys : List Examples.WallWetness.Report}
-    (hp : (labelled xs).Perm (labelled ys)) : transmission d xs = transmission d ys := by
-  rw [transmission_eq_pcost_labelled, transmission_eq_pcost_labelled]
-  exact pcost_eq_of_ledger_eq _ _ (ledger_perm _ _ hp)
-
-/-- **Reading order of the labelled reports is invisible**: any order of the labelled log gives
-the transmission cost. -/
 theorem transmission_eq_pcost_of_perm (d : ℕ) (xs : List Examples.WallWetness.Report)
     (l : List (LReport H (ℕ × Src))) (hp : l.Perm (labelled xs)) :
     pcost (fun h => d * changes h) (fun p => p.2.cost) l = transmission d xs := by
@@ -147,9 +126,8 @@ theorem transmission_eq_pcost_of_perm (d : ℕ) (xs : List Examples.WallWetness.
 
 lemma runs_CBA : runs [C, B, A] = [[C], [B, A]] := by decide
 
-/-- Example: swapping `A` and `B` inside their run does not change the transmission cost. -/
 theorem transmission_CAB_eq_CBA (d : ℕ) : transmission d [C, A, B] = transmission d [C, B, A] := by
-  apply transmission_eq_of_labelled_perm
+  refine (transmission_eq_pcost_labelled d _).trans (transmission_eq_pcost_of_perm d _ _ ?_)
   unfold labelled
   rw [runs_CAB, runs_CBA]
   simp only [labelRuns, List.map_cons, List.map_nil, List.nil_append, List.cons_append,

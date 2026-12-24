@@ -2,16 +2,14 @@ import CascadeMemory.Reference.BearerRenaming.Input
 import Organization.Atoms
 
 /-!
-# RegisterRecovery.RenamingOrg — bearer renaming of an interpreted organization (XW-4, full input)
+# Renaming the bearers of an interpreted organization
 
 Renaming the bearers in an organization's model `μ` renames its atom signature
 (`Org.atoms_ren`): constituency, membership in the ordered meaning, component constituency and
 reach are each read at the original bearer.  With `Organization.Atoms.semanticAnswer_eq` and
-`Cascade.Reference.BearerRenaming.semanticAnswerA_ren`, a simultaneous renaming of candidate referents, the
-organization's model, the bearer literals of constraints, laws and question, preserves the
-semantic verdict of Version N's declarative semantics (`semanticAnswer_ren`).  This is the
-statement Foundation Register XW-4 left as a paper argument.  Executable routes are not covered
-(they are proved equal to `semanticAnswer` on their own classes by N).
+`Cascade.Reference.BearerRenaming.semanticAnswerA_ren`, a simultaneous renaming of the candidate referents, the
+organization's model and the bearer literals of constraints, laws and question preserves the
+semantic verdict (`semanticAnswer_ren`).
 -/
 
 set_option linter.unusedVariables false
@@ -68,7 +66,6 @@ theorem ordMeans_atom_ren {n : Nat} (H : FinHigraph n) (μ : Fin n → List Nat)
     | nil => trivial
     | cons _ _ _ _ _ => trivial
 
-/-- **The atom signature of a renamed organization is the renamed signature.** -/
 theorem Org.atoms_ren (O : Org) : (Org.ren σ O).atoms = Atoms.ren σ O.atoms := by
   have hc : ∀ x b, ConstituentOf O.H (fun y => (O.μ y).map σ) x b ↔ ConstituentOf O.H O.μ x (σ.symm b) :=
     constituentOf_ren σ O.H O.μ
@@ -85,9 +82,6 @@ theorem Org.atoms_ren (O : Org) : (Org.ren σ O).atoms = Atoms.ren σ O.atoms :=
     exact propext (exists_congr fun _ => exists_congr fun _ => exists_congr fun _ =>
       and_congr_right fun _ => and_congr_left fun _ => mem_map_perm σ _ _)
 
-/-- **Input-level bearer renaming (Foundation Register XW-4).**  A simultaneous renaming of the
-candidate referents, the organization's model, and the bearer literals of constraints, laws and the
-question preserves Version N's semantic verdict. -/
 theorem semanticAnswer_ren (I : Input) (q : Question) :
     semanticAnswer (Input.ren σ I) (Question.ren σ q) = semanticAnswer I q := by
   rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq, toA_ren]

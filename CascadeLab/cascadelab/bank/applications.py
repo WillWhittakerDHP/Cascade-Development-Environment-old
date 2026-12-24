@@ -208,7 +208,7 @@ def read(wd, commission, participant_id, purpose=None, declaration=None, case_id
         (wd / "opened").mkdir(exist_ok=True)
         (wd / rel).write_bytes(raw)
         W._readonly(wd / rel)
-        e = W._append(wd, L, "find", mode="applications", topic=None, terms=[], commission=commission,
+        e = W._append(wd, L, "find", mode="applications", commission=commission,
                       participant_id=participant_id, purpose=purpose, about=declaration or case_id,
                       results=[{"case_id": a["case_id"], "family": a["family"]} for a in shown],
                       shown_file=str(rel), shown_sha256=W.sha_bytes(raw), exclusion=W.SCOPED)

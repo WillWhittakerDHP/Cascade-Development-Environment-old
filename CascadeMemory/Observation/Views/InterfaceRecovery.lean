@@ -2,29 +2,15 @@ import Cascade.Assembly
 import Cascade.Observation
 
 /-!
-# Exterior recovery of an inside target through an interface (B3-A06, on locked N-r2)
+# Exterior recovery of an inside target through an interface
 
-Nothing here is adopted.  Books I–II are unchanged; this file only imports them.
+In an assembled family (`Cascade.Assembly.PreSurgery`) the outside part is read and the target is a function of the
+inside part.
 
-**Question.**  Functional observability asks whether a target is a function of what is read.  In
-an assembled family (`Cascade.Assembly.PreSurgery`), read the *outside* part and ask about an
-*inside* target.  When is the exterior reading enough?
-
-* `ext_resolves_of_iface`: if the inside target is a function of the interface value, every
-  exterior reading resolves it.  No amalgamation is needed: `compat` carries the interface value
-  across.
-* `ext_resolves_iff_iface`: **under amalgamation** (`Cascade.Assembly.Amalg`, the premise of
-  `field_of_amalg`), the converse holds — exterior resolution of an inside target is *exactly*
-  factorization through the interface value.  This is a checkable recovery criterion of the same
-  shape as the kernel inclusion of `Observation/Recovery/LinearCriterion.lean`, with the interface
-  in place of the kernel.
-* `diag_ext_resolves_more`: without amalgamation the exterior can resolve an inside target that
-  the interface does not carry (N-r2's `diagS`): a supplied correlation does the work.  The
-  criterion is then sound but not complete, and the correlation is a premise to establish, not a
-  consequence of the interface.
-
-Functional observability supplies none of these assembly premises; the interface, `compat` and
-`Amalg` must be established for the actual family.
+* If the target is a function of the interface value, the outside part resolves it (`ext_resolves_of_iface`).
+* Under amalgamation (`Cascade.Assembly.Amalg`) the converse holds (`ext_resolves_iff_iface`).
+* Without amalgamation the outside part can resolve an inside target that the interface does not determine
+  (`diag_ext_resolves_more`, on `Cascade.Assembly.diagS`, whose interface has one point).
 -/
 
 namespace Cascade.Observation.Views.InterfaceRecovery
@@ -40,7 +26,6 @@ theorem ext_resolves_of_iface (S : PreSurgery Γ X Y I) (q : X → A)
   apply hq m hm m' hm'
   rw [S.compat m hm, S.compat m' hm', ho]
 
-/-- **Exterior resolution of an inside target is interface factorization, under amalgamation.** -/
 theorem ext_resolves_iff_iface (S : PreSurgery Γ X Y I) (hA : Amalg S) (q : X → A) :
     Resolves Γ S.out (q ∘ S.ins) ↔
       ∀ m ∈ Γ, ∀ m' ∈ Γ, S.ι (S.ins m) = S.ι (S.ins m') → q (S.ins m) = q (S.ins m') := by
@@ -51,9 +36,6 @@ theorem ext_resolves_iff_iface (S : PreSurgery Γ X Y I) (hA : Amalg S) (q : X �
   simp only [Function.comp] at this
   rw [← e1]; exact this
 
-/-- **Without amalgamation the exterior can carry more than the interface.**  On N-r2's diagonal
-family with a one-point interface, the outside reading resolves the inside value, which the
-interface does not determine. -/
 theorem diag_ext_resolves_more :
     Resolves diag diagS.out (id ∘ diagS.ins) ∧
       ¬ (∀ m ∈ diag, ∀ m' ∈ diag, diagS.ι (diagS.ins m) = diagS.ι (diagS.ins m') →

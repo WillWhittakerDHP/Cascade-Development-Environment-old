@@ -1,10 +1,19 @@
 import Mathlib
 
 /-!
-# Correcting a past step (B051, Setting D)
+# Correcting a past step
 
-A history is a list of operations `Q → Q`, run left to right from `q0`.
-Correcting position `k` to `o` is `ops.set k o`.
+A history is a list of operations `Q → Q`, run left to right from `q0`.  Correcting position `k` to `o` is
+`ops.set k o`.
+
+If the position `k` is known in advance, the state before it and the composite of the later operations answer every
+correction there, whatever the length (`run_set`).
+
+If any position may be named the record grows, already for `Q = Bool` with the operations `id` and `not`.  The final
+result together with the table of all corrections determines the history (`tableExt_injective`), so a record of both has
+at least `2 ^ n` states for histories of length `n` (`record_card_ge_ext`).  The table alone determines it up to
+complementing every flag (`table_eq_table`), and outright iff `n` is even (`table_injective_iff_even`).  A record of the
+table has at least `2 ^ n` states for histories of length `n + 1` (`record_card_ge_table`).
 -/
 
 namespace Cascade.Withdrawal.Revision
@@ -14,29 +23,12 @@ variable {Q : Type*}
 /-- Run a list of operations left to right. -/
 def run (ops : List (Q → Q)) (q : Q) : Q := ops.foldl (fun q f => f q) q
 
-/-- D1: replacing position `k < length` by `o` gives
-`(later ops) ∘ o` applied to the state before `k`. -/
 theorem run_set (ops : List (Q → Q)) {k : ℕ} (hk : k < ops.length) (o : Q → Q) (q : Q) :
     run (ops.set k o) q = run (ops.drop (k + 1)) (o (run (ops.take k) q)) := by
   rw [List.set_eq_take_append_cons_drop, if_pos hk]
   simp [run, List.foldl_append]
 
-/-- The fixed-position record: state before `k` and composition of the later operations. -/
-def fixedRecord (ops : List (Q → Q)) (k : ℕ) (q0 : Q) : Q × (Q → Q) :=
-  (run (ops.take k) q0, run (ops.drop (k + 1)))
-
-/-- D1: the fixed-position record answers every correction at `k`. -/
-theorem fixedRecord_suffices (ops : List (Q → Q)) {k : ℕ} (hk : k < ops.length) (q0 : Q)
-    (o : Q → Q) :
-    run (ops.set k o) q0 = (fixedRecord ops k q0).2 (o (fixedRecord ops k q0).1) :=
-  run_set ops hk o q0
-
-/-- D1: the record space has `card Q * card Q ^ card Q` elements, independent of the length. -/
-theorem fixedRecord_card [Fintype Q] [DecidableEq Q] :
-    Fintype.card (Q × (Q → Q)) = Fintype.card Q * Fintype.card Q ^ Fintype.card Q := by
-  simp [Fintype.card_prod]
-
-/-! ## D2: any position may be named, `Q = Bool`, operations `id` / `not`. -/
+/-! ## Any position may be named: `Q = Bool`, operations `id` and `not` -/
 
 /-- Flag `true` encodes `not`, `false` encodes `id`. -/
 def opOf (b : Bool) : Bool → Bool := if b then (fun x => !x) else id
@@ -79,14 +71,12 @@ lemma table_self {n : ℕ} (q0 : Bool) (h : Fin n → Bool) (k : Fin n) :
   have : opOf (h k) = (opsOf h)[(k : ℕ)] := by simp [opsOf]
   rw [table, this, List.set_getElem_self]; rfl
 
-/-- Every entry of the table: `final ⊕ h k ⊕ b`. -/
 theorem table_eq {n : ℕ} (q0 : Bool) (h : Fin n → Bool) (k : Fin n) (b : Bool) :
     table q0 h k b = (final q0 h ^^ h k ^^ b) := by
   have h1 := table_self q0 h k
   have h2 := table_true q0 h k
   cases hb : b <;> cases hk : h k <;> rw [hk] at h1 <;> simp_all
 
-/-- The table alone determines the history up to complementing every flag. -/
 theorem table_eq_table {n : ℕ} (q0 : Bool) {h h' : Fin n → Bool}
     (he : table q0 h = table q0 h') : h = h' ∨ h' = fun i => !h i := by
   have key : ∀ k, (final q0 h ^^ h k) = (final q0 h' ^^ h' k) := by
@@ -98,7 +88,6 @@ theorem table_eq_table {n : ℕ} (q0 : Bool) {h h' : Fin n → Bool}
   · right; funext k; have := key k
     cases a : final q0 h <;> cases b : final q0 h' <;> simp_all
 
-/-- D2 (extended table, including the uncorrected result): injective in the history. -/
 theorem tableExt_injective {n : ℕ} (q0 : Bool) :
     Function.Injective (fun h : Fin n → Bool => (final q0 h, table q0 h)) := by
   intro h h' he
@@ -107,25 +96,13 @@ theorem tableExt_injective {n : ℕ} (q0 : Bool) :
   have := congrFun (congrFun he.2 k) false
   simpa [table_eq, he.1] using this
 
-/-- D2, record bound: any record answering the uncorrected result and every correction
-`(k, o)` has at least `2 ^ n` states. -/
 theorem record_card_ge_ext {n : ℕ} (q0 : Bool) {σ : Type*} [Fintype σ]
     (rec : (Fin n → Bool) → σ) (read : σ → Bool × (Fin n → Bool → Bool))
     (hread : ∀ h, read (rec h) = (final q0 h, table q0 h)) :
     2 ^ n ≤ Fintype.card σ := by
-  have hinj : Function.Injective rec := by
-    intro h h' he
-    apply tableExt_injective q0
-    simp only
-    rw [← hread, ← hread, he]
-  simpa using Fintype.card_le_of_injective _ hinj
+  simpa using Fintype.card_le_of_injective rec (Function.Injective.of_comp (f := read)
+    (by simpa only [Function.comp_def, hread] using tableExt_injective q0))
 
-/-- D2 boundary: the correction table alone is NOT injective in general (n = 1). -/
-theorem table_not_injective_one :
-    table true (fun _ : Fin 1 => false) = table true (fun _ : Fin 1 => true) := by decide
-
-/-- D2, record bound for the correction table alone: `2 ^ n` states for histories of
-length `n + 1` (the table pins the history down once its first flag is fixed). -/
 theorem record_card_ge_table {n : ℕ} (q0 : Bool) {σ : Type*} [Fintype σ]
     (rec : (Fin (n + 1) → Bool) → σ) (read : σ → Fin (n + 1) → Bool → Bool)
     (hread : ∀ h, read (rec h) = table q0 h) :
@@ -164,14 +141,12 @@ lemma run_map_not (L : List Bool) (x : Bool) :
 lemma opsOf_eq {n : ℕ} (h : Fin n → Bool) : opsOf h = (List.ofFn h).map opOf := by
   simp [opsOf, List.map_ofFn]; rfl
 
-/-- Complementing every flag changes the final result exactly when `n` is odd. -/
 theorem final_compl {n : ℕ} (q0 : Bool) (h : Fin n → Bool) :
     final q0 (fun i => !h i) = (final q0 h ^^ decide (Odd n)) := by
   have : List.ofFn (fun i => !h i) = (List.ofFn h).map (fun b => !b) := by
     simp [List.map_ofFn]; rfl
   simp only [final, opsOf_eq, this, run_map_not, List.length_ofFn]
 
-/-- D2 exact: the correction table alone is injective in the history iff `n` is even. -/
 theorem table_injective_iff_even {n : ℕ} (q0 : Bool) :
     Function.Injective (table (n := n) q0) ↔ Even n := by
   constructor

@@ -1,11 +1,18 @@
 import Organization.Language.RivalTranslation
 
-/-! RR-09. An attribute-supply contract for the rival, separate from the freely attributed family. -/
+/-!
+# Attributes supplied by owner
+
+`Organization.Language.RivalTranslation.rivalFam` attributes the completions of the translated presentation freely.
+Here the attribution must give attribute 0 to every leaf of certain owners (`Supplies`).  The landing is then certainly
+in `S` iff these include every owner the landing may have (`certain_iff_owners`); under the full premises this is
+owner 4 alone (`full_iff`).
+-/
 namespace Cascade.Organization.Rival.PossibleAnswers.AttributeSupply
 open Cascade.Language Cascade.Language.Completions _root_.Form
 open _root_.Organization.Rival Organization.Integrated Organization.Language.RivalTranslation
 
-/-- Every leaf owned by a required owner must have attribute zero. Other incidence is free. -/
+/-- Every leaf of an owner in `K` has attribute 0. -/
 def Supplies (K : Nat → Prop) (G : Comp) (α : Nat → Nat → Prop) : Prop :=
   ∀ a ∈ G.leaves, ∀ o, G.owner a = some o → K o → α 0 a
 

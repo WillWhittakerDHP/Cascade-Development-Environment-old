@@ -3,20 +3,15 @@ import CascadeMemory.Standin.Representatives.WitnessFamilies
 open Cascade.Representatives (Poss)
 
 
-/-! # Critique of yf3q6x7e (B017, critic-2)
+/-!
+# Witness families: withdrawal, the two negations and nested histories
 
-1. A fresh witness family of `G ∩ e` survives withdrawal of `e` exactly when `e` preserved
-   the profile (`fresh_survives_withdrawal_iff`). So the card's "a fresh family does not
-   survive withdrawal" is the profile-loss phenomenon and nothing more; on the card's own
-   `CapExample` question class (where the cap preserves the profile) the fresh family
-   `{{a},{b}}` does survive (`CapFresh.survives`).
-2. The prose "a translation serves both negation readings only when the inapplicable region
-   misses the carrier" fails as a statement about witness families: one family can be a
-   witness family for both readings while `G ∩ un ≠ ∅` (`BothReadings.serves_both`).
-3. The argued step of §2: intersections of signed-join-closed sets are signed-join-closed,
-   and every signed up-set is signed-join-closed (`sjoinClosed_inter`, `signedUp_sjoinClosed`).
-4. The n5kb9nx2 reading of the cap: two families with the same profile on {contains a,
-   contains b} whose cap restrictions have different profiles (`CapUndetermined.undetermined`).
+* A witness family of `G ∩ e` is one of `G` exactly when `G ∩ e` and `G` have the same possible questions
+  (`fresh_survives_withdrawal_iff`); the family `{{0}, {1}}` for the cap of `CapExample` is one (`CapFresh.survives`).
+* One family can be a witness family for both readings of negation although the report is undetermined of a member of
+  the carrier (`BothReadings.serves_both`).
+* Two families with the same possible questions can differ in them after a cap (`CapUndetermined.undetermined`).
+* For nested histories `reuse` can exceed the largest `fresh` (`NestedGap.nested_gap`).
 -/
 
 namespace Cascade.Standin.Representatives.WitnessFamilies.Limits
@@ -26,7 +21,6 @@ open Set
 section General
 variable {M Q : Type*} {sat : M → Q → Prop} {Qs : Set Q}
 
-/-- A witness family of `G ∩ e` is a witness family of `G` iff `e` preserved the profile. -/
 theorem fresh_survives_withdrawal_iff {G e W : Set M} (hW : Witness sat Qs (G ∩ e) W) :
     Witness sat Qs G W ↔ Same sat Qs (G ∩ e) G := by
   constructor
@@ -37,7 +31,7 @@ theorem fresh_survives_withdrawal_iff {G e W : Set M} (hW : Witness sat Qs (G �
 
 end General
 
-/-! On the card's own cap question class, the fresh family survives withdrawal. -/
+/-! For the questions of `CapExample`, a witness family after the cap is one without it. -/
 namespace CapFresh
 open Examples.CapExample
 
@@ -49,8 +43,7 @@ theorem survives : Witness sat univ Examples.CapExample.G {{0}, {1}} :=
 
 end CapFresh
 
-/-! One family serving both negation readings although the inapplicable region meets the
-carrier: the report of `NegationExample` with the questions "contains i" only. -/
+/-! The report of `NegationExample`, with the questions "contains `i`" only. -/
 namespace BothReadings
 open Examples.NegationExample
 
@@ -67,7 +60,8 @@ theorem weak_carrier : weakNeg R Examples.NegationExample.G = {∅, {0, 1}} := b
   revert x; decide
 
 theorem serves_both :
-    Examples.NegationExample.G ∩ R.un ≠ ∅ ∧ strongNeg R Examples.NegationExample.G ≠ weakNeg R Examples.NegationExample.G ∧
+    Examples.NegationExample.G ∩ R.un ≠ ∅ ∧
+      strongNeg R Examples.NegationExample.G ≠ weakNeg R Examples.NegationExample.G ∧
       Witness Examples.CapExample.sat univ (strongNeg R Examples.NegationExample.G) {{0, 1}} ∧
       Witness Examples.CapExample.sat univ (weakNeg R Examples.NegationExample.G) {{0, 1}} := by
   refine ⟨un_meets, readings_differ, ?_, ?_⟩
@@ -79,20 +73,7 @@ theorem serves_both :
 
 end BothReadings
 
-section Signed
-variable {ι : Type*} {α : ι → Type*} [∀ i, LinearOrder (α i)]
-
-theorem sjoinClosed_inter {σ : ι → Bool} {A B : Set (∀ i, α i)}
-    (hA : SJoinClosed σ A) (hB : SJoinClosed σ B) : SJoinClosed σ (A ∩ B) :=
-  fun x hx y hy => ⟨hA x hx.1 y hy.1, hB x hx.2 y hy.2⟩
-
-theorem signedUp_sjoinClosed {σ : ι → Bool} {U : Set (∀ i, α i)}
-    (hU : ∀ x y, sle σ x y → x ∈ U → y ∈ U) : SJoinClosed σ U :=
-  fun x hx _ _ => hU x _ sle_sjoin_left hx
-
-end Signed
-
-/-! n5kb9nx2's determination fails for the cap on {contains a, contains b}. -/
+/-! The families `{{0, 1}}` and `CapExample.G` before and after the cap. -/
 namespace CapUndetermined
 open Examples.CapExample
 
@@ -114,9 +95,8 @@ theorem undetermined :
 
 end CapUndetermined
 
-/-! Nested histories do not give `reuse = max fresh`: members u = 0, v = 1, w = 2; questions
-q0 = {u, w}, q1 = {v, w}, q2 = {w}; histories E false = {u, v} ⊆ E true = {u, v, w}.
-fresh(E false) ≤ 2, fresh(E true) ≤ 1, but reuse ≥ 3 (so reuse = 3 = Σ fresh). -/
+/-! Members `0`, `1`, `2`; question `0` is true of `0` and `2`, question `1` of `1` and `2`, question `2` of `2` alone;
+the histories are `E false = {0, 1}` and `E true = {0, 1, 2}`. -/
 namespace NestedGap
 
 def sat (x q : Fin 3) : Prop :=
@@ -175,7 +155,6 @@ theorem reuse_ge : 3 ≤ reuse sat univ E NestedGap.G J := by
     intro x _; fin_cases x <;> assumption
   simpa using Finset.card_le_card hsub
 
-/-- Nested histories, yet reuse exceeds the largest fresh value. -/
 theorem nested_gap :
     E false ⊆ E true ∧ fresh sat univ E NestedGap.G false ≤ 2 ∧ fresh sat univ E NestedGap.G true ≤ 1 ∧
       3 ≤ reuse sat univ E NestedGap.G J :=

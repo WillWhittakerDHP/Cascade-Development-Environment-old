@@ -2,37 +2,28 @@ import Mathlib.Tactic
 import CascadeMemory.Dynamics.Runs.Returns
 import CascadeMemory.Histories.JointReturns.SharedOccurrences
 
-open Cascade.Dynamics.Runs (LTS Run Run.nil Run.cons Run.nil_iff Run.cons_iff Run.single Run.append run_append_iff)
-open Cascade.Histories.JointReturns (sync run_sync_iff joinable_iff exists_merge_iff proj proj_append proj_cons_neg proj_cons_pos proj_nil proj_of_all proj_proj)
-
+open Cascade.Dynamics.Bisimulation (LTS)
+open Cascade.Dynamics.Runs (Run Run.nil Run.cons Run.nil_iff Run.cons_iff Run.single Run.append run_append_iff)
+open Cascade.Histories.JointReturns (sync run_sync_iff joinable_iff exists_merge_iff proj proj_append proj_cons_neg
+  proj_cons_pos proj_nil proj_of_all proj_proj)
 
 /-!
-# A010 · When local returns make a return of the whole
+# When local returns make a return of the whole
 
-Nothing here is adopted.  Untimed synchronous composition (Hoare CSP) of two labelled transition
-systems `S` (alphabet `A`) and `T` (alphabet `B`); shared labels are those in both alphabets.
+Untimed synchronous composition (Hoare CSP) of two labelled transition systems `S` (alphabet `A`) and `T` (alphabet
+`B`); shared labels are those in both alphabets, and a label in neither is an inert step.
 
-**Provenance.**  The base (`LTS`, `Run`, `Run.nil_iff`, `Run.cons_iff`, `Run.single`,
-`Run.append`, `run_append_iff`, `sync`, `proj`, `proj_nil`, `proj_cons_pos`, `proj_cons_neg`,
-`run_sync_iff`, `proj_proj`, `proj_of_all`, `exists_merge_iff`, `joinable_iff`) is that of
-`Dynamics/Runs/Returns.lean` and `Histories/JointReturns/SharedOccurrences.lean`, imported
-here.  (This file first carried a copy of them, taken with statements and proofs unchanged from
-Cascade-Development-Environment commit `166b6d6fe010d55a2608a99d45c5cd3b2bdd877b` under the
-namespace `Research.A010.Joint`.)
-
-**New results.**
 1. `consistent_cut_iff`, `joint_occasion_iff`: a pair of local occasions (cut `a` of `u`, cut `b`
    of `v`) is a joint occasion iff the shared-event prefixes agree.
    `Examples.ComponentsReturnWholeNever.each_returns_whole_never`: each component returns, the whole
    never does.
 2. `joint_loop_iff`: local loops `p`, `q` give a joint loop projecting to `p^m`, `q^n` iff
-   `(proj B p)^m = (proj A q)^n`.  `joint_loop_of_common_root`; witnesses
+   `(proj B p)^m = (proj A q)^n`.  If the shared projections are powers `t^a` and `t^b` of one word, the loops
+   join after `b` turns of `p` and `a` turns of `q` (`joint_loop_of_common_root`).  Examples:
    `Examples.CommonRootPowers.once_no_twice_yes`,
-   `Examples.CommonRootPowers.no_powers_distinct_letters`,
    `Examples.CommonRootPowers.no_powers_swapped`.
-3. `pow_eq_pow_iff_comm`: for nonempty words, `(∃ m n ≥ 1, x^m = y^n) ↔ x ++ y = y ++ x`
-   (both directions proved); `exists_joint_loop_iff_comm` combines it with 2.
-4. `joint_loop_repeat`: a joint loop can be repeated any number of times (permitted repetition).
+3. `pow_eq_pow_iff_comm`: for nonempty words, `(∃ m n ≥ 1, x^m = y^n) ↔ x ++ y = y ++ x`;
+   `exists_joint_loop_iff_comm` combines it with 2.
 -/
 
 set_option autoImplicit false
@@ -41,15 +32,8 @@ namespace Cascade.Dynamics.Composition
 
 variable {X Y L : Type}
 
-/-! ## New in A010 -/
-
-
 /-! ### 1. Consistent cuts -/
 
-/-- **Consistent cut.**  Given component words `u` (over `A`) and `v` (over `B`) that agree on
-shared events, the cut at position `a` of `u` and position `b` of `v` is a cut of some joint word
-`w = w₁ ++ w₂` (with `w₁` projecting to the two prefixes and `w₂` to the two suffixes) iff the
-shared-event prefixes agree.  No hypothesis `a ≤ u.length`, `b ≤ v.length` is needed. -/
 theorem consistent_cut_iff (A B : L → Prop) [DecidablePred A] [DecidablePred B]
     {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b) (h : proj B u = proj A v) (a b : ℕ) :
     (∃ w w₁ w₂, w = w₁ ++ w₂ ∧ proj A w = u ∧ proj B w = v ∧
@@ -77,9 +61,6 @@ theorem consistent_cut_iff (A B : L → Prop) [DecidablePred A] [DecidablePred B
     · rw [proj_append, h11, h21, List.take_append_drop]
     · rw [proj_append, h12, h22, List.take_append_drop]
 
-/-- **A pair of local occasions is a joint occasion iff their shared-event prefixes agree** (run
-form).  The component runs pass through `xa` after `u.take a` and `yb` after `v.take b`; a joint run
-along a merge of `u` and `v` passes through `(xa, yb)` at the cut iff the shared prefixes agree. -/
 theorem joint_occasion_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x xa x' : X} {y yb y' : Y} {u v : List L}
     (hu : ∀ c ∈ u, A c) (hv : ∀ c ∈ v, B c) (h : proj B u = proj A v) (a b : ℕ)
@@ -103,7 +84,7 @@ theorem joint_occasion_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [Decid
     refine ⟨w₁, w₂, (run_sync_iff S T A B).2 ⟨h1 ▸ ru₁, h2 ▸ rv₁⟩,
       (run_sync_iff S T A B).2 ⟨h3 ▸ ru₂, h4 ▸ rv₂⟩, hA, hB, h1, h2⟩
 
-/-! Witness for 1: every label shared; each component returns, the whole never returns. -/
+/-! ### Components that return and a whole that does not -/
 namespace Examples.ComponentsReturnWholeNever
 
 /-- Every label is shared. -/
@@ -112,10 +93,10 @@ def all : Bool → Prop := fun _ => True
 instance : DecidablePred all := fun _ => isTrue trivial
 
 /-- `S`: `0 -false-> 1 -true-> 1`: it returns between cuts 1 and 2. -/
-def S : LTS (Fin 2) Bool := ⟨fun x a y => (x = 0 ∧ a = false ∧ y = 1) ∨ (x = 1 ∧ a = true ∧ y = 1)⟩
+def S : LTS (Fin 2) Bool := ⟨fun a x y => (x = 0 ∧ a = false ∧ y = 1) ∨ (x = 1 ∧ a = true ∧ y = 1)⟩
 
 /-- `T`: `0 -false-> 0 -true-> 1`: it returns between cuts 0 and 1. -/
-def T : LTS (Fin 2) Bool := ⟨fun x a y => (x = 0 ∧ a = false ∧ y = 0) ∨ (x = 0 ∧ a = true ∧ y = 1)⟩
+def T : LTS (Fin 2) Bool := ⟨fun a x y => (x = 0 ∧ a = false ∧ y = 0) ∨ (x = 0 ∧ a = true ∧ y = 1)⟩
 
 theorem proj_all (w : List Bool) : proj all w = w := proj_of_all all (fun _ _ => trivial)
 
@@ -163,10 +144,6 @@ theorem T_run2 {p : Fin 2} (h : Run T 0 [false, true] p) : p = 1 := by
   · exact absurd h (by decide)
   · exact h
 
-/-- **Each part returns; the whole never does.**  Along the common history `[false, true]`, `S` is at
-`1` after cuts 1 and 2, and `T` is at `0` after cuts 0 and 1.  A cut pair `(a, b)` is consistent iff
-`a = b` (all labels shared).  Every joint word with these projections (there is exactly one) visits
-no joint present twice at two distinct prefix positions. -/
 theorem each_returns_whole_never :
     (Run S 0 ([false, true].take 1) 1 ∧ Run S 0 ([false, true].take 2) 1) ∧
     (Run T 0 ([false, true].take 0) 0 ∧ Run T 0 ([false, true].take 1) 0) ∧
@@ -245,9 +222,6 @@ theorem _root_.Cascade.Dynamics.Runs.Run.lpow {S : LTS X L} {x : X} {p : List L}
   | zero => exact Run.nil x
   | succ m ih => rw [lpow_succ]; exact h.append ih
 
-/-- **Joint loop.**  Local loops `p` at `x` (over `A`) and `q` at `y` (over `B`) yield a joint loop
-at `(x, y)` whose projections are `p^m` and `q^n` iff `(proj B p)^m = (proj A q)^n`.  Holds for all
-`m n` (the target's `m, n ≥ 1` is not needed; `m = n = 0` gives the empty loop). -/
 theorem joint_loop_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x : X} {y : Y} {p q : List L} (hp : ∀ a ∈ p, A a) (hq : ∀ b ∈ q, B b)
     (rp : Run S x p x) (rq : Run T y q y) (m n : ℕ) :
@@ -257,8 +231,6 @@ theorem joint_loop_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [Decidable
   exact joinable_iff S T A B (fun a ha => hp a (mem_of_mem_lpow ha))
     (fun b hb => hq b (mem_of_mem_lpow hb)) (rp.lpow m) (rq.lpow n)
 
-/-- **Common root.**  If the shared projections are powers `t^a` and `t^b` of one word, the loops
-join after `b` turns of `p` and `a` turns of `q`. -/
 theorem joint_loop_of_common_root (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x : X} {y : Y} {p q t : List L} (hp : ∀ c ∈ p, A c) (hq : ∀ c ∈ q, B c)
     (rp : Run S x p x) (rq : Run T y q y) {a b : ℕ}
@@ -267,7 +239,7 @@ theorem joint_loop_of_common_root (S : LTS X L) (T : LTS Y L) (A B : L → Prop)
   (joint_loop_iff S T A B hp hq rp rq b a).2 (by
     rw [ha, hb, ← lpow_mul, ← lpow_mul, Nat.mul_comm])
 
-/-! ### 3. Equal powers iff commuting words (Lyndon–Schützenberger, the part needed here) -/
+/-! ### 3. Equal powers iff commuting words (Lyndon–Schützenberger) -/
 
 theorem lpow_append_comm {x y : List L} (h : x ++ y = y ++ x) (k : ℕ) :
     lpow x k ++ y = y ++ lpow x k := by
@@ -280,14 +252,11 @@ theorem lpow_comm_lpow {x y : List L} (h : x ++ y = y ++ x) (k l : ℕ) :
     lpow x k ++ lpow y l = lpow y l ++ lpow x k :=
   (lpow_append_comm (lpow_append_comm h k).symm l).symm
 
-/-- Commuting words have equal powers: `x^|y| = y^|x|`. -/
 theorem lpow_eq_of_comm {x y : List L} (h : x ++ y = y ++ x) :
     lpow x y.length = lpow y x.length :=
   List.append_inj_left' (lpow_comm_lpow h _ _)
     (by rw [length_lpow, length_lpow, Nat.mul_comm])
 
-/-- **Equal positive powers force commutation.**  With `z = x^m = y^n` and `Z = z z`, both `xy` and
-`yx` are the prefix of `Z` of length `|x| + |y|`. -/
 theorem comm_of_lpow_eq {x y : List L} {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n)
     (h : lpow x m = lpow y n) : x ++ y = y ++ x := by
   set z := lpow x m with hzdef
@@ -316,7 +285,6 @@ theorem comm_of_lpow_eq {x y : List L} {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n)
     exact this
   rw [key x y xZ yZ hx hy, key y x yZ xZ hy hx, Nat.add_comm]
 
-/-- **Equal positive powers iff commuting** (for nonempty words). -/
 theorem pow_eq_pow_iff_comm {x y : List L} (hx : x ≠ []) (hy : y ≠ []) :
     (∃ m n, 1 ≤ m ∧ 1 ≤ n ∧ lpow x m = lpow y n) ↔ x ++ y = y ++ x := by
   constructor
@@ -325,7 +293,6 @@ theorem pow_eq_pow_iff_comm {x y : List L} (hx : x ≠ []) (hy : y ≠ []) :
     exact ⟨y.length, x.length, List.length_pos_iff.2 hy, List.length_pos_iff.2 hx,
       lpow_eq_of_comm h⟩
 
-/-- **Some positive powers of the local loops join iff their shared projections commute.** -/
 theorem exists_joint_loop_iff_comm (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x : X} {y : Y} {p q : List L} (hp : ∀ a ∈ p, A a) (hq : ∀ b ∈ q, B b)
     (rp : Run S x p x) (rq : Run T y q y) (hp' : proj B p ≠ []) (hq' : proj A q ≠ []) :
@@ -341,7 +308,7 @@ theorem exists_joint_loop_iff_comm (S : LTS X L) (T : LTS Y L) (A B : L → Prop
 
 namespace Examples.CommonRootPowers
 
-/-- A one-present system that permits every step. -/
+/-- A one-state system that permits every step. -/
 def U : LTS Unit (Fin 3) := ⟨fun _ _ _ => True⟩
 
 theorem run_U (w : List (Fin 3)) : Run U () w () := by
@@ -355,8 +322,6 @@ def B : Fin 3 → Prop := fun a => a ≠ 1
 instance : DecidablePred A := fun a => inferInstanceAs (Decidable (a ≠ 2))
 instance : DecidablePred B := fun a => inferInstanceAs (Decidable (a ≠ 1))
 
-/-- **One turn each does not join; two turns of `p` with one of `q` does.**  `p = [1, 0]` (one `s`),
-`q = [0, 2, 0]` (two `s`). -/
 theorem once_no_twice_yes :
     ¬ (∃ w, Run (sync U U A B) ((), ()) w ((), ()) ∧
         proj A w = lpow [1, 0] 1 ∧ proj B w = lpow [0, 2, 0] 1) ∧
@@ -368,18 +333,6 @@ theorem once_no_twice_yes :
   · rw [joint_loop_iff U U A B hp hq (run_U _) (run_U _)]; decide
   · rw [joint_loop_iff U U A B hp hq (run_U _) (run_U _)]; decide
 
-/-- **No powers join when the shared projections are distinct letters** (`[s]` against `[r]`). -/
-theorem no_powers_distinct_letters (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
-    ¬ ∃ w, Run (sync U U (fun _ => True) (fun _ => True)) ((), ()) w ((), ()) ∧
-        proj (fun _ => True) w = lpow [0] m ∧ proj (fun _ => True) w = lpow [1] n := by
-  rw [joint_loop_iff U U _ _ (fun _ _ => trivial) (fun _ _ => trivial) (run_U _) (run_U _)]
-  obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  rw [proj_of_all _ (fun _ _ => trivial), proj_of_all _ (fun _ _ => trivial), lpow_succ, lpow_succ]
-  simp
-
-/-- **No powers join when the shared projections are `[s, r]` and `[r, s]`** (they do not
-commute), from `exists_joint_loop_iff_comm`. -/
 theorem no_powers_swapped :
     ¬ ∃ m n, 1 ≤ m ∧ 1 ≤ n ∧
       ∃ w, Run (sync U U (fun _ => True) (fun _ => True)) ((), ()) w ((), ()) ∧
@@ -389,24 +342,5 @@ theorem no_powers_swapped :
   decide
 
 end Examples.CommonRootPowers
-
-/-! ### 4. Repeatability -/
-
-/-- **A joint loop is repeatable (permitted repetition).**  If `w` is a joint loop at `(x, y)`
-projecting to `p^m` and `q^n`, then `w^k` is a joint loop projecting to `p^(m*k)` and `q^(n*k)`.
-
-This is *permission*, not compulsion: nothing forces the composite to take `w` again.  Forced
-repetition (every continuation from `(x, y)` repeats `w`) needs determinism of the joint step
-relation; it is not developed here (compare `periodic_of_return` in the source
-`Dynamics/Runs/Returns.lean`). -/
-theorem joint_loop_repeat (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
-    [DecidablePred B] {x : X} {y : Y} {w p q : List L} {m n : ℕ}
-    (hw : Run (sync S T A B) (x, y) w (x, y)) (hA : proj A w = lpow p m)
-    (hB : proj B w = lpow q n) (k : ℕ) :
-    Run (sync S T A B) (x, y) (lpow w k) (x, y) ∧
-      proj A (lpow w k) = lpow p (m * k) ∧ proj B (lpow w k) = lpow q (n * k) := by
-  refine ⟨hw.lpow k, ?_, ?_⟩
-  · rw [proj_lpow, hA, lpow_mul]
-  · rw [proj_lpow, hB, lpow_mul]
 
 end Cascade.Dynamics.Composition

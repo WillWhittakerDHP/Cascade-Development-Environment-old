@@ -3,28 +3,28 @@ import Mathlib
 import CascadeMemory.Feedback.Balance.LoopWellPosedness
 import CascadeMemory.Dynamics.Reactions.OrthogonalSteps
 
-open Cascade.Feedback.Balance (DownSlope SlopeAgg loopG residual_slope unified_exists_unique)
+open Cascade.Feedback.Balance (DownSlope SlopeAgg iterate_sub_fixed_le loopG residual_slope unified_exists_unique)
 open Cascade.Dynamics.Reactions (Consistent)
 open Cascade.Dynamics.Reactions.Compose (E2 Q par)
-
 
 /-!
 # Feedback warrants: loop transfer, scalar bracketing, broadcast multiplicity, residual relaxation
 
-Commission B031 (formalizer-2).  Builds on `B031.ResponseWarrants` (exp:98278f20…) and on verbatim
-excerpts of `B3A08.Feedback` / `B3A08.Step` (`A08Excerpts.lean`, from exp:65074903…).
-
-1. `LoopTransfer`: existence, `π`-determinacy, settling and necessity transfer across `loopEquiv`:
-   a question `π` on interconnected pairs is determined iff `x2 ↦ π (g1 u x2, x2)` is determined
-   on the loop set.  General form: any equivalence of admitted families that intertwines the questions.
-2. `Bracket`: a strictly increasing residual with `r a ≤ 0 ≤ r b` has exactly one zero, and it lies in
-   `[a, b]`; exported for the scalar loop under the net-slope hypotheses (`c h < m`), as `Settles` and
-   a band `Necessarily`, with the converse (`band_iff_residual_signs`).
+1. `LoopTransfer`: the interconnection and its loop have the same set of answers to every question (`image_interB`), so
+   existence, `π`-determinacy, settling and necessity agree: a question `π` on interconnected pairs is determined iff
+   `x2 ↦ π (g1 u x2, x2)` is determined on the loop set.  Determinacy of the `x1`-question does not give that of the
+   `x2`-question (`fst_determined_snd_not`).
+2. `Bracket`: a continuous, strictly increasing residual with `r a ≤ 0 ≤ r b` has exactly one zero, and it lies in
+   `[a, b]` (`existsUnique_zero_of_signs`).  For the scalar loop under the net-slope hypotheses (`c h < m`) every
+   question is settled (`settles_loop`), and the balance lies in `[a, b]` iff the residual has these signs
+   (`band_iff_residual_signs`).
 3. `Multiplicity`: two components `a / b` and `b / a`, each total, whose broadcast composite has
-   exactly two consistent emission sets (`∅` and `{a, b}`) at the empty stimulus; and the loopEquiv
-   form on `Bool` (identity loop: two balances; negation loop: none).
+   exactly two consistent emission sets (`∅` and `{a, b}`) at the empty stimulus (`whole_two`); with `Compose.P` in
+   place of `a / b` it has none (`Compose.whole_none`).  As loops on `Bool`, the identity loop has two balances and the
+   negation loop none.
 4. `Relaxation`: `s ↦ s - κ r s` with lower slope `μ = m - c h > 0`, upper slope `L`, `0 < κ`,
-   `κ L ≤ 1` is a `(1 - κ μ)`-contraction; iterates converge geometrically to the balance.
+   `κ L ≤ 1` is a `(1 - κ μ)`-contraction; its fixed points are the balances and its iterates converge
+   geometrically to the balance.
 -/
 
 set_option autoImplicit false
@@ -37,46 +37,7 @@ open Function Filter Topology ResponseWarrants
 
 section LoopTransfer
 
-variable {U A A' Ans : Type*}
-
-/-- Existence transfers along an equivalence of admitted families. -/
-theorem existence_congr_equiv {R : U → A → Prop} {R' : U → A' → Prop} {u v : U}
-    (e : B R u ≃ B R' v) : Existence R u ↔ Existence R' v := by
-  unfold Existence
-  rw [← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort]
-  exact e.nonempty_congr
-
-/-- **Determinacy transfers along an equivalence of admitted families that intertwines the
-questions**: if `π x = π' (e x)` on the family, `π` is determined at `u` iff `π'` is at `v`. -/
-theorem determines_congr_equiv {R : U → A → Prop} {R' : U → A' → Prop} {u v : U}
-    {π : A → Ans} {π' : A' → Ans} (e : B R u ≃ B R' v) (hπ : ∀ x : B R u, π x = π' (e x)) :
-    Determines R π u ↔ Determines R' π' v := by
-  constructor
-  · intro h x hx y hy
-    have h1 := hπ (e.symm ⟨x, hx⟩)
-    have h2 := hπ (e.symm ⟨y, hy⟩)
-    simp only [Equiv.apply_symm_apply] at h1 h2
-    rw [← h1, ← h2]
-    exact h _ (e.symm ⟨x, hx⟩).2 _ (e.symm ⟨y, hy⟩).2
-  · intro h x hx y hy
-    rw [hπ ⟨x, hx⟩, hπ ⟨y, hy⟩]
-    exact h _ (e ⟨x, hx⟩).2 _ (e ⟨y, hy⟩).2
-
-theorem settles_congr_equiv {R : U → A → Prop} {R' : U → A' → Prop} {u v : U}
-    {π : A → Ans} {π' : A' → Ans} (e : B R u ≃ B R' v) (hπ : ∀ x : B R u, π x = π' (e x)) :
-    Settles R π u ↔ Settles R' π' v :=
-  and_congr (existence_congr_equiv e) (determines_congr_equiv e hπ)
-
-theorem necessarily_congr_equiv {R : U → A → Prop} {R' : U → A' → Prop} {u v : U}
-    {π : A → Ans} {π' : A' → Ans} (e : B R u ≃ B R' v) (hπ : ∀ x : B R u, π x = π' (e x))
-    (P : Ans → Prop) : Necessarily R π P u ↔ Necessarily R' π' P v := by
-  constructor
-  · intro h x hx
-    have h1 := hπ (e.symm ⟨x, hx⟩)
-    simp only [Equiv.apply_symm_apply] at h1
-    rw [← h1]; exact h _ (e.symm ⟨x, hx⟩).2
-  · intro h x hx
-    rw [hπ ⟨x, hx⟩]; exact h _ (e ⟨x, hx⟩).2
+variable {U Ans : Type*}
 
 variable {X1 X2 : Type*}
 
@@ -88,54 +49,33 @@ def interB (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) : U → X1 × 
 def loopB (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) : U → X2 → Prop :=
   fun u x2 => x2 ∈ loopSet g1 R2 u
 
-/-- `loopEquiv` is an equivalence of the admitted families `B (interB g1 R2) u ≃ B (loopB g1 R2) u`
-(the same sets), and it intertwines a question with its pull-back to the loop variable. -/
-theorem loopEquiv_intertwines (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (π : X1 × X2 → Ans) (p : B (interB g1 R2) u) :
-    π p = π (g1 u (loopEquiv g1 R2 u p).1, (loopEquiv g1 R2 u p).1) := by
-  obtain ⟨⟨a, b⟩, h1, h2⟩ := p
-  simp only at h1
-  subst h1
-  rfl
+theorem image_interB (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) (π : X1 × X2 → Ans) :
+    π '' B (interB g1 R2) u = (fun x2 => π (g1 u x2, x2)) '' B (loopB g1 R2) u := by
+  ext a
+  constructor
+  · rintro ⟨⟨x, b⟩, ⟨e, h⟩, rfl⟩
+    obtain rfl : x = g1 u b := e
+    exact ⟨b, h, rfl⟩
+  · rintro ⟨b, h, rfl⟩
+    exact ⟨(g1 u b, b), ⟨rfl, h⟩, rfl⟩
 
-/-- **Loop transfer of determinacy**: a question `π` on interconnected pairs is determined at `u`
-iff the pulled-back question `x2 ↦ π (g1 u x2, x2)` is determined on the loop set. -/
-theorem determines_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (π : X1 × X2 → Ans) :
-    Determines (interB g1 R2) π u ↔ Determines (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) u :=
-  determines_congr_equiv (loopEquiv g1 R2 u) (loopEquiv_intertwines g1 R2 u π)
+theorem determines_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) (π : X1 × X2 → Ans) :
+    Determines (interB g1 R2) π u ↔ Determines (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) u := by
+  rw [determines_iff_image_subsingleton, image_interB, ← determines_iff_image_subsingleton]
 
 theorem existence_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) :
-    Existence (interB g1 R2) u ↔ Existence (loopB g1 R2) u :=
-  existence_congr_equiv (loopEquiv g1 R2 u)
+    Existence (interB g1 R2) u ↔ Existence (loopB g1 R2) u := by
+  rw [existence_iff_image id, image_interB, ← existence_iff_image]
 
-theorem settles_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (π : X1 × X2 → Ans) :
-    Settles (interB g1 R2) π u ↔ Settles (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) u :=
-  settles_congr_equiv (loopEquiv g1 R2 u) (loopEquiv_intertwines g1 R2 u π)
+theorem settles_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) (π : X1 × X2 → Ans) :
+    Settles (interB g1 R2) π u ↔ Settles (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) u := by
+  rw [settles_iff_image, image_interB, ← settles_iff_image]
 
-theorem necessarily_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (π : X1 × X2 → Ans) (P : Ans → Prop) :
-    Necessarily (interB g1 R2) π P u ↔
-      Necessarily (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) P u :=
-  necessarily_congr_equiv (loopEquiv g1 R2 u) (loopEquiv_intertwines g1 R2 u π) P
+theorem necessarily_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) (π : X1 × X2 → Ans)
+    (P : Ans → Prop) :
+    Necessarily (interB g1 R2) π P u ↔ Necessarily (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) P u := by
+  rw [necessarily_iff_image, image_interB, ← necessarily_iff_image]
 
-/-- Special case: a question that reads only the loop variable `x2`. -/
-theorem determines_interB_snd_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (f : X2 → Ans) :
-    Determines (interB g1 R2) (fun p => f p.2) u ↔ Determines (loopB g1 R2) f u :=
-  determines_interB_iff g1 R2 u (fun p => f p.2)
-
-/-- Special case: a question that reads only `x1`; it becomes `f ∘ g1 u` on the loop set. -/
-theorem determines_interB_fst_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (f : X1 → Ans) :
-    Determines (interB g1 R2) (fun p => f p.1) u ↔
-      Determines (loopB g1 R2) (fun x2 => f (g1 u x2)) u :=
-  determines_interB_iff g1 R2 u (fun p => f p.1)
-
-/-- Adverse case: determinacy of the `x1`-question does not transfer to the `x2`-question.
-`g1` constant, `R2` everything: the interconnection is `{(0, false), (0, true)}`; `fst` is
-determined, `snd` is not. -/
 theorem fst_determined_snd_not :
     Determines (interB (fun (_ : Unit) (_ : Bool) => (0 : ℕ)) (fun _ _ _ => True)) Prod.fst () ∧
       ¬ Determines (interB (fun (_ : Unit) (_ : Bool) => (0 : ℕ)) (fun _ _ _ => True))
@@ -155,16 +95,12 @@ end LoopTransfer
 
 section Bracket
 
-/-- **Bracketing on an interval**: a continuous residual, strictly increasing on `[a, b]`, with
-`r a ≤ 0 ≤ r b` has exactly one zero in `[a, b]`. -/
 theorem existsUnique_zero_Icc {r : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
     (hc : ContinuousOn r (Set.Icc a b)) (hm : StrictMonoOn r (Set.Icc a b))
     (ha : r a ≤ 0) (hb : 0 ≤ r b) : ∃! s, s ∈ Set.Icc a b ∧ r s = 0 := by
   obtain ⟨s, hs, hrs⟩ := intermediate_value_Icc hab hc ⟨ha, hb⟩
   exact ⟨s, ⟨hs, hrs⟩, fun s' ⟨hs', hrs'⟩ => hm.injOn hs' hs (hrs'.trans hrs.symm)⟩
 
-/-- **Global bracketing**: a strictly increasing continuous residual with `r a ≤ 0 ≤ r b` has
-exactly one zero on the whole line, and every zero lies in `[a, b]` (no `a ≤ b` needed). -/
 theorem existsUnique_zero_of_signs {r : ℝ → ℝ} {a b : ℝ} (hc : Continuous r)
     (hm : StrictMono r) (ha : r a ≤ 0) (hb : 0 ≤ r b) :
     (∃! s, r s = 0) ∧ ∀ s, r s = 0 → a ≤ s ∧ s ≤ b := by
@@ -173,12 +109,6 @@ theorem existsUnique_zero_of_signs {r : ℝ → ℝ} {a b : ℝ} (hc : Continuou
   have hab : a ≤ b := hm.le_iff_le.1 (ha.trans hb)
   obtain ⟨s, hs, hrs⟩ := intermediate_value_Icc hab hc.continuousOn ⟨ha, hb⟩
   exact ⟨⟨s, hrs, fun s' hs' => hm.injective (hs'.trans hrs.symm)⟩, loc⟩
-
-/-- Converse: if the (strictly increasing) residual vanishes at some `s ∈ [a, b]`, the end
-signs are `r a ≤ 0 ≤ r b`. -/
-theorem signs_of_zero_mem {r : ℝ → ℝ} {a b s : ℝ} (hm : Monotone r) (hs : r s = 0)
-    (has : a ≤ s) (hsb : s ≤ b) : r a ≤ 0 ∧ 0 ≤ r b :=
-  ⟨hs ▸ hm has, hs ▸ hm hsb⟩
 
 open Feedback.Balance
 
@@ -190,56 +120,25 @@ def loopR (pool tgt : ℝ → ℝ) (h : ℝ) : ℝ → ℝ → Prop := fun u s =
 theorem loopR_iff (u s : ℝ) : loopR pool tgt h u s ↔ loopG pool tgt h u s = 0 := by
   simp only [loopR, loopG, sub_eq_zero]
 
-/-- Under the net-slope hypotheses the residual is continuous and strictly increasing. -/
 theorem loopG_strictMono (hS : SlopeAgg pool m) (hd : DownSlope tgt c) (hh : 0 ≤ h)
     (hgain : c * h < m) (u : ℝ) : StrictMono (loopG pool tgt h u) := fun a b hab => by
   have := residual_slope hS hd hh u hab.le
   have : 0 < (m - c * h) * (b - a) := mul_pos (by linarith) (by linarith)
   linarith
 
-theorem loopG_continuous (hS : SlopeAgg pool m) (hc : Continuous tgt) (u : ℝ) :
-    Continuous (loopG pool tgt h u) :=
-  hS.cont.sub (hc.comp (continuous_const.sub (continuous_const.mul continuous_id)))
+theorem settles_loop (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c) (hh : 0 ≤ h)
+    (hgain : c * h < m) {Ans : Type*} (π : ℝ → Ans) : Settles (loopR pool tgt h) π u :=
+  let ⟨s, hs, hu⟩ := unified_exists_unique hS hc hd hh hgain u
+  ⟨⟨s, hs⟩, fun x hx y hy => by rw [hu x hx, hu y hy]⟩
 
-/-- **Scalar bracketing export.** Under `SlopeAgg pool m`, continuous `tgt` with downward slope at
-most `c`, `h ≥ 0` and `c h < m`: if the residual `pool s - tgt (u - h s)` is `≤ 0` at `a` and
-`≥ 0` at `b`, the loop has exactly one balance at `u` and it lies in `[a, b]`. -/
-theorem loop_bracket (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
-    (hh : 0 ≤ h) (hgain : c * h < m) {a b : ℝ}
-    (ha : loopG pool tgt h u a ≤ 0) (hb : 0 ≤ loopG pool tgt h u b) :
-    (∃! s, pool s = tgt (u - h * s)) ∧ ∀ s, pool s = tgt (u - h * s) → a ≤ s ∧ s ≤ b := by
-  obtain ⟨⟨s, hs, hu⟩, loc⟩ := existsUnique_zero_of_signs (loopG_continuous (h := h) hS hc u)
-    (loopG_strictMono hS hd hh hgain u) ha hb
-  refine ⟨⟨s, (loopR_iff u s).2 hs, fun s' hs' => hu s' ((loopR_iff u s').1 hs')⟩,
-    fun s' hs' => loc s' ((loopR_iff u s').1 hs')⟩
-
-/-- The same, in the response-warrant vocabulary: every question is settled, and the band
-`[a, b]` holds necessarily. -/
-theorem loop_bracket_warrants (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
-    (hh : 0 ≤ h) (hgain : c * h < m) {a b : ℝ}
-    (ha : loopG pool tgt h u a ≤ 0) (hb : 0 ≤ loopG pool tgt h u b) {Ans : Type*}
-    (π : ℝ → Ans) :
-    Settles (loopR pool tgt h) π u ∧
-      Necessarily (loopR pool tgt h) id (fun v => a ≤ v ∧ v ≤ b) u := by
-  obtain ⟨⟨s, hs, huniq⟩, loc⟩ := loop_bracket (u := u) hS hc hd hh hgain ha hb
-  refine ⟨⟨⟨s, hs⟩, fun x hx y hy => ?_⟩, fun x hx => loc x hx⟩
-  rw [huniq x hx, huniq y hy]
-
-/-- **Scalar band criterion** (the interval analogue of `ResponseWarrants.band_iff`): under the
-net-slope hypotheses, the band `[a, b]` holds for every balance iff the residual is `≤ 0` at `a`
-and `≥ 0` at `b`.  Two residual evaluations decide the band without solving the loop. -/
 theorem band_iff_residual_signs (hS : SlopeAgg pool m) (hc : Continuous tgt)
     (hd : DownSlope tgt c) (hh : 0 ≤ h) (hgain : c * h < m) (a b : ℝ) :
     Necessarily (loopR pool tgt h) id (fun v => a ≤ v ∧ v ≤ b) u ↔
       loopG pool tgt h u a ≤ 0 ∧ 0 ≤ loopG pool tgt h u b := by
-  constructor
-  · intro hN
-    obtain ⟨s, hs, -⟩ := unified_exists_unique hS hc hd hh hgain u
-    have hband := hN s hs
-    exact signs_of_zero_mem (loopG_strictMono hS hd hh hgain u).monotone
-      ((loopR_iff u s).1 hs) hband.1 hband.2
-  · rintro ⟨ha, hb⟩
-    exact (loop_bracket_warrants hS hc hd hh hgain ha hb id).2
+  have hm := loopG_strictMono hS hd hh hgain u
+  obtain ⟨s, hs, hu⟩ := unified_exists_unique hS hc hd hh hgain u
+  rw [← (loopR_iff u s).1 hs, hm.le_iff_le, hm.le_iff_le]
+  exact ⟨fun H => H s hs, fun H x hx => hu x hx ▸ H⟩
 
 end Bracket
 
@@ -253,7 +152,6 @@ open Classical in
 /-- Component `P`: `a / b` (emits `b` when `a` is present). -/
 noncomputable def P : Set E2 → Set E2 := fun S => if false ∈ S then {true} else ∅
 
-
 theorem P_total (E : Set E2) : ∃! G, Consistent Multiplicity.P E G := by
   classical
   by_cases ha : false ∈ E
@@ -266,9 +164,6 @@ theorem P_total (E : Set E2) : ∃! G, Consistent Multiplicity.P E G := by
       by_cases h : false ∈ E ∪ G <;> simp [Multiplicity.P, h] at this
     rw [hG]; simp [Multiplicity.P, ha, hg]
 
-/-! `Q` is B3-A08's `Compose.Q`, so its totality is `Cascade.Dynamics.Reactions.Compose.Q_total`. -/
-
-/-- **The composite's consistent steps at the empty stimulus are exactly `∅` and `{a, b}`.** -/
 theorem whole_consistent_iff (G : Set E2) :
     Consistent (par Multiplicity.P Q) ∅ G ↔ G = ∅ ∨ G = Set.univ := by
   classical
@@ -302,28 +197,8 @@ theorem whole_two :
     have : true ∈ (Set.univ : Set E2) := trivial
     rw [← h] at this; exact this
 
-/-- The two consistent steps, as a cardinality. -/
-theorem whole_card : Nat.card {G // Consistent (par Multiplicity.P Q) ∅ G} = 2 := by
-  classical
-  have e : {G // Consistent (par Multiplicity.P Q) ∅ G} ≃ Bool :=
-    { toFun := fun G => decide (true ∈ G.1)
-      invFun := fun b => if b then ⟨Set.univ, (whole_consistent_iff _).2 (Or.inr rfl)⟩
-        else ⟨∅, (whole_consistent_iff _).2 (Or.inl rfl)⟩
-      left_inv := by
-        rintro ⟨G, hG⟩
-        rcases (whole_consistent_iff G).1 hG with rfl | rfl
-        · simp
-        · simp
-      right_inv := by
-        intro b
-        cases b
-        · simp
-        · simp }
-  rw [Nat.card_congr e]; simp
-
 /-! ### The loopEquiv form on `Bool` -/
 
-/-- Identity loop: `g1 b := b`, `g2 a := a`. Every point balances: two balances. -/
 theorem id_loop_card :
     Nat.card (interconnect (fun (_ : Unit) (b : Bool) => b)
       (fun _ x1 x2 => x2 = (fun (_ : Unit) (a : Bool) => a) () x1) ()) = 2 := by
@@ -333,7 +208,6 @@ theorem id_loop_card :
     ext x; simp [Function.fixedPoints, Function.IsFixedPt]
   rw [this, Nat.card_univ]; simp
 
-/-- Negation loop: `g1 b := b`, `g2 a := !a`. No balance. -/
 theorem neg_loop_empty :
     interconnect (fun (_ : Unit) (b : Bool) => b)
       (fun _ x1 x2 => x2 = (fun (_ : Unit) (a : Bool) => !a) () x1) () = ∅ := by
@@ -356,8 +230,6 @@ variable {pool tgt : ℝ → ℝ} {m c h u L κ : ℝ}
 /-- One relaxation step `s ↦ s - κ (pool s - tgt (u - h s))`. -/
 def relax (pool tgt : ℝ → ℝ) (h u κ : ℝ) (s : ℝ) : ℝ := s - κ * loopG pool tgt h u s
 
-/-- **Contraction**: with residual slopes in `[m - c h, L]`, `0 < κ`, `κ L ≤ 1`, the step is a
-`(1 - κ (m - c h))`-contraction. -/
 theorem relax_contraction (hS : SlopeAgg pool m) (hd : DownSlope tgt c) (hh : 0 ≤ h)
     (hUp : ∀ a b, a ≤ b → loopG pool tgt h u b - loopG pool tgt h u a ≤ L * (b - a))
     (hκ : 0 < κ) (hκL : κ * L ≤ 1) (a b : ℝ) :
@@ -380,7 +252,6 @@ theorem relax_contraction (hS : SlopeAgg pool m) (hd : DownSlope tgt c) (hh : 0 
   · exact key a b hab
   · rw [abs_sub_comm, abs_sub_comm a b]; exact key b a hab
 
-/-- Fixed points of the relaxation are exactly the balances (`κ ≠ 0`). -/
 theorem relax_fixed_iff (hκ : κ ≠ 0) (s : ℝ) :
     relax pool tgt h u κ s = s ↔ pool s = tgt (u - h * s) := by
   simp only [relax, loopG]
@@ -392,32 +263,13 @@ theorem relax_fixed_iff (hκ : κ ≠ 0) (s : ℝ) :
     · linarith
   · intro e; rw [e]; ring
 
-/-- **Geometric rate**: `|s_n - s*| ≤ (1 - κ (m - c h))^n |s_0 - s*|`. -/
 theorem relax_rate (hS : SlopeAgg pool m) (hd : DownSlope tgt c) (hh : 0 ≤ h)
     (hUp : ∀ a b, a ≤ b → loopG pool tgt h u b - loopG pool tgt h u a ≤ L * (b - a))
     (hκ : 0 < κ) (hκL : κ * L ≤ 1) {sstar : ℝ} (hstar : pool sstar = tgt (u - h * sstar))
     (s₀ : ℝ) (n : ℕ) :
-    |(relax pool tgt h u κ)^[n] s₀ - sstar| ≤ (1 - κ * (m - c * h)) ^ n * |s₀ - sstar| := by
-  have hfix := (relax_fixed_iff (pool := pool) (tgt := tgt) (h := h) (u := u) hκ.ne' sstar).2 hstar
-  have hq : 0 ≤ 1 - κ * (m - c * h) := by
-    have lo := residual_slope hS hd hh u (show (0 : ℝ) ≤ 1 by norm_num)
-    have up := hUp 0 1 (by norm_num)
-    nlinarith
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    calc |relax pool tgt h u κ ((relax pool tgt h u κ)^[n] s₀) - sstar|
-        = |relax pool tgt h u κ ((relax pool tgt h u κ)^[n] s₀) - relax pool tgt h u κ sstar| := by
-          rw [hfix]
-      _ ≤ (1 - κ * (m - c * h)) * |(relax pool tgt h u κ)^[n] s₀ - sstar| :=
-          relax_contraction hS hd hh hUp hκ hκL _ _
-      _ ≤ (1 - κ * (m - c * h)) * ((1 - κ * (m - c * h)) ^ n * |s₀ - sstar|) :=
-          mul_le_mul_of_nonneg_left ih hq
-      _ = (1 - κ * (m - c * h)) ^ (n + 1) * |s₀ - sstar| := by ring
+    |(relax pool tgt h u κ)^[n] s₀ - sstar| ≤ (1 - κ * (m - c * h)) ^ n * |s₀ - sstar| :=
+  iterate_sub_fixed_le (relax_contraction hS hd hh hUp hκ hκL) ((relax_fixed_iff hκ.ne' _).2 hstar) s₀ n
 
-/-- **Convergence**: under the net-slope hypotheses (with continuous `tgt`, so a balance exists),
-the relaxation converges from every start to the unique balance. -/
 theorem relax_tendsto (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
     (hh : 0 ≤ h) (hgain : c * h < m)
     (hUp : ∀ a b, a ≤ b → loopG pool tgt h u b - loopG pool tgt h u a ≤ L * (b - a))
@@ -438,21 +290,8 @@ theorem relax_tendsto (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlo
   rw [Real.norm_eq_abs]
   exact relax_rate hS hd hh hUp hκ hκL hstar s₀ n
 
-/-- In the warrant vocabulary: the relaxation's fixed points are the loop family, and convergence
-settles every question (via `ResponseWarrants.determines_of_tendsto`). -/
-theorem relax_settles (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
-    (hh : 0 ≤ h) (hgain : c * h < m)
-    (hUp : ∀ a b, a ≤ b → loopG pool tgt h u b - loopG pool tgt h u a ≤ L * (b - a))
-    (hκ : 0 < κ) (hκL : κ * L ≤ 1) :
-    Settles (loopR pool tgt h) id u := by
-  obtain ⟨sstar, hstar, hconv⟩ := relax_tendsto hS hc hd hh hgain hUp hκ hκL
-  have hfix : Function.fixedPoints (relax pool tgt h u κ) = B (loopR pool tgt h) u := by
-    ext s; exact relax_fixed_iff hκ.ne' s
-  exact ⟨⟨sstar, hstar⟩, determines_of_tendsto (π := id) hfix hconv⟩
-
-/-- Hand example: `pool s = 2 s`, `tgt y = y` (monotone, `c = 0`), `h = 1`, `u = 3`: residual
-`3 s - 3`, slopes `μ = 2`, `L = 3`, `κ = 1/3`: one step reaches the balance `s = 1`
-(rate `1 - 2/3 = 1/3` is an upper bound, attained exactly `0` here since `κ L = 1`). -/
+/-- For `pool s = 2 s`, `tgt y = y`, `h = 1`, `u = 3` the residual is `3 s - 3`, and with `κ = 1/3` one step reaches the
+balance `s = 1`. -/
 example : relax (fun s => 2 * s) (fun y => y) 1 3 (1 / 3) 7 = 1 := by
   simp only [relax, loopG]; norm_num
 

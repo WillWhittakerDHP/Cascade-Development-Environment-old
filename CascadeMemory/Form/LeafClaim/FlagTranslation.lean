@@ -7,18 +7,18 @@ open Form.Pres.OneHolder (P)
 open Cascade.Form.LeafClaim.PortionFormulas (LVal)
 open Cascade.Form.LeafClaim.PortionFormulas.OneHolder (Gr Gr_completes)
 
+/-!
+# Shared-portion formulas and their translation to flags on holders
 
-/-! A fresh constrained-witness counterexample for the archived flag translation.
-The source grammar and the flag, point and existence-coupling definitions below
-are excerpts from the November 28 Same-Portion return (where the critic defined
-Rival0), LEAN/BookIISite/{Lang,Compile,Rival0}.lean. The leaf-feature meanings
-are from the November 27 Attachment return, LEAN/BookIIAttachment/{Support,Rival}.lean.
-The Integrated return of November 28 proved the family theorem for this compiler.
-Only the namespace, placement of lexical variables, and imports are adapted here.
-The fixture and comparison after the flag definitions are retrospective; the fixture graph and its
-completeness are `Cascade.Form.LeafClaim.PortionFormulas.OneHolder.Gr`, `Cascade.Form.LeafClaim.PortionFormulas.OneHolder.Gr_completes` and the leaf valuations' type
-`Cascade.Form.LeafClaim.PortionFormulas.LVal`, from the excerpts in
-`Form/LeafClaim/PortionFormulas.lean`. -/
+`SF` is a language of claims about a completion with a feature valuation of its leaves: that some portion of a referent
+has a feature, that one portion has two (`co`), and that one portion receives a connection from a referent and has given
+features (`same`).  Wherever connections end at leaves, each such formula has the truth of a claim of `QF`
+(`toQF_holds`).  `CodedFragment.cF0` and `CodedFragment.axioms0` translate such a formula into `Form.Lf`, with a flag
+at each open holder for each atom that needs one leaf to witness several things.  Even for a formula in the fragment
+`CodedFragment.frag0`, a completion and flags that satisfy the translation need not come from any feature valuation of
+that same completion (`no_fixed_graph_decoder`).
+-/
+
 namespace Cascade.Form.LeafClaim.FlagTranslation
 open _root_.Form _root_.Form.Pres
 def SomeSup (P : Pres) (G : Comp) (w : LVal) (a x : Nat) : Prop :=
@@ -28,7 +28,8 @@ def CoSup (P : Pres) (G : Comp) (w : LVal) (a b x : Nat) : Prop :=
 /-- One leaf of `r` receives a direct connection from `s` and carries every feature of `as`. -/
 def SameSiteL (P : Pres) (G : Comp) (w : LVal) (as : List Nat) (s r : Nat) : Prop :=
   ∃ f ∈ G.E, P.den G s f.1 ∧ P.den G r f.2 ∧ ∀ a ∈ as, w a f.2 = true
-/-- The source-level site language. -/
+/-- Shared-portion formulas: `some a x` says that a leaf of `x` has the feature `a`, `same as s r` that one leaf of `r`
+receives a connection from `s` and has all features of `as`, `co a b x` that one leaf of `x` has both `a` and `b`. -/
 inductive SF where
   | tt
   | ff
@@ -44,7 +45,7 @@ inductive SF where
 
 namespace SF
 
-/-- **The independent meaning** of a site formula in one situation. -/
+/-- Truth of a formula in one completion with a feature valuation. -/
 def holds (P : Pres) (G : Comp) (w : LVal) : SF → Prop
   | tt => True
   | ff => False
@@ -70,7 +71,7 @@ def names : SF → List Nat
   | and p q => names p ++ names q
   | or p q => names p ++ names q
 
-/-- The formula names only declared referents of `P` (its vocabulary is old). -/
+/-- The formula names only declared referents of `P`. -/
 def oldB (P : Pres) (φ : SF) : Bool := φ.names.all (fun x => decide (x ∈ P.refs))
 
 /-- The same-site atoms of a formula, with multiplicity. -/
@@ -89,8 +90,7 @@ def cos : SF → List (Nat × Nat × Nat)
   | or p q => cos p ++ cos q
   | _ => []
 
-/-- The number of site variables a formula can need: its co-witness atoms.  This is the
-compiler's site budget per open holder. -/
+/-- The number of co-witness atoms of a formula, with multiplicity. -/
 def sites (φ : SF) : Nat := φ.sames.length + φ.cos.length
 
 /-- The features a formula mentions. -/
@@ -104,27 +104,78 @@ def feats : SF → List Nat
   | _ => []
 
 end SF
+/-! ## The formulas in the language of portions -/
+
+section
+open PortionFormulas
+variable {P : Pres} {G : Comp} {w : LVal}
+
+/-- A shared-portion formula as a claim of the portion language; `same` becomes an incidence atom. -/
+def toQF : SF → QF
+  | .tt => .tt
+  | .ff => .ff
+  | .route S T n => .route S T n
+  | .ex x => .ex x
+  | .some a x => .exs x (.feat a)
+  | .co a b x => .exs x (.and (.feat a) (.feat b))
+  | .same as s r => .exs r (.and (.inFrom s) (as.foldr (fun a t => .and (.feat a) t) .tt))
+  | .not p => .not (toQF p)
+  | .and p q => .and (toQF p) (toQF q)
+  | .or p q => .or (toQF p) (toQF q)
+
+theorem feats_holds (as : List ℕ) (l : ℕ) :
+    (as.foldr (fun a t => LF.and (.feat a) t) .tt).holds P G w l ↔ ∀ a ∈ as, w a l = true := by
+  induction as with
+  | nil => simp [LF.holds]
+  | cons a as ih => simp [LF.holds, ih]
+
+theorem feats_names (as : List ℕ) : (as.foldr (fun a t => LF.and (.feat a) t) .tt).names = [] := by
+  induction as with
+  | nil => rfl
+  | cons a as ih => simpa [LF.names] using ih
+
+theorem toQF_holds (hE : ∀ e ∈ G.E, e.2 ∈ G.leaves) : ∀ χ : SF, (toQF χ).holds P G w ↔ χ.holds P G w
+  | .tt | .ff | .route _ _ _ | .ex _ | .some _ _ | .co _ _ _ => Iff.rfl
+  | .same as s r => by
+    simp only [toQF, QF.holds, LF.holds, feats_holds, SF.holds, SameSiteL]
+    constructor
+    · rintro ⟨_, _, hr, ⟨f, hf, hs, rfl⟩, h⟩; exact ⟨f, hf, hs, hr, h⟩
+    · rintro ⟨f, hf, hs, hr, h⟩; exact ⟨_, hE f hf, hr, ⟨f, hf, hs, rfl⟩, h⟩
+  | .not p => not_congr (toQF_holds hE p)
+  | .and p q => and_congr (toQF_holds hE p) (toQF_holds hE q)
+  | .or p q => or_congr (toQF_holds hE p) (toQF_holds hE q)
+
+theorem toQF_names : ∀ χ : SF, ∀ x ∈ (toQF χ).names, x ∈ χ.names
+  | .same as s r, x, h => by simpa [toQF, QF.names, LF.names, feats_names, SF.names, or_comm] using h
+  | .tt, _, h | .ff, _, h | .route _ _ _, _, h | .ex _, _, h | .some _ _, _, h | .co _ _ _, _, h => h
+  | .not p, x, h => toQF_names p x h
+  | .and p q, x, h | .or p q, x, h => by
+    simp only [toQF, QF.names, SF.names, List.mem_append] at h ⊢
+    exact h.imp (toQF_names p x) (toQF_names q x)
+
+end
+
 section
 variable (enc : Nat → Nat)
 
-/-- Support somewhere below `x`, at holder level (the critic's encoding). -/
+/-- Some holder in `x` has the feature `a`. -/
 def supC (Q : Pres) (a x : Nat) : Lf := Lf.disj ((Q.holdersBelow x).map (fun h => .atom (.attr (enc a) h)))
 
 /-- All features of `as` at the point `p`. -/
 def attrsAt (as : List Nat) (p : Nat) : Lf := Lf.conj (as.map (fun a => .atom (.attr (enc a) p)))
 
-/-- **Same site, compiled**: some point below `r` receives a direct connection from `s` and carries
-every feature of `as`. -/
+/-- Same site, compiled: some point below `r` receives a direct connection from `s` and carries every feature of
+`as`. -/
 def siteLfL (Q : Pres) (as : List Nat) (s r : Nat) : Lf :=
   Lf.disj (((Q.holdersBelow r).filter Q.isPoint).map
     (fun p => .and (.atom (.route [s] [p] 1)) (attrsAt enc as p)))
 
-/-- **Co-location, compiled**: some existing point below `x` carries both features. -/
+/-- Co-location, compiled: some existing point below `x` carries both features. -/
 def coLf (Q : Pres) (a b x : Nat) : Lf :=
   Lf.disj (((Q.holdersBelow x).filter Q.isPoint).map
     (fun p => .and (.atom (.ex p)) (.and (.atom (.attr (enc a) p)) (.atom (.attr (enc b) p)))))
 
-/-- A remainder attribute implies existence of its holder. -/
+/-- A holder that carries a feature of `fs` exists. -/
 def coupleC (Q : Pres) (fs : List Nat) : Lf :=
   Lf.conj (Q.holders.flatMap (fun h => fs.map (fun a => Lf.imp (.atom (.attr (enc a) h)) (.atom (.ex h)))))
 end
@@ -172,7 +223,8 @@ def axioms0 (P : Pres) (φ : SF) : Lf :=
     (Sh.flatMap (fun k => (Ch.filter (fun j => impSC k j)).map (fun j => Lf.imp (xs k h) (xc j h)))) ++
     (Ch.flatMap (fun k => (Ch.filter (fun j => impC k j)).map (fun j => Lf.imp (xc k h) (xc j h))))))
 
-/-- The fragment `F0`. -/
+/-- The source of each same-site atom is a point, and no open holder below the target of a same-site or co-location
+atom has a declared part. -/
 def frag0 (P : Pres) (φ : SF) : Bool :=
   φ.sames.all (fun t => P.isPoint t.2.1 && (opensBelow P t.2.2).all (fun h => !P.hasChild h)) &&
   φ.cos.all (fun t => (opensBelow P t.2.2).all (fun h => !P.hasChild h))
@@ -184,37 +236,26 @@ def inventory : SF := .and source .tt
 def compiled : Lf :=
   .and (cF0 P inventory (.and source .tt)) (.and (axioms0 P inventory) (coupleC id P inventory.feats))
 
-def values : Val := ⟨fun a x => x == 2 && a < 2, fun _ _ => false,
-  fun _ => false, fun _ _ _ => false⟩
+/-- Truth of an atom, computed; atoms other than routes, existence and attributes are read as false. -/
+def atomB (P : Pres) (G : Comp) (f : ℕ → ℕ → Bool) : Atom → Bool
+  | .attr a x => f a x
+  | a => P.sAtomB G a
 
-def readAtom : Atom → Bool
-  | .ex x => Gr.leaves.any (fun l => P.denB Gr x l)
-  | .route s t k => P.ansB Gr s t k
-  | .attr a x => values.attr a x
-  | .mem x t => values.mem x t
-  | .prop k => values.prop k
-  | .slot n a c => values.slot n a c
-
-theorem readAtom_eq (a : Atom) : readAtom a = P.truth Gr values a := by
-  apply Bool.eq_iff_iff.mpr
-  rw [Pres.truth_iff]
+theorem holds_iff_atomB {P : Pres} {G : Comp} (hG : P.Completes G) {f : ℕ → ℕ → Bool} (φ : Lf) :
+    φ.holds P G { val0 with attr := f } ↔ φ.eval (atomB P G f) = true := by
+  rw [Lf.holds_iff_eval, Lf.eval_congr φ fun a _ => Bool.eq_iff_iff.2 (truth_iff.trans ?_)]
   cases a with
-  | ex x => simp [readAtom, Pres.AHolds, Pres.Exists, Pres.denB_iff]
-  | route s t k => exact P.ansB_iff Gr_completes s t k
-  | attr _ _ => rfl
-  | mem _ _ => rfl
-  | prop _ => rfl
-  | slot _ _ _ => rfl
+  | ex x => exact (P.sAtomB_iff hG (.ex x)).symm
+  | route S T l => exact (P.sAtomB_iff hG (.route S T l)).symm
+  | attr a x => exact Iff.rfl
+  | _ => simp [AHolds, atomB, sAtomB, val0]
 
-/-- Even within the guard, one admitted compiled witness cannot be decoded
-at the same graph. Both features must occur, and they must occur separately. -/
 theorem no_fixed_graph_decoder :
     P.wellDeclared = true ∧ SF.oldB P inventory = true ∧ frag0 P inventory = true ∧
-    P.Completes Gr ∧ compiled.holds P Gr values ∧ ¬ ∃ w, source.holds P Gr w := by
-  refine ⟨by decide, by decide, by decide, Gr_completes, ?_, ?_⟩
-  · apply (Lf.holds_iff_eval P Gr values compiled).2
-    rw [← Lf.eval_congr compiled (fun a _ => readAtom_eq a)]
-    decide
+    P.Completes Gr ∧
+    compiled.holds P Gr { val0 with attr := fun a x => x == 2 && a < 2 } ∧ ¬ ∃ w, source.holds P Gr w := by
+  refine ⟨by decide, by decide, by decide, Gr_completes,
+    (holds_iff_atomB Gr_completes _).2 (by decide), ?_⟩
   · rintro ⟨w, ⟨l, hl, hd, ha⟩, ⟨k, hk, _, hb⟩, noBoth⟩
     have el : l = 100 := by simpa [Gr] using hl
     have ek : k = 100 := by simpa [Gr] using hk

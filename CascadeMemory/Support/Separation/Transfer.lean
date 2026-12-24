@@ -3,26 +3,27 @@ import Cascade.Reference.Supplier
 import CascadeMemory.Reference.Supplier.NoAtoms
 
 /-!
-# A005 — gluing versus congruence: two locality statements and the lemma they share
+# Answer transfers: gluing and congruence
 
-**Common lemma.** An answer *transfer* from `(F, q)` to `(F', q')` sends every situation of `F` to one of
-`F'` with the same answer. Transfers both ways give equal answer fields (`image_eq_of_transfers`).
+An answer *transfer* from `(F, q)` to `(F', q')` sends every situation of `F` to one of `F'` with the same answer.
+Transfers both ways give equal answer fields (`image_eq_of_transfers`).
 
-* **Gluing** (the closure's separation step, `Cascade.Support.Separation.Gluable`): the families are a catalogue
-  and its inside part. One direction is inclusion. The other needs a *witness from the remainder*,
-  which is the global guard. The product form is `product_image` / `product_image_eq_iff`: over
-  `D_in × D_out` the field is that of `D_in` **iff** `D_out` is nonempty (when `D_in` is).
-* **Congruence** (call-locality, `Cascade.Reference.semanticAnswerA_congr`): the catalogue is fixed and
-  the *meaning of the premises* changes (supplier `A` vs `A'`). The transfer is the identity, with no
-  witness and no guard (`Transfers.of_congr`). In support language, two premise readings that agree
-  on the background give the same families, supports, relevant and essential premises
-  (`isSupport_congr`, `relevant_congr`, `essential_congr`).
+* **Gluing** (`Cascade.Support.Separation.Gluable`): the families are a catalogue and its inside part
+  (`gluable_image_eq`).  Over a product `D_in × D_out` with `D_in` nonempty, the field of a question about the first
+  factor is that of `D_in` exactly when `D_out` is nonempty (`product_image_eq_iff`).
+* **Congruence**: the catalogue is fixed and the reading of the premises changes.  The transfer is the identity
+  (`Transfers.of_congr`).  Two readings of the premises that agree on the background give the same families, supports,
+  relevant and essential premises (`isSupport_congr`, `relevant_congr`, `essential_congr`).
+* **Suppliers.**  Two suppliers that agree at the relevant keys on the candidate bearers give the same supports and the
+  same relevant constraints (`isSupport_supplier`, `relevant_supplier`).  If some declared description has no candidate,
+  any two suppliers give the same verdict (`semanticAnswerA_supplier_free`).  Agreement on the candidates of one of two
+  descriptions is not enough, also when the question names neither (`Examples.SupplierCongruence.verdicts_differ`).
 -/
 
 namespace Cascade.Support.Separation.Transfer
 open Cascade Cascade.Support Cascade.Reference
 
-/-! ## 1. Answer transfers -/
+/-! ## Answer transfers -/
 
 section Abstract
 variable {M M' A : Type}
@@ -37,26 +38,21 @@ theorem Transfers.image_subset {F : Set M} {q : M → A} {F' : Set M'} {q' : M' 
   obtain ⟨m', hm', he⟩ := h m hm
   exact ⟨m', hm', he⟩
 
-/-- **Common lemma: transfers both ways give equal answer fields.** -/
 theorem image_eq_of_transfers {F : Set M} {q : M → A} {F' : Set M'} {q' : M' → A}
     (h : Transfers F q F' q') (h' : Transfers F' q' F q) : q '' F = q' '' F' :=
   Set.Subset.antisymm h.image_subset h'.image_subset
 
-/-- Inclusion is a transfer. -/
 theorem Transfers.of_subset {F F' : Set M} {q : M → A} (h : F ⊆ F') : Transfers F q F' q :=
   fun m hm => ⟨m, h hm, rfl⟩
 
-/-- **Congruence is the identity transfer**: no witness is needed. -/
 theorem Transfers.of_congr {F F' : Set M} {q q' : M → A} (h : ∀ m ∈ F, m ∈ F' ∧ q' m = q m) :
     Transfers F q F' q' :=
   fun m hm => ⟨m, (h m hm).1, (h m hm).2⟩
 
-/-! ### The product form (the lead's conjecture) -/
+/-! ### Products -/
 
 variable {X Y : Type}
 
-/-- Over a product, an answer read from the first factor has the first factor's field, provided the
-second factor is nonempty. -/
 theorem product_image (Din : Set X) (Dout : Set Y) (q : X → A) (h : Dout.Nonempty) :
     (fun p : X × Y => q p.1) '' (Din ×ˢ Dout) = q '' Din := by
   obtain ⟨y0, hy0⟩ := h
@@ -64,8 +60,6 @@ theorem product_image (Din : Set X) (Dout : Set Y) (q : X → A) (h : Dout.Nonem
   · rintro ⟨x, y⟩ ⟨hx, -⟩; exact ⟨x, hx, rfl⟩
   · intro x hx; exact ⟨(x, y0), ⟨hx, hy0⟩, rfl⟩
 
-/-- **The guard is exactly nonemptiness**: for a nonempty first factor, the product has the first
-factor's field iff the second factor is nonempty. -/
 theorem product_image_eq_iff (Din : Set X) (Dout : Set Y) (q : X → A) (hin : Din.Nonempty) :
     (fun p : X × Y => q p.1) '' (Din ×ˢ Dout) = q '' Din ↔ Dout.Nonempty := by
   constructor
@@ -80,12 +74,11 @@ theorem product_image_eq_iff (Din : Set X) (Dout : Set Y) (q : X → A) (hin : D
 
 end Abstract
 
-/-! ## 2. Gluing is a two-way transfer with a witness -/
+/-! ## Gluing is a two-way transfer -/
 
 section Gluing
 variable {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
 
-/-- The separation step as a transfer: a gluable part has the sub-catalogue's answer field. -/
 theorem gluable_image_eq {C I S : Set P} (hg : Support.Separation.Gluable base prem q C I)
     (hS : S ⊆ C) : q '' fam base prem S = q '' fam base prem (S ∩ I) :=
   image_eq_of_transfers (Transfers.of_subset (fam_anti Set.inter_subset_left))
@@ -93,7 +86,7 @@ theorem gluable_image_eq {C I S : Set P} (hg : Support.Separation.Gluable base p
 
 end Gluing
 
-/-! ## 3. Congruence of premise readings preserves all of support theory -/
+/-! ## Congruence of premise readings preserves all of support theory -/
 
 section Congr
 variable {M A P : Type} {base : Set M} {prem prem' : P → M → Prop} {q q' : M → A} {C : Set P}
@@ -138,7 +131,6 @@ theorem essential_congr (hp : ∀ p ∈ C, ∀ m ∈ base, (prem p m ↔ prem' p
   unfold Essential
   rw [excludes_congr hp hq subset_rfl, excludes_congr hp hq Set.sdiff_subset]
 
-/-- Congruent readings have the same answer field, by the identity transfer. -/
 theorem image_congr (hp : ∀ p ∈ C, ∀ m ∈ base, (prem p m ↔ prem' p m))
     (hq : ∀ m ∈ base, q m = q' m) :
     q '' fam base prem C = q' '' fam base prem' C :=
@@ -148,7 +140,7 @@ theorem image_congr (hp : ∀ p ∈ C, ∀ m ∈ base, (prem p m ↔ prem' p m))
 
 end Congr
 
-/-! ## 4. The supplier catalogue: call-locality as congruence -/
+/-! ## The supplier catalogue: call-locality as congruence -/
 
 section Supplier
 
@@ -212,8 +204,6 @@ theorem answerOfA_congr
   unfold answerOfA
   rw [propext ep, propext eb]
 
-/-- **Supports, relevant and essential constraints are supplier-invariant** under agreement at the
-relevant keys on the candidate bearers. -/
 theorem isSupport_supplier
     (h : ∀ k ∈ relevantKeys I q, ∀ b ∈ I.candBearers, (A.holds k b ↔ A'.holds k b))
     {X : Set Ans} {S : Set Fml} :
@@ -228,7 +218,6 @@ theorem relevant_supplier
       Relevant (baseA I) (premA A' I) (answerOfA A' I q) X (catA I) c :=
   relevant_congr (premA_congr h) (answerOfA_congr h)
 
-/-- The verdict is a function of the possible answers. -/
 theorem semanticAnswerA_eq_of_poss {A A' : Atoms} {I I' : InputA} {q q' : Question}
     (hp : ∀ a, PossibleAnsA A I q a ↔ PossibleAnsA A' I' q' a) :
     semanticAnswerA A I q = semanticAnswerA A' I' q' := by
@@ -245,14 +234,10 @@ theorem possibleAnsA_iff_mem_image (A : Atoms) (I : InputA) (q : Question) (a : 
 
 end Supplier
 
-/-! ## 5. The bearer side is not a guard -/
+/-! ## Agreement on the candidate bearers -/
 
 section Bearer
 
-/-- **An empty candidate list makes the verdict supplier-free.** If a declared description has no
-candidate, no supplier admits a world, so every two suppliers give the same verdict with no agreement
-at all. The bearer-side requirement is therefore not a nonemptiness guard: candidate lists belong to
-the supplier-independent background. -/
 theorem semanticAnswerA_supplier_free {I : InputA} {d : Nat} (hd : d < I.nDesc)
     (he : I.cands.getD d [] = []) (A A' : Atoms) (q : Question) :
     semanticAnswerA A I q = semanticAnswerA A' I q := by
@@ -301,16 +286,19 @@ theorem ref1 {B : Atoms} {W : World} (hW : AdmissibleA B SupplierCongruence.I0 W
   have := hW.dom 1
   simpa [InputA.candOf, SupplierCongruence.I0] using this
 
-theorem body_A1 {W : World} (hW : AdmissibleA A1 SupplierCongruence.I0 W) : fsemA A1 SupplierCongruence.I0.nDesc W SupplierCongruence.I0.laws [] q0.body := by
+theorem body_A1 {W : World} (hW : AdmissibleA A1 SupplierCongruence.I0 W) :
+    fsemA A1 SupplierCongruence.I0.nDesc W SupplierCongruence.I0.laws [] q0.body := by
   simp only [q0, fsemA]
   exact ⟨1, by decide, trivial, 1, by simpa [Tm.eval] using ref1 hW, rfl, rfl⟩
 
-theorem body_noAtoms (W : World) : ¬ fsemA noAtoms SupplierCongruence.I0.nDesc W SupplierCongruence.I0.laws [] q0.body := by
+theorem body_noAtoms (W : World) :
+    ¬ fsemA noAtoms SupplierCongruence.I0.nDesc W SupplierCongruence.I0.laws [] q0.body := by
   simp only [q0, fsemA]
   rintro ⟨_, _, _, _, _, h⟩
   exact h
 
-theorem answer_A1 {W : World} (hW : AdmissibleA A1 SupplierCongruence.I0 W) : answerOfA A1 SupplierCongruence.I0 q0 W = .yes := by
+theorem answer_A1 {W : World} (hW : AdmissibleA A1 SupplierCongruence.I0 W) :
+    answerOfA A1 SupplierCongruence.I0 q0 W = .yes := by
   unfold answerOfA
   rw [if_pos (by simp only [q0, fsemA]), if_pos (body_A1 hW)]
 
@@ -318,19 +306,17 @@ theorem answer_noAtoms (W : World) : answerOfA noAtoms SupplierCongruence.I0 q0 
   unfold answerOfA
   rw [if_pos (by simp only [q0, fsemA]), if_neg (body_noAtoms W)]
 
-/-- The two suppliers agree at every relevant key on the candidates of description 0. -/
 theorem agree_on_d0 :
-    ∀ k ∈ relevantKeys SupplierCongruence.I0 q0, ∀ b ∈ (SupplierCongruence.I0.candOf 0).filterMap id, (A1.holds k b ↔ noAtoms.holds k b) := by
+    ∀ k ∈ relevantKeys SupplierCongruence.I0 q0, ∀ b ∈ (SupplierCongruence.I0.candOf 0).filterMap id,
+      (A1.holds k b ↔ noAtoms.holds k b) := by
   intro k _ b hb
   simp [SupplierCongruence.I0, InputA.candOf] at hb
   subst hb
   cases k <;> simp [Atoms.holds, A1, noAtoms]
 
-/-- **Bearer agreement cannot be restricted to the descriptions named by constants.** The question
-names none, the suppliers agree on description 0's candidates, and yet the verdicts differ: a
-quantifier reaches description 1's referent. -/
 theorem verdicts_differ :
-    semanticAnswerA A1 SupplierCongruence.I0 q0 = .determined .yes ∧ semanticAnswerA noAtoms SupplierCongruence.I0 q0 = .determined .no := by
+    semanticAnswerA A1 SupplierCongruence.I0 q0 = .determined .yes ∧
+      semanticAnswerA noAtoms SupplierCongruence.I0 q0 = .determined .no := by
   constructor
   · have hy : PossibleAnsA A1 SupplierCongruence.I0 q0 .yes := ⟨W0, adm_W0 A1, answer_A1 (adm_W0 A1)⟩
     have hn : ¬ PossibleAnsA A1 SupplierCongruence.I0 q0 .no := by

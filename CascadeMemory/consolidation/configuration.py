@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Two checks on the consolidation tools' own configuration, so that no setting can be read as architecture after
-the thing it names has gone (decisions 97-102; CE-40.7, *Permanent protection*).
+the thing it names has gone.
 
   paths        Every location the tools are configured to read exists in the tree: `integrity.json`'s
                `maintained_dirs`, `historical_dirs`, `labels`, `labels_tool`, `foundation_plan` and
@@ -9,8 +9,7 @@ the thing it names has gone (decisions 97-102; CE-40.7, *Permanent protection*).
                live configuration where the next engineer meets it, infers it was intended and keeps it working.
   exceptions   Every `historical_dirs` entry exists and still holds at least one file.  That list exempts its files
                from the registered-label check, so while it names material that is gone the exemption outlives what
-               it covered and silences the check for nothing.  CE-40.4 retires those entries as their material moves;
-               this is what makes that mechanical rather than remembered.
+               it covered and silences the check for nothing.
 
 Both are enforced: a finding fails the check.  A third, `excludes`, is reported only -- `settings.json`'s `exclude`
 names components to skip under the tree root, and one that matches nothing skips nothing, so it is stale rather
@@ -151,6 +150,10 @@ def self_test() -> int:
                 (target / "Kept.lean").write_text("-- control\n")
         settings = _load(scratch / "CascadeMemory/consolidation/settings.json")
         integrity = _load(scratch / "CascadeMemory/consolidation/integrity.json")
+        integrity["historical_dirs"] = [*(integrity.get("historical_dirs") or []), "CascadeMemory/Held"]
+        (scratch / "CascadeMemory/consolidation/integrity.json").write_text(json.dumps(integrity))
+        (scratch / "CascadeMemory/Held").mkdir()
+        (scratch / "CascadeMemory/Held/Kept.lean").write_text("-- control\n")
         for name in settings.get("exclude") or []:
             if isinstance(name, str):
                 ((scratch / (settings.get("tree_root") or "CascadeMemory")) / name).mkdir(parents=True, exist_ok=True)
@@ -162,7 +165,7 @@ def self_test() -> int:
         else:
             print("control: a clean configuration passes")
 
-        integrity["historical_dirs"] = list(integrity.get("historical_dirs") or []) + ["CascadeMemory/Departed"]
+        integrity["historical_dirs"].append("CascadeMemory/Departed")
         (scratch / "CascadeMemory/consolidation/integrity.json").write_text(json.dumps(integrity))
         planted = run(scratch)
         for check in ("paths", "exceptions"):
@@ -174,7 +177,7 @@ def self_test() -> int:
 
         integrity["historical_dirs"] = [e for e in integrity["historical_dirs"] if e != "CascadeMemory/Departed"]
         (scratch / "CascadeMemory/consolidation/integrity.json").write_text(json.dumps(integrity))
-        emptied = integrity["historical_dirs"][0]
+        emptied = "CascadeMemory/Held"
         for p in (scratch / emptied).rglob("*"):
             if p.is_file():
                 p.unlink()

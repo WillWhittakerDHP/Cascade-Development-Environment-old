@@ -12,18 +12,17 @@ as `σ j x y` (`edgeSat`).  A walk with `n` excursions is certified by its `n` e
 (`edges_of_csteps`).
 
 * `pool_exact_of_jointUpTo`: if any `m` separately pooled edges lie in one member, pooling is exact
-  at budget `m` (criterion (b)).
-* RR14's `union_exact_one`, proved again from (b) with `jointUpTo_one` (an `example`: the statement
-  has one name, RR14's).
-* RR14's `union_exact_le`, proved again from (b), applied to the family of pools of at most `m`
-  members (an `example`, likewise).
-* `pool_exact_of_directed`: if the family is directed under the questions "contains these edges",
-  pooling is exact at every budget (criterion (a) with jointness from (d)).
+  at budget `m` (from `decides_of_certifiedLe_jointUpTo`).
+* `Excursion.Pooling.union_exact_one` at `m = 1` follows from it with `jointUpTo_one` (an `example`), and
+  `Excursion.Pooling.union_exact_le` by applying `decides_of_certifiedLe_jointUpTo` to the family of pools of at most
+  `m` members (an `example`).
+* `pool_exact_of_directed`: if the family is nonempty and directed under the questions "contains these edges",
+  pooling is exact at every budget (jointness is `joint_edges_of_directed`).
 * `same_walk_of_le_one`: the excursion edges of a pooled walk with at most one excursion lie in a
-  single member, so the same walk runs there (witness transfer).
+  single member of a nonempty family, so the same walk runs there.
 * `Through.*`: a pooled walk `s ⇝ u ⇝ z` using excursions of two different members occurs in no
-  member, while a member has `s ⇝ v ⇝ z`: the endpoint question is decided, "passes through `u`"
-  is not.
+  member, while a member has `s ⇝ v ⇝ z`: the pool decides the endpoint question (`Through.endpoint_decided`) and not
+  "passes through `u`" (`Through.viaU_not_decided`).
 -/
 
 namespace Cascade.Representatives.Instances.ExcursionPooling
@@ -38,8 +37,6 @@ abbrev Edge (V : Type) := ℕ × V × V
 /-- A member's reading of an edge requirement. -/
 def edgeSat (σ : ℕ → V → V → Prop) (e : Edge V) : Prop := σ e.1 e.2.1 e.2.2
 
-/-- A counted walk is determined by its excursion edges: it runs through any excursion relation
-containing them. -/
 theorem edges_of_csteps {Ein : V → V → Prop} {σ' : ℕ → V → V → Prop} {n k : ℕ} {a b : V}
     (w : CSteps Ein σ' n k a b) :
     ∃ L : List (Edge V), L.length = n ∧ (∀ e ∈ L, edgeSat σ' e) ∧
@@ -71,12 +68,10 @@ variable {Ein m} {Fm : Set (ℕ → V → V → Prop)}
 theorem pool_mono {σ : ℕ → V → V → Prop} (hσ : σ ∈ Fm) :
     ∀ j x y, σ j x y → pool Fm j x y := fun _ _ _ h => ⟨σ, hσ, h⟩
 
-/-- The pool is sound: a route in a member is a route in the pool. -/
 theorem pool_sound : Sound (routeSat Ein m) Fm Set.univ (routeSat Ein m (pool Fm)) := by
   rintro q - ⟨σ, hσ, r⟩
   exact RouteC.mono_exc (pool_mono hσ) r
 
-/-- The pool is certified by excursion edges, with at most `m` edges. -/
 theorem pool_certifiedLe :
     CertifiedLe (routeSat Ein m) Fm edgeSat m Set.univ (routeSat Ein m (pool Fm)) := by
   rintro ⟨S, T, ℓ⟩ - ⟨a, c, k, n, ha, hc, h1, h2, hn, w⟩
@@ -84,15 +79,12 @@ theorem pool_certifiedLe :
   exact ⟨L, by omega, fun e he => hpool e he,
     fun σ _ hσ => ⟨a, c, k, n, ha, hc, h1, h2, hn, hrun σ hσ⟩⟩
 
-/-- **Exactness criterion at budget `m`.**  If any `m` separately pooled excursion edges lie
-together in one member, a route with at most `m` excursions exists through the pool iff one
-exists through some member. -/
 theorem pool_exact_of_jointUpTo (hj : JointUpTo Fm edgeSat m) (S T : V → Prop) (ℓ : ℕ) :
     RouteC Ein (pool Fm) S T ℓ m ↔ ∃ σ ∈ Fm, RouteC Ein σ S T ℓ m :=
   ((decides_of_certifiedLe_jointUpTo (pool_sound (Ein := Ein) (m := m))
     (pool_certifiedLe (Ein := Ein) (m := m)) hj) (S, T, ℓ) trivial).symm
 
-/-- **RR14's `union_exact_one`, recovered** from (b): jointness up to one edge holds for every
+/-- `union_exact_one` at `m = 1` from the criterion: jointness up to one edge holds for every
 nonempty family. -/
 example {Ein : V → V → Prop} {Fm : Set (ℕ → V → V → Prop)} (hne : Fm.Nonempty)
     {S T : V → Prop} {ℓ : ℕ} :
@@ -110,7 +102,6 @@ variable {Fm : Set (ℕ → V → V → Prop)}
 def mPools (Fm : Set (ℕ → V → V → Prop)) (m : ℕ) : Set (ℕ → V → V → Prop) :=
   {τ | ∃ L : List (ℕ → V → V → Prop), L.length ≤ m ∧ (∀ σ ∈ L, σ ∈ Fm) ∧ τ = pool {σ | σ ∈ L}}
 
-/-- Edges each in the pool lie together in the pool of a list of no more members than edges. -/
 theorem list_of_edges :
     ∀ L : List (Edge V), (∀ e ∈ L, edgeSat (pool Fm) e) →
       ∃ Ls : List (ℕ → V → V → Prop), Ls.length ≤ L.length ∧ (∀ σ ∈ Ls, σ ∈ Fm) ∧
@@ -138,9 +129,9 @@ theorem mPools_jointUpTo (m : ℕ) : JointUpTo (mPools Fm m) edgeSat m := by
   obtain ⟨Ls, hlen, hmem, hall⟩ := list_of_edges L fun e he => edge_pool_of_mPools (hp e he)
   exact ⟨pool {σ | σ ∈ Ls}, ⟨Ls, by omega, hmem, rfl⟩, hall⟩
 
-/-- **RR14's `union_exact_le`, recovered from (b)**: the pool of the family is a sound,
+/-- `union_exact_le` from the criterion: the pool of the family is a sound,
 `m`-edge-certified representative for the family of pools of at most `m` members, which is jointly
-satisfiable up to `m` edges.  (Same statement as `union_exact_le`.) -/
+satisfiable up to `m` edges. -/
 example {Ein : V → V → Prop} {S T : V → Prop} {ℓ m : ℕ} :
     RouteC Ein (pool Fm) S T ℓ m ↔
       ∃ L : List (ℕ → V → V → Prop), L.length ≤ m ∧ (∀ σ ∈ L, σ ∈ Fm) ∧
@@ -184,7 +175,6 @@ theorem edgesSat_append (σ : ℕ → V → V → Prop) (E F : List (Edge V)) :
     · exact h1 e he
     · exact h2 e he
 
-/-- Directed under "contains these edges" (and nonempty) gives jointness of single edges. -/
 theorem joint_edges_of_directed (hne : Fm.Nonempty) (hD : PairDirected edgesSat Fm Set.univ) :
     Joint Fm edgeSat := by
   have hJ := joint_of_pairDirected (· ++ ·) edgesSat_append hne hD
@@ -196,15 +186,11 @@ theorem joint_edges_of_directed (hne : Fm.Nonempty) (hD : PairDirected edgesSat 
     exact ⟨σ, hσ, fun e' he' => by rw [List.mem_singleton.1 he']; exact h⟩)
   exact ⟨σ, hσ, fun e he => h [e] (List.mem_map_of_mem he) e (List.mem_singleton.2 rfl)⟩
 
-/-- **Directed families pool exactly at every budget.**  If the nonempty family is pairwise
-directed under the questions "contains these edges", then for every budget a route through the
-pool exists iff one exists through some member. -/
 theorem pool_exact_of_directed {Ein : V → V → Prop} (hne : Fm.Nonempty)
     (hD : PairDirected edgesSat Fm Set.univ) (m : ℕ) (S T : V → Prop) (ℓ : ℕ) :
     RouteC Ein (pool Fm) S T ℓ m ↔ ∃ σ ∈ Fm, RouteC Ein σ S T ℓ m :=
   pool_exact_of_jointUpTo (joint_edges_of_directed hne hD m) S T ℓ
 
-/-- The same for the release's (unbudgeted) route question on summary walks. -/
 theorem pool_exact_routeW_of_directed {Ein : V → V → Prop} (hne : Fm.Nonempty)
     (hD : PairDirected edgesSat Fm Set.univ) (S T : V → Prop) (ℓ : ℕ) :
     Cascade.Excursion.RouteW (Cascade.Excursion.Summary Ein (pool Fm)) S T ℓ ↔
@@ -220,11 +206,8 @@ theorem pool_exact_routeW_of_directed {Ein : V → V → Prop} (hne : Fm.Nonempt
 
 end Directed
 
-/-! ## Witness transfer -/
+/-! ## Walks with at most one excursion, and a walk that no member has -/
 
-/-- **The same walk in one member.**  For a nonempty family, the excursion edges of a pooled walk
-with at most one excursion all lie in one member, and the walk (same in-steps, same excursion
-edges) runs through that member.  (RR14's `single_of_pool` is the last conjunct's consequence.) -/
 theorem same_walk_of_le_one {Ein : V → V → Prop} {Fm : Set (ℕ → V → V → Prop)}
     (hne : Fm.Nonempty) {n k : ℕ} {a b : V} (w : CSteps Ein (pool Fm) n k a b) (hn : n ≤ 1) :
     ∃ L : List (Edge V), L.length = n ∧ (∀ e ∈ L, edgeSat (pool Fm) e) ∧
@@ -253,7 +236,6 @@ def endpointQ : RouteQ (Fin 4) := ((· = 0), (· = 3), 2)
 def viaU (σ : ℕ → Fin 4 → Fin 4 → Prop) : Prop :=
   RouteC Ein σ (· = 0) (· = 1) 1 1 ∧ RouteC Ein σ (· = 1) (· = 3) 1 1
 
-/-- With no inside steps, a walk from a vertex with no excursion out of it is trivial. -/
 theorem stuck {σ : ℕ → Fin 4 → Fin 4 → Prop} {a b : Fin 4} (h : ∀ j m, ¬ σ j a m) {n k : ℕ}
     (w : CSteps Ein σ n k a b) : a = b := by
   cases w with
@@ -264,11 +246,9 @@ theorem stuck {σ : ℕ → Fin 4 → Fin 4 → Prop} {a b : Fin 4} (h : ∀ j m
 theorem pool_edge_su : pool Fm 1 0 1 := ⟨σA, Or.inl rfl, rfl, Or.inl ⟨rfl, rfl⟩⟩
 theorem pool_edge_uz : pool Fm 1 1 3 := ⟨σB, Or.inr rfl, rfl, rfl, rfl⟩
 
-/-- The pooled walk `s ⇝ u ⇝ z` (two excursions, from different members). -/
 theorem pooled_walk : CSteps Ein (pool Fm) 2 2 0 3 :=
   .exc (j := 1) (k := 1) pool_edge_su (.exc (j := 1) (k := 0) pool_edge_uz (.nil 3))
 
-/-- No member contains both edges of the pooled walk `s ⇝ u ⇝ z`. -/
 theorem no_member_has_pooled_walk : ¬ ∃ σ ∈ Fm, σ 1 0 1 ∧ σ 1 1 3 := by
   rintro ⟨σ, hσ, h1, h2⟩
   rcases hσ with rfl | hσ
@@ -278,12 +258,10 @@ theorem no_member_has_pooled_walk : ¬ ∃ σ ∈ Fm, σ 1 0 1 ∧ σ 1 1 3 := b
     obtain ⟨-, h, -⟩ := h1
     simp at h
 
-/-- Member A has the walk `s ⇝ v ⇝ z`. -/
 theorem member_walk : CSteps Ein σA 2 2 0 3 :=
   .exc (j := 1) (k := 1) ⟨rfl, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
     (.exc (j := 1) (k := 0) ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩ (.nil 3))
 
-/-- **The endpoint question is decided** by the pool here: true in the pool, true in member A. -/
 theorem endpoint_decided :
     Decides (routeSat Through.Ein 2) Through.Fm {endpointQ} (routeSat Through.Ein 2 (pool Through.Fm)) := by
   rintro q rfl
@@ -291,7 +269,6 @@ theorem endpoint_decided :
     fun _ => ⟨σA, Or.inl rfl, ?_⟩⟩
   exact ⟨0, 3, 2, 2, rfl, rfl, by omega, le_rfl, le_rfl, member_walk⟩
 
-/-- **"Passes through `u`" is not decided** by the pool: true in the pool, in no member. -/
 theorem viaU_not_decided : viaU (pool Fm) ∧ ¬ Representatives.Poss (fun σ (_ : Unit) => viaU σ) Fm () := by
   refine ⟨⟨⟨0, 1, 1, 1, rfl, rfl, le_rfl, le_rfl, le_rfl, .exc (j := 1) (k := 0) pool_edge_su
     (.nil 1)⟩, ⟨1, 3, 1, 1, rfl, rfl, le_rfl, le_rfl, le_rfl, .exc (j := 1) (k := 0) pool_edge_uz

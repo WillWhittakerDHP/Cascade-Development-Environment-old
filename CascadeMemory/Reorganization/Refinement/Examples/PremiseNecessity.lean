@@ -1,16 +1,22 @@
-import CascadeMemory.Reorganization.Refinement.Directional
+import CascadeMemory.Reorganization.Refinement.AtomCorrespondence
 
 /-!
-# A003 — each extra premise does work; composition
+# Examples for the premises on refinements, and composition
 
-Separating examples for (E2)–(E5) of `Reorganization/Refinement/Directional.lean`, and composition
-of `ConstituencyCorrespondence` and `Refines`.
+Examples in which one of `KeepsChildren`, `KeepsPartitioned`, `KeepsLabels` and `NoNewEdges` fails, the others that the
+conclusion uses hold, and an organizational atom about an old bearer changes (`E2_does_work`, `E3_does_work`,
+`E4_does_work`, `E5_does_work`; for `NoNewOrthogonality` see `furnace_only_E1_fails`; in the first the labels are kept
+too and there are no edges, `E2_example_other_premises`), an instance in which every
+premise holds (`furnace_plain_all`), and composition of `ConstituencyCorrespondence` and, for an acyclic source, of
+`Refines` (`Refines.comp`).  In `E4_does_work` the labels are shifted by an injective map and a component atom is lost;
+with the label in the atom shifted too it is kept (`inComponent_iff_of_relabel`).  Merging the two components of `OC`
+into one leaves no bearer in any component, and makes bearer 0 a member (`merge_inComponent_degenerates`).
 -/
 
 namespace Cascade.Reorganization.Refinement
 open FinHigraph
 
-/-! ## (E3) does work: removing orthogonality (the π-collapse) -/
+/-! ## Without `KeepsPartitioned` or `KeepsLabels`: collapsed and shifted labels -/
 
 /-- A partitioned place `0` with atomic components `1` (bearer 0) and `2` (bearer 1). -/
 def OC : Org := ⟨3, FinHigraph.mk' 3 [[1, 2], [], []] [[0, 0, 1]] [],
@@ -28,8 +34,6 @@ theorem hcE : OE.H.acyclicCheck = «true» := by decide
 
 theorem oldBearer_OC_0 : OldBearer OC 0 := ⟨⟨1, by decide⟩, (OC.mem_constSet hcC _ 0).mp (by decide)⟩
 
-/-- **(E3) does work**: the π-collapse of `OC` refines it along the identity, satisfies (E1) and
-(E2), changes the orthogonality status of the old compound place, and changes membership. -/
 theorem E3_does_work : Refines OC OD id ∧
     NoNewOrthogonality OC OD id (fun _ h => h) ∧ KeepsChildren OC OD id (fun _ h => h) ∧
     ¬ KeepsPartitioned OC OD id (fun _ h => h) ∧ ¬ MemberCorrespondence OC OD id (OldBearer OC) := by
@@ -44,9 +48,6 @@ theorem E3_does_work : Refines OC OD id ∧
     have := (OC.memAtom_iff hcC ⟨0, by decide⟩ 0).mpr hm
     revert this; decide
 
-/-- **(E4) does work, for components only**: relabelling the components of `OC` refines it along
-the identity with (E1)–(E3), so membership is preserved (`memberCorrespondence_of`), but the
-labels change and the `inComponent` atom "bearer 0 is in component 0 of place 0" is lost. -/
 theorem E4_does_work : Refines OC OE id ∧
     NoNewOrthogonality OC OE id (fun _ h => h) ∧ KeepsChildren OC OE id (fun _ h => h) ∧
     KeepsPartitioned OC OE id (fun _ h => h) ∧ ¬ KeepsLabels OC OE id (fun _ h => h) ∧
@@ -58,7 +59,7 @@ theorem E4_does_work : Refines OC OE id ∧
     · decide
     · exact absurd (by decide) hX
     · exact absurd (by decide) hX
-  refine ⟨hR, h1, h2, h3, ?_, memberCorrespondence_of hR.const hR.out h1 h2 h3, ?_⟩
+  refine ⟨hR, h1, h2, h3, ?_, hR.memberCorrespondence h1 h2 h3, ?_⟩
   · intro h
     have := h ⟨0, by decide⟩ (by decide) ⟨1, by decide⟩ (by decide)
     revert this; decide
@@ -68,10 +69,6 @@ theorem E4_does_work : Refines OC OE id ∧
     have := (OE.compMember_iff hcE ⟨0, by decide⟩ 0 0).mpr ⟨hp', y', hy', hcy'⟩
     revert this; decide
 
-/-- **A total merge of components degenerates `inComponent`** (the record's Question 2, at the
-identity blob map): in `OC` bearer 0 is in component 0 of place 0; after merging the two
-components into one label (`OD`, the π-collapse) place 0 is not partitioned, so no bearer is in
-any component of it, while bearer 0 has become a member of it. -/
 theorem merge_inComponent_degenerates :
     OC.compMember ⟨0, by decide⟩ 0 0 = true ∧
     (∀ c b, OD.compMember ⟨0, by decide⟩ c b = false) ∧
@@ -80,7 +77,7 @@ theorem merge_inComponent_degenerates :
   have hp : OD.H.partitioned ⟨0, by decide⟩ = «false» := by decide
   simp [Org.compMember, hp]
 
-/-! ## (E5) does work: a new edge -/
+/-! ## Without `NoNewEdges`: a new edge -/
 
 /-- Two atomic places, bearer 0 at place 0 and bearer 1 at place 1, no edges. -/
 def OF : Org := ⟨2, FinHigraph.mk' 2 [[], []] [] [], fun x => match x.val with | 0 => [0] | 1 => [1] | _ => []⟩
@@ -94,9 +91,6 @@ theorem examples_wellFormed : OC.wellFormed = true ∧ OD.wellFormed = true ∧ 
 theorem hcF : OF.H.acyclicCheck = «true» := by decide
 theorem hcG : OG.H.acyclicCheck = «true» := by decide
 
-/-- **(E5) does work**: adding an edge refines along the identity with (E1), (E2), (E4), so
-membership and components are preserved, but "bearer 0 reaches place 1 within one edge" becomes
-true. -/
 theorem E5_does_work : Refines OF OG id ∧
     NoNewOrthogonality OF OG id (fun _ h => h) ∧ KeepsChildren OF OG id (fun _ h => h) ∧
     KeepsLabels OF OG id (fun _ h => h) ∧ ¬ NoNewEdges OF OG id (fun _ h => h) ∧
@@ -106,9 +100,10 @@ theorem E5_does_work : Refines OF OG id ∧
   obtain ⟨hR, h1, h2⟩ := sameParts_premises OF { OF.H with edge := [(⟨0, by decide⟩, ⟨1, by decide⟩)] } rfl
   have h4 : KeepsLabels OF OG id (fun _ h => h) := by
     intro X hX; fin_cases X <;> exact absurd (by decide) hX
+  have hs := keepsChildrenSet_of h2
   have hb : OldBearer OF 0 := ⟨⟨0, by decide⟩, (OF.mem_constSet hcF _ 0).mp (by decide)⟩
-  refine ⟨hR, h1, h2, h4, ?_, hR.memberCorrespondence h1 h2 (keepsPartitioned_of_keeps h2 h4),
-    inComponentCorrespondence_of hR.const hR.out h1 h2 h4, ?_⟩
+  refine ⟨hR, h1, h2, h4, ?_, hR.memberCorrespondence h1 h2 (keepsPartitioned_of_set hs h4),
+    (inComponentCorrespondence_iff_atomic hR.const hR.out hs h4).2 fun X hX _ => h1 X hX _ .refl, ?_⟩
   · intro h
     obtain ⟨x, y, hxy, _⟩ := (h ⟨0, by decide⟩ ⟨1, by decide⟩).mp (by decide)
     cases hxy
@@ -118,14 +113,14 @@ theorem E5_does_work : Refines OF OG id ∧
     have := (OF.mem_reachSet hcF ⟨1, by decide⟩ 1 0).mpr r
     revert this; decide
 
-/-! ## (E2) does work: a new child of an old compound place -/
+/-! ## Without `KeepsChildren`: a new child of an old compound place -/
 
 /-- Place `0` contains a partitioned place `1` with components `2` (bearer 0) and `3` (bearer 1). -/
 def OA : Org := ⟨4, FinHigraph.mk' 4 [[1], [2, 3], [], []] [[], [0, 0, 0, 1]] [],
   fun x => match x.val with | 2 => [0] | 3 => [1] | _ => []⟩
 
-/-- New detail `4` beneath the old atomic place `2` now holds bearer 0, and is also made an
-immediate part of the old compound place `0`. -/
+/-- `OA` with a new blob `4` that holds bearer 0 and is a part of both the old atomic place `2` and the old compound
+place `0`. -/
 def OB : Org := ⟨5, FinHigraph.mk' 5 [[1, 4], [2, 3], [4], [], []] [[], [0, 0, 0, 1]] [],
   fun x => match x.val with | 3 => [1] | 4 => [0] | _ => []⟩
 
@@ -133,24 +128,10 @@ theorem hcA : OA.H.acyclicCheck = «true» := by decide
 theorem hcB : OB.H.acyclicCheck = «true» := by decide
 theorem wfAB : OA.wellFormed = true ∧ OB.wellFormed = «true» := by decide
 
-theorem rangeAB : ∀ X, X < OA.n → keepBlobs 4 5 X < OB.n := by
-  intro X hX
-  have : X < 4 := hX
-  show keepBlobs 4 5 X < 5
-  simp [keepBlobs, this]; omega
-
 theorem refinesAB : Refines OA OB (keepBlobs 4 5) := by
-  have hout : ∀ X, OA.n ≤ X → OB.n ≤ keepBlobs 4 5 X := by
-    intro X hX
-    have : 4 ≤ X := hX
-    show 5 ≤ keepBlobs 4 5 X
-    simp only [keepBlobs, show ¬ X < 4 by omega, ite_false]; omega
-  refine ⟨rangeAB, hout, ?_, contain_of_check hcA hcB (by decide),
-    cc_of_check (hr := rangeAB) hcA hcB hout [0, 1] (fun b hb => oldBearer_mem hcA [0, 1] (by decide) hb) (by decide), ?_⟩
-  · intro X Y hX hY h
-    have hX' : X < 4 := hX
-    have hY' : Y < 4 := hY
-    simpa [keepBlobs, hX', hY'] using h
+  refine ⟨keepBlobs_lt (by decide), keepBlobs_out, fun _ _ _ _ h => keepBlobs_injective (by decide) h,
+    contain_of_check hcA hcB (by decide), cc_of_check (hr := keepBlobs_lt (by decide)) hcA hcB keepBlobs_out [0, 1]
+      (fun b hb => oldBearer_mem hcA [0, 1] (by decide) hb) (by decide), ?_⟩
   · intro Y hY
     fin_cases Y
     · exact absurd rfl (hY ⟨0, by decide⟩)
@@ -159,12 +140,10 @@ theorem refinesAB : Refines OA OB (keepBlobs 4 5) := by
     · exact absurd rfl (hY ⟨3, by decide⟩)
     · exact ⟨⟨2, by decide⟩, by decide, Relation.TransGen.single (by unfold FinHigraph.SubRel gF; decide)⟩
 
-/-- **(E2) does work**: `OB` refines `OA` (new detail beneath the old atomic place `2`) with (E1)
-and (E3), but the old compound place `0` gains the new blob as an immediate part, and bearer 0
-becomes a member of place `0` (it was only a constituent, through the partitioned place `1`). -/
 theorem E2_does_work :
-    NoNewOrthogonality OA OB (keepBlobs 4 5) rangeAB ∧ KeepsPartitioned OA OB (keepBlobs 4 5) rangeAB ∧
-    ¬ KeepsChildren OA OB (keepBlobs 4 5) rangeAB ∧
+    NoNewOrthogonality OA OB (keepBlobs 4 5) (keepBlobs_lt (by decide)) ∧
+    KeepsPartitioned OA OB (keepBlobs 4 5) (keepBlobs_lt (by decide)) ∧
+    ¬ KeepsChildren OA OB (keepBlobs 4 5) (keepBlobs_lt (by decide)) ∧
     ¬ MemberCorrespondence OA OB (keepBlobs 4 5) (OldBearer OA) := by
   refine ⟨noNewOrth_of_check hcB (by decide), ?_, ?_, ?_⟩
   · intro X hX; fin_cases X <;> decide
@@ -178,37 +157,33 @@ theorem E2_does_work :
     have := (OA.memAtom_iff hcA ⟨0, by decide⟩ 0).mpr hm
     revert this; decide
 
-/-! ## A positive instance: exposing the furnace's parts without orthogonality -/
+theorem E2_example_other_premises :
+    KeepsLabels OA OB (keepBlobs 4 5) (keepBlobs_lt (by decide)) ∧
+    KeepsPartitioned OA OB (keepBlobs 4 5) (keepBlobs_lt (by decide)) ∧
+    (∀ u v : Fin OB.n, (u, v) ∉ OB.H.edge) ∧ (∀ u v : Fin OA.n, (u, v) ∉ OA.H.edge) ∧
+    (⟨4, by decide⟩ : Fin OB.n) ∈ OB.H.sub ⟨0, by decide⟩ := by
+  refine ⟨?_, ?_, ?_, ?_, by decide⟩
+  · intro X hX Y hY
+    revert hX hY
+    fin_cases X <;> fin_cases Y <;> decide
+  · intro X hX; revert hX; fin_cases X <;> decide
+  · intro u v h; cases h
+  · intro u v h; cases h
 
-theorem keepBlobs_range2 : ∀ X, X < O1.n → keepBlobs 2 6 X < O2.n := by
-  intro X hX
-  have : X < 2 := hX
-  simp [keepBlobs, this, O2]; omega
+/-! ## An instance of every premise: the parts of the furnace without orthogonality -/
 
-/-- **The plain furnace refinement `O1 → O2` satisfies every premise**, so every formula about
-the furnace (constituent, member, inComponent and reaches atoms, blobs renamed) keeps its meaning
-(`Refines.fsem_all`). -/
 theorem furnace_plain_all :
     Refines O1 O2 (keepBlobs 2 6) ∧
-      NoNewOrthogonality O1 O2 (keepBlobs 2 6) keepBlobs_range2 ∧
-      KeepsChildren O1 O2 (keepBlobs 2 6) keepBlobs_range2 ∧
-      KeepsLabels O1 O2 (keepBlobs 2 6) keepBlobs_range2 ∧
-      NoNewEdges O1 O2 (keepBlobs 2 6) keepBlobs_range2 := by
+      NoNewOrthogonality O1 O2 (keepBlobs 2 6) (keepBlobs_lt (by decide)) ∧
+      KeepsChildren O1 O2 (keepBlobs 2 6) (keepBlobs_lt (by decide)) ∧
+      KeepsLabels O1 O2 (keepBlobs 2 6) (keepBlobs_lt (by decide)) ∧
+      NoNewEdges O1 O2 (keepBlobs 2 6) (keepBlobs_lt (by decide)) := by
   have hc1 := O1.acyclic_of_wellFormed furnace_checks.1
   have hc2 := O2.acyclic_of_wellFormed furnace_checks.2.1
-  have hout : ∀ X, O1.n ≤ X → O2.n ≤ keepBlobs 2 6 X := by
-    intro X hX
-    have : 2 ≤ X := hX
-    show 6 ≤ keepBlobs 2 6 X
-    simp only [keepBlobs, show ¬ X < 2 by omega, ite_false]; omega
   have hR : Refines O1 O2 (keepBlobs 2 6) := by
-    refine ⟨keepBlobs_range2, hout, ?_, contain_of_check hc1 hc2 (by decide),
-      cc_of_check (hr := keepBlobs_range2) hc1 hc2 hout [0]
+    refine ⟨keepBlobs_lt (by decide), keepBlobs_out, fun _ _ _ _ h => keepBlobs_injective (by decide) h,
+      contain_of_check hc1 hc2 (by decide), cc_of_check (hr := keepBlobs_lt (by decide)) hc1 hc2 keepBlobs_out [0]
         (fun b hb => oldBearer_mem hc1 [0] (by decide) hb) (by decide), ?_⟩
-    · intro X Y hX hY h
-      have hX' : X < 2 := hX
-      have hY' : Y < 2 := hY
-      simpa [keepBlobs, hX', hY'] using h
     · intro Y hY
       refine ⟨⟨1, by decide⟩, by decide, ?_⟩
       fin_cases Y
@@ -244,7 +219,6 @@ theorem Refines.oldBearer {O O' : Org} {g : Nat → Nat} (hR : Refines O O' g) {
   obtain ⟨X, hX⟩ := id hb
   exact ⟨gF g hR.range X, (cc_fin hR.const X hb).mpr hX⟩
 
-/-- **Refinements compose** (for an acyclic intermediate-source `O`). -/
 theorem Refines.comp {O O' O'' : Org} {g g' : Nat → Nat} (hacyc : O.H.acyclicCheck = true)
     (hR : Refines O O' g) (hR' : Refines O' O'' g') : Refines O O'' (g' ∘ g) := by
   have hrange : ∀ X, X < O.n → (g' ∘ g) X < O''.n := fun X h => hR'.range _ (hR.range X h)

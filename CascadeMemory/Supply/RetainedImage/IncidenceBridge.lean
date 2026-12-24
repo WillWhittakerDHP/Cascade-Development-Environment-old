@@ -1,15 +1,25 @@
 import Organization.Incidence
 
+/-!
+# Attainable fields as fixed points of an incidence
+
+Each source gives a row with its label and its outcomes (`taggedRow`), and a prescribed image `S` with a prescribed
+field `T` is one set of tagged values (`target`).  Some family has image `S` and field `T` iff that set is a fixed
+point of the incidence (`attainable_is_incidence_fixed`).  For the subfamilies of `D`, the sources are the subtype of
+`D`.
+-/
+
 namespace Cascade.Supply.RetainedImage.IncidenceBridge
 open _root_.Organization.Incidence
 
 variable {M V A : Type}
 
-/-- Each source member emits its unique visible label and every possible outcome. -/
+/-- The row of the source `m`: its label `v m` and its outcomes `R m`. -/
 def taggedRow (v : M → V) (R : M → Set A) (m : M) : V ⊕ A → Prop
   | .inl j => v m = j
   | .inr a => a ∈ R m
 
+/-- The labels in `S` and the outcomes in `T`. -/
 def target (S : Set V) (T : Set A) : Set (V ⊕ A) :=
   {x | Sum.elim (fun j => j ∈ S) (fun a => a ∈ T) x}
 
@@ -28,8 +38,6 @@ theorem tagged_image (v : M → V) (R : M → Set A) (G : Set M) :
   ext x
   cases x <;> rfl
 
-/-- At fixed D use its subtype as the source of rows. The two prescribed fields are
-one target in the Relevance pilot's general incidence fixed-point construction. -/
 theorem attainable_is_incidence_fixed (v : M → V) (R : M → Set A) (S : Set V) (T : Set A) :
     (∃ G : Set M, v '' G = S ∧ {a | ∃ m ∈ G, a ∈ R m} = T) ↔
       exImg (taggedRow v R) (allPre (taggedRow v R) (target S T)) = target S T := by

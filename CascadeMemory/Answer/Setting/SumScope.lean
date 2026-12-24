@@ -1,13 +1,11 @@
 import CascadeMemory.Answer.Setting.Sum
 
 /-!
-# CascadeMemory.Answer.Setting.SumScope — catalogues and the scope report through a sum of settings
-(B1-A06, formalizer-2)
+# Catalogues and the scope report through a sum of settings
 
-`sumCatalogue` numbers the premises of a question of summand `i` as summand `i`'s catalogue does.
-`askScoped` at the door agrees with `askScoped` in the summand: the reply is the summand's reply
-through `upOut`; the scope and the single removals say the same, answers tagged by the index and
-refusals related up to their trial logs (`RefLift`).  Ends with a two-summand example.
+`sumCatalogue` numbers the premises of a question of summand `i` as the catalogue of summand `i` does.  `askScoped` in
+the sum agrees with `askScoped` in the summand: the reply is the summand's reply through `upOut`; the scope and the
+single removals say the same, answers tagged by the index and refusals related up to their trial logs (`RefLift`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -89,7 +87,7 @@ theorem sum_scopeOf (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : 
       · rename_i hne; exact absurd rfl hne
     simp only [hba, ↓reduceIte]
     split
-    · rename_i he; exact absurd (sigma_mk_inj he) hba
+    · rename_i he; exact absurd (eq_of_heq (Sigma.mk.inj he).2) hba
     by_cases hany : (List.range ((C i).size q)).any (fun k => statusAt tags k == .unknown) = true
     · simp only [hany, ↓reduceIte]
       cases hu : (S i).askWith (P i) ((C i).keep q (unaddedSet tags)) with
@@ -107,7 +105,7 @@ theorem sum_scopeOf (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : 
           · rename_i hne; exact absurd rfl hne
         · simp only [hca, ↓reduceIte]
           split
-          · rename_i he; exact absurd (sigma_mk_inj he) hca
+          · rename_i he; exact absurd (eq_of_heq (Sigma.mk.inj he).2) hca
           · exact .restsOnAdded c
     · simp only [hany, Bool.false_eq_true, ↓reduceIte]; exact .restsOnAdded b
 
@@ -133,15 +131,9 @@ theorem sum_ablate (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : �
       · rename_i hne; exact absurd rfl hne
     · simp only [hba, ↓reduceIte]
       split
-      · rename_i he; exact absurd (sigma_mk_inj he) hba
+      · rename_i he; exact absurd (eq_of_heq (Sigma.mk.inj he).2) hba
       · exact .needed b
 
-theorem forall₂_map_same {α β γ : Type} {R : β → γ → Prop} {f : α → β} {g : α → γ} (h : ∀ x, R (f x) (g x)) :
-    ∀ l : List α, List.Forall₂ R (l.map f) (l.map g)
-  | [] => .nil
-  | x :: l => .cons (h x) (forall₂_map_same h l)
-
-/-- **The reply of `askScoped` at the door is the summand's reply, through `upOut`.** -/
 theorem sum_askScoped_reply (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q)
     (tags : List Status) :
     (Setting.askScoped (S := sum S name is complete nodup) (sumCatalogue C) P ⟨i, q⟩ tags).reply =
@@ -151,7 +143,6 @@ theorem sum_askScoped_reply (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Polic
   have e2 := Setting.askScoped_reply (C := C i) (p := P i) (q := q) (tags := tags)
   rw [e2]; exact e1.trans (sum_askWith P i q)
 
-/-- **The scope at the door says what the summand's scope says.** -/
 theorem sum_askScoped_scope (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q)
     (tags : List Status) :
     ScopeLift S i (Setting.askScoped (S := sum S name is complete nodup) (sumCatalogue C) P ⟨i, q⟩ tags).scope
@@ -172,7 +163,6 @@ theorem sum_askScoped_scope (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Polic
         (q := ⟨i, q⟩) (tags := tags)).2 h3]
     exact .noAnswer
 
-/-- **The single removals at the door say what the summand's say**, premise by premise. -/
 theorem sum_askScoped_ablations (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q)
     (tags : List Status) :
     List.Forall₂ (fun x y => x.1 = y.1 ∧ AblLift S i x.2 y.2)
@@ -184,7 +174,8 @@ theorem sum_askScoped_ablations (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).P
       Setting.askScoped_ablations_of_answered ((sum_askWith_answered_iff (name := name) (complete := complete)
         (nodup := nodup)).2 h)]
     unfold Setting.ablations
-    exact forall₂_map_same (fun k => ⟨rfl, sum_ablate C P i q a k⟩) _
+    exact List.forall₂_map_left_iff.2 (List.forall₂_map_right_iff.2
+      (List.forall₂_same.2 fun k _ => ⟨rfl, sum_ablate C P i q a k⟩))
   | refused rf =>
     have hs : (Setting.askScoped (C i) (P i) q tags).ablations = [] := by
       unfold Setting.askScoped; rw [h]
@@ -194,108 +185,5 @@ theorem sum_askScoped_ablations (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).P
         = [] := by
       unfold Setting.askScoped; rw [h2]; cases rf <;> rfl
     rw [hs, hS]; exact .nil
-
-/-! ## `Fin n` as index -/
-
-/-- The sum of `n` settings indexed by `Fin n`. -/
-def sumFin {n : Nat} (T : Fin n → Setting) (nm : String) : Setting :=
-  sum T nm (List.finRange n) (fun i => List.mem_finRange i) (List.nodup_finRange n)
-
-/-! ## A two-summand example -/
-
-namespace Examples.ParityAndSuccessor
-
-def parityRoute : Route Unit Nat Bool (fun n b => b = (n % 2 == 0)) where
-  id := ()
-  Pre := fun _ => True
-  cls := fun _ => true
-  cls_sound := fun _ _ => trivial
-  exec := fun n => .answer (n % 2 == 0)
-  agree := by intro q a _ h; injection h with h; exact h.symm
-
-def info0 : RouteInfo :=
-  { label := "x", question := "", routeDecl := `x, agreement := `x, classTest := "", procedure := "",
-    declines := "" }
-
-def parity : Setting where
-  name := "parity"
-  Q := Nat
-  A := Bool
-  Correct := fun n b => b = (n % 2 == 0)
-  Id := Unit
-  routes := [()]
-  routes_complete := fun _ => by simp
-  info := fun _ => info0
-  Policy := Unit
-  default := ()
-  validate := fun _ => none
-  registry := fun _ => [parityRoute]
-  distinct := fun _ => by simp
-
-/-- Successor below an allowance of 10; declines at the allowance. -/
-def succRoute : Route Unit Nat Nat (fun n m => m = n + 1) where
-  id := ()
-  Pre := fun _ => True
-  cls := fun _ => true
-  cls_sound := fun _ _ => trivial
-  exec := fun n => if n < 10 then .answer (n + 1) else .decline (.resource "succ" 10)
-  agree := by
-    intro q a _ h
-    by_cases hq : q < 10
-    · rw [if_pos hq] at h; injection h with h; exact h.symm
-    · rw [if_neg hq] at h; cases h
-
-def succ : Setting where
-  name := "succ"
-  Q := Nat
-  A := Nat
-  Correct := fun n m => m = n + 1
-  Id := Unit
-  routes := [()]
-  routes_complete := fun _ => by simp
-  info := fun _ => info0
-  Policy := Unit
-  default := ()
-  validate := fun _ => none
-  registry := fun _ => [succRoute]
-  distinct := fun _ => by simp
-
-def two : Bool → Setting
-  | false => parity
-  | true => succ
-
-def door : Setting :=
-  sum two "door" [false, true] (fun b => by cases b <;> simp) (by simp)
-
-/-- Parity of 3, through the door. -/
-example : door.askWith door.default (⟨false, (3 : Nat)⟩ : Σ b, (two b).Q) =
-    .answered (⟨false, (false : Bool)⟩ : Σ b, (two b).A) (⟨false, ()⟩ : Σ b, (two b).Id) := by
-  rfl
-
-/-- Successor of 3, through the door. -/
-example : door.askWith door.default (⟨true, (3 : Nat)⟩ : Σ b, (two b).Q) =
-    .answered (⟨true, (4 : Nat)⟩ : Σ b, (two b).A) (⟨true, ()⟩ : Σ b, (two b).Id) := by
-  rfl
-
-/-- Boundary: a refusal of the succ summand at its allowance; the door's log also lists the parity
-route, which failed its class test on a succ question. -/
-example : door.askWith door.default (⟨true, (12 : Nat)⟩ : Σ b, (two b).Q) =
-    .refused (.allDeclined [((⟨false, ()⟩ : Σ b, (two b).Id), .outsideClass "class test failed"),
-      ((⟨true, ()⟩ : Σ b, (two b).Id), .resource "succ" 10)]) := by
-  rfl
-
-/-- The same refusal in the summand lists only its own route. -/
-example : succ.askWith succ.default (12 : Nat) =
-    .refused (.allDeclined [(((), .resource "succ" 10) : Unit × Decline)]) := by
-  rfl
-
-/-- The door is functional, because both summands are (by the generic theorem). -/
-example : door.Functional :=
-  sum_functional_iff.2 (fun b => by
-    cases b
-    · intro q a b ha hb; show a = b; exact ha.trans hb.symm
-    · intro q a b ha hb; show a = b; exact ha.trans hb.symm)
-
-end Examples.ParityAndSuccessor
 
 end Cascade.Answer.SettingSum

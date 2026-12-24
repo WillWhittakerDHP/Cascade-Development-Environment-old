@@ -92,11 +92,11 @@ def lean_setup():
     return env, foundation
 
 
-REALIZED = re.compile(r"\.(eq_\d+|eq_def|eq_unfold)$")
+REALIZED = re.compile(r"\.(eq_\d+|eq_def|eq_unfold|congr_simp|else_eq)$")
 
 
 def unit_names(u, dump):
-    """The names a unit declares, less equation lemmas: Lean realizes `f.eq_1` on demand in every module that
+    """The names a unit declares, less what Lean realizes (`f.eq_1`, `f.congr_simp`) on demand in every module that
     needs it, and identical realizations in two modules import together; a true collision is still caught when
     the import-all module is compiled (compile_group)."""
     names = set()

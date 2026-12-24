@@ -1,15 +1,17 @@
 import CascadeMemory.Inquiry.Schema.Examples.SeparatingWitnesses
 
 /-!
-# A005 critic-2 checks
+# Limits of the computed schema flags
 
-1. Non-vacuity of the flag corollaries' hypotheses: for every `Ready` input, the release's
-   `polarSolver` without budget and the base `(semanticAnswer I q).poss` meet all hypotheses of
-   `analysis_sound`; and `Ready` holds on the witness input (Ifree, qE, obsEF).
-2. Probe of Book II §9.2's prose "resolves it when every outcome leaves at most one answer":
-   a schema on Ifree whose *computed* flags allResolve and covers are both `true`, yet admissible
-   worlds of both answers predict no outcome, so no observation that lumps the non-predicting
-   worlds together resolves qE on the admissible family.
+1. For every `Ready` input, `polarSolver` without a budget and some base meet the hypotheses of
+   `Inquiry.analysis_sound` (`flag_hyps_of_ready`).
+2. For `obsFree` the computed flags `allResolve` and `covers` are both `true`, yet admissible worlds of both answers
+   predict no outcome, so no observation that is constant on the admissible worlds that predict nothing resolves `qE`
+   on the admissible family (`resolves_covers_not_answered`).
+3. The computed flags `someSplit`, `allReduce`, `allResolve` and `covers` of the three schemas of
+   `Examples.SeparatingWitnesses` are listed in `witness_flags`.
+4. `Rel.AllResolve` is `Resolves` on the graph of the relation, for the outcome coordinate and the answer of the world
+   coordinate (`allResolve_iff_graph`).
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge.Limits
@@ -17,7 +19,6 @@ namespace Cascade.Inquiry.Schema.Bridge.Limits
 open Cascade _root_.Inquiry Inquiry.Examples
 open Cascade.Observation (Resolves)
 
-/-- The flag hypotheses are jointly satisfiable whenever `Ready` holds. -/
 theorem flag_hyps_of_ready {I : Input} {q : Question} {m : Obs} (hr : Ready I q m) :
     ∃ base : Poss, (∀ a, base.has a = true ↔ PossibleAns I q a) ∧
       (analyzeObs polarSolver I q m none base).allComputed = «true» := by
@@ -31,7 +32,49 @@ theorem flag_hyps_of_ready {I : Input} {q : Question} {m : Obs} (hr : Ready I q 
 
 theorem ready_EF : Ready Ifree qE Examples.SeparatingWitnesses.obsEF := ⟨by decide, by decide, by decide⟩
 
-/-! ## The prose probe -/
+theorem witness_flags :
+    let flags := fun (I : Input) (m : Obs) (v : Bool × Bool × Bool × Bool) =>
+      ∃ base : Poss, (∀ a, base.has a = true ↔ PossibleAns I qE a) ∧
+        let A := analyzeObs polarSolver I qE m none base
+        A.allComputed = true ∧ (A.someSplit, A.allReduce, A.allResolve, A.covers) = v
+    flags Ifree Examples.SeparatingWitnesses.obsEF (true, true, true, false) ∧
+      flags Ifan Examples.SeparatingWitnesses.obsNone (false, true, true, false) ∧
+      flags Ifan obsHum (true, false, false, true) := by
+  have key : ∀ {I m}, Ready I qE m → ∀ v : Bool × Bool × Bool × Bool,
+      ((v.1 = true ↔ ∃ o, Feasible I m o ∧ ∃ a, PossibleAns I qE a ∧ ¬ Inquiry.Field I qE m a o) ∧
+      (v.2.1 = true ↔ ∀ o, Feasible I m o → ∃ a, PossibleAns I qE a ∧ ¬ Inquiry.Field I qE m a o) ∧
+      (v.2.2.1 = true ↔ ∀ o a a', Inquiry.Field I qE m a o → Inquiry.Field I qE m a' o → a = a') ∧
+      (v.2.2.2 = true ↔ ∀ a, PossibleAns I qE a → ∃ o, Inquiry.Field I qE m a o)) →
+      ∃ base : Poss, (∀ a, base.has a = true ↔ PossibleAns I qE a) ∧
+        let A := analyzeObs polarSolver I qE m none base
+        A.allComputed = true ∧ (A.someSplit, A.allReduce, A.allResolve, A.covers) = v := by
+    rintro I m hr ⟨v1, v2, v3, v4⟩ ⟨e1, e2, e3, e4⟩
+    obtain ⟨base, hb, ha⟩ := flag_hyps_of_ready hr
+    obtain ⟨h1, h2, h3, h4⟩ := analysis_sound polarSolver_sound hr hb ha
+    refine ⟨base, hb, ha, ?_⟩
+    simp only [Prod.mk.injEq]
+    exact ⟨Bool.eq_iff_iff.2 (h1.trans e1.symm), Bool.eq_iff_iff.2 (h2.trans e2.symm),
+      Bool.eq_iff_iff.2 (h3.trans e3.symm), Bool.eq_iff_iff.2 (h4.trans e4.symm)⟩
+  open Examples.SeparatingWitnesses in
+  refine ⟨key ready_EF _ ?_, key ⟨by decide, by decide, by decide⟩ _ ?_, key ⟨by decide, by decide, by decide⟩ _ ?_⟩
+  · have hf := witness_a.2.2.2.1
+    refine ⟨iff_of_true rfl ⟨0, hf, witness_a_reduce 0 hf⟩, iff_of_true rfl witness_a_reduce,
+      iff_of_true rfl witness_a.1, iff_of_false (by simp) fun h => ?_⟩
+    obtain ⟨a, ha, hn⟩ := witness_a_reduce 0 hf
+    obtain ⟨o, ho⟩ := h a ha
+    obtain ⟨W, hW, _, hp⟩ := id ho
+    exact hn (((predicts_EF (ref0 hW) o).1 hp).1 ▸ ho)
+  · obtain ⟨h1, h2, h3, h4⟩ := witness_b
+    exact ⟨iff_of_false (by simp) fun ⟨o, ho, _⟩ => h1 o ho, iff_of_true rfl h2, iff_of_true rfl h3,
+      iff_of_false (by simp) h4⟩
+  · obtain ⟨⟨W, hW, p0, p1⟩, n0, y1, n1⟩ := hum_overlaps
+    have all : ∀ a, PossibleAns Ifan qE a → Inquiry.Field Ifan qE obsHum a 1 := by
+      rintro a ⟨W, hW, rfl⟩; rw [answer_qE (ref0 hW)]; split_ifs <;> assumption
+    exact ⟨iff_of_true rfl ⟨0, ⟨W, hW, p0⟩, .no, field_possible n1, n0⟩,
+      iff_of_false (by simp) fun h => let ⟨a, ha, hn⟩ := h 1 ⟨W, hW, p1⟩; hn (all a ha),
+      iff_of_false (by simp) witness_c.2.1, iff_of_true rfl fun a ha => ⟨1, all a ha⟩⟩
+
+/-! ## `allResolve` and `covers` without resolution -/
 
 /-- Two outcomes, "energized and free" and "unenergized and free"; jammed shafts predict nothing. -/
 abbrev obsFree : Obs := ⟨"free shaft, by voltage", [.and (E true) (F true), .and (E false) (F true)]⟩
@@ -63,8 +106,6 @@ theorem jammed_silent (e : Bool) (o : Nat) : ¬ obsFree.Predicts Ifree (w1 e fal
 
 theorem ready_free : Ready Ifree qE obsFree := ⟨by decide, by decide, by decide⟩
 
-/-- **Semantic and computed**: allResolve and covers both hold, yet worlds of both answers
-predict nothing and no lumping observation resolves qE on the admissible family. -/
 theorem resolves_covers_not_answered :
     (∀ o a a', Inquiry.Field Ifree qE obsFree a o → Inquiry.Field Ifree qE obsFree a' o → a = a') ∧
     (∀ a, PossibleAns Ifree qE a → ∃ o, Inquiry.Field Ifree qE obsFree a o) ∧
@@ -105,10 +146,8 @@ theorem resolves_covers_not_answered :
   rw [answer_qE rfl, answer_qE rfl] at this
   simp [w1] at this
 
-/-! ## Rival: one observation on the graph of the relation, no selections, no choice -/
+/-! ## The graph of the relation -/
 
-/-- `AllResolve` is literally Book I's `Resolves` on the graph `{(w, o) | Adm w ∧ P w o}`,
-observing the outcome coordinate and asking the answer of the world coordinate. -/
 theorem allResolve_iff_graph {W O A : Type} (Adm : W → Prop) (P : W → O → Prop) (ans : W → A) :
     Rel.AllResolve Adm P ans ↔
       Resolves {p : W × O | Adm p.1 ∧ P p.1 p.2} Prod.snd (fun p => ans p.1) := by

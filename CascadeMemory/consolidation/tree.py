@@ -40,8 +40,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 
 CANDIDATE_ENV = "CASCADE_CONSOLIDATION_CANDIDATE"
 # repository directory -> the directory its files are named from (`settings`, `compiled`)
-# (bridges are not here: they are checked in a tree of inherited files at their own pin, `memory.py bridge`)
-COMPILED_DEFAULT = {"CascadeMemory/Inherited": ".", "CascadeMemory/Tooling": ".", "CascadeMemory/Pinned": "CascadeMemory"}
+COMPILED_DEFAULT = {}
 FROM_ENV = object()
 
 
@@ -59,8 +58,6 @@ def settings(candidate=FROM_ENV, environment=True):
     changes; the defaults are the candidate tree and a git-ignored scratch directory.  With a candidate foundation
     selected, the scratch directory and the index are that candidate's own (`data/` and `index/` beside its
     project), whatever `settings.json` says: results against a candidate never land in the ordinary directories.
-    `pinned` is a list of paths under the tree root (a directory ends with `/`): material brought in at a pin,
-    which no tool edits (`pinned`, below).
 
     The layout (CE-38): `module_root` is the directory Lean names the tree's files from (repository-relative; the
     default, the tree root itself, is the legacy layout in which `A/B.lean` is module `A.B` and a maintained file
@@ -70,33 +67,26 @@ def settings(candidate=FROM_ENV, environment=True):
     `exclude` lists directories under the tree root that are not part of it (`consolidation/`, `tools/`, ...).
 
     `compiled` maps repository directories to the directory Lean names their files from: material outside the
-    tree's population (Inherited copies, pinned sources, tooling) that a tree file may import.  Such a
+    tree's population that a tree file may import.  Such a
     file joins the graph when a tree file imports it, is compiled with its own module root and read with the tree,
-    and is never edited, moved or renamed by the tools (`fixed`).  Pinned sources keep their module names
-    (`Pinned.…`, named from `CascadeMemory/`); the others are named from the repository."""
+    and is never edited, moved or renamed by the tools (`fixed`)."""
     cfg = {"tree_root": "CascadeMemory", "data": ".work/consolidation",
            "index": "CascadeMemory/consolidation/index", "module_root": ""}
-    pins = ["Pinned/"]
     exclude = []
     compiled = dict(COMPILED_DEFAULT)
     path = pathlib.Path(__file__).resolve().parent / "settings.json"
     if path.is_file():
         stored = json.loads(path.read_text())
         cfg.update({k: v for k, v in stored.items() if k in cfg and isinstance(v, str)})
-        if isinstance(stored.get("pinned"), list) and all(isinstance(v, str) for v in stored["pinned"]):
-            pins = stored["pinned"]
         if isinstance(stored.get("exclude"), list) and all(isinstance(v, str) for v in stored["exclude"]):
             exclude = stored["exclude"]
         if isinstance(stored.get("compiled"), dict) and all(isinstance(v, str) for v in stored["compiled"].values()):
             compiled = stored["compiled"]
-    if environment and os.environ.get("CASCADE_CONSOLIDATION_PINNED") is not None:
-        pins = [v for v in os.environ["CASCADE_CONSOLIDATION_PINNED"].split(",") if v]
     if environment and os.environ.get("CASCADE_CONSOLIDATION_EXCLUDE") is not None:
         exclude = [v for v in os.environ["CASCADE_CONSOLIDATION_EXCLUDE"].split(",") if v]
     if environment and os.environ.get("CASCADE_CONSOLIDATION_COMPILED") is not None:
         compiled = dict(v.split("=", 1) for v in os.environ["CASCADE_CONSOLIDATION_COMPILED"].split(",") if "=" in v)
     cfg["compiled"] = {k.strip("/"): (v.strip("/") or ".") for k, v in sorted(compiled.items()) if k.strip("/")}
-    cfg["pinned"] = sorted({v.lstrip("/") for v in pins if v.strip("/")})
     cfg["exclude"] = sorted({v.strip("/") + "/" for v in exclude if v.strip("/")})
     cand = candidate_dir() if candidate is FROM_ENV else candidate
     if cand is not None:
@@ -122,7 +112,6 @@ ROOT = (REPO / SETTINGS["tree_root"]).resolve()
 TREE_PREFIX = ROOT.relative_to(REPO).as_posix() + "/"      # a tree file's path in the repository
 DATA = _data_dir(SETTINGS)
 INDEX = (REPO / SETTINGS["index"]).resolve()
-PINNED = tuple(SETTINGS["pinned"])
 
 
 class Layout:
@@ -194,13 +183,13 @@ def compiled_of(rel, root=None):
 
 def fixed(rel, root=None):
     """A file of the graph that the tools compile and read but never edit, move or rename: it lies in a compiled
-    directory (an Inherited copy, pinned sources, tooling, a bridge)."""
+    directory."""
     return compiled_of(rel, root) is not None
 
 
 def compiled_rel(root, name):
-    """The graph path of the compiled file an import names (`Pinned.A.B` -> `../Pinned/A/B.lean` from a legacy
-    tree, `Pinned/A/B.lean` from the destination), or None."""
+    """The graph path of the compiled file an import names (`CascadeMemory.Tooling.A` -> `../Tooling/A.lean`
+    from a legacy tree, `Tooling/A.lean` from the destination), or None."""
     lay = layout(root)
     ps = name_parts(name)
     if not lay.compiled or not ps:
@@ -210,12 +199,6 @@ def compiled_rel(root, name):
         if (d == path or d in path.parents) and path.is_file():
             return os.path.relpath(path, lay.root).replace(os.sep, "/")
     return None
-
-
-def pinned(rel):
-    """Whether a tree file is pinned material: sources brought into the tree at a verified pin, kept as they came.
-    The engine never deletes from such a file, never rewrites it and never moves a caller onto it."""
-    return any(rel.startswith(p) if p.endswith("/") else rel == p or rel.startswith(p + "/") for p in PINNED)
 OUT = pathlib.Path(os.environ.get("CASCADE_CONSOLIDATION_BUILD", DATA / "build")).resolve()
 MOVES = [("RESEARCH/", "RECOVERIES/"), ("research/", "Research/")]   # one directory on a case-insensitive disk
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_'!?]*$")

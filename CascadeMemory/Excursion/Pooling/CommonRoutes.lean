@@ -5,12 +5,15 @@ import Mathlib.Data.Set.Lattice.Disjoint
 /-!
 # Routes common to every member of a family, and routes under a change
 
-The first part concerns the intersection of a family of step relations.  A route is given by its list of stops;
-compare `Cascade.Form.Graph.Certificates.CutsAndBundles.Reach.exists_walk`, which finds a walk within one edge set.
-Members that each connect two ends need have no common route: `Cascade.Excursion.Disjunctive.inter_not_exact`.
+A route, given by its list of stops, is common to all members of a family of step relations iff it is a route of their
+intersection (`isChain_forall_iff`); so one exists iff the intersection reaches (`common_iff`).  Members that each
+connect two ends need have no common route: `Cascade.Excursion.Disjunctive.inter_not_exact`.
 
-The second part compares a step relation `r` with a changed one `r'`.  Survival is claimed only for routes neither
-of whose ends is the changed place `m`, and the hypothesis `KeepsAway` is a premise about the change.
+When a step relation `r` is changed to `r'` keeping every step that does not touch the place `m` (`KeepsAway`), a
+route between ends other than `m` whose intermediate stops avoid `m` survives (`survives_of_avoiding`), and of two
+routes from one place through disjoint sets of stops, with no end at `m`, at least one survives (`one_survives`).  If
+`r'` only removes steps and leaves none into `m`, and every route of at least one step from `a` to `b` had `m` among
+its stops after `a`, no such route is left (`lost_of_all_through`).
 -/
 
 namespace Cascade.Excursion.Pooling.CommonRoutes
@@ -20,30 +23,18 @@ open Relation
 section General
 variable {X C : Type*}
 
+theorem isChain_forall_iff {R : C → X → X → Prop} :
+    ∀ l : List X, l.IsChain (fun x y => ∀ c, R c x y) ↔ ∀ c, l.IsChain (R c)
+  | [] => by simp
+  | [_] => by simp
+  | _ :: y :: l => by simp only [List.isChain_cons_cons, isChain_forall_iff (y :: l), forall_and]
+
 theorem common_iff (R : C → X → X → Prop) {a b : X} :
     (∃ l : List X, (a :: l).getLast (List.cons_ne_nil _ _) = b ∧ ∀ c, List.IsChain (R c) (a :: l)) ↔
       ReflTransGen (fun x y => ∀ c, R c x y) a b := by
-  constructor
-  · rintro ⟨l, hb, h⟩
-    have key : List.IsChain (fun x y => ∀ c, R c x y) (a :: l) := by
-      clear hb
-      induction l generalizing a with
-      | nil => exact List.isChain_singleton _
-      | cons y l ih =>
-        exact List.isChain_cons_cons.2 ⟨fun c => (List.isChain_cons_cons.1 (h c)).1,
-          ih fun c => (List.isChain_cons_cons.1 (h c)).2⟩
-    clear h
-    induction l generalizing a with
-    | nil => exact hb ▸ .refl
-    | cons y l ih =>
-      have := List.isChain_cons_cons.1 key
-      exact .head this.1 (ih (by simpa using hb) this.2)
-  · intro h
-    induction h using ReflTransGen.head_induction_on with
-    | refl => exact ⟨[], rfl, fun _ => List.isChain_singleton _⟩
-    | @head x y h _ ih =>
-      obtain ⟨l, hb, hl⟩ := ih
-      exact ⟨y :: l, by simpa using hb, fun c => List.isChain_cons_cons.2 ⟨h c, hl c⟩⟩
+  simp only [← isChain_forall_iff]
+  exact ⟨fun ⟨l, hb, h⟩ => List.relationReflTransGen_of_exists_isChain_cons l h hb,
+    fun h => let ⟨l, hl, hb⟩ := List.exists_isChain_cons_of_relationReflTransGen h; ⟨l, hb, hl⟩⟩
 
 /-- Routes of at least one step from `a` to `b` whose every stop after `a` is in `I` or is `b`. -/
 def Via (r : X → X → Prop) (I : Set X) (a b : X) : Prop :=

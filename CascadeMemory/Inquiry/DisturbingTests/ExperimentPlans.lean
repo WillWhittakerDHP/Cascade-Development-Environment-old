@@ -5,54 +5,41 @@ import Mathlib.Tactic
 import CascadeMemory.Histories.Edits.MissingInformation
 
 open Cascade.Histories.Edits.Examples.MissingB1 (coordObs)
-open Cascade.Histories.Edits.Examples.MissingB2 (dObs dQ dStep tests)
+open Cascade.Histories.Edits.Examples.MissingB2 (tests)
+open Cascade.Inquiry.DisturbingTests.DestructiveSettling (Test w)
 open Cascade.Inquiry.DisturbingTests.AdaptivePlans (Tree preset)
 
-
 /-!
-# Experiments, inputs, adaptivity and model alternatives (B3-A09, Phase A, on locked N-r2)
+# Experiments, inputs, adaptivity and model alternatives
 
-Nothing here is adopted.  Books I–II are unchanged; this file only imports them.
+What experiments resolve, with `Observation.Resolves` as the common criterion. Readings are exact.
 
-Observability theory is usually stated for a *fixed* observation.  Inquiry chooses what to observe,
-what input to apply and in what order — and some acts of inquiry change the condition they inquire
-about.  This module develops that difference with N-r2's `Resolves` as the common yardstick.
+**1. Repeatable experiments.** If every experiment can be run on the same unit without changing it, a single chosen
+experiment can be strictly weaker than the joint record `Cascade.Agreement.view obs` (`single_strictly_weaker`), and no
+adaptive strategy exceeds the joint record (`adaptive_le_joint_of_repeatable`). One record settles every question that
+another settles iff it resolves that record (`more_informative_iff`); for Blackwell's comparison of finite experiments
+see `Cascade.Observation.Calibration.garbles_iff_forall_loss`.
 
-**1. Repeatable experiments.**  If every experiment can be run on the same unit without changing it,
-the strongest possible evidence is the joint record `Cascade.Agreement.view obs`; a single chosen experiment can be
-strictly weaker (`single_strictly_weaker`), and *no* adaptive strategy can exceed the joint record
-(`adaptive_le_joint_of_repeatable`).  For exact, deterministic readings adaptivity then buys
-economy, never identifiability.  With noisy readings the exact claim survives, but adaptive design
-changes how much each run informs (the subject of sequential and optimal design), which is not
-modelled here.
+**2. Experiments that change the unit.** On a three-test unit a two-stage adaptive plan settles the question and no
+fixed sequence of tests, of any length, does (`destructive_adaptive_resolves`, `destructive_no_fixed_plan`). The joint
+record, every test read on the original unit, settles it (`destructive_joint_resolves`), and no strategy attains that
+record (`destructive_joint_unattainable`). `DestructiveSettling` treats the unit with cells of (original, current)
+pairs in place of transcripts, which is equivalent for every question (`AdaptivePlans.Triple.adSettle_iff`,
+`AdaptivePlans.Triple.fixSettle_iff`).
 
-Experiments are compared for *every* question at once by resolution of one record by the other
-(`more_informative_iff`), the deterministic shadow of Blackwell's comparison of experiments.
+**3. Known inputs.** If the output is a function of the initial condition plus a function of a known input, an input
+distinguishes two initial conditions iff every input does (`additive_input_independent`); linear systems are an
+instance (`linear_output_split`, `linear_input_independent`). In a bilinear system the zero input hides a coordinate
+that a constant unit input reveals (`bilinear_zero_input_hides`, `bilinear_unit_input_resolves`). For both facts see
+Hermann and Krener 1977, §III. Reading the state exactly does not identify an unknown gain under the zero input
+(`unexcited_not_identified`), and a unit pulse identifies it (`pulse_identifies`).
 
-**2. Experiments that change the unit.**  When an experiment alters what later experiments can
-read (a pressure test that empties a trap, a destructive assay), adaptivity changes what can be
-learned at all.  `destructive_adaptive_resolves` and `destructive_no_fixed_plan` give a three-test
-unit where a two-stage adaptive plan settles the question and **no** fixed sequence of tests, of
-any length, does.
+**4. Unknown organization.** For two valves in series or in parallel, the passive flow identifies neither the
+organization nor the valve positions (`valves_passive_blind`). Forcing one valve open and the other shut identifies the
+organization (`valves_force_identifies_org`), and no forced reading depends on the present positions
+(`valves_force_hides_state`). All experiments together leave the positions open (`valves_joint_not_state`).
 
-**3. Known inputs (Hermann–Krener).**  For a system whose output is a function of the initial
-condition *plus* a function of a *known* input, an input distinguishes two initial conditions iff
-every input does
-(`additive_input_independent`); linear systems with known inputs are the standard instance
-(`linear_output_split`, `linear_input_independent`).  A bilinear system breaks this: the zero input
-hides a coordinate that a constant unit input reveals (`bilinear_zero_input_hides`,
-`bilinear_unit_input_resolves`).  Hermann–Krener (1977, §III) state both facts in prose; the
-proofs here are ours.
-
-**Excitation.**  Reading the state exactly does not identify an unknown gain unless the input
-excites it (`unexcited_not_identified`, `pulse_identifies`): state observability and parameter
-identifiability are different capabilities, and the second depends on the experiment.
-
-**4. Model alternatives and interventions.**  When the *organization* is itself unknown, it can be
-added to the carrier and asked about like any other target.  For two valves in series or in
-parallel, passive flow observation identifies neither the organization nor the valve states; an
-intervention that forces the valves identifies the organization on every condition while
-overriding — and therefore not revealing — the present valve states (`valves_*`).
+In 3 and 4 each experiment has its own record, of a fresh run from the same initial condition.
 -/
 
 namespace Cascade.Inquiry.DisturbingTests
@@ -64,8 +51,8 @@ variable {M E O A : Type}
 
 /-! ## 1. Repeatable experiments -/
 
-/-! The joint record of every experiment run on the same unit is N-r2's joint observation view
-`Cascade.Agreement.view obs` (Book I §6.2). -/
+/-! The joint record of every experiment run on the same unit is the joint observation view
+`Cascade.Agreement.view obs`. -/
 
 /-- Settling by one chosen experiment. -/
 def SettlesBySome (Γ : Set M) (obs : E → M → O) (q : M → A) : Prop := ∃ e, Resolves Γ (obs e) q
@@ -81,16 +68,10 @@ theorem settlesBySome_joint {Γ : Set M} {obs : E → M → O} {q : M → A}
   obtain ⟨e, he⟩ := h
   exact fun m hm m' hm' hj => he m hm m' hm' (congrFun hj e)
 
-
-/-- **Comparing experiments (deterministic Blackwell order).**  One record settles every question
-the other settles iff it resolves the other record itself.  Blackwell's probabilistic comparison
-replaces "resolves" by "garbles through a Markov kernel"; that version is not formalized here. -/
 theorem more_informative_iff {O₁ O₂ : Type} (Γ : Set M) (o₁ : M → O₁) (o₂ : M → O₂) :
     (∀ (B : Type) (q : M → B), Resolves Γ o₂ q → Resolves Γ o₁ q) ↔ Resolves Γ o₁ o₂ :=
   ⟨fun h => h O₂ o₂ (resolves_self o₂), fun h _ _ hq => h.trans hq⟩
 
-
-/-- **A single experiment can be strictly weaker than the joint record.** -/
 theorem single_strictly_weaker :
     Resolves Set.univ (view coordObs) id ∧ ¬ SettlesBySome Set.univ coordObs id := by
   refine ⟨?_, ?_⟩
@@ -106,20 +87,17 @@ theorem single_strictly_weaker :
     · have := he (false, true) trivial (false, false) trivial (by simp [coordObs])
       simp at this
 
-
-/-- With repeatable experiments every adaptive transcript is a function of the joint record. -/
 theorem transcript_factors_joint (obs : E → M → O) (σ : Tree E O) :
     ∀ m m' : M, view obs m = view obs m' →
       (AdaptivePlans.Model.mk obs fun _ m => m).run σ m = (AdaptivePlans.Model.mk obs fun _ m => m).run σ m' := by
   induction σ with
-  | stop => intro m m' _; rfl
+  | done => intro m m' _; rfl
   | ask e k ih =>
     intro m m' h
     have he : obs e m = obs e m' := congrFun h e
     simp only [AdaptivePlans.Model.run, he]
     rw [ih (obs e m') m m' h]
 
-/-- **Adaptivity cannot exceed the joint record when experiments are repeatable.** -/
 theorem adaptive_le_joint_of_repeatable {Γ : Set M} {obs : E → M → O} {q : M → A}
     (σ : Tree E O) (h : Resolves Γ ((AdaptivePlans.Model.mk obs fun _ m => m).run σ) q) :
     Resolves Γ (view obs) q :=
@@ -127,50 +105,66 @@ theorem adaptive_le_joint_of_repeatable {Γ : Set M} {obs : E → M → O} {q : 
 
 /-! ## 2. Experiments that change the unit
 
-State `(a, b, c)`.  Test `0` reads `a` harmlessly.  Test `1` reads `b` and destroys `c`;
-test `2` reads `c` and destroys `b`.  The question: "if `a` then `b` else `c`". -/
-
+The tests `A`, `B` and `C` of `DestructiveSettling` on states `(a, b, c)`, with the target `w`: `b` if `a`, else `c`. -/
 
 /-- The adaptive plan: read `a`, then read whichever of `b`, `c` matters. -/
-def dPlan : Tree (Fin 3) Bool :=
-  .ask 0 fun a => if a then .ask 1 fun _ => .stop else .ask 2 fun _ => .stop
+def dPlan : Tree Test Bool :=
+  .ask .A fun a => if a then .ask .B fun _ => .done () else .ask .C fun _ => .done ()
 
-theorem destructive_adaptive_resolves : Resolves Set.univ ((tests dStep).run dPlan) dQ := by
+theorem destructive_adaptive_resolves : Resolves Set.univ ((tests Test.eff).run dPlan) w := by
   rintro ⟨a, b, c⟩ - ⟨a', b', c'⟩ - h
-  cases a <;> cases a' <;> simp_all [AdaptivePlans.Model.run, dPlan, dObs, dStep, dQ]
+  cases a <;> cases a' <;> simp_all [AdaptivePlans.Model.run, dPlan, Test.read, Test.eff, w]
 
-/-- A fixed (non-adaptive) plan is a list of tests run in order: the strategy
-`Cascade.Inquiry.DisturbingTests.AdaptivePlans.preset es`, which ignores the readings.
-
-Invariant: every fixed plan is blind either to `c` or to `b`. -/
-theorem fixed_blind (es : List (Fin 3)) :
-    (∀ a b c c', (tests dStep).run (preset es) (a, b, c) = (tests dStep).run (preset es) (a, b, c')) ∨
-      (∀ a b b' c, (tests dStep).run (preset es) (a, b, c) = (tests dStep).run (preset es) (a, b', c)) := by
+theorem fixed_blind (es : List Test) :
+    (∀ a b c c', (tests Test.eff).run (preset es) (a, b, c) = (tests Test.eff).run (preset es) (a, b, c')) ∨
+      (∀ a b b' c, (tests Test.eff).run (preset es) (a, b, c) = (tests Test.eff).run (preset es) (a, b', c)) := by
   induction es with
   | nil => exact Or.inl fun _ _ _ _ => rfl
   | cons e es ih =>
     match e with
-    | 0 =>
+    | .A =>
       rcases ih with h | h
-      · exact Or.inl fun a b c c' => by simp [AdaptivePlans.Model.run, preset, dObs, dStep, h a b c c']
-      · exact Or.inr fun a b b' c => by simp [AdaptivePlans.Model.run, preset, dObs, dStep, h a b b' c]
-    | 1 => exact Or.inl fun a b c c' => by simp [AdaptivePlans.Model.run, preset, dObs, dStep]
-    | 2 => exact Or.inr fun a b b' c => by simp [AdaptivePlans.Model.run, preset, dObs, dStep]
+      · exact Or.inl fun a b c c' => by simp [AdaptivePlans.Model.run, preset, Test.read, Test.eff, h a b c c']
+      · exact Or.inr fun a b b' c => by simp [AdaptivePlans.Model.run, preset, Test.read, Test.eff, h a b b' c]
+    | .B => exact Or.inl fun a b c c' => by simp [AdaptivePlans.Model.run, preset, Test.read, Test.eff]
+    | .C => exact Or.inr fun a b b' c => by simp [AdaptivePlans.Model.run, preset, Test.read, Test.eff]
 
-/-- **No fixed sequence of tests, of any length, settles the question.** -/
-theorem destructive_no_fixed_plan (es : List (Fin 3)) :
-    ¬ Resolves Set.univ ((tests dStep).run (preset es)) dQ := by
+theorem destructive_no_fixed_plan (es : List Test) :
+    ¬ Resolves Set.univ ((tests Test.eff).run (preset es)) w := by
   intro h
   rcases fixed_blind es with hc | hb
   · have := h (false, false, true) trivial (false, false, false) trivial (hc false false true false)
-    simp [dQ] at this
+    simp [w] at this
   · have := h (true, true, false) trivial (true, false, false) trivial (hb true true false false)
-    simp [dQ] at this
+    simp [w] at this
 
-/-! ## 3. Inputs: when the choice of input matters -/
+theorem destructive_joint_resolves : Resolves Set.univ (view Test.read) w := by
+  rintro ⟨a, b, c⟩ - ⟨a', b', c'⟩ - h
+  have h0 := congrFun h .A
+  have h1 := congrFun h .B
+  have h2 := congrFun h .C
+  simp [view, Test.read] at h0 h1 h2
+  simp [h0, h1, h2]
 
-/-- **Hermann–Krener's linear remark, abstracted.**  If the output under input `u` is
-`g m + k u`, then one input distinguishes two conditions iff every input does. -/
+theorem destructive_joint_unattainable (t : Tree Test Bool) :
+    ¬ Resolves Set.univ ((tests Test.eff).run t) (view Test.read) := by
+  obtain ⟨p, q, hne, he⟩ : ∃ p q : Bool × Bool, p ≠ q ∧
+      (tests Test.eff).run t (true, p) = (tests Test.eff).run t (true, q) := by
+    induction t with
+    | done => exact ⟨(true, true), (false, false), by simp, rfl⟩
+    | ask e k ih =>
+      match e with
+      | .A =>
+        obtain ⟨p, q, hne, he⟩ := ih true
+        exact ⟨p, q, hne, by simpa [AdaptivePlans.Model.run, Test.read, Test.eff] using he⟩
+      | .B => exact ⟨(true, true), (true, false), by simp, by simp [AdaptivePlans.Model.run, Test.read, Test.eff]⟩
+      | .C => exact ⟨(true, true), (false, true), by simp, by simp [AdaptivePlans.Model.run, Test.read, Test.eff]⟩
+  intro h
+  have hj := h _ trivial _ trivial he
+  exact hne (Prod.ext (congrFun hj .B) (congrFun hj .C))
+
+/-! ## 3. Known inputs -/
+
 theorem additive_input_independent {U : Type} [AddCommGroup O] (g : M → O) (k : U → O)
     (u u' : U) (m m' : M) : g m + k u = g m' + k u ↔ g m + k u' = g m' + k u' := by
   constructor <;> intro h
@@ -195,15 +189,10 @@ theorem traj_split (A : Module.End K V) (B : U →ₗ[K] V) (u : ℕ → U) (x :
     simp only [traj, ih, map_add, pow_succ', Module.End.mul_apply]
     abel
 
-/-- **Superposition.**  The output under a known input is the free response plus a forced term
-that does not depend on the initial condition. -/
 theorem linear_output_split (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K] W) (u : ℕ → U)
     (x : V) (n : ℕ) : C (traj A B u x n) = C ((A ^ n) x) + C (traj A B u 0 n) := by
   rw [traj_split, map_add]
 
-/-- **For linear systems a known input is irrelevant to what can be resolved.**  The input is
-supplied, not inferred; with unknown inputs placed in the carrier this fails (the critic's
-`unknown_input_hides`). -/
 theorem linear_input_independent {Z : Type} (A : Module.End K V) (B : U →ₗ[K] V)
     (C : V →ₗ[K] W) (u u' : ℕ → U) (N : ℕ) (Γ : Set V) (F : V → Z) :
     Resolves Γ (fun x (k : Fin N) => C (traj A B u x k)) F ↔
@@ -221,8 +210,7 @@ theorem linear_input_independent {Z : Type} (A : Module.End K V) (B : U →ₗ[K
 
 end Linear
 
-/-! ### A bilinear system where the input decides what is observable
-
+/-! ### A bilinear system
 `x_{k+1} = (u_k · x₂, x₂)`, `y_k = x₁`. -/
 
 /-- Bilinear state update. -/
@@ -244,7 +232,6 @@ theorem btraj_snd (u : ℕ → ℚ) (x : ℚ × ℚ) (n : ℕ) : (btraj u x n).2
 theorem btraj_fst_succ (u : ℕ → ℚ) (x : ℚ × ℚ) (n : ℕ) : (btraj u x (n + 1)).1 = u n * x.2 := by
   simp [btraj, bstep, btraj_snd]
 
-/-- **Under the zero input the second coordinate is never seen, at any record length.** -/
 theorem bilinear_zero_input_hides (N : ℕ) :
     ¬ Resolves Set.univ (bout (fun _ => 0) N) id := by
   intro h
@@ -255,7 +242,6 @@ theorem bilinear_zero_input_hides (N : ℕ) :
     · simp only [bout]; rw [btraj_fst_succ, btraj_fst_succ]; simp)
   simp at this
 
-/-- **Under the constant unit input two readings resolve the whole state.** -/
 theorem bilinear_unit_input_resolves : Resolves Set.univ (bout (fun _ => 1) 2) id := by
   rintro ⟨a, b⟩ - ⟨a', b'⟩ - h
   have h0 := congrFun h ⟨0, by norm_num⟩
@@ -266,9 +252,7 @@ theorem bilinear_unit_input_resolves : Resolves Set.univ (bout (fun _ => 1) 2) i
   simp only [one_mul] at h1
   simp [h0, h1]
 
-
-/-! ### Excitation: a fully observed state does not identify a parameter
-
+/-! ### An unknown gain
 `x_{k+1} = θ x_k + u_k`, `y_k = x_k`, initial state `0` known, gain `θ` unknown.  The state is read
 directly, yet with zero input the record is identically zero for every `θ`.  A single unit pulse
 makes `θ` the third reading. -/
@@ -286,21 +270,18 @@ theorem ptraj_zero_input (θ : ℚ) (n : ℕ) : ptraj (fun _ => 0) θ n = 0 := b
   | zero => rfl
   | succ n ih => simp [ptraj, ih]
 
-/-- **Without excitation the gain is never identified, though the state is read exactly.** -/
 theorem unexcited_not_identified (N : ℕ) : ¬ Resolves Set.univ (precord (fun _ => 0) N) id := by
   intro h
   have := h 0 trivial 1 trivial (by funext k; simp [precord, ptraj_zero_input])
   simp at this
 
-/-- **A unit pulse identifies the gain from three readings.** -/
 theorem pulse_identifies :
     Resolves Set.univ (precord (fun n => if n = 0 then 1 else 0) 3) id := by
   intro θ _ θ' _ h
   have := congrFun h ⟨2, by norm_num⟩
   simpa [precord, ptraj] using this
 
-/-! ## 4. Model alternatives: organization identified by intervention
-
+/-! ## 4. Unknown organization
 Two valves `a`, `b` either in series (`org = true`) or in parallel (`org = false`).  A passive
 observation reads flow with the valves as they are; an intervention forces each valve to a chosen
 position and reads flow. -/
@@ -319,7 +300,6 @@ def vObs : VExp → Bool × (Bool × Bool) → Bool
   | .passive, (org, st) => flow org st.1 st.2
   | .force a b, (org, _) => flow org a b
 
-/-- **Passive flow identifies neither the organization nor the valve condition.** -/
 theorem valves_passive_blind :
     ¬ Resolves Set.univ (vObs .passive) Prod.fst ∧ ¬ Resolves Set.univ (vObs .passive) Prod.snd := by
   refine ⟨fun h => ?_, fun h => ?_⟩
@@ -328,25 +308,13 @@ theorem valves_passive_blind :
   · have := h (true, (true, false)) trivial (true, (false, false)) trivial rfl
     simp at this
 
-/-- **One intervention identifies the organization on every valve condition.** -/
 theorem valves_force_identifies_org : Resolves Set.univ (vObs (.force true false)) Prod.fst := by
   rintro ⟨o, st⟩ - ⟨o', st'⟩ - h
   cases o <;> cases o' <;> simp_all [vObs, flow]
 
-/-- **…while revealing nothing about the condition it overrides.** -/
 theorem valves_force_hides_state (a b : Bool) (org : Bool) (st st' : Bool × Bool) :
     vObs (.force a b) (org, st) = vObs (.force a b) (org, st') := rfl
 
-/-- Even every intervention together leaves the present valve condition entirely open. -/
-theorem valves_interventions_leave_state_open :
-    ¬ Resolves Set.univ (fun m (ab : Bool × Bool) => vObs (.force ab.1 ab.2) m) Prod.snd := by
-  intro h
-  have := h (true, (true, true)) trivial (true, (false, false)) trivial rfl
-  simp at this
-
-/-- Joining the passive reading with every intervention identifies the organization (by
-`valves_force_identifies_org`), yet in the parallel arrangement two different valve conditions
-still agree on everything: the passive reading only reports whether *some* path is open. -/
 theorem valves_joint_not_state :
     ¬ Resolves Set.univ (view vObs) Prod.snd := by
   intro h

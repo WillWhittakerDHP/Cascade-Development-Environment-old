@@ -49,16 +49,16 @@ STAGES = {
     "tree": (["tree.py"], ["settings.json"], []),
     "dump": (["finder.py", "Dump.lean", "tree.py"], ["settings.json"], ["tree"]),
     "families": (["families.py", "equivalences.py", "finder.py"], ["settings.json"], ["dump"]),
-    "residuals": (["account.py", "migrate.py", "families.py"], ["settings.json", "ledger", "index"], ["families"]),
+    "residuals": (["account.py", "families.py"], ["settings.json", "ledger"], ["families"]),
     "index": (["index.py", "families.py", "equivalences.py", "migrate.py", "finder.py", "tree.py"],
-              ["settings.json", "population.workspaces.json", "alternates.json", "index", "ledger/relocations.jsonl"],
+              ["settings.json", "withheld.json", "index", "ledger/relocations.jsonl"],
               ["residuals"]),
     "population": (["population.py", "/" + TRACE], list(LISTS), ["dump"]),
     "facts": (["facts.py", "Status.lean", "families.py", "population.py", "/" + TRACE], list(LISTS), ["dump"]),
     "resolver": (["resolver.py", "compare.py"], ["ledger", "mapping.json"], ["facts"]),
     "views": (["views.py"], ["views.json"], ["facts"]),
-    "leads": (["leads.py", "integrity.py", "/CascadeServer/research/commission_labels.py"],
-              ["integrity.json", "/ci/commission-labels.json"], ["dump", "index", "facts", "resolver"]),
+    "leads": (["leads.py", "account.py", "integrity.py", "/CascadeServer/research/commission_labels.py"],
+              ["integrity.json", "ledger", "/ci/commission-labels.json"], ["dump", "index", "facts", "resolver"]),
     "comparison": (["assess.py", "compare.py"], ["integrity.json", "settings.json", "ledger"], ["dump"]),
 }
 
@@ -112,18 +112,6 @@ def run(tool, *args, ok_codes=(0,), log=print):
     return p.stdout
 
 
-def seed_judgment(index, dest):
-    """The engine's recorded reasons for leaving a family (`left by the engine`), carried from the committed index:
-    they are found by the family's digest, so a family that changed since is not given an old reason."""
-    rows = []
-    for f in sorted(pathlib.Path(index).glob("families.*.json")):
-        for fam in json.loads(f.read_text(encoding="utf-8")).values():
-            s = fam.get("standing") or {}
-            if s.get("status") == "left by the engine" and fam.get("digest"):
-                rows.append({"digest": fam["digest"], "why": s.get("why") or "left by the engine"})
-    tree.write_json(dest, rows)
-
-
 DATED = ("POPULATION.json", "META.json")          # records that say when they were made
 
 
@@ -175,11 +163,10 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     resolver = DATA / "resolver" / "resolver.json"
     leads = DATA / "leads" / "leads.json"
     comparison = DATA / "comparison"
-    judgment = DATA / "refresh" / "judgment.json"
     account = DATA / "account"
     results = {"tree": [tree.OUT / "BUILD.json"], "dump": [DATA / "dump" / "INDEX.json"],
                "families": [DATA / "families" / "families.json"],
-               "residuals": [account / "residuals.json", account / "mapping.json", account / "withdrawals.json"], "index": [index_tmp],
+               "residuals": [account / "residuals.json", account / "mapping.json"], "index": [index_tmp],
                "population": [pop_dir / "structure.jsonl", pop_dir / "POPULATION.json"],
                "facts": [facts_dir / n for n in FACTS], "resolver": [resolver], "views": [views_dir], "leads": [leads],
                "comparison": [comparison]}
@@ -194,15 +181,12 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
         run("assess.py", "published", "--dump", DATA / "dump", "--out", comparison, "--revision", revision,
             *(["--previous", previous] if previous else []), log=log)
 
-    def residuals():
-        seed_judgment(tree.INDEX, judgment)
-        run("account.py", "residuals", "--judgment", judgment, log=log)
-
     # a file of the tree that does not compile is left out and named, so tree.py's own exit code is not a failure
     # of the refresh; an unfinished build has no complete receipt and the dump refuses it
     todo = {"tree": lambda: run("tree.py", "build", "-j", jobs, "--quiet", ok_codes=(0, 1), log=log),
             "dump": lambda: run("finder.py", "dump", "-j", min(jobs, 3), log=log),
-            "families": lambda: run("finder.py", "families", log=log), "residuals": residuals, "index": build_index,
+            "families": lambda: run("finder.py", "families", log=log), "residuals": lambda: run("account.py", "residuals", log=log),
+            "index": build_index,
             "population": lambda: run("population.py", "build", "--no-foundation", log=log),
             "facts": lambda: run("facts.py", "build", log=log),
             "resolver": lambda: run("resolver.py", "build", "--facts", facts_dir, "--out", resolver, log=log),

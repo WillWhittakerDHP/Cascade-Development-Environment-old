@@ -4,33 +4,39 @@ import CascadeMemory.Organization.Occupancy.Attribution
 open Cascade.Organization.Occupancy.Replacement (Config repair)
 open Cascade.Organization.Occupancy.Replacement.Examples (TwoRoles.separate TwoRoles.Cfg)
 
-
 /-!
-# B029 · Dated resolution across admitted histories
+# Dated resolution across admitted histories
 
-Nothing here is adopted.  Imports Mathlib and `CascadeMemory.Organization.Occupancy.TargetTraces`
-(card bvyg4nj2).
-
-Model.  Worlds `W`, times `T`, occupancy history `h : W → T → R → K`, condition history
+Worlds `W`, times `T`, occupancy history `h : W → T → R → K`, condition history
 `c : W → T → K → V`, admitted set `A : Set W`.  A report "the occupant of `r` at `t₀` has
 condition `v`" has as-made content `asMade h c r t₀ v w := c w t₀ (h w t₀ r) = v`.  Its place
 re-reading at `t₁` is the as-made content of the other dated address `(r, t₁)`.  A
 constituent-resolved record of the same report keeps `constituentContent c k t₀ v w := c w t₀ k = v`.
 
-* F1 `constituent_preserves_iff`: over all condition histories (V nontrivial), the constituent
-  record `k` preserves the as-made content on `A` iff the occupant of `r` at `t₀` is `k` on all of
-  `A`.  Existential form `exists_constituent_iff_rigid`.  Both are corollaries of
+* *Which records preserve a report.*  Over all condition histories with at least two values, a record by a
+  name whose bearer may vary between worlds preserves the as-made content on `A` iff in every world of `A` the
+  name denotes the occupant of `r` at `t₀` (`name_preserves_iff`).  So the constituent record `k` does iff that
+  occupant is `k` on all of `A` (`constituent_preserves_iff`); if there is a constituent (`K` nonempty), some
+  constituent record does iff the dated designation is rigid on `A` (`exists_constituent_iff_rigid`).  These rest on
   `core_separation`.
-* F2(i) `asMade_eq_of_agree_upTo`, witness `Examples.Witnesses.later_replacement`.
-* F2(ii) correction is a change of admitted set: `datedRole_preserves`,
-  `constituent_preserves_iff` at the corrected set, `constituent_survives_of_subset`; the uncertain-replacement-date
-  family `rigid_replHist_iff`; jhp85bqx's interval result restated as
-  `correction_constituent_iff`; witness `Examples.Witnesses.correction`.
-* F3 operational embedding: worlds are initial configurations, times are positions, the occupancy
-  history is `opHist w σ i r := occAfter (w.take i) σ.occ r`.  `opHist_rigid_iff` (local),
-  `targetTrace_const_iff` (global, via `targetTrace_eq_iff`), the bridge
-  `targetTrace_const_iff_rigid` and `targetTrace_const_iff_constituent_records`, and the asymmetry
-  `execution_resolves`.
+* *A later replacement* leaves earlier as-made content as it was (`asMade_eq_of_agree_upTo`,
+  `Examples.Witnesses.later_replacement`).
+* *A correction* is a change of the admitted set, and `constituent_preserves_iff` is then read at the
+  corrected set.  For one replacement of `a` by `b ≠ a` with admitted dates `D`, the
+  designation at `t₀` is rigid iff `t₀` is before every date in `D` or at or after every one
+  (`rigid_replHist_iff`).  A constituent recorded under the date `d` still preserves the content under the date
+  `d'` iff `t₀` is not in the interval from the earlier of the two up to, not including, the later
+  (`correction_constituent_iff`).
+* *Re-reading at another time.*  With timeless conditions of at least two values, the place re-reading at `t₁`
+  preserves the content at `t₀` on `A`, for all conditions, iff the occupants of `r` at `t₀` and `t₁` coincide in
+  every world of `A` (`placeReading_preserves_iff_timeless`).  With time-varying conditions of at least
+  two values, `t₀ ≠ t₁` and `A` nonempty it does not (`placeReading_not_preserves`).
+* *Words of operations.*  Take initial configurations as worlds, positions as times and
+  `opHist w σ i r := occAfter (w.take i) σ.occ r` as history.  The target trace of `w` is then constant
+  on the admitted configurations iff the dated designation of every role repair in `w` is rigid on them
+  (`targetTrace_const_iff_rigid`, `targetTrace_const_iff_constituent_records`), iff they agree on `S w`
+  (`targetTrace_const_iff`, `rigid_all_iff_agree_S`).  On several admitted configurations a designation need not be
+  rigid (`record_does_not_resolve`).
 -/
 
 set_option autoImplicit false
@@ -44,11 +50,8 @@ section Abstract
 
 variable {W T R K V : Type}
 
-/-- As-made content of "the occupant of `r` at `t` has condition `v`", at world `w`.
-
-The place re-reading at `t₁` of a report about role `r` — the report re-evaluated at the place's
-occupant at `t₁` — is literally the as-made content of the dated address `(r, t₁)`, that is
-`asMade h c r t₁ v`; there is no separate definition for it. -/
+/-- As-made content of "the occupant of `r` at `t` has condition `v`", at world `w`.  The place re-reading at `t₁`
+of a report about role `r` is `asMade h c r t₁ v`. -/
 def asMade (h : W → T → R → K) (c : W → T → K → V) (r : R) (t : T) (v : V) (w : W) : Prop :=
   c w t (h w t r) = v
 
@@ -64,8 +67,6 @@ constituent in `r` at `t`. -/
 def RigidOn (A : Set W) (h : W → T → R → K) (r : R) (t : T) : Prop :=
   ∀ w ∈ A, ∀ w' ∈ A, h w t r = h w' t r
 
-/-- **Core separation.** Over all (world-indexed) evaluations, two designations give the same
-value-assertion on `A` iff they designate the same constituent on `A`. -/
 theorem core_separation [Nontrivial V] (A : Set W) (k₁ k₂ : W → K) (v : V) :
     (∀ c : W → K → V, ∀ w ∈ A, (c w (k₁ w) = v ↔ c w (k₂ w) = v)) ↔
       ∀ w ∈ A, k₁ w = k₂ w := by
@@ -79,27 +80,19 @@ theorem core_separation [Nontrivial V] (A : Set W) (k₁ k₂ : W → K) (v : V)
   · intro he c w hw
     rw [he w hw]
 
-/-- **F1.** With nontrivial conditions and all condition histories, the constituent record `k`
-preserves the as-made content of the dated report on `A` iff the occupant of `r` at `t₀` is `k`
-throughout `A`. -/
+theorem name_preserves_iff [Nontrivial V] (A : Set W) (h : W → T → R → K) (r : R) (t : T) (n : W → K)
+    (v : V) :
+    (∀ c : W → T → K → V, PreservesOn A (asMade h c r t v) (fun w => c w t (n w) = v)) ↔
+      ∀ w ∈ A, h w t r = n w := by
+  rw [← core_separation A (fun w => h w t r) n v]
+  exact ⟨fun H c => H fun w _ => c w, fun H c => H fun w => c w t⟩
+
 theorem constituent_preserves_iff [Nontrivial V] (A : Set W) (h : W → T → R → K) (r : R)
     (t₀ : T) (k : K) (v : V) :
     (∀ c : W → T → K → V, PreservesOn A (asMade h c r t₀ v) (constituentContent c k t₀ v)) ↔
-      ∀ w ∈ A, h w t₀ r = k := by
-  rw [← core_separation A (fun w => h w t₀ r) (fun _ => k) v]
-  constructor
-  · intro H c₀ w hw
-    exact H (fun w _ => c₀ w) w hw
-  · intro H c w hw
-    exact H (fun w => c w t₀) w hw
+      ∀ w ∈ A, h w t₀ r = k :=
+  name_preserves_iff A h r t₀ (fun _ => k) v
 
-/-- The dated-role record preserves its own as-made content on every admitted set, trivially. -/
-theorem datedRole_preserves (A : Set W) (h : W → T → R → K) (c : W → T → K → V) (r : R)
-    (t₀ : T) (v : V) : PreservesOn A (asMade h c r t₀ v) (asMade h c r t₀ v) :=
-  fun _ _ => Iff.rfl
-
-/-- **F1, existential form.** Some constituent record preserves the as-made content iff the
-dated designation is rigid on `A`.  (`Nonempty K` only matters when `A` is empty.) -/
 theorem exists_constituent_iff_rigid [Nontrivial V] [Nonempty K] (A : Set W)
     (h : W → T → R → K) (r : R) (t₀ : T) (v : V) :
     (∃ k, ∀ c : W → T → K → V,
@@ -115,33 +108,12 @@ theorem exists_constituent_iff_rigid [Nontrivial V] [Nonempty K] (A : Set W)
     · obtain ⟨k⟩ := ‹Nonempty K›
       exact ⟨k, fun w hw => absurd ⟨w, hw⟩ hA⟩
 
-/-- **F1 corollary.** If the occupant at `t₀` is not constant on `A`, no constituent record
-preserves the as-made content (while the dated-role record does, `datedRole_preserves`). -/
-theorem no_constituent_of_not_rigid [Nontrivial V] (A : Set W) (h : W → T → R → K) (r : R)
-    (t₀ : T) (v : V) (hn : ¬ RigidOn A h r t₀) (k : K) :
-    ¬ ∀ c : W → T → K → V, PreservesOn A (asMade h c r t₀ v) (constituentContent c k t₀ v) := by
-  intro H
-  rw [constituent_preserves_iff] at H
-  exact hn fun w hw w' hw' => by rw [H w hw, H w' hw']
-
-/-- In a single actual history every dated designation is rigid. -/
-theorem rigidOn_singleton (w₀ : W) (h : W → T → R → K) (r : R) (t : T) :
-    RigidOn {w₀} h r t := by
-  intro w hw w' hw'
-  rw [Set.mem_singleton_iff] at hw hw'
-  rw [hw, hw']
-
-/-- With timeless conditions, the place re-reading at `t₁` preserves the as-made content at `t₀`
-on `A` for every condition assignment iff no admitted history changes the occupant of `r` between
-`t₀` and `t₁` (more exactly: the occupants at `t₀` and `t₁` coincide in every admitted world). -/
 theorem placeReading_preserves_iff_timeless [Nontrivial V] (A : Set W) (h : W → T → R → K)
     (r : R) (t₀ t₁ : T) (v : V) :
     (∀ c₀ : W → K → V, PreservesOn A (asMade h (fun w _ => c₀ w) r t₀ v)
         (asMade h (fun w _ => c₀ w) r t₁ v)) ↔ ∀ w ∈ A, h w t₀ r = h w t₁ r :=
   core_separation A (fun w => h w t₀ r) (fun w => h w t₁ r) v
 
-/-- Boundary: with time-varying conditions, a re-reading at a different time never preserves the
-as-made content for all condition histories (unless `A` is empty). -/
 theorem placeReading_not_preserves [Nontrivial V] (A : Set W) (h : W → T → R → K) (r : R)
     (t₀ t₁ : T) (ht : t₀ ≠ t₁) (v : V) (w₀ : W) (hw₀ : w₀ ∈ A) :
     ¬ ∀ c : W → T → K → V, PreservesOn A (asMade h c r t₀ v) (asMade h c r t₁ v) := by
@@ -151,10 +123,8 @@ theorem placeReading_not_preserves [Nontrivial V] (A : Set W) (h : W → T → R
   have := H (fun _ t _ => if t = t₁ then v' else v) w₀ hw₀
   simp [asMade, ht, hv'] at this
 
-/-! ## F2 (i): a later replacement does not change earlier as-made content -/
+/-! ## A later replacement does not change earlier as-made content -/
 
-/-- **F2(i).** Histories that agree (occupancy and conditions) at all times `≤ t₀` give every
-report dated `≤ t₀` the same as-made content, pointwise in the world. -/
 theorem asMade_eq_of_agree_upTo [Preorder T] (h h' : W → T → R → K) (c c' : W → T → K → V)
     (t₀ : T) (hh : ∀ w, ∀ t ≤ t₀, h w t = h' w t) (hc : ∀ w, ∀ t ≤ t₀, c w t = c' w t) :
     ∀ t ≤ t₀, ∀ (r : R) (v : V), asMade h c r t v = asMade h' c' r t v := by
@@ -162,20 +132,11 @@ theorem asMade_eq_of_agree_upTo [Preorder T] (h h' : W → T → R → K) (c c' 
   funext w
   simp only [asMade, hh w t ht, hc w t ht]
 
-/-! ## F2 (ii): correction is a change of admitted set -/
+/-! ## Correction is a change of admitted set
 
-/-! **F2(ii).** After a correction `A → A'`, a constituent record keeps preserving the as-made
-content iff the occupant at `t₀` is `k` throughout `A'`: this is F1, `constituent_preserves_iff`,
-at `A'`.  The dated-role record's content function `asMade h c r t₀ v` does not mention the admitted
-set at all (`datedRole_preserves`). -/
-
-/-- A correction that only rules histories out (`A' ⊆ A`) never invalidates a constituent
-record. -/
-theorem constituent_survives_of_subset (A A' : Set W) (hA : A' ⊆ A) (h : W → T → R → K)
-    (r : R) (t₀ : T) (k : K) (v : V)
-    (H : ∀ c : W → T → K → V, PreservesOn A (asMade h c r t₀ v) (constituentContent c k t₀ v)) :
-    ∀ c : W → T → K → V, PreservesOn A' (asMade h c r t₀ v) (constituentContent c k t₀ v) :=
-  fun c w hw => H c w (hA hw)
+After a correction `A → A'`, a constituent record keeps preserving the as-made content iff the
+occupant at `t₀` is `k` throughout `A'`: this is `constituent_preserves_iff` at `A'`.  The content
+`asMade h c r t₀ v` of the dated-role record does not mention the admitted set. -/
 
 section Replacement
 
@@ -187,8 +148,6 @@ variable [LinearOrder T]
 /-- Worlds are replacement dates; the single role is `()`. -/
 def replHist (a b : K) : T → T → Unit → K := fun d t _ => repl a b d t
 
-/-- Uncertain replacement date: with admitted dates `D`, the dated designation `((), t₀)` is rigid
-iff `t₀` is before every admitted date or at/after every admitted date. -/
 theorem rigid_replHist_iff (a b : K) (hab : a ≠ b) (D : Set T) (t₀ : T) :
     RigidOn D (replHist a b) () t₀ ↔ (∀ d ∈ D, t₀ < d) ∨ (∀ d ∈ D, d ≤ t₀) := by
   constructor
@@ -203,9 +162,6 @@ theorem rigid_replHist_iff (a b : K) (hab : a ≠ b) (D : Set T) (t₀ : T) :
     · simp [replHist, repl, H w hw, H w' hw']
     · simp [replHist, repl, not_lt.mpr (H w hw), not_lt.mpr (H w' hw')]
 
-/-- **jhp85bqx's interval result as an instance of F2(ii).** The constituent record resolved under
-the replacement date `d` (`k = repl a b d t₀`) still preserves the as-made content after the
-replacement date is corrected to `d'` iff `t₀ ∉ [min d d', max d d')`. -/
 theorem correction_constituent_iff [Nontrivial V] (a b : K) (hab : a ≠ b) (d d' t₀ : T)
     (v : V) :
     (∀ c : T → T → K → V, PreservesOn {d'} (asMade (replHist a b) c () t₀ v)
@@ -220,7 +176,7 @@ end Replacement
 
 end Abstract
 
-/-! ## F2 witnesses -/
+/-! ## Witnesses -/
 
 namespace Examples.Witnesses
 
@@ -231,8 +187,6 @@ def hNew : Unit → ℕ → Unit → Bool := fun _ t _ => decide (1 ≤ t)
 /-- Each constituent's condition is its own name, at all times. -/
 def cId : Unit → ℕ → Bool → Bool := fun _ _ k => k
 
-/-- **F2(i) witness.** A replacement at time 1 leaves the as-made content of the report dated 0
-unchanged, but changes its place re-reading at time 1. -/
 theorem later_replacement :
     asMade hOld cId () 0 false = asMade hNew cId () 0 false ∧
       asMade hOld cId () 1 false () ∧ ¬ asMade hNew cId () 1 false () := by
@@ -243,28 +197,9 @@ theorem later_replacement :
   subst this
   rfl
 
-/-- **F2(ii) witness.** Replacement of `false` by `true`, recorded at date 5, corrected to date 3;
-report dated 4.  Under `{5}` the constituent record `false` preserves the as-made content; after
-the correction to `{3}` it does not; the dated-role record preserves it under both. -/
-theorem correction :
-    (∀ c : ℕ → ℕ → Bool → Bool, PreservesOn {5} (asMade (replHist false true) c () 4 true)
-        (constituentContent c (repl false true 5 4) 4 true)) ∧
-      ¬ (∀ c : ℕ → ℕ → Bool → Bool, PreservesOn {3} (asMade (replHist false true) c () 4 true)
-        (constituentContent c (repl false true 5 4) 4 true)) ∧
-      (∀ c : ℕ → ℕ → Bool → Bool, PreservesOn {5} (asMade (replHist false true) c () 4 true)
-        (asMade (replHist false true) c () 4 true) ∧
-        PreservesOn {3} (asMade (replHist false true) c () 4 true)
-        (asMade (replHist false true) c () 4 true)) := by
-  refine ⟨?_, ?_, fun c => ⟨datedRole_preserves _ _ _ _ _ _, datedRole_preserves _ _ _ _ _ _⟩⟩
-  · rw [correction_constituent_iff false true (by decide)]
-    simp
-  · rw [correction_constituent_iff false true (by decide)]
-    simp
-
 end Examples.Witnesses
 
-/-! ## F3: the operational target trace as dated designation over admitted initial
-configurations -/
+/-! ## The target trace of a word as dated designation over admitted initial configurations -/
 
 section Operational
 
@@ -272,8 +207,6 @@ open TargetTraces
 
 variable {R K V : Type} [DecidableEq R] [DecidableEq K]
 
-/-- Each entry of the target trace is the target of that letter in the configuration reached by
-the prefix before it. -/
 theorem targetTrace_getElem? (w : List (Letter R K V)) (σ : Config R K V) (i : ℕ) :
     (targetTrace w σ)[i]? = w[i]?.map (fun a => a.target (run (w.take i) σ)) := by
   induction w generalizing σ i with
@@ -284,21 +217,17 @@ theorem targetTrace_getElem? (w : List (Letter R K V)) (σ : Config R K V) (i : 
     | succ i => simp [targetTrace, run, ih]
 
 /-- The occupancy history generated by running `w` from `σ`: the occupant of `r` at position `i`
-(after the first `i` letters). Worlds are initial configurations, times are positions. -/
+(after the first `i` letters). Worlds are initial configurations, times are positions, and the word is the same in
+every world. -/
 def opHist (w : List (Letter R K V)) : Config R K V → ℕ → R → K :=
   fun σ i r => occAfter (w.take i) σ.occ r
 
-/-- The target of a role repair at position `i` is the occupant given by the dated designation
-`(r, i)` in the generated history. -/
 theorem role_target_eq (w : List (Letter R K V)) (σ : Config R K V) (i : ℕ) (r : R) (v : V)
     (hi : w[i]? = some (Letter.role r v)) :
     (targetTrace w σ)[i]? = some (some (opHist w σ i r)) := by
   rw [targetTrace_getElem?, hi]
   simp [Letter.target, opHist, run_occ]
 
-/-- **F3, local.** The dated designation `(r, i)` is rigid over the admitted initial
-configurations iff `r` is installed somewhere in the first `i` letters, or the admitted initial
-configurations agree on the occupant of `r`. -/
 theorem opHist_rigid_iff (w : List (Letter R K V)) (A₀ : Set (Config R K V)) (i : ℕ) (r : R) :
     RigidOn A₀ (opHist w) r i ↔
       r ∉ U (w.take i) ∨ ∀ σ ∈ A₀, ∀ σ' ∈ A₀, σ.occ r = σ'.occ r := by
@@ -310,15 +239,11 @@ theorem opHist_rigid_iff (w : List (Letter R K V)) (A₀ : Set (Config R K V)) (
       fun σ σ' => occAfter_of_not_mem_U _ _ _ r hr
     exact iff_of_true (fun σ _ σ' _ => key σ σ') (Or.inl hr)
 
-/-- **F3, global** (from `targetTrace_eq_iff`).  The whole target trace is constant on `A₀` iff
-the admitted initial occupancies agree on `S w`. -/
 theorem targetTrace_const_iff (w : List (Letter R K V)) (A₀ : Set (Config R K V)) :
     (∀ σ ∈ A₀, ∀ σ' ∈ A₀, targetTrace w σ = targetTrace w σ') ↔
       ∀ σ ∈ A₀, ∀ σ' ∈ A₀, ∀ r ∈ S w, σ.occ r = σ'.occ r := by
   simp only [targetTrace_eq_iff]
 
-/-- **F3 bridge.** The target trace is constant on the admitted initial configurations iff the
-dated designation of every role repair in `w` is rigid on them. -/
 theorem targetTrace_const_iff_rigid (w : List (Letter R K V)) (A₀ : Set (Config R K V)) :
     (∀ σ ∈ A₀, ∀ σ' ∈ A₀, targetTrace w σ = targetTrace w σ') ↔
       ∀ i (r : R) (v : V), w[i]? = some (Letter.role r v) → RigidOn A₀ (opHist w) r i := by
@@ -342,16 +267,11 @@ theorem targetTrace_const_iff_rigid (w : List (Letter R K V)) (A₀ : Set (Confi
         simp only [opHist] at this
         simp [Letter.target, run_occ, this]
 
-/-- The bridge and the global form together: every role repair's dated designation is rigid on
-`A₀` iff the admitted initial occupancies agree on `S w`. -/
 theorem rigid_all_iff_agree_S (w : List (Letter R K V)) (A₀ : Set (Config R K V)) :
     (∀ i (r : R) (v : V), w[i]? = some (Letter.role r v) → RigidOn A₀ (opHist w) r i) ↔
       ∀ σ ∈ A₀, ∀ σ' ∈ A₀, ∀ r ∈ S w, σ.occ r = σ'.occ r := by
   rw [← targetTrace_const_iff_rigid, targetTrace_const_iff]
 
-/-- **F3 bridge, through F1.** The target trace is constant on `A₀` iff, for each role repair
-`role r _` at position `i` and each report value `x`, some constituent record preserves the
-as-made content of "the occupant of `r` at `i` has condition `x`" over all condition histories. -/
 theorem targetTrace_const_iff_constituent_records {X : Type} [Nontrivial X] [Nonempty K]
     (w : List (Letter R K V)) (A₀ : Set (Config R K V)) (x : X) :
     (∀ σ ∈ A₀, ∀ σ' ∈ A₀, targetTrace w σ = targetTrace w σ') ↔
@@ -361,18 +281,9 @@ theorem targetTrace_const_iff_constituent_records {X : Type} [Nontrivial X] [Non
   rw [targetTrace_const_iff_rigid]
   simp only [exists_constituent_iff_rigid]
 
-/-- **Asymmetry.** In one actual history (a single initial configuration) every dated
-designation is rigid, so execution always resolves its targets. -/
-theorem execution_resolves (w : List (Letter R K V)) (σ : Config R K V) :
-    ∀ i (r : R) (v : V), w[i]? = some (Letter.role r v) → RigidOn {σ} (opHist w) r i :=
-  fun i r _ _ => rigidOn_singleton σ (opHist w) r i
-
-/-- Operational instance of the record side: two admitted initial configurations differing at a
-role repaired before installation (`TwoRoles.separate` of B3-A13 and
-`TwoRoles.swapped`) leave the first role repair's
-designation non-rigid, so no constituent record resolves it. -/
 theorem record_does_not_resolve :
-    ¬ RigidOn ({Replacement.Examples.TwoRoles.separate, Replacement.Examples.TwoRoles.swapped} : Set Replacement.Examples.TwoRoles.Cfg)
+    ¬ RigidOn ({Replacement.Examples.TwoRoles.separate, Replacement.Examples.TwoRoles.swapped} :
+        Set Replacement.Examples.TwoRoles.Cfg)
       (opHist Examples.Witnesses.w) false 0 := by
   intro H
   have := H Replacement.Examples.TwoRoles.separate (by simp) Replacement.Examples.TwoRoles.swapped (by simp)
@@ -382,23 +293,3 @@ theorem record_does_not_resolve :
 end Operational
 
 end Cascade.Organization.Occupancy.DatedResolution
-
-#print axioms Cascade.Organization.Occupancy.DatedResolution.core_separation
-#print axioms Cascade.Organization.Occupancy.DatedResolution.constituent_preserves_iff
-#print axioms Cascade.Organization.Occupancy.DatedResolution.exists_constituent_iff_rigid
-#print axioms Cascade.Organization.Occupancy.DatedResolution.no_constituent_of_not_rigid
-#print axioms Cascade.Organization.Occupancy.DatedResolution.placeReading_preserves_iff_timeless
-#print axioms Cascade.Organization.Occupancy.DatedResolution.placeReading_not_preserves
-#print axioms Cascade.Organization.Occupancy.DatedResolution.asMade_eq_of_agree_upTo
-#print axioms Cascade.Organization.Occupancy.DatedResolution.rigid_replHist_iff
-#print axioms Cascade.Organization.Occupancy.DatedResolution.correction_constituent_iff
-#print axioms Cascade.Organization.Occupancy.DatedResolution.Examples.Witnesses.later_replacement
-#print axioms Cascade.Organization.Occupancy.DatedResolution.Examples.Witnesses.correction
-#print axioms Cascade.Organization.Occupancy.DatedResolution.targetTrace_getElem?
-#print axioms Cascade.Organization.Occupancy.DatedResolution.opHist_rigid_iff
-#print axioms Cascade.Organization.Occupancy.DatedResolution.targetTrace_const_iff
-#print axioms Cascade.Organization.Occupancy.DatedResolution.targetTrace_const_iff_rigid
-#print axioms Cascade.Organization.Occupancy.DatedResolution.rigid_all_iff_agree_S
-#print axioms Cascade.Organization.Occupancy.DatedResolution.targetTrace_const_iff_constituent_records
-#print axioms Cascade.Organization.Occupancy.DatedResolution.execution_resolves
-#print axioms Cascade.Organization.Occupancy.DatedResolution.record_does_not_resolve

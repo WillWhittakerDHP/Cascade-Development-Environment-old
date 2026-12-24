@@ -4,26 +4,24 @@ import Mathlib.Data.Finset.Max
 /-!
 # Two questions that agree on every finite record
 
-Use Research/B007/Referent.lean at 2f537036a1bfb8be516c5577d0f28e7fd8b53f7e
-with Cascade 1.0.1 and Lean 4.36.0.
-
-The branch either has zero loss (`none`) or loses 1/(k+1) (`some k`).
-The second coordinate says whether a bypass leaks. Report 0 certifies the
-whole installation. A positive report index n means the branch loss is
-strictly below 1/n. On these rates this is exactly n ≤ k for a positive loss.
-The arithmetic below only needs the order on natural numbers.
+Whether a branch has zero loss, and whether moreover its bypass does not leak, have the same verdicts on every finite
+set of reports (`agree_on_finite`).  On the set of all positive reports the first is answered yes and the second is not
+(`after_withdrawal`).
 -/
 
 namespace Cascade.Inquiry.Horizons.FiniteRecords
 
 open Cascade.Support Withdrawal.FollowUps.Referent
 
+/-- The loss of a branch, `none` for zero and `some k` for `1 / (k + 1)`, and whether its bypass leaks. -/
 abbrev State := Option ℕ × Bool
 
+/-- Report `0` says that the loss is zero and nothing leaks; report `n > 0` says that the loss is strictly below
+`1 / n`, which for a positive loss `some k` is `n ≤ k`. -/
 def report (n : ℕ) (x : State) : Prop :=
   if n = 0 then x = (none, false) else ∀ k, x.1 = some k → n ≤ k
 
-/-- false asks about the branch, true about the entire installation. -/
+/-- `false` asks whether the branch has zero loss, `true` whether moreover the bypass does not leak. -/
 def question (whole : Bool) (x : State) : Prop :=
   x.1 = none ∧ (whole = true → x.2 = false)
 

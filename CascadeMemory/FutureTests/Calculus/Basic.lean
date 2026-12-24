@@ -2,23 +2,42 @@ import Mathlib.Data.Set.Basic
 import Mathlib.Data.Finset.Basic
 import CascadeMemory.Histories.Records.Retention
 import CascadeMemory.Histories.Records.StepDetermination
+import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 
 open Cascade.Histories.Records (StepDet typeOf)
-
+open Cascade.Withdrawal.Ledgers.EntryLedger (runOps runOps_append)
 
 /-!
-# Family reports and future tests (B032 brief source, checked as supplied)
+# Family reports and future tests
+
+A family `D` meets a test `T` when some member lies in `T` (`Hit`).  Whether families meet `B` is a function of which
+tests of `S` they meet iff `B` is a union of tests of `S` (`hit_iff_covered`).  `run R D w` is the family of successors
+of `D` along the word `w` of relational letters, member by member (`mem_run_iff`).  Meeting `T` after a word of
+relational letters is meeting `T` pulled back along the word (`hit_run`), so the record on `S` determines the record on
+`Q` after the words of `L` iff the tests of `Q` pulled back along them are covered by `S` (`words_iff_covered`; for
+every word `future_iff_covered`).  `hull S D` is the greatest family with the record of `D` (`hull_same`,
+`hull_greatest`); it has the record of `D` on `S'` too, for every `D`, iff `S` covers the tests of `S'`
+(`same_hull_iff`).
+
+The next reading of a history is a function of the retained description, over all families, exactly when every next
+reading of every history has a finite certificate among the sets of `Ψ` that contain it
+(`Cascade.Histories.Records.stepDet_iff_finiteCertificate`), that is, when the histories with a given next reading are
+a union of `Cells` (`Historical.stepDet_iff_covered`). In the overwrite example words of one letter do not separate
+two states that a mixed word separates (`Examples.Overwrite.pure_agree`, `Examples.Overwrite.mixed_separates`).
 -/
 
 namespace Cascade.FutureTests.Calculus
 
 variable {X O : Type*}
 
+/-- `D` meets `T`. -/
 def Hit (D T : Set X) : Prop := ∃ x ∈ D, x ∈ T
 
+/-- `D` and `E` meet the same tests. -/
 def Same (S : Set (Set X)) (D E : Set X) : Prop :=
   ∀ T ∈ S, Hit D T ↔ Hit E T
 
+/-- `B` is a union of tests. -/
 def Covered (S : Set (Set X)) (B : Set X) : Prop :=
   ∀ x ∈ B, ∃ T ∈ S, x ∈ T ∧ T ⊆ B
 
@@ -55,6 +74,14 @@ theorem hit_iff_covered (S : Set (Set X)) (B : Set X) :
       obtain ⟨y, hy, hyt⟩ := (h T ht).mpr ⟨x, hx, hxt⟩
       exact ⟨y, hy, sub hyt⟩
 
+theorem same_imp_iff (S S' : Set (Set X)) :
+    (∀ D E, Same S D E → Same S' D E) ↔ ∀ T ∈ S', Covered S T := by
+  constructor
+  · intro h T hT
+    exact (hit_iff_covered S T).mp (fun D E he => h D E he T hT)
+  · intro h D E he T hT
+    exact (hit_iff_covered S T).mpr (h T hT) D E he
+
 variable (R : O → X → X → Prop)
 
 def post (o : O) (D : Set X) : Set X := {y | ∃ x ∈ D, R o x y}
@@ -67,6 +94,22 @@ def run (D : Set X) : List O → Set X
 def pull (T : Set X) : List O → Set X
   | [] => T
   | o :: w => pre R o (pull T w)
+
+theorem run_eq_runOps (D : Set X) (w : List O) : run R D w = runOps (fun D o => post R o D) D w := by
+  induction w generalizing D with
+  | nil => rfl
+  | cons o w ih => exact ih _
+
+theorem run_append (D : Set X) (u v : List O) : run R D (u ++ v) = run R (run R D u) v := by
+  simp only [run_eq_runOps, runOps_append]
+
+theorem mem_run_iff {D : Set X} {w : List O} {y : X} : y ∈ run R D w ↔ ∃ x ∈ D, y ∈ run R {x} w := by
+  induction w generalizing D with
+  | nil => simp [run]
+  | cons o w ih =>
+    have h (E : Set X) : y ∈ run R E (o :: w) ↔ ∃ z ∈ post R o E, y ∈ run R {z} w := ih
+    simp only [h, post, Set.mem_ofPred_eq, Set.mem_singleton_iff, exists_eq_left]
+    tauto
 
 theorem hit_post (D T : Set X) (o : O) :
     Hit (post R o D) T ↔ Hit D (pre R o T) := by
@@ -82,32 +125,6 @@ theorem hit_run (D T : Set X) (w : List O) :
   | nil => rfl
   | cons o w ih => rw [run, ih, pull, hit_post]
 
-theorem future_iff_covered (S Q : Set (Set X)) :
-    (∀ D E, Same S D E → ∀ w, Same Q (run R D w) (run R E w)) ↔
-    ∀ w, ∀ T ∈ Q, Covered S (pull R T w) := by
-  constructor
-  · intro h w T ht
-    apply (hit_iff_covered _ _).mp
-    intro D E he
-    rw [← hit_run, ← hit_run]
-    exact h D E he w T ht
-  · intro h D E he w T ht
-    rw [hit_run, hit_run]
-    exact (hit_iff_covered _ _).mpr (h w T ht) D E he
-
-theorem update_iff_covered (S : Set (Set X)) :
-    (∀ D E, Same S D E → ∀ o, Same S (post R o D) (post R o E)) ↔
-    ∀ o, ∀ T ∈ S, Covered S (pre R o T) := by
-  constructor
-  · intro h o T ht
-    apply (hit_iff_covered _ _).mp
-    intro D E he
-    rw [← hit_post, ← hit_post]
-    exact h D E he o T ht
-  · intro h D E he o T ht
-    rw [hit_post, hit_post]
-    exact (hit_iff_covered _ _).mpr (h o T ht) D E he
-
 def Tests (Q : Set (Set X)) (L : Set (List O)) : Set (Set X) :=
   {B | ∃ w ∈ L, ∃ T ∈ Q, B = pull R T w}
 
@@ -121,6 +138,21 @@ theorem same_tests (Q : Set (Set X)) (L : Set (List O)) (D E : Set X) :
     obtain ⟨w, hw, T, ht, rfl⟩ := hb
     rw [← hit_run, ← hit_run]
     exact h w hw T ht
+
+theorem words_iff_covered (S Q : Set (Set X)) (L : Set (List O)) :
+    (∀ D E, Same S D E → ∀ w ∈ L, Same Q (run R D w) (run R E w)) ↔ ∀ w ∈ L, ∀ T ∈ Q, Covered S (pull R T w) := by
+  simp only [← same_tests, same_imp_iff]
+  exact ⟨fun h w hw T hT => h _ ⟨w, hw, T, hT, rfl⟩, fun h _ ⟨w, hw, T, hT, e⟩ => e ▸ h w hw T hT⟩
+
+theorem future_iff_covered (S Q : Set (Set X)) :
+    (∀ D E, Same S D E → ∀ w, Same Q (run R D w) (run R E w)) ↔
+    ∀ w, ∀ T ∈ Q, Covered S (pull R T w) := by
+  simpa using words_iff_covered R S Q Set.univ
+
+theorem update_iff_covered (S : Set (Set X)) :
+    (∀ D E, Same S D E → ∀ o, Same S (post R o D) (post R o E)) ↔
+    ∀ o, ∀ T ∈ S, Covered S (pre R o T) := by
+  simpa [run, pull] using words_iff_covered R S S (Set.range fun o => [o])
 
 theorem mixed_iff_covered (Q : Set (Set X)) (L : Set (List O)) (empty : [] ∈ L) :
     (∀ D E, (∀ w ∈ L, Same Q (run R D w) (run R E w)) →
@@ -155,34 +187,20 @@ theorem hull_greatest (S : Set (Set X)) (D E : Set X) (he : Same S D E) :
   intro x hx T ht hxt
   exact (he T ht).mpr ⟨x, hx, hxt⟩
 
-theorem same_hull_eq (S : Set (Set X)) (D E : Set X) (he : Same S D E) :
-    hull S D = hull S E := by
+theorem same_iff_hull_eq {S : Set (Set X)} {D E : Set X} : Same S D E ↔ hull S D = hull S E := by
+  refine ⟨fun he => ?_, fun h T hT => (hull_same S D T hT).trans (h ▸ (hull_same S E T hT).symm)⟩
   ext x
   constructor
   · exact fun h T ht hxt => (he T ht).mp (h T ht hxt)
   · exact fun h T ht hxt => (he T ht).mpr (h T ht hxt)
 
+theorem same_hull_iff (S S' : Set (Set X)) : (∀ D, Same S' D (hull S D)) ↔ ∀ T ∈ S', Covered S T :=
+  Iff.trans ⟨fun h D E e T hT => (h D T hT).trans (same_iff_hull_eq.1 e ▸ (h E T hT).symm),
+    fun h D => h _ _ (hull_same S D)⟩ (same_imp_iff S S')
+
 theorem hull_hit_iff (S : Set (Set X)) (B : Set X) :
     (∀ D, Hit D B ↔ Hit (hull S D) B) ↔ Covered S B := by
-  constructor
-  · intro h
-    apply (hit_iff_covered _ _).mp
-    intro D E he
-    rw [h D, h E, same_hull_eq S D E he]
-  · intro hc D
-    exact (hit_iff_covered S B).mpr hc _ _ (hull_same S D)
-
-theorem reconstruction_iff_covered (S Q : Set (Set X)) :
-    (∀ D w, Same Q (run R D w) (run R (hull S D) w)) ↔
-    ∀ w, ∀ T ∈ Q, Covered S (pull R T w) := by
-  constructor
-  · intro h w T ht
-    apply (hull_hit_iff _ _).mp
-    intro D
-    rw [← hit_run, ← hit_run]
-    exact h D w T ht
-  · intro h D w
-    exact (future_iff_covered R S Q).mpr h _ _ (hull_same S D) w
+  simpa [Same] using same_hull_iff S {B}
 
 theorem all_recovered_iff (S : Set (Set X)) :
     (∀ D, hull S D = D) ↔ ∀ x : X, {x} ∈ S := by
@@ -214,50 +232,13 @@ variable (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y') (w : Z →
 
 def Next (h : Hist) (y' : Y') : Prop := ∃ z', σ (fin h) z' ∧ v' z' = y'
 
-/-- **Finite certificates.**  The next reading is a function of the retained description over all
-families (`StepDet Set.univ`) exactly when every next reading `y'` of a history `h` has a finite certificate: a finite
-part `G` of `h`'s type that forces `y'` on every history of the same reading whose type contains
-`G`. -/
-theorem stepDet_iff_finiteCertificate :
-    StepDet Set.univ fin σ v' w Ψ ↔
-      ∀ h y', Next fin σ v' h y' →
-        ∃ G : Finset (Set Hist), ↑G ⊆ typeOf Ψ h ∧
-          ∀ s, w (fin s) = w (fin h) → ↑G ⊆ typeOf Ψ s → Next fin σ v' s y' := by
-  classical
-  rw [Histories.Records.det_iff_stepCover]
-  constructor
-  · intro cover h y' hy
-    by_contra noCert
-    let S := {s | w (fin s) = w (fin h) ∧ ¬Next fin σ v' s y'}
-    have matchAll : ∀ F : Finset (Set Hist), ↑F ⊆ typeOf Ψ h →
-        ∃ s ∈ S, ↑F ⊆ typeOf Ψ s := by
-      intro F hF
-      by_contra miss
-      apply noCert
-      refine ⟨F, hF, ?_⟩
-      intro s hsame hs
-      by_contra hn
-      exact miss ⟨s, ⟨hsame, hn⟩, hs⟩
-    have h0 : ↑(∅ : Finset (Set Hist)) ⊆ typeOf Ψ h := by simp
-    obtain ⟨s, hs, hnext, _⟩ :=
-      cover h y' hy S (fun _ a => a.1) matchAll ∅ h0
-    exact hs.2 hnext
-  · intro cert h y' hy S same matchAll F hF
-    obtain ⟨G, hG, force⟩ := cert h y' hy
-    have hFG : ↑(F ∪ G) ⊆ typeOf Ψ h := by
-      intro ψ hψ
-      exact (Finset.mem_union.mp hψ).elim (fun h1 => hF h1) (fun h2 => hG h2)
-    obtain ⟨s, hs, hsub⟩ := matchAll (F ∪ G) hFG
-    exact ⟨s, hs, force s (same s hs) (fun _ h1 => hsub (Finset.mem_union_right F h1)),
-      fun _ h1 => hsub (Finset.mem_union_left G h1)⟩
-
 def Cells : Set (Set Hist) :=
   {C | ∃ y G, C = {s | w (fin s) = y ∧ ↑(G : Finset (Set Hist)) ⊆ typeOf Ψ s}}
 
 theorem stepDet_iff_covered :
     StepDet Set.univ fin σ v' w Ψ ↔
     ∀ y', Calculus.Covered (Cells fin w Ψ) {h | Next fin σ v' h y'} := by
-  rw [stepDet_iff_finiteCertificate]
+  rw [Histories.Records.stepDet_iff_finiteCertificate]
   constructor
   · intro cert y' h hn
     obtain ⟨G, hG, force⟩ := cert h y' hn

@@ -4,60 +4,31 @@ import Mathlib.Tactic
 import CascadeMemory.Observation.Filtering.SetMembership
 
 /-!
-# B3-A13 · Change of the subject versus revision of the grounds
+# Change of the subject and revision of the grounds
 
-Nothing here is adopted.  Provisional Phase A research; imports Mathlib only.
+A present attribution is a set `A` of possible conditions of the subject.
 
-The commission asks how a revision of accepted descriptions differs from a change in the subject
-itself.  A10 (`Inquiry/Revision/Bitemporal.lean`) separated "it changed" from "we were wrong" by a
-second time index over two Boolean valid times.  This module isolates the same distinction at the
-level of a *present attribution* — a set `A` of possible conditions of the subject — and connects it
-to the Katsuno–Mendelzon (1991) distinction between belief **revision** (new information about an
-unchanged world) and belief **update** (information that the world has changed).
+* `revise A φ = A ∩ φ`: the accepted grounds also include `φ`, and the subject is as it was.  This is AGM expansion,
+  which is also revision when `φ` is consistent with `A`.
+* `update τ A φ = exImg τ A ∩ φ`: the subject has undergone a change admitted by the law `τ`, and its new condition
+  satisfies `φ`.  It acts on each condition of `A` separately (`update_iUnion` in `LawExplanations.lean`), which for
+  two attributions is postulate U8 of Katsuno and Mendelzon (1991).
 
-* `revise A φ = A ∩ φ` — the accepted grounds now also include `φ`; the subject is as it was.
-* `update τ A φ = post τ A ∩ φ` — the subject has undergone a change admitted by the supplied law
-  `τ`, and its new condition satisfies `φ`.
+The two agree for every attribution and description exactly when the law is the identity (`update_eq_revise_iff`).  An
+attribution `B` comes from `A` by revision iff `B ⊆ A` (`revision_explains_iff`), and by a change under `τ` iff every
+condition in `B` is reachable from `A` (`change_explains_iff`).
 
-## What is proved
+On two-time histories, update is conditioning on dated grounds followed by projection to the later time
+(`update_eq_present`), the two-time, possibilistic case of Friedman and Halpern's conditioning over runs (JAIR 1999).
+Grounds about the earlier and the later time commute (`dated_past_then_present`).
 
-* **Update is pointwise** (`update_union`, Katsuno–Mendelzon's U8).  So is `revise` as defined
-  here: intersection is AGM *expansion*, the consistent case of revision.  Revision proper differs
-  from update only when the new ground is inconsistent with `A`; that case is not modelled (see the
-  critique's `reviseFB_not_pointwise`).  Within this module, revision and update differ only through
-  the law.
-* **The two coincide exactly for the identity law** (`update_eq_revise_iff`).
-* **The book and the magazine** (Winslett; Katsuno–Mendelzon): "exactly one of book, magazine is on
-  the table"; then "the book is on the table".  Read as revision, the magazine is inferred absent
-  (`Examples.BookTable.revise_eq`).  Read as a change in which only the book may have moved, the
-  magazine is undetermined (`Examples.BookTable.update_eq`).  The *same* present attribution and the
-  *same* new description give different attributions according to whether the subject or the grounds
-  changed.  The inference comes from the correlation *inside* each possible condition (book ≠
-  magazine) together with the law, which moves conditions under update and leaves them in place
-  under revision.
-* **Present attributions underdetermine which happened** (`revision_explains_iff`,
-  `change_explains_iff`, `Examples.BookTable.both_explain`,
-  `Examples.BookTable.only_change_explains`).
-* **Change is conditioning on a dated history, followed by hiding the past**
-  (`update_eq_present`).  On two-time histories, a ground about the earlier time and a ground about
-  the later time are both intersections, so they commute (`dated_past_then_present`), while the
-  same undated description read as about the earlier or the later condition gives different results
-  (`Examples.BookTable.undated_order`).  An undated ground is ambiguous about its valid time.
-  Consistent dated admissions commute; conflicting dated grounds under a recency policy do not
-  (A10's "we were wrong", critique `dated_conflict_order_dependent`), so this module covers
-  admission, not correction.
-* **The present attribution forgets what a later revision of the past needs**
-  (`Examples.BookTable.present_forgets_past`): two history attributions with the same present
-  projection respond differently when a ground about the earlier time is accepted.  The rival uses a
-  different law; the exact statement with the law fixed is the critique's `present_sufficient_iff`:
-  the present determines every later revision of the past iff the law is backward-deterministic.
-
-Precedent.  `update_eq_present` is the two-time, possibilistic case of Friedman and Halpern's
-treatment of revision and update as conditioning over runs (JAIR 1999).
-
-Scope.  Possibility sets only, one supplied law, two times.  Plausibility orderings (AGM/KM
-faithful assignments), longer histories and laws that themselves come under revision are not
-modelled.
+`Examples.BookTable`, the book and the magazine of Winslett and of Katsuno and Mendelzon, starts from "exactly one of
+book, magazine is on the table" and takes in "the book is on the table". As a revision this makes the magazine absent
+(`revise_eq`); as a change in which only the book may have moved it leaves the magazine open (`update_eq`). The
+narrowing to "book on, magazine off" can come about in both ways (`both_explain`), "both on the table" only by change
+(`only_change_explains`). The description read as about the earlier or the later condition gives different results
+(`undated_order`). Two history attributions with the same present differ in the present effect of a ground about the
+earlier time (`present_forgets_past`).
 -/
 
 set_option autoImplicit false
@@ -66,65 +37,39 @@ namespace Cascade.Inquiry.ChangeVersusRevision
 
 variable {W : Type}
 
-/- `post τ A` — the conditions reachable from a possible condition in `A` under the supplied change
-law `τ` — is B3-A06's successor family `Cascade.Observation.Filtering.post`. -/
-open Observation.Filtering (post)
+/- `exImg τ A` is the set of conditions reachable from a possible condition in `A` under the supplied change
+law `τ`. -/
+open _root_.Organization.Incidence (exImg)
 
-/-- Revision: the grounds now also include `φ`; the subject is unchanged. -/
+/-- The accepted grounds also include `φ`; the subject is unchanged. -/
 def revise (A φ : Set W) : Set W := A ∩ φ
 
 /-- Update: the subject changed under `τ`, and its new condition satisfies `φ`. -/
-def update (τ : W → W → Prop) (A φ : Set W) : Set W := post τ A ∩ φ
+def update (τ : W → W → Prop) (A φ : Set W) : Set W := exImg τ A ∩ φ
 
-theorem revise_sub (A φ : Set W) : revise A φ ⊆ A := Set.inter_subset_left
-
-/-- **Update is pointwise** (Katsuno–Mendelzon U8). -/
-theorem update_union (τ : W → W → Prop) (A B φ : Set W) :
-    update τ (A ∪ B) φ = update τ A φ ∪ update τ B φ := by
-  ext w'
-  simp only [update, post, Set.mem_inter_iff, Set.mem_union, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨⟨w, hw | hw, ht⟩, hφ⟩
-    · exact Or.inl ⟨⟨w, hw, ht⟩, hφ⟩
-    · exact Or.inr ⟨⟨w, hw, ht⟩, hφ⟩
-  · rintro (⟨⟨w, hw, ht⟩, hφ⟩ | ⟨⟨w, hw, ht⟩, hφ⟩)
-    · exact ⟨⟨w, Or.inl hw, ht⟩, hφ⟩
-    · exact ⟨⟨w, Or.inr hw, ht⟩, hφ⟩
-
-/-- Update by the identity law is revision. -/
-theorem revise_eq_update_id (A φ : Set W) : revise A φ = update (fun w w' => w = w') A φ := by
-  ext w'
-  simp [revise, update, post]
-
-/-- **Update and revision agree for every attribution and every description exactly when the law
-admits no change.** -/
 theorem update_eq_revise_iff (τ : W → W → Prop) :
     (∀ A φ : Set W, update τ A φ = revise A φ) ↔ ∀ w w', τ w w' ↔ w = w' := by
   constructor
   · intro h w w'
     have := congrArg (fun S => w' ∈ S) (h {w} Set.univ)
-    simp only [update, revise, post, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_singleton_iff,
+    simp only [update, revise, exImg, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_singleton_iff,
       Set.mem_univ, and_true, exists_eq_left] at this
     rw [this]
     exact eq_comm
   · intro h A φ
     ext w'
-    simp only [update, revise, post, Set.mem_inter_iff, Set.mem_ofPred_eq, h]
+    simp only [update, revise, exImg, Set.mem_inter_iff, Set.mem_ofPred_eq, h]
     constructor
     · rintro ⟨⟨w, hw, rfl⟩, hφ⟩; exact ⟨hw, hφ⟩
     · rintro ⟨hw, hφ⟩; exact ⟨⟨w', hw, rfl⟩, hφ⟩
 
-/-- **When can a new attribution `B` be explained as a revision of `A`?**  Exactly when it narrows
-`A`. -/
 theorem revision_explains_iff (A B : Set W) : (∃ φ, revise A φ = B) ↔ B ⊆ A := by
   constructor
   · rintro ⟨φ, rfl⟩; exact Set.inter_subset_left
   · intro h; exact ⟨B, Set.inter_eq_right.mpr h⟩
 
-/-- **When can `B` be explained as a change under `τ`?**  Exactly when every condition in `B` is
-reachable from `A`. -/
 theorem change_explains_iff (τ : W → W → Prop) (A B : Set W) :
-    (∃ φ, update τ A φ = B) ↔ B ⊆ post τ A := by
+    (∃ φ, update τ A φ = B) ↔ B ⊆ exImg τ A := by
   constructor
   · rintro ⟨φ, rfl⟩; exact Set.inter_subset_left
   · intro h; exact ⟨B, Set.inter_eq_right.mpr h⟩
@@ -147,14 +92,9 @@ def after (φ : Set W) : Set (W × W) := {h | h.2 ∈ φ}
 /-- The present attribution of a history attribution: the past is hidden. -/
 def present (H : Set (W × W)) : Set W := Prod.snd '' H
 
-/-- The possible predecessors of `w'` under the law `τ`.  (Introduced by RR-15's
-`Inquiry/ChangeVersusRevision/PresentSufficiency.lean`; kept here beside `lawful`, `before` and
-`present` so that B027's `Histories/Records/Retention.lean`, which specializes its reading theorems
-to this vocabulary, needs only this module.) -/
+/-- The possible predecessors of `w'` under the law `τ`. -/
 def pred (τ : W → W → Prop) (w' : W) : Set W := {w | τ w w'}
 
-/-- A ground is constant on a set (wholly contains it or misses it) iff membership agrees
-across the set. -/
 theorem constant_on_iff (S ψ : Set W) :
     (S ⊆ ψ ∨ S ∩ ψ = ∅) ↔ ∀ w ∈ S, ∀ v ∈ S, (w ∈ ψ ↔ v ∈ ψ) := by
   constructor
@@ -169,18 +109,15 @@ theorem constant_on_iff (S ψ : Set W) :
     · simp only [not_exists, not_and] at hex
       exact Or.inr (Set.eq_empty_iff_forall_notMem.mpr fun v hv => hex v hv.1 hv.2)
 
-/-- **Update is conditioning on dated grounds, then hiding the past.** -/
 theorem update_eq_present (τ : W → W → Prop) (A φ : Set W) :
     update τ A φ = present (lawful τ ∩ before A ∩ after φ) := by
   ext w'
-  simp only [update, post, present, lawful, before, after, Set.mem_inter_iff, Set.mem_ofPred_eq,
+  simp only [update, exImg, present, lawful, before, after, Set.mem_inter_iff, Set.mem_ofPred_eq,
     Set.mem_image, Prod.exists]
   constructor
   · rintro ⟨⟨w, hw, ht⟩, hφ⟩; exact ⟨w, w', ⟨⟨ht, hw⟩, hφ⟩, rfl⟩
   · rintro ⟨w, w'', ⟨⟨ht, hw⟩, hφ⟩, rfl⟩; exact ⟨⟨w, hw, ht⟩, hφ⟩
 
-/-- **Dated grounds commute.**  Accepting a ground `ψ` about the earlier time, in either order with
-`φ` about the later time, has the present effect of revising the past and then updating. -/
 theorem dated_past_then_present (τ : W → W → Prop) (A ψ φ : Set W) :
     present (lawful τ ∩ before A ∩ after φ ∩ before ψ) = update τ (revise A ψ) φ ∧
       present (lawful τ ∩ before A ∩ before ψ ∩ after φ) = update τ (revise A ψ) φ := by
@@ -200,8 +137,7 @@ abbrev C := Bool × Bool
 /-- Exactly one of them is on the table. -/
 def A : Set C := {w | w.1 ≠ w.2}
 
-/-- The book is on the table.  (Reducible: A011's ranked-run reading of this example decides
-membership in it by instance.) -/
+/-- The book is on the table.  (Reducible, so that membership in it is decided by instance.) -/
 abbrev bookOn : Set C := {w | w.1 = true}
 
 /-- Only the book may have moved. -/
@@ -213,23 +149,8 @@ theorem revise_eq : revise A bookOn = {(true, false)} := by
 theorem update_eq : update onlyBook A bookOn = {(true, false), (true, true)} := by
   ext ⟨b, m⟩
   cases b <;> cases m <;>
-    simp [update, post, A, bookOn, onlyBook, Prod.exists, Bool.exists_bool]
+    simp [update, exImg, A, bookOn, onlyBook, Prod.exists, Bool.exists_bool]
 
-/-- **Same attribution, same new description, different conclusions about the unmentioned
-magazine.** -/
-theorem revise_ne_update : revise A bookOn ≠ update onlyBook A bookOn := by
-  rw [revise_eq, update_eq]
-  intro h
-  have : ((true, true) : C) ∈ ({(true, false)} : Set C) := by rw [h]; simp
-  simp at this
-
-/-- Revision succeeds inside the old attribution; the update leaves it. -/
-theorem update_leaves_A : ¬ update onlyBook A bookOn ⊆ A := by
-  rw [update_eq]; intro h
-  have := h (Set.mem_insert_of_mem _ rfl)
-  simp [A] at this
-
-/-- **Both explanations are available** for the narrowing to "book on, magazine off". -/
 theorem both_explain :
     (∃ φ, revise A φ = {(true, false)}) ∧ (∃ φ, update onlyBook A φ = {(true, false)}) := by
   refine ⟨(revision_explains_iff _ _).mpr ?_, (change_explains_iff _ _ _).mpr ?_⟩
@@ -237,7 +158,6 @@ theorem both_explain :
   · intro w hw; rw [Set.mem_singleton_iff] at hw; subst hw
     exact ⟨(true, false), by simp [A], rfl⟩
 
-/-- **Only change explains** "both on the table". -/
 theorem only_change_explains :
     ¬ (∃ φ, revise A φ = {(true, true)}) ∧ (∃ φ, update onlyBook A φ = {(true, true)}) := by
   refine ⟨fun h => ?_, (change_explains_iff _ _ _).mpr ?_⟩
@@ -246,27 +166,22 @@ theorem only_change_explains :
   · intro w hw; rw [Set.mem_singleton_iff] at hw; subst hw
     exact ⟨(false, true), by simp [A], rfl⟩
 
-/-- **An undated ground is ambiguous about its valid time**: "the book is on the table" read as about
-the earlier condition, versus the same description read as about the later condition. -/
 theorem undated_order : update onlyBook (revise A bookOn) Set.univ ≠ update onlyBook A bookOn := by
   intro h
   have h1 : ((true, true) : C) ∈ update onlyBook A bookOn := by rw [update_eq]; simp
   rw [← h] at h1
-  simp [update, post, revise, A, bookOn, onlyBook, Prod.exists] at h1
+  simp [update, exImg, revise, A, bookOn, onlyBook, Prod.exists] at h1
 
 /-- The history attribution after the change, with everything dated. -/
 def H₁ : Set (C × C) := lawful onlyBook ∩ before A ∩ after bookOn
 
-/-- A rival history attribution with the same present: the present was so all along. -/
+/-- A history attribution with the same present, in which nothing changed. -/
 def H₂ : Set (C × C) := lawful (fun w w' => w = w') ∩ before (update onlyBook A bookOn)
 
 theorem same_present : present H₁ = present H₂ := by
   rw [H₁, ← update_eq_present, H₂, present]
   ext w; simp [lawful, before]
 
-/-- **The present projection forgets what a later revision of the past needs.**  Accepting "the
-book was already on the table before" settles the magazine in one history attribution and not in the
-other, although both have the same present. -/
 theorem present_forgets_past :
     present (H₁ ∩ before bookOn) = {(true, false)} ∧
       present (H₂ ∩ before bookOn) = {(true, false), (true, true)} := by

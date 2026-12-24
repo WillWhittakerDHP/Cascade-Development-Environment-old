@@ -1,14 +1,11 @@
 {
  "schema": "CASCADE-CONSOLIDATION-LEDGER-HAND-1",
- "engineer": "ce40-leads",
  "commission": "CE-40",
- "note": "The first 34 leads of the class same_after_unfolding (families.py), each read in its file. Three groups lie wholly in the adopted release, are the foundation's to merge, and are left without an entry: W-5a4858d15a722ad2: Cascade.qDen, Inquiry.Examples.qDen; W-b8b5a72e9e07a9e0: Cascade.Language.Completions.TwoLoops.struct_P, Cascade.Language.Completions.OneHolder.struct_P; W-b8bbe732c8dbeebb: Cascade.Examples.Alternatives.qEn, Cascade.Examples.Inference.qT, Inquiry.Examples.qE. The renames are also in relocations.jsonl, which leads a citation of an old name to the new one.",
  "entries": [
   {
    "family": "W-aff980471a2b78de",
    "class": "same_after_unfolding",
    "decision": "merged",
-   "scope": "unconditional",
    "survivor": {
     "name": "Cascade.Form.Glue.Windows.JoinDependency.res",
     "file": "CascadeMemory/Form/Glue/Windows/JoinDependency.lean"
@@ -20,19 +17,12 @@
      "kind": "definition"
     }
    ],
-   "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Form/Glue/Attachment.lean": 35,
-    "CascadeMemory/Form/Glue/Attachment/Realization.lean": 21
-   },
-   "why": "Restriction of a complete condition to a set of constituents, called an organization in one file and a window in the other. The survivor has the callers (13 files against 3) and the lighter imports. Both are Mathlib's Set.domRestrict; writing Mathlib's name would restate every caller on both sides, so the survivor's docstring names it instead. Checked: every declaration whose statement or body named the deleted one is, with the survivor in its place, the same term once reducible abbreviations are written out (Lean, reducible transparency); no axiom is added."
+   "bridges_deleted": []
   },
   {
    "family": "W-e30f3b52565d325b",
    "class": "same_after_unfolding",
    "decision": "merged",
-   "scope": "unconditional",
    "survivor": {
     "name": "Cascade.Form.Glue.Windows.JoinDependency.resSub",
     "file": "CascadeMemory/Form/Glue/Windows/JoinDependency.lean"
@@ -44,19 +34,12 @@
      "kind": "definition"
     }
    ],
-   "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Form/Glue/Attachment.lean": 11,
-    "CascadeMemory/Form/Glue/Attachment/Realization.lean": 4
-   },
-   "why": "Restriction of a local condition to a smaller set of constituents (Mathlib's Set.domRestrict₂), for the reason given for res. Checked: every declaration whose statement or body named the deleted one is, with the survivor in its place, the same term once reducible abbreviations are written out (Lean, reducible transparency); no axiom is added."
+   "bridges_deleted": []
   },
   {
    "family": "W-95e2ac0d08c0908c",
    "class": "same_after_unfolding",
    "decision": "merged",
-   "scope": "unconditional",
    "survivor": {
     "name": "Cascade.Form.Glue.Windows.JoinDependency.resSub_res",
     "file": "CascadeMemory/Form/Glue/Windows/JoinDependency.lean"
@@ -68,16 +51,12 @@
      "kind": "theorem"
     }
    ],
-   "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Restricting twice is restricting once, about the two maps above; no caller. Checked: every declaration whose statement or body named the deleted one is, with the survivor in its place, the same term once reducible abbreviations are written out (Lean, reducible transparency); no axiom is added."
+   "bridges_deleted": []
   },
   {
    "family": "W-d45467117b564326",
    "class": "same_after_unfolding",
    "decision": "merged",
-   "scope": "unconditional",
    "survivor": {
     "name": "Cascade.Form.Graph.DirectedReach.add",
     "file": "CascadeMemory/Form/Graph/DirectedReach.lean"
@@ -89,19 +68,12 @@
      "kind": "definition"
     }
    ],
-   "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Form/Graph/Certificates/TranslatedObservation.lean": 5,
-    "CascadeMemory/Form/Graph/Certificates/PortContraction.lean": 2
-   },
-   "why": "Port contraction as D4 defines it does not identify the ports: it adds the one arc p → q to the edges, which is the arc addition of DirectedReach. The theorems keep their names, and D4 says what contraction is. Checked: every declaration whose statement or body named the deleted one is, with the survivor in its place, the same term once reducible abbreviations are written out (Lean, reducible transparency); no axiom is added."
+   "bridges_deleted": []
   },
   {
    "family": "W-759e637de0bdd0f9",
    "class": "same_after_unfolding",
    "decision": "merged",
-   "scope": "unconditional",
    "survivor": {
     "name": "Cascade.Form.Splits.Examples.FiniteSupport.C",
     "file": "CascadeMemory/Form/Splits/Closure/Basic.lean"
@@ -113,18 +85,12 @@
      "kind": "definition"
     }
    ],
-   "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Form/Splits/Closure/Counterexamples.lean": 5
-   },
-   "why": "One example for one subject: the finitely supported Boolean sequences fail the finite-exclusion premise of the finest-splitting theorem (Basic) and have no finest splitting (Counterexamples). Checked: every declaration whose statement or body named the deleted one is, with the survivor in its place, the same term once reducible abbreviations are written out (Lean, reducible transparency); no axiom is added."
+   "bridges_deleted": []
   },
   {
    "family": "W-1b3ce779f6b7a4e5",
    "class": "same_after_unfolding",
    "decision": "merged",
-   "scope": "unconditional",
    "survivor": {
     "name": "Cascade.Organization.Occupancy.Replacement.Examples.TwoRoles.separate",
     "file": "CascadeMemory/Organization/Occupancy/Replacement/RepairVersusReplacement.lean"
@@ -136,18 +102,12 @@
      "kind": "definition"
     }
    ],
-   "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Organization/Occupancy/Replacement.lean": 7
-   },
-   "why": "Two roles, two failed constituents, each role with its own: the shared two-role example, which the file already imports. Checked: every declaration whose statement or body named the deleted one is, with the survivor in its place, the same term once reducible abbreviations are written out (Lean, reducible transparency); no axiom is added."
+   "bridges_deleted": []
   },
   {
    "family": "W-5e8c4cf64fa5947b",
    "class": "same_after_unfolding",
    "decision": "merged",
-   "scope": "unconditional",
    "survivor": {
     "name": "Cascade.Organization.Occupancy.Replacement.Examples.TwoRoles.swapped",
     "file": "CascadeMemory/Organization/Occupancy/Replacement/RepairVersusReplacement.lean"
@@ -164,21 +124,12 @@
      "kind": "definition"
     }
    ],
-   "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Organization/Occupancy/Replacement.lean": 7,
-    "CascadeMemory/Organization/Occupancy/TargetTraces.lean": 6,
-    "CascadeMemory/Organization/Occupancy/TargetTraceHypotheses.lean": 3,
-    "CascadeMemory/Organization/Occupancy/DatedResolution.lean": 2
-   },
-   "why": "The same example with the occupants exchanged. Each file compares it with separate, so it now stands beside separate, with a name that says so; neither file has to import the other. Checked: every declaration whose statement or body named the deleted one is, with the survivor in its place, the same term once reducible abbreviations are written out (Lean, reducible transparency); no axiom is added."
+   "bridges_deleted": []
   },
   {
    "family": "W-a76ed3aad9b6a50b",
    "class": "same_after_unfolding",
    "decision": "merged",
-   "scope": "unconditional",
    "survivor": {
     "name": "Cascade.Histories.Edits.Correct.rule",
     "file": "CascadeMemory/Histories/Edits/EditTargets.lean"
@@ -190,373 +141,191 @@
      "kind": "definition"
     }
    ],
-   "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Histories/Equivalence/Counterexamples.lean": 3
-   },
-   "why": "One inference rule of one example: each docstring named the other as its source. The survivor's file imports only the release and Mathlib. Checked: every declaration whose statement or body named the deleted one is, with the survivor in its place, the same term once reducible abbreviations are written out (Lean, reducible transparency); no axiom is added."
+   "bridges_deleted": []
   },
   {
    "family": "W-061acc8a4b37f1e7",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Histories.Records.JointStep.Examples.InfiniteTypes.ψ",
-    "Cascade.Histories.Time.Durations.silentUpTo"
-   ],
-   "callers_rewritten": {},
-   "why": "In Durations the set is what an observer knows after watching to time c with no response, and silentUpTo is that notion. In JointStep it is the n-th test of an infinite family chosen so that every finite part is satisfiable and the whole is not. The first is about time and the second is not."
+   "bridges_deleted": []
   },
   {
    "family": "W-0be73909bbbcf525",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.DutyAssignment.Services.PumpDuties.Obstructed.deliver",
-    "Cascade.Reports.FaultLedger.Examples.WallWetness.wed",
-    "Cascade.Support.Relevance.Examples.Menu.g"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the third of three Booleans. It is requirement B of a pump duty, Wednesday's answer about a wall, and the third menu value; no theorem is shared."
+   "bridges_deleted": []
   },
   {
    "family": "W-15eec86b7d1b7a7d",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.DutyAssignment.TwoRoutes.G",
-    "Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.Owed"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the pairs with a true coordinate. One is the service that some route delivered; the other is the readiness states in which a selection is owed. A duty about outcomes and a premise about readiness."
+   "bridges_deleted": []
   },
   {
    "family": "W-178c8c7860e6ea26",
    "class": "same_after_unfolding",
    "decision": "untouched",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Causation.HalpernPearl.Examples.IdleRoots.act",
-    "Cascade.DutyAssignment.Services.PumpDuties.Obstructed.hObs",
-    "Cascade.Causation.HalpernPearl.Counterexamples.Redundant.act",
-    "Cascade.Form.Splits.RelativeSplit.Ternary.L3",
-    "Cascade.Reports.FaultLedger.Examples.WallWetness.WWD"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the triple (1,1,0) as an actual configuration, an observation, a ledger and a splitting witness. Two of the five are one example: HalpernPearl.Examples.IdleRoots and HalpernPearl.Counterexamples.Redundant both study x₁ ∨ (x₀ ∧ x₂) at (1,1,0), one with a Boolean condition and one with a set. Uniting those two is a merge of the examples, condition included, and is not done here."
+   "bridges_deleted": []
   },
   {
    "family": "W-192e7add2334afa7",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Histories.Records.Examples.Separation.B",
-    "Cascade.Inquiry.ChangeVersusRevision.Examples.MagazineTable.magOn",
-    "Cascade.State.Present.adjacentThenConnected",
-    "Cascade.Support.Additivity.CX"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the pairs with second coordinate true: a retained record, a magazine on a table, a later connection, a conclusion Q. Each file names its own situation."
+   "bridges_deleted": []
   },
   {
    "family": "W-2145ae2bfa3ca34c",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Agreement.Separating.anti",
-    "Cascade.DutyAssignment.Services.WarrantedComparison.crossed",
-    "Cascade.Form.Splits.Recoding.XorRecoding.A",
-    "Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.A"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the pairs with unequal coordinates, one of them in the adopted Agreement: a separating pair, a crossed route, a recoded set, exactly one book on a table."
+   "bridges_deleted": []
   },
   {
    "family": "W-2418fe35b23c3327",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Combined.Public.runAdmitted",
-    "Inquiry.polarSolver"
-   ],
-   "callers_rewritten": {},
-   "why": "Two roles of one computation in the adopted release. polarSolver is a value of the interface Solver, with its soundness theorem; runAdmitted is the public route's step after admission, with the theorem that it equals the checked run on admitted questions."
+   "bridges_deleted": []
   },
   {
    "family": "W-47d6c44757b4eb04",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Organization.Indispensable.OverlappingZones.xs",
-    "Cascade.Support.DeletionFilter.Examples.DuplicatePremise.bs"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the list 0, 1, 2: possible landings of a part, and premises in the order a filter deletes them."
+   "bridges_deleted": []
   },
   {
    "family": "W-5c074a5ed36fba2e",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.RankedRuns.TwoReport.Examples.BookMagazine.bookOff",
-    "Cascade.Withdrawal.Partners.Pipeline.RA"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the pairs with first coordinate false: the book is off the table (beside bookOn), and A's route is closed."
+   "bridges_deleted": []
   },
   {
    "family": "W-6cdc05053627c8c2",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Ops.vK_eq",
-    "Ops.knownC_val"
-   ],
-   "callers_rewritten": {},
-   "why": "Adopted. knownC_val is the lemma about the counted computation; vK_eq is the rewriting equation for the abbreviation vK that the certified file writes its bounds with."
+   "bridges_deleted": []
   },
   {
    "family": "W-6ebd11a11e133f79",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Family.Expansion.Examples.XorAxis.q",
-    "Cascade.Observation.Views.JointImageMarginals.parity"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: exclusive or of a pair, as the axis a family is expanded along and as a view of a joint state."
+   "bridges_deleted": []
   },
   {
    "family": "W-753fab1d8e78686d",
    "class": "same_after_unfolding",
    "decision": "untouched",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Histories.Edits.Examples.MissingB2.dQ",
-    "Cascade.Inquiry.DisturbingTests.DestructiveSettling.w"
-   ],
-   "callers_rewritten": {},
-   "why": "One question of one example, b if a else c in the destructive triple of A09, which each file restates as a self-contained model: three numbered tests with step maps in one, an inductive type of tests acting on knowledge cells in the other. Sharing the question alone would leave the tests and their effects stated twice; the merge to consider is of the two models."
+   "bridges_deleted": []
   },
   {
    "family": "W-789741b73340353d",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Form.Splits.CrossedCuts.Sharp.Test",
-    "Cascade.Reference.Kinds.DegreesOfFreedom.Flags"
-   ],
-   "callers_rewritten": {},
-   "why": "A small shape under two names: a test of two ternary digits, and the pair flags of a relation among three handles. The second is a presentation of a relation (merged, updated, compared for faithfulness); the first is an arbitrary table."
+   "bridges_deleted": []
   },
   {
    "family": "W-79d6712417ceab8b",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Examples.Listed.same",
-    "Cascade.Reference.Kinds.DegreesOfFreedom.ofLabels"
-   ],
-   "callers_rewritten": {},
-   "why": "The adopted same asks of a world whether two descriptions co-refer. ofLabels passes from one presentation of an identification to another, from labels to pair flags, and the file's theorems are about that passage (labels_not_faithful, merge_R01). They agree because a world of Listed is given by labels."
+   "bridges_deleted": []
   },
   {
    "family": "W-8f33932448d6f5f7",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Agreement.Separating.diag",
-    "Cascade.Assembly.diag",
-    "Cascade.DutyAssignment.Services.WarrantedComparison.sameOutlet",
-    "Cascade.Family.Restriction.Examples.Correlated.Γ",
-    "Cascade.Inquiry.DisturbingTests.ClearingReads.Gab"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the pairs with equal coordinates, two of them adopted: a separating pair, the failure of amalgamation, an outlet as specified, a correlated record, a ground a = b. The adopted pair is the foundation's to judge."
+   "bridges_deleted": []
   },
   {
    "family": "W-970c9a6f33fec2c4",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Records.MenuPreservation.FaultLog.wasIt",
-    "Cascade.Records.PoolingCertificates.Mark.e"
-   ],
-   "callers_rewritten": {},
-   "why": "The argument has different roles: wasIt j is a question about which fault occurred, a function of the fault; e j is the case whose only survivor is bay j, a function of the bay."
+   "bridges_deleted": []
   },
   {
    "family": "W-9ee20f248f401710",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Agreement.Rejoining.Examples.Diagonal.A",
-    "Cascade.Form.Splits.LocalHull.Examples.OverlappingWindows.D",
-    "Cascade.LawTransport.endsAgree"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the Boolean triples whose ends agree: a diagonal that rejoins, a set with overlapping windows, a set for descent."
+   "bridges_deleted": []
   },
   {
    "family": "W-a9968730542fe999",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Agreement.Separating.coord",
-    "Cascade.Settling.Remedies.Examples.TwoSwitchParity.t"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the coordinate of a pair of bits chosen by a bit: a question language in the adopted Agreement, and the test of one of two switches."
+   "bridges_deleted": []
   },
   {
    "family": "W-aca311a3f9262b82",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.FutureTests.Calculus.HullClosureGap.agree",
-    "Cascade.Histories.Records.Examples.Separation.Hpar",
-    "Cascade.Histories.Records.Examples.CompositionWitness.E₁par",
-    "Cascade.Inquiry.RestrictionFutures.Γ₁",
-    "Cascade.Observation.Views.JointImageMarginals.P"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the two equal pairs. Within Retention, Hpar is a family of situations and E₁par is the relation of a joint step; elsewhere a base set, an image and a closure gap."
+   "bridges_deleted": []
   },
   {
    "family": "W-c2c14427c6a3a731",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Histories.Records.Examples.Separation.Hcross",
-    "Cascade.Histories.Records.Examples.CompositionWitness.E₁cross",
-    "Cascade.Observation.Views.JointImageMarginals.Q"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the two unequal pairs, the other halves of the examples just named, in Retention and JointImageMarginals."
+   "bridges_deleted": []
   },
   {
    "family": "W-e6b26fe83402500a",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.Histories.Records.Examples.Separation.A",
-    "Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the pairs with first coordinate true: the book is on the table, and one of two record types."
+   "bridges_deleted": []
   },
   {
    "family": "W-f363e55850858881",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.RankedRuns.Field.TwoReport.past",
-    "Cascade.State.Present.Stages.earlierSubject"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: the first coordinate of a pair: the past state in a two-report field, and the receiver a record referred to at the earlier stage."
+   "bridges_deleted": []
   },
   {
    "family": "W-f8957f10a53f9308",
    "class": "same_after_unfolding",
    "decision": "justified-difference",
-   "scope": "",
    "survivor": null,
    "deleted": [],
-   "bridges_deleted": [],
-   "retained": [
-    "Cascade.State.Present.Accounts.Examples.UnrealizedTriangle.sem3",
-    "Cascade.Support.Resolution.Examples.TriangleObstructions.prem"
-   ],
-   "callers_rewritten": {},
-   "why": "Coinciding example values: inequality on three elements: world i satisfies every record but i, and premise p rules out situation p. One example is about joint coherence of records, the other about a catalogue of obstructions."
+   "bridges_deleted": []
   }
  ]
 }

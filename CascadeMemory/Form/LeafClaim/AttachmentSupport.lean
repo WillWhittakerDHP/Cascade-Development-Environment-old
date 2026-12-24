@@ -2,9 +2,20 @@ import Form.Check
 import Form.Witness
 import Form.LeafClaim
 
-/-! Retrospective comparison for Attachment under incomplete organization, November 27.
-New comparisons on the adopted Form carrier. The imported release does not contain
-the historical BookIIAttachment namespace. -/
+/-!
+# Features read from the leaves of a holder
+
+`Support` says that some leaf of a referent has a feature, `Remainder` that some leaf owned directly by a holder has
+it. If a presentation has a completion, the reading given by any flags on its holders is the support reading of the
+greatest completion with some feature valuation (`top_all_support`, `unrestricted_flag_family`); on a supplied
+completion the flags are the direct reading of some valuation only if each flagged holder owns a leaf
+(`fixed_graph_flags_iff`). A set `K` of feature profiles contains, for each finite list of its members, one member with
+exactly their features if and only if it contains the empty profile and all unions of two members (`one_profile_iff`).
+That a holder exists does not give it a leaf of its own (`existence_does_not_supply_remainder`), and in the example no
+formula of `Form.Lf` tells the difference, while a claim with a bound leaf does (`legacy_formula_agreement`,
+`native_leaf_separates`).
+-/
+set_option autoImplicit true
 namespace Cascade.Form.LeafClaim.AttachmentSupport
 open _root_.Form
 
@@ -14,8 +25,6 @@ def Remainder (G : Comp) (w : F → Nat → Prop) (a : F) (h : Nat) : Prop :=
 def Support (P : Pres) (G : Comp) (w : F → Nat → Prop) (a : F) (x : Nat) : Prop :=
   ∃ ℓ ∈ G.leaves, P.den G x ℓ ∧ w a ℓ
 
-/-- On the original graph a true remainder flag needs an inhabited direct ownership fibre.
-Unrestricted features can then be given to all leaves of the flagged holder. -/
 theorem fixed_graph_flags_iff (G : Comp) (flags : F → Nat → Prop) :
     (∃ w, ∀ a h, Remainder G w a h ↔ flags a h) ↔
       ∀ a h, flags a h → ∃ ℓ, Direct G h ℓ := by
@@ -34,7 +43,6 @@ theorem fixed_graph_flags_iff (G : Comp) (flags : F → Nat → Prop) :
       obtain ⟨ℓ, hℓ⟩ := occ a h hf
       exact ⟨ℓ, hℓ, h, hℓ.2, hf⟩
 
-/-- A single valuation on the top preserves all raw existential feature observations at once. -/
 theorem top_all_support (P : Pres) (G : Comp) (hG : P.Completes G) (w : F → Nat → Prop) :
     P.Completes P.top ∧ ∃ wt, ∀ a x, Support P P.top wt a x ↔ Support P G w a x := by
   obtain ⟨h₁, h₂⟩ := P.nonempty_iff.mp ⟨G, hG⟩
@@ -47,7 +55,7 @@ theorem top_all_support (P : Pres) (G : Comp) (hG : P.Completes G) (w : F → Na
     have hh := P.mem_holders.mpr (hG.own ℓ hℓ h ho).1
     exact ⟨h, List.mem_append_left _ hh, P.den_top.mpr ⟨hh, hx⟩, ℓ, ⟨hℓ, ho⟩, hw⟩
 
-/-- Read the raw existential feature of a scope from arbitrary direct-holder flags. -/
+/-- Some holder within `x` carries the flag `a`. -/
 def flagReading (P : Pres) (bits : F → Nat → Prop) (a : F) (x : Nat) : Prop :=
   ∃ h ∈ P.holders, x ∈ P.ups h ∧ bits a h
 
@@ -61,8 +69,6 @@ private theorem top_reads_flags (P : Pres) (bits : F → Nat → Prop) :
   · rintro ⟨h, hh, hx, hb⟩
     exact ⟨h, List.mem_append_left _ hh, P.den_top.mpr ⟨hh,hx⟩, hb⟩
 
-/-- For arbitrary predicates of the entire existential-support reading, no guard linking
-flags to a particular graph's holder existence is required at family level. -/
 theorem unrestricted_flag_family (P : Pres) (Q : (F → Nat → Prop) → Prop) :
     (∃ G w, P.Completes G ∧ Q (Support P G w)) ↔
       (∃ G, P.Completes G) ∧ ∃ bits, Q (flagReading P bits) := by
@@ -77,13 +83,11 @@ theorem unrestricted_flag_family (P : Pres) (Q : (F → Nat → Prop) → Prop) 
     obtain ⟨ha,hb⟩ := P.nonempty_iff.mp hP
     exact ⟨P.top, bits, P.top_completes ha hb, (top_reads_flags P bits) ▸ hQ⟩
 
-/-- Union of the raw feature sets of a finite list of portion profiles. -/
+/-- Union of a finite list of portion profiles. -/
 def combined {F : Type*} : List (Set F) → Set F
   | [] => ∅
   | p :: ps => p ∪ combined ps
 
-/-- Local sharp boundary for compressing arbitrary finite contents (including empty)
-to exactly one permitted portion while preserving every raw existential feature. -/
 theorem one_profile_iff {F : Type*} (K : Set (Set F)) :
     (∀ ps : List (Set F), (∀ p ∈ ps, p ∈ K) →
       ∃ q ∈ K, ∀ a, a ∈ q ↔ a ∈ combined ps) ↔

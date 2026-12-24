@@ -1,6 +1,6 @@
-"""The card atlas and the open lesson site through the gateway: no invitation needed, visitors, the page from the atlas branch, editions, previews, accepting a
-draft, and an edit that survives a data refresh. Real research and lessons services; a local Git repository stands
-in for GitHub.
+"""The Atlas and the open lesson site through the gateway: no invitation needed, visitors, the page from the atlas
+branch over the served corpus, previews, accepting a draft, an edit that survives a data refresh, and what any other
+address answers. A real lessons service; a local Git repository stands in for GitHub.
     python3 CascadeServer/tests/atlas_test.py          (needs the gateway's requirements)
 """
 import json, os, subprocess, sys, tempfile, time
@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[2]
 T = Path(tempfile.mkdtemp(prefix="atlas-test-"))
 HOST = "atlas.test"
 os.environ.update(CASCADE_ROOT=str(T / "root"), CASCADE_GW_STATE=str(T / "gw"), CASCADE_LESSONS_HOSTNAME=HOST,
-                  CASCADE_LESSONS_SOCKET=str(T / "lessons.sock"), CASCADE_RESEARCH_SOCKET=str(T / "research.sock"),
+                  CASCADE_LESSONS_SOCKET=str(T / "lessons.sock"), CASCADE_RESEARCH_SOCKET=str(T / "no.sock"),
                   CASCADE_ATLAS_SOURCE_URL=(T / "origin.git").as_uri())
 P = F = 0
 
@@ -26,45 +26,19 @@ def sh(*a, cwd=None):
 
 
 # --- the services ------------------------------------------------------------------------------------------------
-vj = T / "versions.json"; vj.write_text(json.dumps({"cascade": {"active_release": "1.0.1", "releases": {"1.0.1": {}}}}))
-renv = dict(os.environ, CASCADE_RESEARCH_ROOT=str(T / "research"), CASCADE_RESEARCH_SOCKET=str(T / "research.sock"),
-            CASCADE_RESEARCH_REMOTE="", CASCADE_VERSIONS_JSON=str(vj),
-            CASCADE_RESEARCH_FORMAT=str(REPO / "CascadeServer/research/FORMAT.md"), CASCADE_RESEARCH_ORGANIZATION="1")
-# seed a small memory: three clusters, a bridge, an isolated card, a body that contains markup
-sys.path.insert(0, str(REPO / "CascadeServer/research"))
-seed = f"""
-import importlib.util, os
-spec = importlib.util.spec_from_file_location("svc", {str(REPO / 'CascadeServer/research/cascade_research_service.py')!r})
-m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-m.init_repo(); m.ensure_skeleton()
-cards = {{}}
-for g in range(3):
-    for i in range(12):
-        cards[f"2026-12-0{{g+1}}-c{{g}}-{{i}}"] = [f"2026-12-0{{g+1}}-c{{g}}-{{(i+1)%12}}", f"2026-12-0{{g+1}}-c{{g}}-{{(i+5)%12}}"]
-cards["2026-12-01-c0-0"].append("2026-12-02-c1-0")
-cards["2026-12-04-alone"] = []
-for rid, outs in cards.items():
-    rels = [{{"relates" if k else "refines": t, **({{"note": "why", "part": "§2"}} if k == 0 else {{}})}} for k, t in enumerate(outs)]
-    fm = {{"id": rid, "kind": "finding", "version": "1.0.1", "concepts": ["c" + rid[-3]], "relations": rels}}
-    (m.REPO / m.RECS / f"{{rid}}.md").write_text(m.render(fm, f"# Card {{rid}}\\n\\nclaim <em>example</em>\\n"))
-m.git("add", "-A"); m.git("commit", "-q", "-m", "seed")
-"""
-subprocess.run([sys.executable, "-I", "-c", seed], env=renv, check=True)
-research = subprocess.Popen([sys.executable, "-I", "-B", str(REPO / "CascadeServer/research/cascade_research_service.py")],
-                            env=renv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 lessons = subprocess.Popen([sys.executable, "-I", "-B", str(REPO / "CascadeServer/lessons/cascade_lessons_service.py")],
                            env=dict(os.environ, CASCADE_LESSONS_STATE=str(T / "lessons")),
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for _ in range(100):
-    if (T / "research.sock").exists() and (T / "lessons.sock").exists():
+    if (T / "lessons.sock").exists():
         break
     time.sleep(0.1)
 
 # --- the page source: a local "GitHub" with an atlas branch -----------------------------------------------------------
 # A stand-in for Atlas/app/index.html (which lives on the atlas branch, not here): what the tests look for.
 STUB = "\n".join(["<!DOCTYPE html>", '<html lang="en">', "<head>", '<meta charset="utf-8">',
-                  "<title>Cascade card atlas</title>", "", "", "", "<style>", ":root{", "--accent:#1f5fa8;", "", "", "",
-                  "--in:#b4471f", "}", "</style>", "</head>", "<body>", "", "", "", "<h1>Card atlas</h1>", "</body>",
+                  "<title>Cascade map</title>", "", "", "", "<style>", ":root{", "--accent:#1f5fa8;", "", "", "",
+                  "--in:#b4471f", "}", "</style>", "</head>", "<body>", "", "", "", "<h1>The map</h1>", "</body>",
                   "</html>", ""])
 sh("git", "init", "-q", "--bare", "-b", "atlas", str(T / "origin.git"))
 dev = T / "dev"; sh("git", "clone", "-q", str(T / "origin.git"), str(dev))
@@ -92,7 +66,7 @@ def run(coro):
 
 try:
     # --- the site is open (Owner, 9 Dec 2026) ------------------------------------------------------------------------
-    r = client.get("/atlas/")
+    r = client.get("/atlas/lean/")
     check(r.status_code == 200 and not client.cookies.get("cascade_reader"), "no invitation needed for the atlas")
     LESSON = {"lesson": "books-i-ii", "version": "v1"}
     r = client.get("/_lesson/state", params=LESSON)
@@ -132,64 +106,27 @@ try:
     LSM.VISITORS = 20
     check(client.post("/_lesson/answer", json=dict(LESSON, station="s5", answer="got")).status_code == 400,
           "answers still need the same-site header")
-    r = client.get("/atlas/")
-    check(r.status_code == 200 and 'id="atlas-config"' in r.text and "Card atlas" in r.text, "the page, from the atlas branch")
+    r = client.get("/atlas/lean/")
+    check(r.status_code == 200 and 'id="atlas-config"' in r.text and "The map" in r.text, "the page, from the atlas branch")
     cfg = json.loads(r.text.split('<script id="atlas-config" type="application/json">')[1].split("</script>")[0])
     check(cfg["mode"] == "latest" and cfg["source"]["branch"] == "atlas" and len(cfg["source"]["commit"]) == 40,
           "config names the mode and the page's source commit", cfg)
-    check(client.get("/atlas/", headers={"host": "elsewhere.test"}).status_code == 404, "only on the lessons host")
+    check(client.get("/atlas/lean/", headers={"host": "elsewhere.test"}).status_code == 404, "only on the lessons host")
+    r = client.get("/atlas/", follow_redirects=False)
+    check(r.status_code == 302 and r.headers["location"] == "/atlas/lean/", "/atlas/ leads to it")
+    for x in ("e/" + "a" * 40 + "/", "data/latest", "data/" + "a" * 40 + ".json", "api/card?id=x", "api/editions", "digests", "nothing/here"):
+        r = client.get("/atlas/" + x, follow_redirects=False)
+        check(r.status_code == 410 and f"https://{HOST}/atlas/lean/" in r.text and len(r.text) < 400, f"/atlas/{x[:24]}: gone, with the present address", (r.status_code, r.text))
+    check(client.get("/atlas/digests", headers={"host": "elsewhere.test"}).status_code == 404, "that too only on the lessons host")
     check(client.get("/atlas", follow_redirects=False).status_code == 308, "/atlas redirects to /atlas/")
-
-    # --- data -----------------------------------------------------------------------------------------------------
-    r = client.get("/atlas/data/latest")
-    E = r.json()
-    check(r.status_code == 200 and E["counts"]["cards"] == 37 and E["counts"]["isolated"] == 1,
-          "latest edition: every current card, the isolated one included", E.get("counts"))
-    c1 = E["commit"]
-    raw1 = client.get(f"/atlas/data/{c1}.json").content
-    check(raw1 == r.content and "immutable" in client.get(f"/atlas/data/{c1}.json").headers["cache-control"],
-          "the permalink returns the same bytes, cacheable forever")
-    check(client.get(f"/atlas/data/{c1[:10]}.json").headers.get("x-atlas-resolved") == c1, "a short commit resolves")
-    check(client.get("/atlas/data/zzzz.json").status_code == 400, "a malformed edition name is refused")
-    card = client.get("/atlas/api/card", params={"id": "2026-12-01-c0-0", "at": c1}).json()
-    check("<em>example</em>" in card["body"], "a card's body comes back as written (markup is text)", card)
-    eds = client.get("/atlas/api/editions").json()
-    check([e["commit"] for e in eds["editions"]] == [c1] and eds["head"] == c1, "editions list", eds)
-    page_e = client.get(f"/atlas/e/{c1}/")
-    check(page_e.status_code == 200 and f'"edition": "{c1}"' in page_e.text, "edition page carries its commit")
-
-    # --- the memory moves on: the bookmark answers at once, building the new edition behind -------------------------
-    w = subprocess.run([sys.executable, "-I", "-c", seed.split("cards = {")[0] + """
-f = m.REPO / m.RECS / "2026-12-04-alone.md"; fm, body = m.parse(f.read_text())
-fm["relations"] = [{"relates": "2026-12-03-c2-0"}]; f.write_text(m.render(fm, body))
-m.git("commit", "-qam", "link the isolated card")
-"""], env=renv, capture_output=True, text=True)
-    check(w.returncode == 0, "memory write", w.stderr[-300:])
-    r = client.get("/atlas/data/latest")
-    check(r.headers.get("x-atlas-building") and r.json()["commit"] == c1,
-          "a new head: the newest built edition answers at once, X-Atlas-Building names the head", dict(r.headers))
-    r = client.get("/atlas/data/latest", params={"wait": "1"})
-    E2 = r.json(); c2 = E2["commit"]
-    check(c2 != c1 and E2["counts"]["isolated"] == 0 and E2["layout"]["started_from"] == c1,
-          "the new edition: warm-started from the previous one", E2["layout"])
-    check(client.get(f"/atlas/data/{c1}.json").content == raw1, "the earlier edition is unchanged")
-    AT._builds.clear(); AT.BUILDS = 0
-    check(client.get(f"/atlas/data/{c1}.json").status_code == 200, "a built edition opens whatever the build limit")
-    first = subprocess.run(["git", "-C", str(T / "research" / "repo"), "rev-list", "--max-parents=0", "HEAD"],
-                           capture_output=True, text=True).stdout.strip()
-    check(client.get(f"/atlas/data/{first}.json").status_code == 429, "a new edition past the per-address limit: 429")
-    AT.BUILDS = 12
 
     # --- a visual edit (Claude Code's path: push to the branch) survives the data refresh ---------------------------
     sh("git", "pull", "-q", "origin", "atlas", cwd=dev)
     p = dev / "Atlas/app/index.html"
     p.write_text(p.read_text().replace("--in:#b4471f", "--in:#d4380d"))
     sh("git", "commit", "-qam", "brighter incoming arrows", cwd=dev); sh("git", "push", "-q", "origin", "atlas", cwd=dev)
-    r = client.get("/atlas/")
+    r = client.get("/atlas/lean/")
     check("--in:#d4380d" in r.text, "a pushed edit is served at the bookmark (no deploy)")
-    check(client.get("/atlas/data/latest").json()["commit"] == c2 and "--in:#d4380d" in client.get(f"/atlas/e/{c1}/").text,
-          "the edit holds at the new data and at an old edition alike")
-
     # --- a draft workspace: preview, then accept (ChatGPT's path) ---------------------------------------------------
     ws = "atlas-draft"
     gd, wt = C.ws_gitdir(ws), C.WS_ROOT / ws / "repo"
@@ -199,11 +136,11 @@ m.git("commit", "-qam", "link the isolated card")
     (C.STATE / "workspaces").mkdir(parents=True, exist_ok=True)
     C.atomic_json(C.ws_meta_path(ws), {"ws": ws, "branch": f"lab/{ws}", "base": "atlas", "build_id": "x"})
     pg = wt / "Atlas/app/index.html"
-    pg.write_text(pg.read_text().replace("<h1>Card atlas</h1>", "<h1>Card atlas · draft</h1>"))
+    pg.write_text(pg.read_text().replace("<h1>The map</h1>", "<h1>The map · draft</h1>"))
     r = client.get(f"/atlas/preview/{ws}/")
-    check(r.status_code == 200 and "Card atlas · draft" in r.text and '"mode": "preview"' in r.text,
+    check(r.status_code == 200 and "The map · draft" in r.text and '"mode": "preview"' in r.text,
           "the preview serves the workspace's working copy")
-    check("Card atlas · draft" not in client.get("/atlas/").text, "the bookmark is untouched until accepted")
+    check("The map · draft" not in client.get("/atlas/lean/").text, "the bookmark is untouched until accepted")
     pushed = {}
 
     def fake_push(w_, branch):      # the server pushes with its deploy key over SSH; here, to the local origin
@@ -221,39 +158,38 @@ m.git("commit", "-qam", "link the isolated card")
         return _git(w_, *a, **k)
     C.git = git_allowing_local_origin
     (wt / "Other.md").write_text("changed outside Atlas\n")
-    (wt / "notes.md").write_text("a report written before accepting\n")
+    (wt / "Atlas/NOTES.md").write_text("a report written before accepting\n")
     # meanwhile Claude Code pushes another edit: the draft is replayed onto it
     sh("git", "pull", "-q", "origin", "atlas", cwd=dev)
-    p.write_text(p.read_text().replace("<title>Cascade card atlas</title>", "<title>Cascade atlas</title>"))
+    p.write_text(p.read_text().replace("<title>Cascade map</title>", "<title>Cascade atlas</title>"))
     sh("git", "commit", "-qam", "shorter title", cwd=dev); sh("git", "push", "-q", "origin", "atlas", cwd=dev)
-    res = AT.accept(OWNER, ws, "draft heading")
+    res = AT.accept(OWNER, ws)
     check(res["accepted"] and res["replayed_onto_newer_branch"] and res["files"] == ["Atlas/app/index.html"],
-          "accept: commits Atlas/ and fast-forwards the branch, replaying onto a newer tip", res)
-    check(sorted(res["left_in_workspace"]) == ["Other.md", "notes.md"] and (wt / "notes.md").exists()
-          and (wt / "Other.md").read_text() == "changed outside Atlas\n",
-          "files outside Atlas/ are left in the workspace, untouched and listed", res["left_in_workspace"])
-    r = client.get("/atlas/").text
-    check("Card atlas · draft" in r and "<title>Cascade atlas</title>" in r and "--in:#d4380d" in r,
+          "accept: commits the page and fast-forwards the branch, replaying onto a newer tip", res)
+    check((wt / "Atlas/NOTES.md").exists() and (wt / "Other.md").read_text() == "changed outside Atlas\n",
+          "whatever else is in the workspace stays there, under Atlas/ too")
+    r = client.get("/atlas/lean/").text
+    check("The map · draft" in r and "<title>Cascade atlas</title>" in r and "--in:#d4380d" in r,
           "the bookmark now has the accepted edit and both earlier ones")
     sh("git", "pull", "-q", "origin", "atlas", cwd=dev)
-    check("Card atlas · draft" in p.read_text() and "Cascade-Atlas-Accepted-By: o" in sh("git", "log", "-1", cwd=dev),
+    check("The map · draft" in p.read_text() and "Cascade-Atlas-Accepted-By: o" in sh("git", "log", "-1", cwd=dev),
           "Claude Code's checkout sees the same change, with ordinary history")
-    check(AT.accept(OWNER, ws, "again")["accepted"] is False, "accepting an unchanged draft does nothing")
+    check(AT.accept(OWNER, ws)["accepted"] is False, "accepting an unchanged draft does nothing")
     # a conflicting draft is refused whole
     pg.write_text(pg.read_text().replace("--accent:#1f5fa8", "--accent:#000001"))
     p.write_text(p.read_text().replace("--accent:#1f5fa8", "--accent:#000002"))
     sh("git", "commit", "-qam", "accent", cwd=dev); sh("git", "push", "-q", "origin", "atlas", cwd=dev)
     try:
-        AT.accept(OWNER, ws, "accent")
+        AT.accept(OWNER, ws)
         check(False, "conflicting edits are refused")
     except C.GatewayError as e:
-        check("conflict" in str(e) and "--accent:#000002" in client.get("/atlas/").text, "conflicting edits are refused; the branch keeps its tip", e)
+        check("conflict" in str(e) and "--accent:#000002" in client.get("/atlas/lean/").text, "conflicting edits are refused; the branch keeps its tip", e)
     other = "not-atlas"
     C.atomic_json(C.ws_meta_path(other), {"ws": other, "branch": "lab/x", "base": "research/book-iii", "build_id": "x"})
     check(client.get(f"/atlas/preview/{other}/").status_code == 400, "a workspace not made from atlas has no preview")
     info = run(AT.info())
     check(info["source"]["page"] == "Atlas/app/index.html" and "atlas_accept" in info["source"]["edit"], "atlas_info", info)
-    # --- the Lean corpus on the same page (CE-39.5): its data is the served corpus edition, never a card -------------
+    # --- the Lean corpus on the same page (CE-39.5): its data is the served corpus edition -------------
     check(client.get("/atlas/lean/data/latest").status_code == 400, "no corpus edition: the map says so")
     sys.path.insert(0, str(REPO / "CascadeMemory/consolidation"))
     import views as V
@@ -290,6 +226,6 @@ m.git("commit", "-qam", "link the isolated card")
     r = client.get("/atlas/lean/api/editions").json()
     check(r["head"] == REVN and len(r["editions"]) == 1, "the kept editions are listed", r)
 finally:
-    research.terminate(); lessons.terminate()
+    lessons.terminate()
 print(f"{P} passed, {F} failed")
 sys.exit(1 if F else 0)

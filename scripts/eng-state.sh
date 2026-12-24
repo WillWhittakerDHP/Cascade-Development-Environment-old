@@ -8,7 +8,7 @@
 #     URL: $CASCADE_LAB_URL, default https://api.cascadelab.dev;
 #   - GitHub through `gh api` (REST): open PRs, and open issues labelled `owner-action` or `engineering`;
 #   - VERSIONS.json: the active release, ordinary build and any open `cascade.transition` items.
-# Engineering sessions run this first (ENGINEERING.md §1).  It replaces the old hand-written handoff.
+# Engineering sessions run this first (ENGINEERING.md §1).
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 python3 -I -B - "$repo" "$@" <<'PY'
@@ -78,8 +78,7 @@ try:
 except (OSError, subprocess.CalledProcessError):
     sha = None
 out["checkout"] = {"head": sha, "present": [p for p in (
-    "CascadeLab/CAPABILITIES.md", "CascadeMemory/memory.py", "CascadeMemory/recovery/objects.py",
-    "CascadeMemory/consolidation/tree.py", "CascadeMemory/consolidation/finder.py"
+    "CascadeLab/CAPABILITIES.md", "CascadeMemory/consolidation/tree.py", "CascadeMemory/consolidation/finder.py"
 ) if (repo / p).is_file()]}
 client = None
 if args.client_tools:

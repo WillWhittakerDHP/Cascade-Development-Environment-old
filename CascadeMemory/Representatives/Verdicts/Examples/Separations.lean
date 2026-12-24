@@ -3,12 +3,11 @@ import CascadeMemory.Representatives.Verdicts.Basic
 /-!
 # Representatives: two separating examples
 
-* `Nat.*` (g): members `ℕ`, questions `n` read as "`x ≥ n`".  The whole of `ℕ` is pairwise
+* `Examples.NaturalThresholds`: members `ℕ`, questions `n` read as "`x ≥ n`".  The whole of `ℕ` is pairwise
   directed and closed under conjunction (`max`), no member decides, but the constructed verdict
-  `fun _ => True` decides, is sound and is certified by one-requirement certificates.  So member
-  and constructed representatives separate, and finiteness in `exists_member_decides_iff` is
-  needed.
-* `Subsets.*` (j): members are subsets of `{0, 1}` (`Finset (Fin 2)`), the class is the
+  `fun _ => True` decides and is certified by one-requirement certificates.  So finiteness in
+  `exists_member_decides_iff` (`Representatives/Verdicts/GenericPoints.lean`) is needed.
+* `Examples.Subsets`: members are subsets of `{0, 1}` (`Finset (Fin 2)`), the class is the
   upward-closed predicates.  `Γ₁ = {∅, {0,1}}` and `Γ₂ = {{0}, {0,1}}` have the same member decider
   `{0,1}` and the same possibility on the class, but after the evidence "`1` absent" (not upward
   closed) they differ on "`0` present".
@@ -16,7 +15,7 @@ import CascadeMemory.Representatives.Verdicts.Basic
 
 namespace Cascade.Representatives
 
-/-! ## (g) The naturals -/
+/-! ## The naturals -/
 
 namespace Examples.NaturalThresholds
 
@@ -28,14 +27,11 @@ theorem natSat_max (x q r : ℕ) : natSat x (max q r) ↔ natSat x q ∧ natSat 
 theorem pairDirected : PairDirected natSat Set.univ Set.univ :=
   fun q _ r _ _ _ => ⟨max q r, trivial, le_max_left q r, le_max_right q r⟩
 
-/-- No member decides the questions "`x ≥ n`" for the whole of `ℕ`. -/
 theorem no_member_decides (t : ℕ) : ¬ Decides natSat Set.univ Set.univ (natSat t) := by
   intro h
   have : natSat t (t + 1) := (h (t + 1) trivial).1 ⟨t + 1, trivial, le_rfl⟩
   exact absurd this (by simp [natSat])
 
-/-- The constant verdict `True` is certified with one-requirement certificates
-(requirements = the questions themselves). -/
 theorem true_certifiedLe_one :
     CertifiedLe natSat Set.univ natSat 1 Set.univ (fun _ => True) := by
   intro q _ _
@@ -43,17 +39,12 @@ theorem true_certifiedLe_one :
   rw [List.mem_singleton.1 hr]
   exact ⟨q, trivial, le_rfl⟩
 
-/-- **The constructed verdict `True` decides**, obtained from the criterion: soundness,
-certificates, and jointness from directedness (`joint_of_pairDirected`). -/
 theorem true_decides : Decides natSat Set.univ Set.univ (fun _ => True) := by
   refine decides_of_certified_joint (satR := natSat) (fun _ _ _ => trivial)
     (fun q hq hv => ?_) (joint_of_pairDirected max natSat_max ⟨0, trivial⟩ pairDirected)
   obtain ⟨L, -, h⟩ := true_certifiedLe_one q hq hv
   exact ⟨L, h⟩
 
-/-- **Separation.**  Directed and conjunction-closed, a constructed representative decides, no
-member does; the family is infinite (so this does not contradict
-`exists_member_decides_iff`). -/
 theorem member_vs_constructed :
     PairDirected natSat Set.univ Set.univ ∧
       Decides natSat Set.univ Set.univ (fun _ => True) ∧
@@ -63,7 +54,7 @@ theorem member_vs_constructed :
 
 end Examples.NaturalThresholds
 
-/-! ## (j) Evidence outside the class -/
+/-! ## Evidence outside the class -/
 
 namespace Examples.Subsets
 
@@ -94,17 +85,15 @@ theorem univ_decides_of_mem {Γ : Set (Finset (Fin 2))} (hu : Finset.univ ∈ Γ
     Decides subSat Γ upClosed (subSat Finset.univ) :=
   (member_decides_iff hu).2 fun x _ q hq hs => hq x _ (Finset.subset_univ x) hs
 
-/-- Both families have the member decider `{0,1}`. -/
 theorem univ_decides₁ : Decides subSat Γ₁ upClosed (subSat Finset.univ) :=
   univ_decides_of_mem (Or.inr rfl)
 theorem univ_decides₂ : Decides subSat Γ₂ upClosed (subSat Finset.univ) :=
   univ_decides_of_mem (Or.inr rfl)
 
-/-- The two families have the same possibility on the class. -/
-theorem same_profile : ∀ q ∈ upClosed, Representatives.Poss subSat Γ₁ q ↔ Representatives.Poss subSat Γ₂ q := fun q hq =>
+theorem same_profile : ∀ q ∈ upClosed, Representatives.Poss subSat Γ₁ q ↔ Representatives.Poss subSat Γ₂ q :=
+    fun q hq =>
   ((univ_decides₁ q hq).trans (univ_decides₂ q hq).symm)
 
-/-- After the evidence "`1` absent", the survivors differ on "`0` present". -/
 theorem survivors_differ :
     ¬ Representatives.Poss subSat (Γ₁ ∩ {x | subSat x bAbsent}) aPresent ∧
       Representatives.Poss subSat (Γ₂ ∩ {x | subSat x bAbsent}) aPresent := by
@@ -115,8 +104,6 @@ theorem survivors_differ :
   · rw [Set.mem_singleton_iff] at hx; subst hx
     simp [subSat, bAbsent] at hb
 
-/-- **Separation.**  Same member decider and same decided verdicts on the class, different
-continuation after evidence outside the class. -/
 theorem continuation_not_determined :
     Decides subSat Γ₁ upClosed (subSat Finset.univ) ∧
       Decides subSat Γ₂ upClosed (subSat Finset.univ) ∧

@@ -6,28 +6,28 @@ import CascadeMemory.Inquiry.Schema.OutcomeCells
 
 open Cascade.Inquiry.DisturbingTests (more_informative_iff)
 
-
 /-!
-# Experiment order, issue version (B006, formalizer-3)
+# The order of observations by the issues they resolve
 
-Nothing here is adopted.  Issue version of the B3-A09 finding `2026-12-04-a09-experiment-order`
-(`Cascade.Inquiry.DisturbingTests.more_informative_iff`, exp:8546faa9…): on a fixed family `Γ`, a deterministic
-observation `u` resolves every issue that `v` resolves iff `u` resolves the issue "v is constant",
-iff `u` refines `v`'s kernel on `Γ` (Cascade's `Resolves Γ u v`).
+On a fixed family `Γ`, a deterministic observation `u` resolves every issue that `v` resolves iff `u` resolves the
+issue "`v` is constant", iff `u` refines `v`'s kernel on `Γ` (`Cascade.Observation.Resolves Γ u v`).  Here an issue is
+downward closed and contains `∅` (`issue_order_iff_resolves`).  The same holds for every class of such issues that
+contains "`v` is constant" (`order_iff_resolves`), for instance those that contain every singleton
+(`constIssue_isIssue`).  For questions in place of issues this is
+`Cascade.Inquiry.DisturbingTests.more_informative_iff`, and the two orders coincide (`question_order_iff_issue_order`).
 
 * `ResolvesIssue Γ u I` : every outcome cell `{m ∈ Γ | u m = o}` (for *every* `o`, realized or not)
   lies in `I`.
-* `constIssue v` : states on which `v` is pairwise constant.  It differs from Cascade's
+* `constIssue v` : states on which `v` is pairwise constant.  It differs from
   `Inquiry.Resolution.partIssue v` exactly when `v`'s outcome type is empty
   (`partIssue_eq_constIssue_iff`).
-* `DownIssue I` : `∅ ∈ I` and `I` downward closed; Cascade's `IsIssue` additionally asks every
+* `DownIssue I` : `∅ ∈ I` and `I` downward closed; `IsIssue` additionally asks every
   singleton (`cover`), which plays no role here.
 
-Hypotheses, exactly:
-* downward closure is necessary (`down_needed`);
-* `∅ ∈ I` is redundant given downward closure whenever `O₂` is nonempty (`mono_of_down`), and is
-  needed only when `O₂` is empty and `O₁` is not (`empty_mem_needed`,
-  `issue_order_iff_down_only_fails`).
+Hypotheses:
+* downward closure cannot be dropped (`down_needed`);
+* `∅ ∈ I` is redundant given downward closure whenever `O₂` is nonempty (`mono_of_down`), in particular whenever
+  `M` is (`down_order_iff_resolves`), and is needed only when `O₂` is empty and `O₁` is not (`empty_mem_needed`).
 -/
 
 namespace Cascade.Inquiry.Issues.ExperimentOrder
@@ -42,7 +42,7 @@ def ResolvesIssue (Γ : Set M) (u : M → O₁) (I : Issue M) : Prop := ∀ o, S
 /-- The issue "what is `v`?": the states on which `v` is pairwise constant. -/
 def constIssue (v : M → O₂) : Issue M := {s | ∀ m ∈ s, ∀ n ∈ s, v m = v n}
 
-/-- Downward closed and containing `∅` (Cascade's `IsIssue` without `cover`). -/
+/-- Downward closed and containing `∅` (`IsIssue` without `cover`). -/
 structure DownIssue (I : Issue M) : Prop where
   empty_mem : (∅ : Set M) ∈ I
   down : ∀ s t, t ⊆ s → s ∈ I → t ∈ I
@@ -58,29 +58,21 @@ theorem constIssue_isIssue (v : M → O₂) : IsIssue (constIssue v) :=
 theorem constIssue_downIssue (v : M → O₂) : DownIssue (constIssue v) :=
   .of_isIssue (constIssue_isIssue v)
 
-/-- Every observation resolves the issue of its own value. -/
 theorem resolvesIssue_self (Γ : Set M) (v : M → O₂) : ResolvesIssue Γ v (constIssue v) :=
   fun _ _ hm _ hn => hm.2.trans hn.2.symm
 
-/-! ## Item 2: resolving `constIssue v` is kernel refinement on `Γ` -/
+/-! ## Resolving `constIssue v` is kernel refinement on `Γ` -/
 
-theorem resolvesIssue_constIssue_iff (Γ : Set M) (u : M → O₁) (v : M → O₂) :
-    ResolvesIssue Γ u (constIssue v) ↔ ∀ m ∈ Γ, ∀ n ∈ Γ, u m = u n → v m = v n := by
+theorem resolvesIssue_constIssue_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) :
+    ResolvesIssue Γ u (constIssue v) ↔ Resolves Γ u v := by
   constructor
   · intro h m hm n hn huv
     exact h (u m) m ⟨hm, rfl⟩ n ⟨hn, huv.symm⟩
   · rintro h o m ⟨hm, hmo⟩ n ⟨hn, hno⟩
     exact h m hm n hn (hmo.trans hno.symm)
 
-/-- Item 2 in Cascade's vocabulary: the right side is `Cascade.Observation.Resolves Γ u v`. -/
-theorem resolvesIssue_constIssue_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) :
-    ResolvesIssue Γ u (constIssue v) ↔ Resolves Γ u v :=
-  resolvesIssue_constIssue_iff Γ u v
+/-! ## Monotonicity -/
 
-/-! ## Monotonicity, with exact hypotheses -/
-
-/-- If `u` refines `v` on `Γ`, then `u` resolves every downward-closed `I` containing `∅`
-that `v` resolves. -/
 theorem mono (Γ : Set M) {u : M → O₁} {v : M → O₂} (huv : Resolves Γ u v)
     {I : Issue M} (hI : DownIssue I) (hv : ResolvesIssue Γ v I) : ResolvesIssue Γ u I := by
   intro o
@@ -92,45 +84,23 @@ theorem mono (Γ : Set M) {u : M → O₁} {v : M → O₂} (huv : Resolves Γ u
   · rw [Set.not_nonempty_iff_eq_empty.mp hne]
     exact hI.empty_mem
 
-/-- With `O₂` nonempty, `∅ ∈ I` is not needed: it follows from downward closure and any cell of
-`v` being in `I`. -/
 theorem mono_of_down [Nonempty O₂] (Γ : Set M) {u : M → O₁} {v : M → O₂}
     (huv : Resolves Γ u v) {I : Issue M} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     (hv : ResolvesIssue Γ v I) : ResolvesIssue Γ u I :=
   mono Γ huv ⟨hdown _ _ (Set.empty_subset _) (hv (Classical.arbitrary O₂)), hdown⟩ hv
 
-/-! ## Item 1: the issue order is resolution of `constIssue v` -/
+/-! ## The issue order is resolution of `constIssue v` -/
 
-/-- **Item 1.**  `u` resolves every downward-closed issue containing `∅` that `v` resolves iff
-`u` resolves `constIssue v`.  Outcome types arbitrary (possibly empty). -/
-theorem issue_order_iff (Γ : Set M) (u : M → O₁) (v : M → O₂) :
-    (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
-      ResolvesIssue Γ u (constIssue v) := by
-  constructor
-  · intro h
-    exact h _ (constIssue_downIssue v) (resolvesIssue_self Γ v)
-  · intro h I hI hv
-    exact mono Γ ((resolvesIssue_constIssue_iff_resolves Γ u v).mp h) hI hv
+theorem order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) {𝓒 : Set (Issue M)} (hv : constIssue v ∈ 𝓒)
+    (h𝓒 : ∀ I ∈ 𝓒, DownIssue I) :
+    (∀ I ∈ 𝓒, ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔ Resolves Γ u v :=
+  ⟨fun h => (resolvesIssue_constIssue_iff_resolves Γ u v).1 (h _ hv (resolvesIssue_self Γ v)),
+    fun h _ hI => mono Γ h (h𝓒 _ hI)⟩
 
-/-- Items 1 and 2 combined: the issue order is kernel refinement on `Γ`. -/
 theorem issue_order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) :
-    (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
-      Resolves Γ u v :=
-  (issue_order_iff Γ u v).trans (resolvesIssue_constIssue_iff_resolves Γ u v)
+    (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔ Resolves Γ u v :=
+  order_iff_resolves Γ u v (𝓒 := {I | DownIssue I}) (constIssue_downIssue v) fun _ h => h
 
-/-- The same order quantifying over Cascade's `IsIssue` (which adds `cover`): `cover` is
-irrelevant, since `constIssue v` has it. -/
-theorem isIssue_order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) :
-    (∀ I : Issue M, IsIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
-      Resolves Γ u v := by
-  constructor
-  · intro h
-    exact (resolvesIssue_constIssue_iff_resolves Γ u v).mp
-      (h _ (constIssue_isIssue v) (resolvesIssue_self Γ v))
-  · intro h I hI hv
-    exact mono Γ h (.of_isIssue hI) hv
-
-/-- With `O₂` nonempty the order over merely downward-closed issues is the same. -/
 theorem down_order_iff_resolves [Nonempty O₂] (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ I : Issue M, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) →
         ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔ Resolves Γ u v := by
@@ -143,8 +113,6 @@ theorem down_order_iff_resolves [Nonempty O₂] (Γ : Set M) (u : M → O₁) (v
 
 /-! ## Witnesses: which hypotheses are needed -/
 
-/-- **Downward closure is necessary.**  `M = Bool`, `u = id` refines `v = const ()`, `I = {univ, ∅}`
-contains `∅`, `v` resolves `I`, but `u` does not (the cell `{true}` is missing). -/
 theorem down_needed :
     let I : Issue Bool := {Set.univ, ∅}
     (∅ : Set Bool) ∈ I ∧ Resolves Set.univ (id : Bool → Bool) (fun _ => ()) ∧
@@ -159,9 +127,6 @@ theorem down_needed :
     · have : true ∈ Schema.OutcomeCells.cell (Set.univ : Set Bool) id «true» := by simp [Schema.OutcomeCells.cell]
       rw [h1] at this; exact this
 
-/-- **`∅ ∈ I` is needed when `O₂` is empty and `O₁` is not.**  `M = O₂ = Empty`, `O₁ = Unit`:
-`I = ∅` (no states at all) is downward closed, `v` resolves it vacuously, `u` refines `v`
-vacuously, but `u`'s unrealized outcome `()` has cell `∅ ∉ I`. -/
 theorem empty_mem_needed :
     let I : Issue Empty := ∅
     (∀ s t, t ⊆ s → s ∈ I → t ∈ I) ∧
@@ -171,17 +136,13 @@ theorem empty_mem_needed :
   intro I
   exact ⟨fun _ _ _ h => h, fun m => m.elim, fun o => o.elim, fun h => h ()⟩
 
-/-- Hence item 1 with the class "downward closed" only (no `∅ ∈ I`) is false in general. -/
-theorem issue_order_iff_down_only_fails :
-    ¬ ((∀ I : Issue Empty, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) →
-          ResolvesIssue Set.univ (id : Empty → Empty) I →
-          ResolvesIssue Set.univ (fun _ : Empty => ()) I) ↔
-        ResolvesIssue Set.univ (fun _ : Empty => ()) (constIssue (id : Empty → Empty))) := by
-  intro h
-  obtain ⟨hd, -, hv, hu⟩ := empty_mem_needed
-  exact hu (h.mpr (fun o => fun m => m.elim) _ hd hv)
+/-- For an inhabited `M` the type `O₂` is inhabited, and downward closure is enough. -/
+example [Nonempty M] (Γ : Set M) (u : M → O₁) (v : M → O₂) :
+    (∀ I : Issue M, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔ Resolves Γ u v :=
+  have : Nonempty O₂ := .map v ‹_›
+  down_order_iff_resolves Γ u v
 
-/-! ## `constIssue` versus Cascade's `partIssue` -/
+/-! ## `constIssue` versus `partIssue` -/
 
 theorem partIssue_eq_constIssue_iff (v : M → O₂) :
     partIssue v = constIssue v ↔ Nonempty O₂ := by
@@ -202,24 +163,15 @@ theorem partIssue_eq_constIssue_iff (v : M → O₂) :
       · rw [Set.not_nonempty_iff_eq_empty.mp hne]
         exact ⟨a, fun _ h => absurd h (Set.notMem_empty _)⟩
 
-/-- With `partIssue` instead of `constIssue`, item 2 fails at empty outcome types: `u` refines `v`
-but does not resolve `partIssue v` (`M = O₂ = Empty`, `O₁ = Unit`). -/
-theorem partIssue_item2_fails :
+theorem resolves_and_not_resolvesIssue_partIssue :
     Resolves Set.univ (fun _ : Empty => ()) (id : Empty → Empty) ∧
       ¬ ResolvesIssue Set.univ (fun _ : Empty => ()) (partIssue (id : Empty → Empty)) := by
   refine ⟨fun m => m.elim, fun h => ?_⟩
   obtain ⟨a, -⟩ := h ()
   exact a.elim
 
-/-! ## Item 3: the deterministic question version (A09) is a corollary -/
+/-! ## The question order -/
 
-/-- A question `q` is resolved iff its issue `constIssue q` is. -/
-theorem resolves_iff_resolvesIssue (Γ : Set M) (u : M → O₁) {B : Type} (q : M → B) :
-    Resolves Γ u q ↔ ResolvesIssue Γ u (constIssue q) :=
-  (resolvesIssue_constIssue_iff_resolves Γ u q).symm
-
-
-/-- The question order and the issue order coincide (both are `Resolves Γ u v`). -/
 theorem question_order_iff_issue_order (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ (B : Type) (q : M → B), Resolves Γ v q → Resolves Γ u q) ↔
       (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) :=
@@ -237,8 +189,7 @@ example : ¬ ResolvesIssue Set.univ (fun m : Bool × Bool => m.1) (constIssue id
   have := h true (true, true) ⟨trivial, rfl⟩ (true, false) ⟨trivial, rfl⟩
   simp at this
 
-/-- A non-question issue (mention-some style, not of the form `constIssue q`) is transported too:
-`I = {s | s ⊆ {m | m.1} ∨ s ⊆ {m | m.2}}` is resolved by the identity, hence by anything finer. -/
+/-- The identity resolves an issue that is not of the form `constIssue q`. -/
 example : ResolvesIssue Set.univ (id : Bool × Bool → Bool × Bool)
     {s | s ⊆ {m | m.1 = true} ∨ s ⊆ {m | m.2 = true} ∨ s ⊆ {m | m.1 = false ∧ m.2 = false}} := by
   rintro ⟨a, b⟩

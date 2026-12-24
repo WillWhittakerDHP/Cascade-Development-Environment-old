@@ -7,7 +7,15 @@ import Mathlib.Data.List.Chain
 # Reach through the pooled steps of a family, and through one member
 
 `R c` is the step relation of member `c` of a family.  `PooledStep R` forgets which member a step came from;
-`ReachInOne R` is reach within a single member.
+`ReachInOne R` is reach within a single member.  `PoolExact R` says that the two agree.  For a nonempty family they do
+iff reach within one member is transitive (`pooled_exact_iff`), in particular when the reach relations of the members
+are directed (`pooled_exact_of_closure_directed`), though directedness is not necessary
+(`Examples.reach_exact_not_directed`).  When the step relations are directed, every pooled route is a route of one
+member (`chain_in_one_of_directed`).  Adding a member can destroy the agreement and adding another can restore it
+(`Examples.Splice.exactness_not_monotone`).
+
+In the disjoint sum of the members a step stays in its member (`Keep`), and so does a route
+(`isChain_keep`, `rtc_keep_iff`).
 
 For excursions with lengths, `Cascade.Excursion.union_exact_of_top` is the case of a greatest member and
 `Cascade.Representatives.Instances.ExcursionPooling.pool_exact_of_directed` the directed case, at every budget.
@@ -26,13 +34,16 @@ def PooledStep (x y : X) : Prop := ∃ c, R c x y
 /-- Reachable within some single member. -/
 def ReachInOne (x y : X) : Prop := ∃ c, ReflTransGen (R c) x y
 
+/-- Whatever the pooled steps reach, one member reaches. -/
+def PoolExact : Prop := ∀ x y, ReflTransGen (PooledStep R) x y ↔ ReachInOne R x y
+
 variable {R}
 
 theorem ReachInOne.pooled {x y : X} (h : ReachInOne R x y) : ReflTransGen (PooledStep R) x y :=
   let ⟨c, h⟩ := h; ReflTransGen.mono (fun _ _ h => ⟨c, h⟩) _ _ h
 
 theorem pooled_exact_iff' :
-    (∀ x y, ReflTransGen (PooledStep R) x y ↔ ReachInOne R x y) ↔
+    PoolExact R ↔
       (∀ x, ReachInOne R x x) ∧ ∀ x y z, ReachInOne R x y → ReachInOne R y z → ReachInOne R x z := by
   constructor
   · intro h
@@ -44,15 +55,14 @@ theorem pooled_exact_iff' :
     | tail _ hs ih => exact let ⟨c, hs⟩ := hs; ht _ _ _ ih ⟨c, .single hs⟩
 
 theorem pooled_exact_iff [Nonempty C] :
-    (∀ x y, ReflTransGen (PooledStep R) x y ↔ ReachInOne R x y) ↔
+    PoolExact R ↔
       ∀ x y z, ReachInOne R x y → ReachInOne R y z → ReachInOne R x z :=
   pooled_exact_iff'.trans ⟨And.right, fun h => ⟨fun _ => ⟨Classical.arbitrary C, .refl⟩, h⟩⟩
 
 theorem pooled_exact_of_closure_directed [Nonempty C]
-    (h : Directed (· ≤ ·) fun c => ReflTransGen (R c)) (x y : X) :
-    ReflTransGen (PooledStep R) x y ↔ ReachInOne R x y :=
-  pooled_exact_iff.2 (fun x y z ⟨c, h1⟩ ⟨d, h2⟩ =>
-    let ⟨e, hc, hd⟩ := h c d; ⟨e, (hc x y h1).trans (hd y z h2)⟩) x y
+    (h : Directed (· ≤ ·) fun c => ReflTransGen (R c)) : PoolExact R :=
+  pooled_exact_iff.2 fun x y z ⟨c, h1⟩ ⟨d, h2⟩ =>
+    let ⟨e, hc, hd⟩ := h c d; ⟨e, (hc x y h1).trans (hd y z h2)⟩
 
 theorem chain_in_one_of_directed [Nonempty C] (h : Directed (· ≤ ·) R) :
     ∀ l : List X, l.IsChain (PooledStep R) → ∃ c, l.IsChain (R c)
@@ -63,6 +73,32 @@ theorem chain_in_one_of_directed [Nonempty C] (h : Directed (· ≤ ·) R) :
     obtain ⟨d, hd⟩ := chain_in_one_of_directed h (y :: t) ht
     obtain ⟨e, hce, hde⟩ := h c d
     exact ⟨e, List.isChain_cons_cons.2 ⟨hce _ _ hc, hd.imp fun _ _ => hde _ _⟩⟩
+
+/-- The steps of the disjoint sum of a family: a step of one member. -/
+inductive Keep {Y : C → Type*} (R : ∀ c, Y c → Y c → Prop) : (Σ c, Y c) → (Σ c, Y c) → Prop
+  | mk {c : C} {x y : Y c} : R c x y → Keep R ⟨c, x⟩ ⟨c, y⟩
+
+theorem isChain_keep {Y : C → Type*} {R : ∀ c, Y c → Y c → Prop} {c : C} {x : Y c} {m : List (Σ c, Y c)}
+    (h : (⟨c, x⟩ :: m).IsChain (Keep R)) : ∃ l : List (Y c), m = l.map (Sigma.mk c) ∧ (x :: l).IsChain (R c) := by
+  induction m generalizing x with
+  | nil => exact ⟨[], rfl, .singleton x⟩
+  | cons p m ih =>
+    obtain ⟨⟨hs⟩, h⟩ := List.isChain_cons_cons.1 h
+    obtain ⟨l, rfl, hl⟩ := ih h
+    exact ⟨_ :: l, rfl, List.isChain_cons_cons.2 ⟨hs, hl⟩⟩
+
+theorem rtc_keep_iff {Y : C → Type*} {R : ∀ c, Y c → Y c → Prop} {c : C} {x : Y c} {q : Σ c, Y c} :
+    ReflTransGen (Keep R) ⟨c, x⟩ q ↔ ∃ y, q = ⟨c, y⟩ ∧ ReflTransGen (R c) x y := by
+  constructor
+  · intro h
+    induction h with
+    | refl => exact ⟨x, rfl, .refl⟩
+    | tail _ hs ih =>
+      obtain ⟨y, rfl, hy⟩ := ih
+      obtain ⟨hs⟩ := hs
+      exact ⟨_, rfl, hy.tail hs⟩
+  · rintro ⟨y, rfl, h⟩
+    exact ReflTransGen.lift (Sigma.mk c) (fun _ _ h => ⟨h⟩) _ _ h
 
 end General
 
@@ -93,12 +129,12 @@ def two : Bool → Fin 3 → Fin 3 → Prop
   | false => step 0 1
   | true => step 1 2
 
-/-- The first member alone, then both, then both with a member that has the two steps. -/
+/-- The two members of `two`, and a third that has the steps of both. -/
 def three : Option Bool → Fin 3 → Fin 3 → Prop
   | some b => two b
   | none => PooledStep two
 
-theorem not_exact : ¬ ∀ x y, ReflTransGen (PooledStep two) x y ↔ ReachInOne two x y := by
+theorem not_exact : ¬ PoolExact two := by
   intro h
   obtain ⟨c, hc⟩ := (h 0 2).1
     ((ReflTransGen.single ⟨false, rfl, rfl⟩).tail (⟨true, rfl, rfl⟩ : PooledStep two 1 2))
@@ -107,10 +143,7 @@ theorem not_exact : ¬ ∀ x y, ReflTransGen (PooledStep two) x y ↔ ReachInOne
   · exact absurd ((reach_step (by decide)).1 hc) (by decide)
 
 theorem exactness_not_monotone :
-    (∀ x y, ReflTransGen (PooledStep fun _ : Unit => two false) x y ↔
-        ReachInOne (fun _ : Unit => two false) x y) ∧
-      (¬ ∀ x y, ReflTransGen (PooledStep two) x y ↔ ReachInOne two x y) ∧
-      ∀ x y, ReflTransGen (PooledStep three) x y ↔ ReachInOne three x y := by
+    PoolExact (fun _ : Unit => two false) ∧ ¬ PoolExact two ∧ PoolExact three := by
   refine ⟨pooled_exact_of_closure_directed fun _ _ => ⟨(), le_rfl, le_rfl⟩, not_exact, ?_⟩
   have le (c : Option Bool) : ReflTransGen (three c) ≤ ReflTransGen (three none) := by
     intro x y h
@@ -127,8 +160,7 @@ def apart : Bool → Fin 3 → Fin 3 → Prop
   | true => step 0 2
 
 theorem reach_exact_not_directed :
-    (∀ x y, ReflTransGen (PooledStep apart) x y ↔ ReachInOne apart x y) ∧
-      ¬ Directed (· ≤ ·) fun c => ReflTransGen (apart c) := by
+    PoolExact apart ∧ ¬ Directed (· ≤ ·) fun c => ReflTransGen (apart c) := by
   have key {x y : Fin 3} : ReachInOne apart x y ↔ x = y ∨ (x = 0 ∧ (y = 1 ∨ y = 2)) := by
     constructor
     · rintro ⟨c, h⟩

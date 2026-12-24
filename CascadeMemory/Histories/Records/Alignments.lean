@@ -4,40 +4,22 @@ import Mathlib.Tactic
 import Cascade.Assembly
 import CascadeMemory.Histories.Edits.MissingInformation
 
-open Cascade.Histories.Edits.Examples.MissingA2 (silentLossy)
-open Cascade.Assembly (Difunctional)
-
-
 /-!
-# B3-A10 · Records about histories: shared witnesses, alignments, silence and coverage
+# Records about histories: shared names and alignments
 
-Nothing here is adopted.  This module imports locked N-r2 and Mathlib.
+A clause of a record is read on a history *together with an assignment of the record's names to occurrences* (`Clause`).
 
-A record is not a view of a history.  Following the preparation's `Records/Constraint.lean`, a clause
-is read on a history *together with an assignment of the record's names to occurrences*.  This module
-proves the general laws behind that reading on N-r2, and extends it to records made by different
-sources whose names must be aligned.
-
-* **Shared witnesses.**  A record is satisfied when one assignment serves every clause (`Sat`).
-  Satisfying the clauses separately is weaker (`sat_imp_sepSat`) and strictly so when clauses share a
-  name (`Examples.TwiceOccurring.shared_name_separates`).  Clauses reading disjoint names combine by
-  intersection (`sat_append_of_disjoint`): this is the exact condition under which "project then
-  join" is safe.
-* **Alignments between sources.**  Two records keep their own names; a supplied alignment `ρ` says
-  which names denote one occurrence (`SatAligned`).  Global identifiers are one representation of an
-  alignment: an alignment is induced by global identifiers exactly when it is *difunctional*
-  (`globalIds_iff_difunctional`), and satisfaction never distinguishes an alignment from the equality
-  it generates, so a non-difunctional "not identified" can never be expressed by alignment alone
-  (`satAligned_closed`).  Distinctness is a separate clause.
-* **Same, different or unsupplied.**  For one pair of names, leaving the alignment unsupplied admits
-  exactly the union of "same occurrence" and "different occurrences" (`unknown_eq_union`).  With a
-  coverage clause, corroboration of one occurrence and two occurrences give different counts
-  (`Corroboration.count_fields`); unsupplied alignment gives both.  Unsupplied alignment is not a
-  third answer, and a copy is not an independent witness unless distinctness is supplied.
-* **Silence and coverage.**  Silence of a detector that sees exactly what occurs within its coverage
-  settles "nothing occurred in `S`" exactly when `S` is covered (`silence_settles_iff`); a detector
-  that may miss what it covers settles nothing by silence (`silence_with_misses`).  This is the
-  detection premise A05's review asks to keep explicit.
+* **Shared names.**  A record is satisfied when one assignment serves every clause (`Sat`).  Satisfying the clauses
+  separately is weaker (`sat_imp_sepSat`), and strictly so when clauses share a name
+  (`Examples.TwiceOccurring.shared_name_separates`).  `sat_append_iff_agree` says when two lists of clauses
+  are satisfied together.
+* **Alignments between sources.**  Two records keep their own names; an alignment `ρ` says which names denote one
+  occurrence (`SatAligned`).  Satisfaction is the same for an alignment and for the equality it generates
+  (`satAligned_closure`, in `Records/SuppliedSameness`).  That two names denote different occurrences is a separate
+  clause.
+* **One pair of names.**  Leaving its alignment open admits exactly the union of "same occurrence" and "different
+  occurrences" (`unknown_eq_union`).  With a clause that the names cover all occurrences, the three give different
+  counts (`Examples.Corroboration.count_fields`).
 -/
 
 set_option autoImplicit false
@@ -46,7 +28,7 @@ namespace Cascade.Histories.Records
 
 open Cascade.Answer
 
-/-! ## Clauses with shared witnesses -/
+/-! ## Clauses with shared names -/
 
 variable {H N O : Type}
 
@@ -66,22 +48,24 @@ theorem sat_imp_sepSat {cs : List (Clause H N O)} {h : H} (hs : Sat cs h) : SepS
 def ReadsOnly (c : Clause H N O) (Ns : Set N) : Prop :=
   ∀ h w w', (∀ n ∈ Ns, w n = w' n) → (c h w ↔ c h w')
 
-/-- **Clauses about disjoint names combine by intersection.** -/
-theorem sat_append_of_disjoint {cs₁ cs₂ : List (Clause H N O)} {N₁ N₂ : Set N}
-    (h₁ : ∀ c ∈ cs₁, ReadsOnly c N₁) (h₂ : ∀ c ∈ cs₂, ReadsOnly c N₂) (hd : Disjoint N₁ N₂) (h : H) :
-    Sat (cs₁ ++ cs₂) h ↔ Sat cs₁ h ∧ Sat cs₂ h := by
+theorem sat_append_iff_agree {cs ds : List (Clause H N O)}
+    {U V : Set N} (hc : ∀ c ∈ cs, ReadsOnly c U) (hd : ∀ d ∈ ds, ReadsOnly d V) (h : H) :
+    Sat (cs ++ ds) h ↔ ∃ u v : N → O,
+      (∀ c ∈ cs, c h u) ∧ (∀ d ∈ ds, d h v) ∧ ∀ n ∈ U, n ∈ V → u n = v n := by
   classical
   constructor
   · rintro ⟨w, hw⟩
-    exact ⟨⟨w, fun c hc => hw c (List.mem_append_left _ hc)⟩,
-      ⟨w, fun c hc => hw c (List.mem_append_right _ hc)⟩⟩
-  · rintro ⟨⟨w₁, hw₁⟩, ⟨w₂, hw₂⟩⟩
-    refine ⟨fun n => if n ∈ N₁ then w₁ n else w₂ n, fun c hc => ?_⟩
-    rcases List.mem_append.1 hc with hc | hc
-    · exact (h₁ c hc h _ _ fun n hn => by simp [hn]).2 (hw₁ c hc)
-    · refine (h₂ c hc h _ _ fun n hn => ?_).2 (hw₂ c hc)
-      have : n ∉ N₁ := fun h' => Set.disjoint_left.1 hd h' hn
-      simp [this]
+    exact ⟨w, w, fun c c_mem => hw c (List.mem_append_left _ c_mem),
+      fun d d_mem => hw d (List.mem_append_right _ d_mem), fun _ _ _ => rfl⟩
+  · rintro ⟨u, v, hu, hv, huv⟩
+    refine ⟨fun n => if n ∈ U then u n else v n, fun c hmem => ?_⟩
+    rcases List.mem_append.1 hmem with hm | hm
+    · exact (hc c hm h _ _ fun n hn => by simp [hn]).2 (hu c hm)
+    · apply (hd c hm h _ v ?_).2 (hv c hm)
+      intro n hn
+      by_cases hnU : n ∈ U
+      · simpa [hnU] using huv n hnU hn
+      · simp [hnU]
 
 namespace Examples.TwiceOccurring
 
@@ -92,9 +76,6 @@ abbrev Hist := List ℕ
 def at_ (n : Fin 2) (a b : ℕ) : Clause Hist (Fin 2) ℕ :=
   fun h w => ∃ t, h[w n]? = some t ∧ a ≤ t ∧ t ≤ b
 
-/-- **A shared name separates joint from separate satisfaction.**  "`0` was at or after `4`" and "`0`
-was at or before `2`" are each satisfied by the history with occurrences at `1` and `5`; no single
-occurrence does both.  Under two names the record is satisfied. -/
 theorem shared_name_separates :
     SepSat [at_ 0 4 100, at_ 0 0 2] [1, 5] ∧ ¬ Sat [at_ 0 4 100, at_ 0 0 2] [1, 5] ∧
       Sat [at_ 0 4 100, at_ 1 0 2] [1, 5] := by
@@ -128,49 +109,6 @@ def SatAligned (ρ : N₁ → N₂ → Prop) (R₁ : List (Clause H N₁ O)) (R�
     Prop :=
   ∃ w₁ w₂, (∀ c ∈ R₁, c h w₁) ∧ (∀ c ∈ R₂, c h w₂) ∧ ∀ n m, ρ n m → w₁ n = w₂ m
 
-
-/-- **Global identifiers represent exactly the difunctional alignments.** -/
-theorem globalIds_iff_difunctional (ρ : N₁ → N₂ → Prop) :
-    (∃ (G : Type) (ι₁ : N₁ → G) (ι₂ : N₂ → G), ∀ n m, ρ n m ↔ ι₁ n = ι₂ m) ↔ Difunctional ρ := by
-  classical
-  constructor
-  · rintro ⟨G, ι₁, ι₂, hι⟩ n n' m m' h1 h2 h3
-    rw [hι] at h1 h2 h3 ⊢
-    rw [h1, ← h2, h3]
-  · intro hd
-    refine ⟨Set N₂ ⊕ (N₁ ⊕ N₂),
-      fun n => if ∃ m, ρ n m then Sum.inl {m | ρ n m} else Sum.inr (Sum.inl n),
-      fun m => if ∃ n, ρ n m then Sum.inl {m' | ∃ n, ρ n m ∧ ρ n m'} else Sum.inr (Sum.inr m), ?_⟩
-    intro n m
-    dsimp only
-    constructor
-    · intro h
-      rw [if_pos ⟨m, h⟩, if_pos ⟨n, h⟩]
-      congr 1
-      ext m'
-      simp only [Set.mem_ofPred_eq]
-      constructor
-      · intro h'; exact ⟨n, h, h'⟩
-      · rintro ⟨n', h1, h2⟩; exact hd n n' m m' h h1 h2
-    · intro h
-      by_cases hn : ∃ m, ρ n m <;> by_cases hm : ∃ n, ρ n m <;> simp only [hn, hm, if_true,
-        if_false, reduceCtorEq, Sum.inr.injEq] at h
-      · have : m ∈ {m' | ∃ n, ρ n m ∧ ρ n m'} := let ⟨n', h'⟩ := hm; ⟨n', h', h'⟩
-        rw [← Sum.inl.inj h] at this
-        exact this
-
-/-- The equality an alignment generates, read on assignments, is difunctional. -/
-theorem satAligned_closed (ρ : N₁ → N₂ → Prop) (R₁ : List (Clause H N₁ O)) (R₂ : List (Clause H N₂ O))
-    (h : H) :
-    SatAligned ρ R₁ R₂ h ↔
-      ∃ w₁ w₂, (∀ c ∈ R₁, c h w₁) ∧ (∀ c ∈ R₂, c h w₂) ∧
-        Difunctional (fun n m => w₁ n = w₂ m) ∧ ∀ n m, ρ n m → w₁ n = w₂ m := by
-  constructor
-  · rintro ⟨w₁, w₂, h1, h2, h3⟩
-    exact ⟨w₁, w₂, h1, h2, fun n n' m m' a b c => by simp only at a b c ⊢; rw [a, ← b, c], h3⟩
-  · rintro ⟨w₁, w₂, h1, h2, -, h3⟩; exact ⟨w₁, w₂, h1, h2, h3⟩
-
-/-- **Unsupplied alignment of one pair is the union of the two definite alignments.** -/
 theorem unknown_eq_union (R₁ : List (Clause H N₁ O)) (R₂ : List (Clause H N₂ O)) (n : N₁) (m : N₂) (h : H) :
     SatAligned (fun _ _ => False) R₁ R₂ h ↔
       SatAligned (fun a b => a = n ∧ b = m) R₁ R₂ h ∨
@@ -184,18 +122,16 @@ theorem unknown_eq_union (R₁ : List (Clause H N₁ O)) (R₂ : List (Clause H 
 
 namespace Examples.Corroboration
 
-/-- A history: the set of times at which a leak occurred (one occurrence per time). -/
+/-- A history: the set of times of the occurrences (one occurrence per time). -/
 abbrev Hist := Finset ℕ
 
-/-- Source 1 reports a leak `a` during `[0, 2]`; source 2 reports a leak `b` during `[1, 3]` and covers
-`[0, 3]`: every leak there is `a` or `b`.  **The coverage clause is phrased in both sources' names**, so
-it is itself a supplied attribution of coverage across sources.  If coverage is attributed to source 2 in
-its own names only, the content forces the alignment (the critic's
-`Counterexamples.own_coverage_forces_alignment`). -/
+/-- Source 1 reports an occurrence `a` during `[0, 2]`, source 2 an occurrence `b` during `[1, 3]`, and every
+occurrence during `[0, 3]` is `a` or `b`.  The coverage clause is in the names of both sources; for coverage in the
+names of source 2 alone see `Counterexamples.own_coverage_forces_alignment`. -/
 def cases (rel : ℕ → ℕ → Prop) : Set Hist :=
   {h | ∃ a b, a ∈ h ∧ a ≤ 2 ∧ b ∈ h ∧ 1 ≤ b ∧ b ≤ 3 ∧ rel a b ∧ ∀ t ∈ h, t ≤ 3 → t = a ∨ t = b}
 
-/-- How many leaks during `[0, 3]`. -/
+/-- The number of occurrences during `[0, 3]`. -/
 def count (h : Hist) : ℕ := (h.filter (· ≤ 3)).card
 
 theorem count_pair {h : Hist} {a b : ℕ} (ha : a ∈ h) (ha3 : a ≤ 3) (hb : b ∈ h) (hb3 : b ≤ 3)
@@ -208,9 +144,6 @@ theorem count_pair {h : Hist} {a b : ℕ} (ha : a ∈ h) (ha3 : a ≤ 3) (hb : b
     · exact ⟨ha, ha3⟩
     · exact ⟨hb, hb3⟩
 
-/-- **Corroboration, two occurrences, or unsupplied alignment.**  If the two reports name one leak,
-there was one leak in `[0, 3]`; if two different leaks, two; if the alignment is not supplied, both
-answers survive. -/
 theorem count_fields :
     Field (cases (· = ·)) count = {1} ∧ Field (cases (· ≠ ·)) count = {2} ∧
       Field (cases (fun _ _ => True)) count = {1, 2} := by
@@ -243,38 +176,5 @@ theorem count_fields :
         intro t ht _; simp at ht; exact ht
 
 end Examples.Corroboration
-
-/-! ## Silence and coverage -/
-
-section Silence
-variable {T : Type}
-
-/-- A detector that reports exactly the occurrences inside its coverage. -/
-def exactReport (Cov : Set T) (h : Set T) : Set T := h ∩ Cov
-
-/-- The histories compatible with silence from the exact detector. -/
-def silentExact (Cov : Set T) : Set (Set T) := {h | exactReport Cov h = ∅}
-
-/-- **Silence settles "nothing occurred in `S`" exactly when `S` is covered.** -/
-theorem silence_settles_iff (Cov S : Set T) :
-    (∀ h ∈ silentExact Cov, ∀ t ∈ S, t ∉ h) ↔ S ⊆ Cov := by
-  constructor
-  · intro hs t ht
-    by_contra hc
-    have : ({t} : Set T) ∈ silentExact Cov := by
-      ext u; simp only [exactReport, Set.mem_inter_iff, Set.mem_singleton_iff, Set.mem_empty_iff_false,
-        iff_false, not_and]
-      rintro rfl; exact hc
-    exact hs {t} this t ht rfl
-  · intro hS h hh t ht hth
-    have : t ∈ exactReport Cov h := ⟨hth, hS ht⟩
-    rw [hh] at this; exact this
-
-
-/-- **With possible misses, silence excludes nothing.** -/
-theorem silence_with_misses (Cov : Set T) (h : Set T) : h ∈ silentLossy Cov :=
-  ⟨∅, Set.empty_subset _, rfl⟩
-
-end Silence
 
 end Cascade.Histories.Records

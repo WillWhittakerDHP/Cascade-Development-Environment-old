@@ -2,31 +2,32 @@ import Cascade.Answer.Readings
 import CascadeMemory.Answer.Readings.FieldsOfReadings
 import CascadeMemory.Supply.RetainedImage.ForcedFields
 
-open Cascade.Answer.Readings.FieldsOfReadings (MultiRelative exOne multiField)
+open Cascade.Supply.RetainedImage (ForcedFields.D ForcedFields.R)
+open Cascade.Sufficiency.PointDetermination (ext)
+open Cascade.Answer.Readings.FieldsOfReadings (MultiRelative multiField)
 
 
 /-!
-# RR-92 (N): new arguments about reading spaces (Cascade 1.0.1)
+# Uniform, family-fixed and set-valued readings
 
-* N1 `uniformInvariant_fixedInvariant`: uniform invariance (any observation) implies family-fixed
-  invariance (stated in Book I §8.2, not a declaration at 1.0.1).
-* N2 `uniformInvariant_mono`: invariance over readings uniform through `π'` implies invariance over
-  readings uniform through any coarser observation `f ∘ π'`.
-* N3 `uniformInvariant_id_iff`, `uniformInvariant_const_iff`: the two ends of that order are
-  completion-relative invariance (identity) and family-fixed invariance (a constant observation).
-* N4 `fixedInvariant_not_uniformInvariant`: family-fixed invariance does not imply uniform invariance
-  (degenerate witness: the identity observation on `exDiffer`).
-* N5 `invariant_iff_multi`: completion-relative invariance is unchanged if a reading may choose a
-  nonempty *set* of meanings within the contract at each member (the field pooling them).
-* N6 `invariant_not_hereditary`, `invariant_not_upward`: invariance is preserved neither by
+* `uniformInvariant_fixedInvariant`: uniform invariance through any observation implies family-fixed invariance.
+* `uniformInvariant_id_iff`, `uniformInvariant_const_iff`: through the identity, uniform invariance is
+  completion-relative invariance, and through a constant observation it is family-fixed invariance.  Between them it
+  weakens as the observation is coarsened (`Space.UniformInvariant.of_resolves`).
+* `fixedInvariant_not_uniformInvariant_fst`: family-fixed invariance does not imply uniform invariance, here through
+  an observation that is not injective; `Examples.ForcedAndRelativeFields.exDiffer_strict_id` has the identity.
+* `invariant_iff_multi`: completion-relative invariance is unchanged if a reading may choose a
+  nonempty *set* of meanings within the contract at each member (the field pooling them); under invariance every such
+  field is the set of possible answers (`multiField_eq_possible`).
+* `invariant_not_hereditary`, `invariant_not_upward`: invariance is preserved neither by
   shrinking the stratum nor by enlarging it.
-* N7 `invariant_iff_fixedImage`, `forced_iff_fibre`: the reading space is a fixed-image family of
-  (member, reading) pairs viewed by the first projection; invariance is uniqueness of the outcome
-  union over all subfamilies with the full stratum as image (the shape of RR-06's
-  `Cascade.Supply.RetainedImage.fixed_image_exact_iff`, restated here, not imported).
-* N8 `fixedInvariant_not_uniformInvariant_fst`: the same strictness through a non-injective
-  observation.
-* N9 `forced_not_attained`: the forced answers need not be the field of any relative reading.
+* `invariant_iff_fixedImage`: the reading space is a family of (member, reading) pairs viewed by the first projection,
+  and invariance is uniqueness of the outcome union over all subfamilies with the full stratum as image, as in
+  `Cascade.Supply.RetainedImage.fixed_image_exact_iff`.  An answer is forced iff the whole fibre of some stratum member
+  outputs it (`Cascade.Supply.RetainedImage.ForcedFields.forced_iff`).
+
+In `Forced ⊆ field M ⊆ Possible` the lower bound need not be attained: no answer may be forced although every relative
+reading has a nonempty field (`Cascade.Supply.RetainedImage.ForcedFields.lower_unattained`).
 -/
 
 namespace Cascade.Answer.Readings.UniformInvariance
@@ -34,17 +35,12 @@ open Cascade Cascade.Answer.Readings Cascade.Answer.Readings.Space
 
 variable {X Sig A : Type}
 
-/-! ## N1–N4: the hierarchy of uniform readings -/
+/-! ## The hierarchy of uniform readings -/
 
 theorem uniformInvariant_fixedInvariant {Y : Type} {S : Space X Sig A} (π : X → Y)
     (h : S.UniformInvariant π) : S.FixedInvariant :=
   fun σ σ' hσ hσ' => h _ _ (fixed_relative hσ) (fixed_relative hσ') (fixed_factors π σ)
     (fixed_factors π σ')
-
-theorem uniformInvariant_mono {Y Y' : Type} {S : Space X Sig A} (π' : X → Y') (f : Y' → Y)
-    (h : S.UniformInvariant π') : S.UniformInvariant (f ∘ π') := by
-  rintro M M' hM hM' ⟨g, hg⟩ ⟨g', hg'⟩
-  exact h M M' hM hM' ⟨g ∘ f, fun x => hg x⟩ ⟨g' ∘ f, fun x => hg' x⟩
 
 theorem uniformInvariant_id_iff {S : Space X Sig A} : S.UniformInvariant id ↔ S.Invariant :=
   ⟨fun h M M' hM hM' => h M M' hM hM' ⟨M, fun _ => rfl⟩ ⟨M', fun _ => rfl⟩,
@@ -60,12 +56,7 @@ theorem uniformInvariant_const_iff {S : Space X Sig A} :
     subst e1 e2
     exact h _ _ hM hM'
 
-theorem fixedInvariant_not_uniformInvariant :
-    ∃ π : Bool → Bool, exDiffer.FixedInvariant ∧ ¬ exDiffer.UniformInvariant π :=
-  ⟨id, fixedInvariant_not_invariant.1,
-   fun h => fixedInvariant_not_invariant.2 (uniformInvariant_id_iff.mp h)⟩
-
-/-! ## N5: multi-valued readings -/
+/-! ## Multi-valued readings -/
 
 theorem multiField_singleton (S : Space X Sig A) (M : X → Sig) :
     multiField S (fun x => {M x}) = S.field M := by
@@ -80,7 +71,6 @@ theorem multiRelative_singleton {S : Space X Sig A} {M : X → Sig} (hM : S.Rela
     MultiRelative S (fun x => {M x}) :=
   fun x hb => ⟨⟨M x, rfl⟩, fun σ hσ => by rw [Set.mem_singleton_iff] at hσ; subst hσ; exact hM x hb⟩
 
-/-- Under invariance every multi-reading has the possible answers as its field. -/
 theorem multiField_eq_possible {S : Space X Sig A} (hi : S.Invariant) {G : X → Set Sig}
     (hG : MultiRelative S G) : multiField S G = {a | S.Possible a} := by
   ext a
@@ -92,8 +82,6 @@ theorem multiField_eq_possible {S : Space X Sig A} (hi : S.Invariant) {G : X →
     obtain ⟨hc, he⟩ := hf σ ((hG x hb).2 σ hσ)
     exact ⟨x, hb, σ, hσ, hc, he⟩
 
-/-- Completion-relative invariance is unchanged if a reading may choose a nonempty set of meanings
-within the contract at each member: all such multi-readings give one pooled field. -/
 theorem invariant_iff_multi {S : Space X Sig A} :
     S.Invariant ↔
       ∀ G G', MultiRelative S G → MultiRelative S G' → multiField S G = multiField S G' := by
@@ -104,13 +92,11 @@ theorem invariant_iff_multi {S : Space X Sig A} :
     rw [← multiField_singleton, ← multiField_singleton]
     exact hm _ _ (multiRelative_singleton hM) (multiRelative_singleton hM')
 
-/-! ## N6: invariance and the stratum -/
+/-! ## Invariance and the stratum -/
 
 /-- `exThree` with member `0` removed from the stratum. -/
 def exThreeNo0 : Space (Fin 3) Bool Ans := { exThree with base := fun x => x ≠ 0 }
 
-/-- **Shrinking the stratum can destroy invariance**: `exThree` is invariant; its restriction to
-`{1, 2}` is not (`yes` is possible at `2` and forced nowhere). -/
 theorem invariant_not_hereditary : exThree.Invariant ∧ ¬ exThreeNo0.Invariant := by
   refine ⟨invariant_not_pointwise.1, fun h => ?_⟩
   rw [invariant_iff] at h
@@ -137,8 +123,6 @@ def exUp : Space (Fin 2) Bool Ans where
 /-- The same space judged on the stratum `{0}` only. -/
 def exUp0 : Space (Fin 2) Bool Ans := { exUp with base := fun x => x = 0 }
 
-/-- **Enlarging the stratum can destroy invariance**: on `{0}` the space is invariant; adding the
-open member `1` makes `no` possible and forced nowhere. -/
 theorem invariant_not_upward : exUp0.Invariant ∧ ¬ exUp.Invariant := by
   constructor
   · rw [invariant_iff]
@@ -158,22 +142,16 @@ theorem invariant_not_upward : exUp0.Invariant ∧ ¬ exUp.Invariant := by
     · simp [exUp] at h2
     · omega
 
-/-! ## N7: the reading space as a fixed-image family (bridge to the RR-06 shape) -/
+/-! ## The reading space as a fixed-image family -/
 
-/-- Union of set-valued outcomes over a family (the shape of RR-06's `outputs`, restated here). -/
-def outputs {M : Type} (R : M → Set A) (G : Set M) : Set A := {a | ∃ m ∈ G, a ∈ R m}
-
-
-/-- **Completion-relative invariance is uniqueness of the outcome union over all subfamilies of the
-pairs with the full stratum as retained image** (view = first projection). -/
 theorem invariant_iff_fixedImage (S : Space X Sig A) :
-    S.Invariant ↔ ∀ G ⊆ Supply.RetainedImage.ForcedFields.D S, ∀ H ⊆ Supply.RetainedImage.ForcedFields.D S,
+    S.Invariant ↔ ∀ G ⊆ ForcedFields.D S, ∀ H ⊆ ForcedFields.D S,
       Prod.fst '' G = {x | S.base x} → Prod.fst '' H = {x | S.base x} →
-      outputs (Supply.RetainedImage.ForcedFields.R S) G = outputs (Supply.RetainedImage.ForcedFields.R S) H := by
+      ext (ForcedFields.R S) G = ext (ForcedFields.R S) H := by
   rw [invariant_iff_multi]
-  have toMulti : ∀ G ⊆ Supply.RetainedImage.ForcedFields.D S, Prod.fst '' G = {x | S.base x} →
+  have toMulti : ∀ G ⊆ ForcedFields.D S, Prod.fst '' G = {x | S.base x} →
       MultiRelative S (fun x => {σ | (x, σ) ∈ G}) ∧
-        multiField S (fun x => {σ | (x, σ) ∈ G}) = outputs (Supply.RetainedImage.ForcedFields.R S) G := by
+        multiField S (fun x => {σ | (x, σ) ∈ G}) = ext (ForcedFields.R S) G := by
     intro G hG him
     refine ⟨fun x hb => ?_, ?_⟩
     · have : x ∈ Prod.fst '' G := by rw [him]; exact hb
@@ -190,8 +168,8 @@ theorem invariant_iff_fixedImage (S : Space X Sig A) :
     rw [← g2, ← h2]; exact hm _ _ g1 h1
   · intro hf Gm Hm hGm hHm
     let toSet : (X → Set Sig) → Set (X × Sig) := fun K => {p | S.base p.1 ∧ p.2 ∈ K p.1}
-    have back : ∀ K, MultiRelative S K → toSet K ⊆ Supply.RetainedImage.ForcedFields.D S ∧
-        Prod.fst '' toSet K = {x | S.base x} ∧ outputs (Supply.RetainedImage.ForcedFields.R S) (toSet K) = multiField S K := by
+    have back : ∀ K, MultiRelative S K → toSet K ⊆ ForcedFields.D S ∧
+        Prod.fst '' toSet K = {x | S.base x} ∧ ext (ForcedFields.R S) (toSet K) = multiField S K := by
       intro K hK
       refine ⟨fun p hp => ⟨hp.1, (hK p.1 hp.1).2 _ hp.2⟩, ?_, ?_⟩
       · ext x
@@ -208,17 +186,7 @@ theorem invariant_iff_fixedImage (S : Space X Sig A) :
     obtain ⟨b1, b2, b3⟩ := back Hm hHm
     rw [← a3, ← b3]; exact hf _ a1 _ b1 a2 b2
 
-/-- The forcing side of the same bridge: an answer is forced in the reading-space sense iff some
-stratum member's whole fibre of pairs outputs it. -/
-theorem forced_iff_fibre (S : Space X Sig A) (a : A) :
-    S.Forced a ↔ ∃ x, S.base x ∧ ∀ p ∈ Supply.RetainedImage.ForcedFields.D S, p.1 = x → a ∈ Supply.RetainedImage.ForcedFields.R S p := by
-  constructor
-  · rintro ⟨x, hb, hf⟩
-    exact ⟨x, hb, fun p hp hx => by subst hx; exact hf p.2 hp.2⟩
-  · rintro ⟨x, hb, hf⟩
-    exact ⟨x, hb, fun σ hσ => hf (x, σ) ⟨hb, hσ⟩ rfl⟩
-
-/-! ## N8: strictness of uniform ⇒ family-fixed through a non-injective observation -/
+/-! ## Family-fixed without uniform invariance, through a non-injective observation -/
 
 /-- Members are pairs; the slot holds exactly when the reading equals the first coordinate. -/
 def exPair : Space (Bool × Bool) Bool Unit where
@@ -227,9 +195,6 @@ def exPair : Space (Bool × Bool) Bool Unit where
   cons := fun x σ => (σ = x.1)
   ans := fun _ _ => ()
 
-/-- **Family-fixed invariance does not give uniform invariance through a non-injective
-observation**: every family-fixed reading of `exPair` gives `{()}`, while the reading `!x.1`, uniform
-through `Prod.fst`, empties the family. -/
 theorem fixedInvariant_not_uniformInvariant_fst :
     ¬ Function.Injective (Prod.fst : Bool × Bool → Bool) ∧
       exPair.FixedInvariant ∧ ¬ exPair.UniformInvariant Prod.fst := by
@@ -247,19 +212,5 @@ theorem fixedInvariant_not_uniformInvariant_fst :
     rw [← e, field_mem_iff] at hm
     obtain ⟨x, -, hc, -⟩ := hm
     cases h1 : x.1 <;> simp [exPair, h1] at hc
-
-/-! ## N9: the forced answers need not be the field of any relative reading -/
-
-
-/-- **No answer is forced, yet every relative reading has a nonempty field**: the set of forced
-answers (the lower end of the sandwich `Forced ⊆ field M ⊆ Possible`) is not itself attained. -/
-theorem forced_not_attained :
-    (∀ a, ¬ exOne.Forced a) ∧ ∀ M, exOne.Relative M → (exOne.field M).Nonempty := by
-  refine ⟨fun a hf => ?_, fun M _ => ⟨M (), exOne.field_mem_iff.mpr ⟨(), trivial, trivial, rfl⟩⟩⟩
-  obtain ⟨x, _, hf⟩ := hf
-  have h1 := (hf true trivial).2
-  have h2 := (hf false trivial).2
-  simp only [exOne] at h1 h2
-  rw [← h1] at h2; cases h2
 
 end Cascade.Answer.Readings.UniformInvariance

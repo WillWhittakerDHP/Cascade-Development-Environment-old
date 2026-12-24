@@ -1,19 +1,17 @@
 import Cascade.Answer.Readings
 
 /-!
-# B1-A07: the union reading of §8.1 inside a reading space
-
-Research Lean over Cascade 1.0.1 (not adopted).
+# The union reading inside a reading space
 
 The "union reading" pools every meaning within the contract at every stratum member; its field is,
-by definition, the set of possible answers. Then:
+by definition, the set of possible answers.
 
 * `possible_eq_iUnion`: when every stratum member has some meaning within its contract, the possible
   answers are exactly the union of the fields of the completion-relative readings (each possible answer
   is realized by a reading that uses its witness meaning at its witness member).
 * `relative_eq_union_iff`: every completion-relative reading has the union reading's field iff the
-  space is invariant. So the §8.1 failure of the union reading is exactly a failure of the §8.2
-  criterion, and under invariance the union reading is harmless.
+  space is invariant.  `Cascade.Supply.missing_not_union` has readings that each determine an answer while their union
+  does not.
 -/
 
 namespace Cascade.Answer.Readings.FieldsOfReadings

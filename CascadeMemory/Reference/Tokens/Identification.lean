@@ -1,18 +1,18 @@
 import Cascade.Reference.Evaluator
 import Cascade.Examples.Supplied
+import CascadeMemory.Reference.BearerRenaming.Input
 
 /-!
-# B1-A01 · Bearer tokens are identified across interpretations, by the input and the supplier
+# Bearer tokens are identified across interpretations by the input and the supplier
 
-Book I §3.1: "Nothing identifies bearers *across* interpretations: two interpretations may use one
-token for different things."  In the Lean, a bearer token's role is fixed for the whole family by
-the input (candidate lists, `refIs` literals) and by the supplier (structural atoms are keyed by
-token and do not vary with the interpretation).
+A bearer token's role is fixed for the whole family by the input (candidate lists, `refIs` literals) and by the supplier
+(structural atoms are keyed by token and do not vary with the interpretation).
 
-1. **Renaming candidates but not the supplier changes an answer** (and the reverse), while renaming
-   both does not.  This is part (ii) of the open opportunity `2026-12-01-token-renaming`, at 1.0.1.
-2. **The admissible family is not closed under relabelling one interpretation**: the input itself
-   says which token is which in every interpretation.
+* Renaming the candidates and not the supplier, or the reverse, can change an answer; in the same example renaming both
+  does not (`partial_renaming_changes_answer`).  Renaming everything by one permutation never does
+  (`BearerRenaming.semanticAnswerA_ren`).
+* The admissible family need not be closed under renaming the bearers of one interpretation
+  (`relabel_not_admissible`): the input says which token is which in every interpretation.
 -/
 
 namespace Cascade.Reference.Tokens
@@ -64,8 +64,6 @@ theorem verdict_qC_ne {b c : Nat} (e : b ≠ c) : semanticAnswerA (Aat c) (Iat b
     rw [poss_qC, hr]; cases a <;> decide)]
   rfl
 
-/-- **Renaming 0 ↔ 1 in the candidates only, or in the supplier only, changes the verdict;
-renaming both keeps it.** -/
 theorem partial_renaming_changes_answer :
     semanticAnswerA (Aat 0) (Iat 0) qC = .determined .yes ∧
     semanticAnswerA (Aat 0) (Iat 1) qC = .determined .no ∧
@@ -73,18 +71,10 @@ theorem partial_renaming_changes_answer :
     semanticAnswerA (Aat 1) (Iat 1) qC = .determined .yes :=
   ⟨verdict_qC_eq rfl, verdict_qC_ne (by decide), verdict_qC_ne (by decide), verdict_qC_eq rfl⟩
 
-/-- Swap tokens 0 and 1 in one interpretation. -/
-def swap01 (n : Nat) : Nat := if n = 0 then 1 else if n = 1 then 0 else n
-
-def relabel (W : World) : World :=
-  ⟨fun d => (W.ref d).map swap01, fun b => W.ex (swap01 b), fun a b => W.val a (swap01 b)⟩
-
-/-- **The family is not closed under relabelling one interpretation**: the input fixes which token
-is the candidate, in every interpretation. -/
 theorem relabel_not_admissible (A : Atoms) :
-    AdmissibleA A (Iat 0) (Wat 0) ∧ ¬ AdmissibleA A (Iat 0) (relabel (Wat 0)) := by
+    AdmissibleA A (Iat 0) (Wat 0) ∧ ¬ AdmissibleA A (Iat 0) (BearerRenaming.World.ren (Equiv.swap 0 1) (Wat 0)) := by
   refine ⟨adm_Wat A 0, fun h => ?_⟩
   have := ref_of_adm h
-  simp [relabel, Wat, swap01] at this
+  simp [BearerRenaming.World.ren, Wat] at this
 
 end Cascade.Reference.Tokens

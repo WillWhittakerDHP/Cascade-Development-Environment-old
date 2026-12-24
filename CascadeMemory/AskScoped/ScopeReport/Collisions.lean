@@ -1,9 +1,15 @@
 import Cascade.AskScoped
 
-/-! A fixed N scope report can identify a group dependence and all single
-deletions while losing the whole family of minimal explanations. The two
-listed relational inputs below have the same background, question and three
-hypothetical positions. Their complete public reports agree. -/
+/-!
+# Two questions with one scope report and different sufficient premises
+
+A scope report can show that an answer depends on a group of premises, and the effect of every single deletion, without
+fixing which sets of premises suffice.  The two listed relational questions `one` and `two` have the same background,
+question and three hypothetical premises.  Their complete reports agree (`same_scope_report`): route, scope comparison
+and the three ablations.  The sets of premises that determine `yes` differ (`different_support_profiles`): any nonempty
+set for `one`, any set of at least two for `two`.  So no function of the report decides whether the first premise alone
+suffices (`no_singleton_decoder`).  Other tags tell the two apart (`retagging_separates`).
+-/
 
 set_option maxRecDepth 16000
 set_option maxHeartbeats 3000000
@@ -28,24 +34,21 @@ def one : RelationalAsk := mk [atom 0, atom 0, atom 0]
 def two : RelationalAsk := mk [ .or (atom 0) (atom 1), .or (atom 0) (atom 2), .or (atom 0) (atom 3)]
 def allAdded : List Status := [.hypothetical, .hypothetical, .hypothetical]
 
-/-- Equality includes the route, scope comparison and the three individual
-ablation reports. -/
 theorem same_scope_report : askRelationalScoped one allAdded = askRelationalScoped two allAdded := by
   decide
 
-/-- Asking N for the yes determination on a specifically retained subcatalogue. -/
+/-- Does `askRelationalScoped` answer `determined yes` when the premises in the bit mask `mask` are kept?  A refusal
+counts as no. -/
 def yesOn (a : RelationalAsk) (mask : Nat) : Bool :=
   match (askRelationalScoped (a.keepPremises (fun j => mask.testBit j)) []).reply with
   | .answered (.determined .yes) _ => true
   | _ => false
 
-/-- All 2^3 subsets, in bit-mask order, not a sample of removals. -/
 theorem different_support_profiles :
     (List.range 8).map (yesOn one) = [false,true,true,true,true,true,true,true] ∧
     (List.range 8).map (yesOn two) = [false,false,false,true,false,true,true,true] := by
   decide
 
-/-- The fixed report does not determine even whether the first singleton suffices. -/
 theorem no_singleton_decoder :
     ¬ ∃ decode : ScopeReport RelationalRoute Verdict → Bool,
         ∀ a : RelationalAsk, decode (askRelationalScoped a allAdded) = yesOn a 1 := by
@@ -54,7 +57,6 @@ theorem no_singleton_decoder :
   have ne : yesOn one 1 ≠ yesOn two 1 := by decide
   exact ne eq
 
-/-- Deliberately varying the warranted set distinguishes these two catalogues. -/
 theorem retagging_separates :
     (askRelationalScoped one [.recorded, .hypothetical, .hypothetical]).scope ≠
     (askRelationalScoped two [.recorded, .hypothetical, .hypothetical]).scope := by decide

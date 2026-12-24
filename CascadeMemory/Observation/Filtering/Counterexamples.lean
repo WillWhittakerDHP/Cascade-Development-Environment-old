@@ -6,35 +6,26 @@ import Mathlib.Topology.Order.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import CascadeMemory.Observation.Filtering.SetMembership
 import CascadeMemory.Assembly.Surgery.Zigzag
+import CascadeMemory.Language.Identifications.GeneratedEquivalence
 
-open Cascade.Observation.Filtering (post post_image_update_iff)
+open Cascade.Observation.Filtering (post_image_update_iff)
+open _root_.Organization.Incidence (exImg)
 
 
 /-!
-# Critic probe for B3-A06 (independent; on locked N-r2; nothing adopted)
+# Limits of exact view filters, interface factorization and local observability
 
-On N-r2 and Mathlib.  The investigator's successor family `post` and its lumpability criterion
-`post_image_update_iff` (which this probe first copied and re-proved) are imported from
-`Observation/Filtering/SetMembership.lean`.  `Link` and `Zigzag` (§3) are this probe's notions;
-their definitions are in `Assembly/Surgery/Zigzag.lean`, which B041's
-`Inquiry/EvidenceRestriction/StableDescent.lean` also imports for its bridge.
-
-1. **The composed view filter has an exact criterion, and neither of `view_filter_of`'s two
-   hypotheses is necessary.**  `view_filter_iff`: an exact one-step filter of a view exists iff the
-   view is lumpable for the *observation-conditioned* step `R m m' ∧ Obs m' y`.  Two compiled
-   failed converses: `exA_*` (exact filter, lumpability holds, recognition of the reading fails on
-   every admissible `D'`) and `exB_*` (exact filter, recognition holds, lumpability fails).
-2. **Bertsekas–Rhodes energy case.**  `sublevel_determines`: a one-dimensional sublevel set
-   `{ξ | (ξ - c)² / σ + d ≤ 1}` with *known* `σ > 0` determines `(c, d)` when it is nonempty.
-   This is the mechanism by which B–R's exact ellipsoid `X(t|t)` (with data-independent `Σ(t)`)
-   already encodes `δ²(t)`.
-3. **Interface criterion without amalgamation.**  `iface_converse_iff_zigzag`: exterior resolution
-   of every inside target implies interface factorization iff matching interface values are joined
-   by a zigzag of shared-inside / shared-outside links.  `amalg_zigzag`: `Amalg` implies it.
-   `ell_*`: a three-point family where the converse holds and `Amalg` fails.
-4. **PRR Definition 3's quantifier.**  For `ẋ = 0`, `y = x²`, `g = x`, Eq. 18 holds on a
-   neighbourhood of every `x₀ ≠ 0`; local functional observability holds when the competing state is
-   restricted to the neighbourhood, and fails when it is not (`prr_local_vs_literal`).
+1. An exact one-step filter of a view exists iff the view is lumpable for the observation-conditioned step
+   `R m m' ∧ Obs m' y` (`view_filter_iff`).  Neither lumpability for `R` nor recognition of the reading, the hypotheses
+   of `view_filter_of`, is necessary: `exA_*` has an exact filter and lumpability while recognition fails on every
+   `D'` that contains the successors, and `exB_*` has an exact filter and recognition while lumpability fails.
+2. Exterior resolution implies interface factorization for every inside target iff matching interface values are joined
+   by a zigzag of shared-inside and shared-outside links (`iface_converse_iff_zigzag`).  `Amalg` gives such a zigzag
+   (`amalg_zigzag`), and is not necessary: on the three-point family `ell` the implication holds and `Amalg` fails
+   (`ell_converse_without_amalg`).
+3. PRR (2022), Definition 3.  For `ẋ = 0`, `y = x²`, `g = x`, Eq. 18 holds on a neighbourhood of every `x₀ ≠ 0`;
+   local functional observability holds when the competing state is restricted to the neighbourhood, and fails when it
+   is not (`prr_local_vs_literal`).
 -/
 
 namespace Cascade.Observation.Filtering.Counterexamples
@@ -49,20 +40,17 @@ variable {M O V : Type}
 
 
 theorem restrict_post (R : M → M → Prop) (Obs : M → O → Prop) (Γ : Set M) (y : O) :
-    restrict (post R Γ) (fun m => Obs m y) = post (fun m m' => R m m' ∧ Obs m' y) Γ := by
+    restrict (exImg R Γ) (fun m => Obs m y) = exImg (fun m m' => R m m' ∧ Obs m' y) Γ := by
   ext m'; constructor
   · rintro ⟨⟨m, hm, hr⟩, ho⟩; exact ⟨m, hm, hr, ho⟩
   · rintro ⟨m, hm, hr, ho⟩; exact ⟨⟨m, hm, hr⟩, ho⟩
 
-/-- **Exact criterion for the composed step.**  A one-step filter of the view (predict, then
-restrict by the reading) exists iff the view is lumpable for each observation-conditioned step.
-Neither ordinary lumpability nor recognition of the reading is required. -/
 theorem view_filter_iff (D : Set M) (R : M → M → Prop) (Obs : M → O → Prop) (α : M → V) :
     (∃ Ψ : Set V → O → Set V, ∀ Γ ⊆ D, ∀ y,
-        Ψ (α '' Γ) y = α '' restrict (post R Γ) (fun m => Obs m y)) ↔
+        Ψ (α '' Γ) y = α '' restrict (exImg R Γ) (fun m => Obs m y)) ↔
       ∀ y, ∀ m ∈ D, ∀ m' ∈ D, α m = α m' →
-        α '' restrict (post R {m}) (fun m => Obs m y) =
-          α '' restrict (post R {m'}) (fun m => Obs m y) := by
+        α '' restrict (exImg R {m}) (fun m => Obs m y) =
+          α '' restrict (exImg R {m'}) (fun m => Obs m y) := by
   simp only [restrict_post]
   constructor
   · rintro ⟨Ψ, hΨ⟩ y
@@ -72,11 +60,9 @@ theorem view_filter_iff (D : Set M) (R : M → M → Prop) (Obs : M → O → Pr
     exact ⟨fun S y => Classical.choose (hΦ y) S,
       fun Γ hΓ y => Classical.choose_spec (hΦ y) Γ hΓ⟩
 
-/-! ### Example A: exact filter, recognition fails everywhere it could be asked
+/-! ### Example A: exact filter, recognition fails
 
-States `0,1` now; `0 ↦ 2`, `1 ↦ 3`; the view merges `2` and `3`; the reading excludes `3`.
-The *past* view already separates `0` from `1`, so the reading need not be recognized from the
-view at the next time. -/
+States `0,1` now; `0 ↦ 2`, `1 ↦ 3`; the view separates `0` from `1` and merges `2` and `3`; the reading excludes `3`. -/
 
 def αA : Fin 4 → Fin 3 := ![0, 1, 2, 2]
 def RA (m m' : Fin 4) : Prop := (m = 0 ∧ m' = 2) ∨ (m = 1 ∧ m' = 3)
@@ -85,7 +71,7 @@ def DAB : Set (Fin 4) := {0, 1}
 
 theorem exA_filter_exists :
     ∃ Ψ : Set (Fin 3) → Unit → Set (Fin 3), ∀ Γ ⊆ DAB, ∀ y,
-      Ψ (αA '' Γ) y = αA '' restrict (post RA Γ) (fun m => ObsAB m y) := by
+      Ψ (αA '' Γ) y = αA '' restrict (exImg RA Γ) (fun m => ObsAB m y) := by
   refine (view_filter_iff DAB RA ObsAB αA).2 ?_
   intro y m hm m' hm' hα
   simp only [DAB, Set.mem_insert_iff, Set.mem_singleton_iff] at hm hm'
@@ -93,15 +79,13 @@ theorem exA_filter_exists :
     first | rfl | exact absurd hα (by decide)
 
 theorem exA_lumpable : ∀ m ∈ DAB, ∀ m' ∈ DAB, αA m = αA m' →
-    αA '' post RA {m} = αA '' post RA {m'} := by
+    αA '' exImg RA {m} = αA '' exImg RA {m'} := by
   intro m hm m' hm' hα
   simp only [DAB, Set.mem_insert_iff, Set.mem_singleton_iff] at hm hm'
   rcases hm with rfl | rfl <;> rcases hm' with rfl | rfl <;>
     first | rfl | exact absurd hα (by decide)
 
-/-- No admissible `D'` makes the reading recognizable from the view: `view_filter_of`'s `hrec`
-fails although the exact filter exists. -/
-theorem exA_not_recognized (D' : Set (Fin 4)) (hD : post RA DAB ⊆ D') :
+theorem exA_not_recognized (D' : Set (Fin 4)) (hD : exImg RA DAB ⊆ D') :
     ¬ Recognizes D' αA (fun m => ObsAB m ()) := by
   intro h
   have h2 : (2 : Fin 4) ∈ D' := hD ⟨0, by simp [DAB], Or.inl ⟨rfl, rfl⟩⟩
@@ -118,25 +102,25 @@ def αB : Fin 4 → Fin 3 := ![0, 0, 1, 2]
 def RB (m m' : Fin 4) : Prop := (m = 0 ∧ m' = 2) ∨ (m = 1 ∧ (m' = 2 ∨ m' = 3))
 
 theorem exB_cond (m : Fin 4) (hm : m ∈ DAB) (y : Unit) :
-    αB '' restrict (post RB {m}) (fun m => ObsAB m y) = {1} := by
+    αB '' restrict (exImg RB {m}) (fun m => ObsAB m y) = {1} := by
   simp only [DAB, Set.mem_insert_iff, Set.mem_singleton_iff] at hm
   ext v
-  simp only [Set.mem_image, restrict, post, Set.mem_ofPred_eq, Set.mem_singleton_iff,
+  simp only [Set.mem_image, restrict, exImg, Set.mem_ofPred_eq, Set.mem_singleton_iff,
     exists_eq_left, RB, ObsAB]
   revert v
   rcases hm with rfl | rfl <;> decide
 
 theorem exB_filter_exists :
     ∃ Ψ : Set (Fin 3) → Unit → Set (Fin 3), ∀ Γ ⊆ DAB, ∀ y,
-      Ψ (αB '' Γ) y = αB '' restrict (post RB Γ) (fun m => ObsAB m y) :=
+      Ψ (αB '' Γ) y = αB '' restrict (exImg RB Γ) (fun m => ObsAB m y) :=
   (view_filter_iff DAB RB ObsAB αB).2 fun y m hm m' hm' _ => by
     rw [exB_cond m hm y, exB_cond m' hm' y]
 
 theorem exB_not_lumpable : ¬ ∀ m ∈ DAB, ∀ m' ∈ DAB, αB m = αB m' →
-    αB '' post RB {m} = αB '' post RB {m'} := by
+    αB '' exImg RB {m} = αB '' exImg RB {m'} := by
   intro h
   have := h 0 (by simp [DAB]) 1 (by simp [DAB]) rfl
-  have h2 : (2 : Fin 3) ∈ αB '' post RB {1} := ⟨3, ⟨1, rfl, Or.inr ⟨rfl, Or.inr rfl⟩⟩, rfl⟩
+  have h2 : (2 : Fin 3) ∈ αB '' exImg RB {1} := ⟨3, ⟨1, rfl, Or.inr ⟨rfl, Or.inr rfl⟩⟩, rfl⟩
   rw [← this] at h2
   obtain ⟨x, ⟨m, hm, hr⟩, hx⟩ := h2
   rw [Set.mem_singleton_iff] at hm; subst hm
@@ -150,43 +134,14 @@ theorem exB_recognized : ∀ y, Recognizes {2, 3} αB (fun m => ObsAB m y) := by
   rcases hm with rfl | rfl <;> rcases hm' with rfl | rfl <;>
     first | exact Iff.rfl | exact absurd hα (by decide)
 
-theorem exB_post_sub : post RB DAB ⊆ {2, 3} := by
+theorem exB_post_sub : exImg RB DAB ⊆ {2, 3} := by
   rintro m' ⟨m, hm, hr⟩
   simp only [DAB, Set.mem_insert_iff, Set.mem_singleton_iff] at hm ⊢
   rcases hm with rfl | rfl <;> simp only [RB] at hr <;> omega
 
 end ViewFilter
 
-/-! ## 2. Bertsekas–Rhodes energy case: the exact set already encodes `δ²` -/
-
-/-- With a known (data-independent) scale `σ > 0`, the nonempty sublevel set
-`{ξ | (ξ - c)² / σ + d ≤ 1}` determines both its centre `c` and the offset `d`.  In B–R's energy
-case `X(t|t) = {ξ | (ξ - x̂)ᵀ Σ⁻¹ (ξ - x̂) ≤ 1 - δ²}` with `Σ(t)` precomputable from the Riccati
-equation, so the set (with the clock) recovers `(x̂, δ²)`; one-dimensional instance. -/
-theorem sublevel_determines {σ c d c' d' : ℝ} (hσ : 0 < σ) (hd : d ≤ 1) (hd' : d' ≤ 1)
-    (h : {ξ : ℝ | (ξ - c) ^ 2 / σ + d ≤ 1} = {ξ : ℝ | (ξ - c') ^ 2 / σ + d' ≤ 1}) :
-    c = c' ∧ d = d' := by
-  have key : ∀ c d : ℝ, d ≤ 1 → {ξ : ℝ | (ξ - c) ^ 2 / σ + d ≤ 1} =
-      Set.Icc (c - √(σ * (1 - d))) (c + √(σ * (1 - d))) := by
-    intro c d hd
-    have hs : 0 ≤ σ * (1 - d) := mul_nonneg hσ.le (by linarith)
-    ext ξ
-    simp only [Set.mem_ofPred_eq, Set.mem_Icc]
-    have e : (ξ - c) ^ 2 / σ + d ≤ 1 ↔ (ξ - c) ^ 2 ≤ σ * (1 - d) := by
-      rw [div_add' _ _ _ hσ.ne', div_le_one hσ]; constructor <;> intro <;> nlinarith
-    rw [e, Real.sq_le hs]; constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
-  rw [key c d hd, key c' d' hd'] at h
-  have hle : c - √(σ * (1 - d)) ≤ c + √(σ * (1 - d)) := by
-    have := Real.sqrt_nonneg (σ * (1 - d)); linarith
-  obtain ⟨e1, e2⟩ := (Set.Icc_eq_Icc_iff hle).1 h
-  have hc : c = c' := by linarith
-  refine ⟨hc, ?_⟩
-  have hr : √(σ * (1 - d)) = √(σ * (1 - d')) := by linarith
-  rw [Real.sqrt_inj (mul_nonneg hσ.le (by linarith)) (mul_nonneg hσ.le (by linarith))] at hr
-  have := mul_left_cancel₀ hσ.ne' hr
-  linarith
-
-/-! ## 3. Exterior resolution and interface factorization without amalgamation -/
+/-! ## 2. Exterior resolution and interface factorization without amalgamation -/
 
 section Zigzag
 
@@ -197,18 +152,10 @@ def IfaceFactor (S : PreSurgery Γ X Y I) {A : Type} (q : X → A) : Prop :=
 
 theorem const_of_eqvGen (S : PreSurgery Γ X Y I) {A : Type} (q : X → A)
     (hres : Resolves Γ S.out (q ∘ S.ins)) {a b : M} (h : Relation.EqvGen (Surgery.Zigzag.Link S) a b) :
-    q (S.ins a) = q (S.ins b) := by
-  induction h with
-  | rel a b hl =>
-    obtain ⟨ha, hb, hi | ho⟩ := hl
-    · rw [hi]
-    · exact hres a ha b hb ho
-  | refl => rfl
-  | symm _ _ _ ih => exact ih.symm
-  | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
+    q (S.ins a) = q (S.ins b) :=
+  Language.Identifications.eq_of_eqvGen (f := q ∘ S.ins)
+    (fun a b ⟨ha, hb, e⟩ => e.elim (congrArg q) (hres a ha b hb)) h
 
-/-- **Exact condition for the converse.**  For every inside target, exterior resolution implies
-interface factorization iff matching interface values are zigzag-connected. -/
 theorem iface_converse_iff_zigzag (S : PreSurgery Γ X Y I) :
     (∀ q : X → Prop, Resolves Γ S.out (q ∘ S.ins) → IfaceFactor S q) ↔ Surgery.Zigzag.Zigzag S := by
   constructor
@@ -230,12 +177,10 @@ theorem iface_converse_iff_zigzag (S : PreSurgery Γ X Y I) :
   · intro hz q hres m hm m' hm' hι
     exact const_of_eqvGen S q hres (hz m hm m' hm' hι)
 
-/-- The same condition gives the converse for targets of any type. -/
 theorem iface_of_resolves_zigzag (S : PreSurgery Γ X Y I) (hz : Surgery.Zigzag.Zigzag S) {A : Type}
     (q : X → A) (hres : Resolves Γ S.out (q ∘ S.ins)) : IfaceFactor S q :=
   fun m hm m' hm' hι => const_of_eqvGen S q hres (hz m hm m' hm' hι)
 
-/-- `Amalg` gives a zigzag of length two. -/
 theorem amalg_zigzag (S : PreSurgery Γ X Y I) (hA : Amalg S) : Surgery.Zigzag.Zigzag S := by
   intro m hm m' hm' hι
   obtain ⟨m'', hm'', e1, e2⟩ := hA m hm m' hm' (hι.trans (S.compat m' hm'))
@@ -270,14 +215,12 @@ theorem ell_not_amalg : ¬ Amalg ellS := by
   simp only [ell, Set.mem_insert_iff, Set.mem_singleton_iff] at hm
   rcases hm with rfl | rfl | rfl <;> simp_all
 
-/-- Hence on `ell` exterior resolution of an inside target is exactly interface factorization
-(both sides say "the target is constant"), while `Amalg` fails. -/
 theorem ell_converse_without_amalg :
     (∀ {A : Type} (q : Bool → A), Resolves ell ellS.out (q ∘ ellS.ins) → IfaceFactor ellS q) ∧
       ¬ Amalg ellS :=
   ⟨fun q h => iface_of_resolves_zigzag ellS ell_zigzag q h, ell_not_amalg⟩
 
-/-! ## 4. PRR (2022) Definition 3: the competing state must be restricted to the neighbourhood
+/-! ## 3. PRR (2022) Definition 3: the competing state must be restricted to the neighbourhood
 
 `ẋ = 0`, so the flow is the identity and the output trajectory from `x` is the constant `x²`. -/
 

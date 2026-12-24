@@ -1,27 +1,24 @@
 import CascadeMemory.Withdrawal.Partners.Limits
 
 /-!
-# A008 / B020: total left sides — refinement is union-closure plus `univ`
+# Total left sides: refinement is union-closure plus `univ`
 
-Research Lean (B020 formalizer-2). Answers the open question of `ft486vyz` §4: for total left
-sides (`∀ u, ∃ t, L u t`) on a nonempty reading type, agreement of hitting profiles on `𝒮`
-forces agreement on `𝒮'` iff every `S' ∈ 𝒮'` is a union of members of `𝒮` or is `univ`.
-Sufficiency is `Cascade.Withdrawal.Partners.Limits.total_univ_free` with
-`profileEq_of_subset_unionClosure`; necessity reuses the witness of
-`Cascade.Withdrawal.Partners.mem_unionClosure_of_forall` (fibres `{t} ∪ Sᶜ` and `Sᶜ`), which are
-total exactly when `S ≠ univ`.
+For total left sides (`∀ u, ∃ t, L u t`) on a nonempty reading type, agreement of hitting profiles on `𝒮` forces
+agreement on `𝒮'` iff every `S' ∈ 𝒮'` is a union of members of `𝒮` or is `univ` (`profileEq_imp_iff_total`), that is,
+a union of members of `𝒮` and `univ` (`mem_unionClosure_insert_univ_iff`).  For
+arbitrary relations `univ` is not forced, and for total ones a proper subset need not be (`total_needs_less`).
 -/
 
 namespace Cascade.Withdrawal.Partners.Total
 
 open Set Partners
+open FutureTests.Calculus (Hit hit_iff_covered)
 
 variable {U T : Type*}
 
 /-! A left side `L` is total when every reading relates to some interface value:
 `Relator.LeftTotal L`, that is `∀ u, ∃ t, L u t`. -/
 
-/-- Union-closure of `insert univ 𝒮` is union-closure of `𝒮` plus `univ`. -/
 theorem mem_unionClosure_insert_univ_iff {𝒮 : Set (Set T)} {S : Set T} :
     S ∈ UnionClosure (insert univ 𝒮) ↔ S ∈ UnionClosure 𝒮 ∨ S = univ := by
   constructor
@@ -38,45 +35,18 @@ theorem mem_unionClosure_insert_univ_iff {𝒮 : Set (Set T)} {S : Set T} :
     · exact ⟨F, hF.trans (subset_insert _ _), rfl⟩
     · exact ⟨{univ}, singleton_subset_iff.2 (mem_insert _ _), (sUnion_singleton _).symm⟩
 
-/-- **Necessity for total sides.** If equal profiles on `𝒮` force equal hits on `S` for every
-pair of total left sides on a nonempty `U`, then `S` is a union of members of `𝒮` or `univ`. -/
 theorem mem_unionClosure_or_univ_of_forall_total [Nonempty U] {𝒮 : Set (Set T)} {S : Set T}
     (h : ∀ L L' : U → T → Prop, Relator.LeftTotal L → Relator.LeftTotal L' → ProfileEq 𝒮 L L' →
       ∀ u, (Hits L u S ↔ Hits L' u S)) :
     S ∈ UnionClosure 𝒮 ∨ S = univ := by
-  by_cases hS : S = univ
-  · exact Or.inr hS
-  left
-  obtain ⟨s, hs⟩ : ∃ s, s ∉ S := by
-    by_contra hne
-    push_neg at hne
-    exact hS (eq_univ_of_forall hne)
-  refine ⟨{A | A ∈ 𝒮 ∧ A ⊆ S}, fun A hA => hA.1, ?_⟩
-  apply Set.Subset.antisymm
-  · intro t htS
-    by_contra hnot
-    obtain ⟨u0⟩ := ‹Nonempty U›
-    have key := h (fun _ x => x = t ∨ x ∉ S) (fun _ x => x ∉ S)
-      (fun _ => ⟨s, Or.inr hs⟩) (fun _ => ⟨s, hs⟩) ?_ u0
-    · obtain ⟨x, hxS, hx⟩ := key.1 ⟨t, htS, Or.inl rfl⟩
-      exact hx hxS
-    · intro u A hA
-      constructor
-      · rintro ⟨x, hxA, hx | hx⟩
-        · have htA : t ∈ A := hx ▸ hxA
-          by_contra hno
-          apply hnot
-          refine ⟨A, ⟨hA, fun y hyA => ?_⟩, htA⟩
-          by_contra hyS
-          exact hno ⟨y, hyA, hyS⟩
-        · exact ⟨x, hxA, hx⟩
-      · rintro ⟨x, hxA, hx⟩
-        exact ⟨x, hxA, Or.inr hx⟩
-  · exact Set.sUnion_subset fun A hA => hA.2
+  rw [← mem_unionClosure_insert_univ_iff, mem_unionClosure_iff_covered, ← hit_iff_covered]
+  intro D E e
+  have ne : D.Nonempty ↔ E.Nonempty := by simpa [Hit, Set.Nonempty] using e univ (mem_insert _ _)
+  by_cases hD : D.Nonempty
+  · exact h (fun _ => (· ∈ D)) (fun _ => (· ∈ E)) (fun _ => hD) (fun _ => ne.1 hD)
+      (fun _ A hA => e A (mem_insert_of_mem _ hA)) (Classical.arbitrary U)
+  · exact iff_of_false (fun ⟨x, hx, _⟩ => hD ⟨x, hx⟩) fun ⟨x, hx, _⟩ => hD (ne.2 ⟨x, hx⟩)
 
-/-- **Total left sides: refinement is union-closure plus `univ`.** On a nonempty reading type,
-agreement on `𝒮` forces agreement on `𝒮'` for every pair of total left sides iff every member
-of `𝒮'` lies in `UnionClosure 𝒮` or is `univ`. -/
 theorem profileEq_imp_iff_total [Nonempty U] (𝒮 𝒮' : Set (Set T)) :
     (∀ L L' : U → T → Prop, Relator.LeftTotal L → Relator.LeftTotal L' → ProfileEq 𝒮 L L' →
         ProfileEq 𝒮' L L') ↔
@@ -91,18 +61,6 @@ theorem profileEq_imp_iff_total [Nonempty U] (𝒮 𝒮' : Set (Set T)) :
     intro S' hS'
     exact mem_unionClosure_insert_univ_iff.2 (h S' hS')
 
-/-- The same criterion, as inclusion in the union-closure of `insert univ 𝒮`. -/
-theorem profileEq_imp_iff_total_subset [Nonempty U] (𝒮 𝒮' : Set (Set T)) :
-    (∀ L L' : U → T → Prop, Relator.LeftTotal L → Relator.LeftTotal L' → ProfileEq 𝒮 L L' →
-        ProfileEq 𝒮' L L') ↔
-      𝒮' ⊆ UnionClosure (insert univ 𝒮) := by
-  rw [profileEq_imp_iff_total]
-  exact ⟨fun h S hS => mem_unionClosure_insert_univ_iff.2 (h S hS),
-    fun h S hS => mem_unionClosure_insert_univ_iff.1 (h hS)⟩
-
-/-- **Boundary / separation.** On `Bool` with `𝒮 = ∅`: total sides agreeing on `∅` (always)
-agree on `univ`, though `univ ∉ UnionClosure ∅`; for arbitrary relations they do not
-(fibres `univ` and `∅`); and totality does not buy a proper set (`{true}` still fails). -/
 theorem total_needs_less :
     (∀ L L' : Unit → Bool → Prop, Relator.LeftTotal L → Relator.LeftTotal L' → ProfileEq ∅ L L' →
         ProfileEq {univ} L L') ∧
@@ -121,7 +79,7 @@ theorem total_needs_less :
   · intro h
     have := h (fun _ _ => True) (fun _ _ => False) (by intro u S hS; exact absurd hS id)
       () univ rfl
-    simp [Hits] at this
+    simp [Hit] at this
   · intro h
     have := (profileEq_imp_iff_total _ _).1 h {true} rfl
     rcases this with hm | he

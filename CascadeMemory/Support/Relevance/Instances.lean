@@ -2,20 +2,25 @@ import CascadeMemory.Support.Relevance.QuestionRelevance
 import Cascade.Observation
 
 /-!
-# B003 Target B — the "Needs proving" list of record
-2026-12-08-reading-determining-and-warranting-three-relations-of-a
+# Reading, determining and warranting in small examples
 
-Research Lean (not adopted), commission B003, participant formalizer-1.  Stated with the
-`B1B90.Relevance` definitions (verbatim copy of exp:c995f8e5 `Research/B1B90/Relevance.lean`,
-sha256 88b8268c…, placed at the same path in this workspace) and, for warrant, the adopted
-`Cascade.Answer.Field` / `Cascade.Family.restrict`.
+`J` determines `f` on `D` exactly when the reading of the coordinates in `J` resolves `f`
+(`determines_iff_resolves`, `Cascade.Observation.Resolves`).  Determining passes to smaller families
+(`determines_anti`), so a flip inside `D` lies in every set that determines `f` on a larger family, in particular in
+every set that `f` reads.  Relevance does not pass either way: restricting the family can remove it and can create it
+(`Examples.NonMono`).
+
+* `Examples.Xor2`: both coordinates of the exclusive or are flips, and no value of either warrants an answer.
+* `Examples.And2`: one value of a coordinate warrants an answer, and the coordinate does not determine the question.
+* `Examples.QPrime`: a correlation may be put into the family or into the question, with different flips.
+* `menu_transfer`, `Examples.Menu`: a set of observations determines a question iff the corresponding coordinates
+  determine it on the image family, and the minimal determining sets can be several, incomparable and of different
+  sizes.
 -/
 
 namespace Cascade.Support.Relevance.Instances
 
 open Relevance Cascade.Observation Cascade.Family
-
-/-! ## Bridge: `Determines` is the adopted `Resolves` of the `J`-coordinates -/
 
 theorem determines_iff_resolves {ι β γ : Type} (D : Set (ι → β)) (f : (ι → β) → γ) (J : Set ι) :
     Determines D f J ↔ Resolves D (fun x (j : J) => x j) f := by
@@ -25,24 +30,14 @@ theorem determines_iff_resolves {ι β γ : Type} (D : Set (ι → β)) (f : (ι
   · intro h x hx y hy hJ
     exact h x hx y hy (funext fun j => hJ j j.2)
 
-/-! ## The lemma: R1 ⇒ R2, and flips lie in every read set -/
-
-/-- A set determining `f` on `M` determines it on every `D ⊆ M`. -/
 theorem determines_anti {ι β γ : Type} {M D : Set (ι → β)} {f : (ι → β) → γ} {J : Set ι}
     (h : Determines M f J) (hD : D ⊆ M) : Determines D f J :=
   fun x hx y hy hJ => h x (hD hx) y (hD hy) hJ
 
-/-! **Flip inside `D` ⇒ in every set determining `f` on any `M ⊇ D`**:
-`flip_mem_of_determines (determines_anti h hD) hi`.  In particular every read set, i.e. every set
-determining `f` on the full product: -/
-
-theorem flip_mem_read_set {ι β γ : Type} {D : Set (ι → β)} {f : (ι → β) → γ}
-    {E : Set ι} (h : Determines Set.univ f E) {i : ι} (hi : Flip D f i) : i ∈ E :=
-  flip_mem_of_determines (determines_anti h (Set.subset_univ D)) hi
-
-/-! ## Example 2: XOR on Bool² -/
-
 end Cascade.Support.Relevance.Instances
+
+/-! ## Exclusive or on `Bool²` -/
+
 namespace Cascade.Support.Relevance.Examples.Xor2
 open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
@@ -65,18 +60,15 @@ theorem not_det_single (i : Fin 2) : ¬ Determines Set.univ f {i} := by
 
 theorem det_univ : Determines Set.univ f Set.univ := determines_univ
 
-/-- The unique minimal determining set is `{0, 1}` (= `univ`). -/
 theorem minDet_iff (S : Set (Fin 2)) : MinDet Set.univ Xor2.f S ↔ S = Set.univ := by
   rw [(product (f := Xor2.f) (0 : Fin 2)).2.2.2 S]
   have : {j : Fin 2 | Flip Set.univ Xor2.f j} = Set.univ :=
     Set.eq_univ_of_forall fun j => flip_both j
   rw [this]
 
-/-- Both coordinates single-flip essential (and relevant). -/
 theorem essential (i : Fin 2) : Flip Set.univ f i ∧ PRelevant Set.univ f i :=
   ⟨flip_both i, (product i).1.2 (flip_both i)⟩
 
-/-- No value of a single coordinate warrants anything: fixing `x i = a` leaves both answers. -/
 theorem no_warrant (i : Fin 2) (a : Bool) :
     Cascade.Answer.Field (restrict Set.univ fun x : Fin 2 → Bool => x i = a) f = Set.univ := by
   apply Set.eq_univ_of_forall
@@ -89,7 +81,7 @@ theorem no_warrant (i : Fin 2) (a : Bool) :
 
 end Cascade.Support.Relevance.Examples.Xor2
 
-/-! ## Example 3: AND on Bool² -/
+/-! ## Conjunction on `Bool²` -/
 
 namespace Cascade.Support.Relevance.Examples.And2
 open Cascade.Support.Relevance Cascade.Observation Cascade.Family
@@ -108,7 +100,6 @@ theorem not_det_1 : ¬ Determines Set.univ f {1} := by
     rw [Set.mem_singleton_iff] at hi; subst hi; rfl)
   exact absurd this (by decide)
 
-/-- The outcome `x 0 = false` warrants `false`. -/
 theorem warrant_false :
     Cascade.Answer.Field (restrict Set.univ fun x : Fin 2 → Bool => x 0 = false) f = {false} := by
   ext r
@@ -118,14 +109,12 @@ theorem warrant_false :
   · rintro rfl
     exact ⟨![false, false], ⟨trivial, rfl⟩, rfl⟩
 
-/-- The outcome `x 0 = true` warrants nothing. -/
 theorem no_warrant_true :
     Cascade.Answer.Field (restrict Set.univ fun x : Fin 2 → Bool => x 0 = true) f = Set.univ := by
   apply Set.eq_univ_of_forall
   intro r
   exact ⟨![true, r], ⟨trivial, rfl⟩, by cases r <;> rfl⟩
 
-/-- Example 3 assembled: neither coordinate determines; one outcome warrants, the other does not. -/
 theorem warrant_without_determination :
     ¬ Determines Set.univ f {0} ∧ ¬ Determines Set.univ f {1} ∧
     Cascade.Answer.Field (restrict Set.univ fun x : Fin 2 → Bool => x 0 = false) f = {false} ∧
@@ -134,7 +123,7 @@ theorem warrant_without_determination :
 
 end Cascade.Support.Relevance.Examples.And2
 
-/-! ## Example 6: correlation in the family versus in the question -/
+/-! ## Correlation in the family versus in the question -/
 
 namespace Cascade.Support.Relevance.Examples.QPrime
 open Cascade.Support.Relevance Cascade.Observation Cascade.Family
@@ -154,8 +143,6 @@ theorem flip_both (i : Fin 2) : Flip Set.univ q' i := by
   · exact ⟨![false, false], trivial, ![false, true], trivial,
       fun j hj => by fin_cases j <;> simp_all, by decide⟩
 
-/-- Example 6: on `{00, 11}` the first bit has no essential coordinate; on the full product `q'`
-(the correlation moved into the question) has both coordinates essential. -/
 theorem family_vs_question :
     (∀ i, ¬ Flip CorrelatedFamily.DD CorrelatedFamily.ff i) ∧ (∀ i, Flip Set.univ q' i) :=
   ⟨CorrelatedFamily.separation.1, fun i => flip_both i⟩
@@ -164,11 +151,8 @@ end Cascade.Support.Relevance.Examples.QPrime
 namespace Cascade.Support.Relevance.Instances
 open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
-/-! ## Example 4(b): menu `{x, y, x XOR y}` and the image-family transfer -/
+/-! ## The menu `{x, y, x XOR y}`, and transfer to the image family -/
 
-/-- **Image-family transfer** (generic): a menu `φ : M → (κ → β)` of observations; `J ⊆ κ`
-determines `q` on `Γ` (members agreeing on the `J`-observations agree on `q`) iff the `J`-coordinates
-determine `g` on the image family `φ '' Γ`, whenever `q = g ∘ φ` on `Γ`. -/
 theorem menu_transfer {M κ β γ : Type} (Γ : Set M) (φ : M → κ → β) (q : M → γ)
     (g : (κ → β) → γ) (hg : ∀ m ∈ Γ, q m = g (φ m)) (J : Set κ) :
     (∀ x ∈ Γ, ∀ y ∈ Γ, (∀ j ∈ J, φ x j = φ y j) → q x = q y) ↔ Determines (φ '' Γ) g J := by
@@ -179,16 +163,6 @@ theorem menu_transfer {M κ β γ : Type} (Γ : Set M) (φ : M → κ → β) (q
   · intro h x hx y hy hJ
     rw [hg x hx, hg y hy]
     exact h _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hJ
-
-/-- The menu form is also the adopted `Resolves` of the `J`-part of the menu. -/
-theorem menu_iff_resolves {M κ β γ : Type} (Γ : Set M) (φ : M → κ → β) (q : M → γ) (J : Set κ) :
-    (∀ x ∈ Γ, ∀ y ∈ Γ, (∀ j ∈ J, φ x j = φ y j) → q x = q y) ↔
-      Resolves Γ (fun m (j : J) => φ m j) q := by
-  constructor
-  · intro h x hx y hy he
-    exact h x hx y hy fun j hj => congrFun he ⟨j, hj⟩
-  · intro h x hx y hy hJ
-    exact h x hx y hy (funext fun j => hJ j j.2)
 
 end Cascade.Support.Relevance.Instances
 namespace Cascade.Support.Relevance.Examples.Menu
@@ -223,14 +197,12 @@ theorem det_01 : Determines Img g {0, 1} := by
   change z 2 = w 2
   rw [hz, hw, h 0 (by simp), h 1 (by simp)]
 
-/-- `z = 000`, `w = 011`: agree at `0`, differ in `g`. -/
 theorem not_det_0 : ¬ Determines Img g {0} := by
   intro h
   have := h ![false, false, false] rfl ![false, true, true] rfl
     (fun i hi => by rw [Set.mem_singleton_iff] at hi; subst hi; rfl)
   exact absurd this (by decide)
 
-/-- `z = 000`, `w = 101`: agree at `1`, differ in `g`. -/
 theorem not_det_1 : ¬ Determines Img g {1} := by
   intro h
   have := h ![false, false, false] rfl ![true, false, true] rfl
@@ -267,7 +239,6 @@ theorem minDet_01 : MinDet Img g {0, 1} := by
     · exact absurd hj h0
     · rfl
 
-/-- `{0, 2}` determines but is not minimal. -/
 theorem not_minDet_02 : Determines Img g {0, 2} ∧ ¬ MinDet Img g {0, 2} := by
   refine ⟨det_2.mono (by simp), fun h => h.2 {2} ?_ det_2⟩
   refine ⟨by simp, fun hs => ?_⟩
@@ -281,7 +252,6 @@ theorem incomparable : ¬ ({2} : Set (Fin 3)) ⊆ {0, 1} ∧ ¬ ({0, 1} : Set (F
   · have := h (show (0 : Fin 3) ∈ ({0, 1} : Set (Fin 3)) by simp)
     exact absurd this (by decide)
 
-/-- The image family is not graft-closed. -/
 theorem not_graftClosed : ¬ GraftClosed Img := by
   intro h
   have := h ![false, false, false] rfl ![true, false, true] rfl 0
@@ -289,9 +259,6 @@ theorem not_graftClosed : ¬ GraftClosed Img := by
   revert this
   decide
 
-/-- Example 4(b) assembled on the base `Bool²`, via the transfer: the menu collections `{x XOR y}` and
-`{x, y}` both determine `XOR` on `Bool²`, and their image-family counterparts are incomparable minimal
-determining sets of different sizes; `{x, x XOR y}` determines but is not minimal. -/
 theorem menu_example :
     (∀ J : Set (Fin 3),
       (∀ x ∈ (Set.univ : Set (Fin 2 → Bool)), ∀ y ∈ (Set.univ : Set (Fin 2 → Bool)),
@@ -304,14 +271,11 @@ theorem menu_example :
 
 end Cascade.Support.Relevance.Examples.Menu
 
-/-! ## The two non-monotonicity witnesses (restricting `Bool²` to `{00, 11}`) -/
+/-! ## Relevance is not monotone in the family (restricting `Bool²` to `{00, 11}`) -/
 
 namespace Cascade.Support.Relevance.Examples.NonMono
 open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
-/-- (i) Restriction makes XOR constant: on `Bool²` both coordinates are relevant and `{0,1}` is the
-unique minimal determining set; on `{00, 11}` the empty set determines (so is the unique minimal
-determining set) and neither coordinate stays relevant. -/
 theorem xor_loses_relevance :
     (∀ i, PRelevant Set.univ Xor2.f i) ∧ (∀ S, MinDet Set.univ Xor2.f S ↔ S = Set.univ) ∧
     Determines CorrelatedFamily.DD Xor2.f ∅ ∧ (∀ S, MinDet CorrelatedFamily.DD Xor2.f S ↔ S = ∅) ∧
@@ -334,8 +298,6 @@ theorem xor_loses_relevance :
   rw [(hmin S).1 hS] at hi
   exact hi
 
-/-- (ii) The same restriction makes coordinate `1` relevant to the first bit, which it is not on
-`Bool²`. -/
 theorem first_bit_gains_relevance :
     ¬ PRelevant Set.univ CorrelatedFamily.ff 1 ∧ PRelevant CorrelatedFamily.DD CorrelatedFamily.ff 1 := by
   refine ⟨fun h => ?_, CorrelatedFamily.separation.2.1 1⟩

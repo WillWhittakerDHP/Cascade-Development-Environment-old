@@ -1,30 +1,32 @@
 import CascadeMemory.Language.ConsequenceSystems.Exchange
 
 /-!
-# Critic notes on `Cascade.Language.ConsequenceSystems` (B034, critic-1)
+# Limits of the transfer theorems for exchange and anti-exchange
 
-1. Loop artifact: with ordered pairs, identification puts every loop in `cl ∅`, while
-   `Reach.cl` (TransGen) and the lower closure `lowerClosure` (requirement) put nothing there.  Hence *no* map satisfying the
-   elementwise iff exists from identification on any nonempty handle type into either:
-   the three-handle / triangle / anti-exchange hypotheses are not needed for the stated
-   non-embedding theorems.
-2. With reflexive reachability (`ReflTransGen`, the law that `Cascade.Form.Graph.DirectedReach`
-   recovers by observation), loops do lie in `cl ∅`; the triangle obstruction is then the operative
-   one, and it still holds.
-3. Exchange transfers backward along any iff-map; anti-exchange does not without injectivity.
-4. Exchange is not an invariant of the closed-set lattice (four closed sets, Boolean shape,
-   exchange fails); but a 3-chain of closed sets does rule exchange out.
-5. Every requirement system (any preorder) is triangle-free; reachability has singleton
-   principal closures, so no requirement with a strict instance embeds elementwise into it.
-6. After contraction by one arc, reachability has a triangle (in the card's sense).
-7. Words of length ≤ 2 already reflect neither exchange nor anti-exchange.
+1. No map satisfies the elementwise iff from a system with a fact in `cl ∅` into one with `cl' ∅ = ∅`
+   (`no_map_of_cl_empty`).  Identification puts every loop in `cl ∅`, while `Reach.cl` (`TransGen`) and `lowerClosure`
+   (requirement) put nothing there; hence from identification on any nonempty handle type no map, injective or not,
+   satisfies the iff into either (`no_map_ident_reach_one`, `no_map_ident_require_one`).
+2. With reflexive reachability (`ReflTransGen`) loops do lie in `cl ∅`.  It has no triangles (`ReachR.no_triangle`).
+3. Exchange transfers backward along any iff-map (`exchange_of_iff`); anti-exchange does not without injectivity
+   (`antiExchange_needs_inj`).
+4. Exchange is not determined by the order of the closed sets: `sq` fails it, and its four closed sets are ordered by
+   inclusion like those of the free system on two facts (`sq_closed`, `sq_not_exchange`).  It
+   fails whenever the closed sets form a chain of three (`not_exchange_of_three_chain`).
+5. Every requirement system (any preorder) is triangle-free (`Require.no_triangle`).  In reachability the closure of one
+   arc is that arc (`Reach.cl_singleton`), so no requirement system with `b ≤ a`, `b ≠ a` embeds elementwise into it
+   (`no_embedding_require_reach`).
+6. After contraction by one arc, reachability has a triangle (`contr_triangle`).
+7. The principal lower sets are words that represent requirement on any preorder in a free system
+   (`Require.wordRep_free`).  On two facts they have at most two letters, and requirement fails exchange
+   (`not_exchange_require_fin2`).
 -/
 
 namespace Cascade.Language.ConsequenceSystems
 
 open Set Function Relation ConsequenceSystems
 
-/-! ## 1. The loop artifact -/
+/-! ## 1. Loops -/
 
 theorem Reach.cl_empty {W : Type*} : Reach.cl (∅ : Set (W × W)) = ∅ := by
   ext ⟨x, y⟩
@@ -36,23 +38,21 @@ theorem Reach.cl_empty {W : Type*} : Reach.cl (∅ : Set (W × W)) = ∅ := by
 theorem Ident.loop_mem_cl_empty {V : Type*} (a : V) : (a, a) ∈ Ident.cl (∅ : Set (V × V)) :=
   (EqvGen.refl a : EqvGen _ a a)
 
-/-- One handle suffices: no map at all satisfies the elementwise iff from identification
-into reachability (TransGen).  No triangle, no three distinct handles. -/
+theorem no_map_of_cl_empty {E F : Type*} {cl : Set E → Set E} {cl' : Set F → Set F} {e : E} (he : e ∈ cl ∅)
+    (h0 : cl' ∅ = ∅) (φ : E → F) : ¬ ∀ (S : Set E) (e : E), e ∈ cl S ↔ φ e ∈ cl' (φ '' S) := fun hφ => by
+  simpa [h0] using (hφ ∅ e).1 he
+
 theorem no_map_ident_reach_one {V W : Type*} (a : V) (φ : V × V → W × W)
     (hφ : ∀ (S : Set (V × V)) (e : V × V), e ∈ Ident.cl S ↔ φ e ∈ Reach.cl (φ '' S)) :
-    False := by
-  have := (hφ ∅ (a, a)).1 (Ident.loop_mem_cl_empty a)
-  rw [image_empty, Reach.cl_empty] at this
-  exact this
+    False :=
+  no_map_of_cl_empty (Ident.loop_mem_cl_empty a) Reach.cl_empty φ hφ
 
-/-- Likewise into any requirement system (any preorder, not only partial orders). -/
 theorem no_map_ident_require_one {V W : Type*} [Preorder W] (a : V) (φ : V × V → W)
     (hφ : ∀ (S : Set (V × V)) (e : V × V), e ∈ Ident.cl S ↔ φ e ∈ (lowerClosure (φ '' S) : Set W)) :
-    False := by
-  obtain ⟨s, hs, -⟩ := (hφ ∅ (a, a)).1 (Ident.loop_mem_cl_empty a)
-  simp at hs
+    False :=
+  no_map_of_cl_empty (cl' := fun S => (lowerClosure S : Set W)) (Ident.loop_mem_cl_empty a) (by simp) φ hφ
 
-/-! ## 2. Reflexive reachability: the triangle obstruction is the real one -/
+/-! ## 2. Reflexive reachability -/
 
 namespace ReachR
 
@@ -69,7 +69,6 @@ theorem mem_iff {S : Set (V × V)} {x y : V} (hxy : x ≠ y) :
   rw [reflTransGen_iff_eq_or_transGen]
   exact ⟨fun h => h.resolve_left (Ne.symm hxy), Or.inr⟩
 
-/-- Loops in the generators do not help between distinct vertices. -/
 theorem drop_loop {S : Set (V × V)} {u x y : V}
     (h : TransGen (pairRel (insert (u, u) S)) x y) : ReflTransGen (pairRel S) x y := by
   induction h with
@@ -96,25 +95,9 @@ theorem no_triangle (e f g : V × V) : ¬ Triangle (cl (V := V)) e f g := by
   · rw [mem_iff hf] at h4
     exact Reach.no_triangle_aux h1 h2 h3 h4
 
-/-- Three-handle identification has no elementwise translation into reflexive
-reachability; here `cl ∅` agrees (loops on both sides) and the triangle does the work. -/
-theorem no_map_ident_reachR {V W : Type*} {a b c : V} (hab : a ≠ b) (hbc : b ≠ c)
-    (hac : a ≠ c) (φ : V × V → W × W)
-    (hφ : ∀ (S : Set (V × V)) (e : V × V), e ∈ Ident.cl S ↔ φ e ∈ cl (φ '' S)) : False :=
-  no_triangle _ _ _ (triangle_map φ hφ (Ident.triangle hab hbc hac))
-
 end ReachR
 
 /-! ## 3. Injectivity and the transfer theorems -/
-
-/-- Exchange transfers backward along any map satisfying the iff (no injectivity). -/
-theorem exchange_of_iff {E E' : Type*} {cl : Set E → Set E} {cl' : Set E' → Set E'}
-    (φ : E → E') (hφ : ∀ (S : Set E) (e : E), e ∈ cl S ↔ φ e ∈ cl' (φ '' S))
-    (h : Exchange cl') : Exchange cl := by
-  intro S e f hf hfS
-  rw [hφ, image_insert_eq] at hf ⊢
-  rw [hφ] at hfS
-  exact h _ _ _ hf hfS
 
 open Classical in
 /-- The parallel pair on `Bool`: everything follows from any nonempty set. -/
@@ -125,8 +108,6 @@ theorem not_antiExchange_par : ¬ AntiExchange par := by
   refine h ∅ true false (by decide) (by simp [par]) (by simp [par]) (by simp [par]) ?_
   simp [par]
 
-/-- Without injectivity anti-exchange does not transfer: the parallel pair maps onto the
-free system on one point (which has anti-exchange), satisfying the elementwise iff. -/
 theorem antiExchange_needs_inj :
     (∀ (S : Set Bool) (e : Bool), e ∈ par S ↔ (fun _ => ()) e ∈ free Unit ((fun _ => ()) '' S))
     ∧ AntiExchange (free Unit) ∧ ¬ AntiExchange par := by
@@ -140,7 +121,6 @@ theorem antiExchange_needs_inj :
 
 /-! ## 4. Exchange and the lattice of closed sets -/
 
-/-- With exchange, the closure of a single non-trivial fact covers `cl ∅`. -/
 theorem atom_of_exchange {E : Type*} {cl : Set E → Set E} (hcl : IsConsequence cl)
     (hx : Exchange cl) {x : E} (_hx0 : x ∉ cl ∅) {C : Set E} (hC : cl C = C)
     (h0 : cl ∅ ⊆ C) (h1 : C ⊆ cl {x}) : C = cl ∅ ∨ C = cl {x} := by
@@ -156,8 +136,6 @@ theorem atom_of_exchange {E : Type*} {cl : Set E → Set E} (hcl : IsConsequence
     have hxC : x ∈ C := this (by simpa using hxy)
     rw [← hC]; exact hcl.mono (singleton_subset_iff.2 hxC)
 
-/-- A closure system whose closed sets form a three-element chain fails exchange: so the
-3-chain is *not* a witness that the lattice cannot see exchange. -/
 theorem not_exchange_of_three_chain {E : Type*} {cl : Set E → Set E} (hcl : IsConsequence cl)
     {A B C : Set E} (hAB : A ⊂ B) (hBC : B ⊂ C)
     (hall : ∀ D, cl D = D ↔ D = A ∨ D = B ∨ D = C) : ¬ Exchange cl := by
@@ -184,8 +162,7 @@ theorem not_exchange_of_three_chain {E : Type*} {cl : Set E → Set E} (hcl : Is
   · exact hBC.2 (le_of_eq (by rw [h, hclx]))
 
 open Classical in
-/-- Four closed sets `∅, {0}, {1}, univ` (the Boolean square, the closed-set lattice of the
-free system on two facts), yet exchange fails: fact `2` is equivalent to the pair. -/
+/-- Four closed sets `∅, {0}, {1}, univ`: fact `2` is equivalent to the pair `0`, `1`. -/
 noncomputable def sq (S : Set (Fin 3)) : Set (Fin 3) := if 2 ∈ S ∨ (0 ∈ S ∧ 1 ∈ S) then univ else S
 
 theorem sq_isConsequence : IsConsequence sq where
@@ -249,9 +226,6 @@ theorem Reach.cl_singleton {W : Type*} (p : W × W) : Reach.cl ({p} : Set (W × 
   · intro h
     exact Reach.isConsequence.ext _ h
 
-/-- Any map satisfying the elementwise iff into reachability identifies a fact with every
-fact it requires alone; so a requirement with `b < a` never embeds elementwise into
-reachability, triangle-free though it is. -/
 theorem no_embedding_require_reach {P : Type*} [Preorder P] {a b : P} (hba : b ≤ a)
     (hne : b ≠ a) (W : Type*) :
     IsEmpty (ElemEmbedding (fun S => (lowerClosure S : Set (P))) (Reach.cl (V := W))) := by
@@ -259,7 +233,7 @@ theorem no_embedding_require_reach {P : Type*} [Preorder P] {a b : P} (hba : b �
   have := (φ.iff {a} b).1 ⟨a, rfl, hba⟩
   rwa [image_singleton, Reach.cl_singleton, mem_singleton_iff] at this
 
-/-! ## 6. Triangles after contraction (Open 3) -/
+/-! ## 6. Triangles after contraction -/
 
 /-- Contracting reachability on `Fin 3` by the arc `2→1`. -/
 def contr (S : Set (Fin 3 × Fin 3)) : Set (Fin 3 × Fin 3) := Reach.cl (S ∪ {(2, 1)})
@@ -276,7 +250,6 @@ theorem contr_isConsequence : IsConsequence contr where
     · exact Reach.isConsequence.mono
         (union_subset_union_left _ (subset_union_left.trans (Reach.isConsequence.ext _)))
 
-/-- Granting `2→1`, the arcs `0→2`, `0→1`, `1→2` form a triangle. -/
 theorem contr_triangle : Triangle contr (0, 2) (0, 1) (1, 2) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · show TransGen _ 0 2
@@ -294,41 +267,11 @@ theorem contr_triangle : Triangle contr (0, 2) (0, 1) (1, 2) := by
     exact (TransGen.single (show pairRel _ (0 : Fin 3) 2 by simp [pairRel])).tail
       (show pairRel _ (2 : Fin 3) 1 by simp [pairRel])
 
-/-! ## 7. Short words reflect nothing -/
+/-! ## 7. Words for requirement -/
 
-/-- The one-way requirement `0 ≤ 1` on `Fin 2` (fails exchange) is word-represented in the
-free system with words of length at most two. -/
-theorem wordRep_require_free_short :
-    WordRep (fun S => (lowerClosure S : Set (Fin 2))) (free (Fin 2)) (fun e => if e = 0 then {0} else univ) := by
-  intro S e
-  show (∃ s ∈ S, e ≤ s) ↔ _
-  simp only [free]
-  fin_cases e
-  · simp only [Fin.zero_eta, Fin.isValue, ↓reduceIte, singleton_subset_iff, mem_iUnion₂]
-    constructor
-    · rintro ⟨s, hs, -⟩
-      refine ⟨s, hs, ?_⟩
-      split_ifs <;> simp
-    · rintro ⟨s, hs, -⟩
-      exact ⟨s, hs, Fin.zero_le _⟩
-  · simp only [Fin.mk_one, Fin.isValue, one_ne_zero, ↓reduceIte]
-    constructor
-    · rintro ⟨s, hs, h1s⟩
-      have : s = 1 := le_antisymm (Fin.le_last s) h1s
-      subst this
-      intro i _
-      simp only [mem_iUnion₂]
-      exact ⟨1, hs, by simp⟩
-    · intro h
-      have := h (mem_univ 1)
-      simp only [mem_iUnion₂] at this
-      obtain ⟨s, hs, hi⟩ := this
-      refine ⟨s, hs, ?_⟩
-      split_ifs at hi with h0
-      · simp at hi
-      · fin_cases s
-        · simp at h0
-        · exact le_rfl
+theorem Require.wordRep_free {P : Type*} [Preorder P] :
+    WordRep (fun S => (lowerClosure S : Set P)) (free P) Iic := fun S e =>
+  ⟨fun ⟨s, hs, h⟩ _ hx => mem_biUnion hs (hx.trans h), fun h => by simpa [free] using h (mem_Iic.2 (le_refl e))⟩
 
 theorem not_exchange_require_fin2 : ¬ Exchange (fun S => (lowerClosure S : Set (Fin 2))) :=
   Require.not_exchange (a := 1) (b := 0) (by decide) (by decide)

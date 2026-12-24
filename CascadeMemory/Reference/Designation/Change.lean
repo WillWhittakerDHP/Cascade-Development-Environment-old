@@ -1,59 +1,36 @@
 import Cascade.Answer.Field
-import Cascade.Family
+import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 import Mathlib.Data.Set.Image
 
 /-!
-# Physical change, corrected identification, reinterpretation and formed presents
+# Correction, replacement and formed presents
 
-**B3-A07 research module on locked N-r2.**  Nothing here is adopted.
+A case pairs a world with a designation of the handles through which claims were made.  On a socket whose occupant may
+be replaced, a correction of designations (`correct`) and a replacement give the same determined answer to whether two
+records concern the same body, and admit disjoint sets of worlds (`same_answer_different_change`).
 
-An inquiry's cases pair a physical **world** with a supplied **designation** of the handles through which
-claims were made.  Three different operations can change an answer.
-
-1. **Correction** changes designations and preserves the worlds the inquiry admits
-   (`correct_preserves_worlds`).  A **physical-change hypothesis** restricts the worlds.  **Reinterpretation**
-   changes the question and preserves the whole family.  On a socket whose occupant may be replaced, a
-   correction and a replacement can give the *same* determined answer to "do the two records concern the same
-   body?" while admitting disjoint sets of worlds (`same_answer_different_change`): the answer field does not
-   say which kind of change occurred; the world projection does.
-2. **An earlier assertion keeps its subject** only if its as-made designation is retained.  With separating
-   evidence, re-reading every assertion about a handle under a corrected designation preserves its content
-   exactly when the correction leaves that handle's designatum unchanged (`asMade_preserved_iff`).
-3. **Formed presents are a derived, input-relative carrier.**  For a coupled formation with admissible
-   conditions and an admissible response relation, the conditions underlying formed presents at an input are
-   exactly the admissible conditions with a successor (`formed_fst`); questions about the present condition
-   have, over formed presents, the field of the non-deadlocked conditions (`field_formed`), which equals the
-   field over all admissible conditions exactly when every realized answer is realized without deadlock
-   (`field_formed_eq_iff`).  A deadlocked admissible condition can carry an answer that no formed present has
-   (`deadlock_answer_lost`), and one condition family yields different formed carriers at different inputs
-   (`formed_depends_on_input`).  *Revised after criticism:* `Formed` is definitionally Book I §4.4's expansion
-   (`Presentations.Counterexamples.formed_eq_expand`), and `formed_fst` is `fst_image_expand`; these
-   results transfer the replay's `formed_iff_hasSucc` to Book I's expansion rather than introduce a
-   new carrier.  They clarify, but do not by themselves decide, the dependency order PA-B04/G01 asks
-   about.
+`Formed Adm Resp u` pairs an admissible condition with a response to the input `u`, which need not be admissible; it
+is the expansion `Cascade.Family.expand` (`Presentations.Counterexamples.formed_eq_expand`).  Its conditions are the
+admissible ones with a response (`formed_fst`, `formed_fst_eq_formedTo`).  A question about the condition has over
+formed presents the field of the admissible conditions with a response (`field_formed`), which is the field over all
+admissible conditions exactly when each answer given by one is given by one with a response (`field_formed_eq_iff`).
+An answer can be lost where a condition has no response (`deadlock_answer_lost`), and the field depends on the input
+(`formed_depends_on_input`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Reference.Designation.Change
 
-open Cascade.Answer Cascade.Family
+open Cascade.Answer
 
-/-! ## Three operations on an inquiry -/
+/-! ## Operations on an inquiry -/
 
 section Ops
-variable {W D A : Type}
+variable {W D : Type}
 
 /-- Apply a correction of designations. -/
 def correct (Γ : Set (W × D)) (f : D → D) : Set (W × D) := (fun p => (p.1, f p.2)) '' Γ
-
-/-- **A correction preserves the admitted worlds.** -/
-theorem correct_preserves_worlds (Γ : Set (W × D)) (f : D → D) : Prod.fst '' correct Γ f = Prod.fst '' Γ := by
-  rw [correct, Set.image_image]
-
-/-- A physical-change hypothesis restricts worlds and keeps designations where the world survives. -/
-theorem hypothesis_restricts_worlds (Γ : Set (W × D)) (h : W → Prop) :
-    Prod.fst '' restrict Γ (fun p => h p.1) ⊆ Prod.fst '' Γ := Set.image_mono fun _ hp => hp.1
 
 end Ops
 
@@ -73,14 +50,13 @@ def registered (w : SWorld) : SDesig := w
 /-- Do the two records concern the same body? -/
 def sameBody (p : SWorld × SDesig) : Bool := decide (p.2.1 = p.2.2)
 
-/-- **Replacement**: the occupant was replaced; records follow the socket registration. -/
+/-- The occupant was replaced, and each record concerns the occupant at its stage. -/
 def replaced : Set (SWorld × SDesig) := {p | p.1.1 ≠ p.1.2 ∧ p.2 = registered p.1}
 
-/-- **Correction**: no replacement, but the second record is corrected to concern the other body. -/
+/-- The occupant was not replaced, and the second record is corrected to concern the other body. -/
 def corrected : Set (SWorld × SDesig) :=
   correct {p | p.1.1 = p.1.2 ∧ p.2 = registered p.1} fun d => (d.1, d.1 + 1)
 
-/-- **The same answer from different changes.** -/
 theorem same_answer_different_change :
     Field replaced sameBody = {false} ∧ Field corrected sameBody = {false} ∧
       Disjoint (Prod.fst '' replaced) (Prod.fst '' corrected) := by
@@ -108,43 +84,19 @@ theorem same_answer_different_change :
 
 end Socket
 
-/-! ## Does an earlier assertion keep its subject? -/
-
-section AsMade
-variable {W H C : Type}
-
-/-- The content of an assertion "the attribute of what handle `h` concerns has value `v`" under a designation. -/
-def content (val : W → C → Bool) (d : H → C) (h : H) (v : Bool) (w : W) : Prop := val w (d h) = v
-
-/-- **Retaining the subject.**  Suppose the admitted worlds separate candidates.  Then every assertion about `h`
-has the same content under the as-made designation `d₀` and the corrected `d₁` exactly when the correction
-leaves `h`'s designatum unchanged. -/
-theorem asMade_preserved_iff (Γ : Set W) (val : W → C → Bool) (d₀ d₁ : H → C) (h : H)
-    (hsep : ∀ c c' : C, c ≠ c' → ∃ w ∈ Γ, val w c ≠ val w c') :
-    (∀ v, ∀ w ∈ Γ, content val d₀ h v w ↔ content val d₁ h v w) ↔ d₀ h = d₁ h := by
-  constructor
-  · intro hall
-    by_contra hne
-    obtain ⟨w, hw, hd⟩ := hsep _ _ hne
-    exact hd ((hall (val w (d₀ h)) w hw).1 rfl).symm
-  · intro he v w _
-    simp only [content, he]
-
-end AsMade
-
 /-! ## Formed presents and admissible conditions -/
 
 section Formation
 variable {C U A : Type}
 
-/-- Formed presents at input `u`: an admissible condition together with an admissible response. -/
+/-- Formed presents at input `u`: an admissible condition together with a response `Resp` allows it, which need not
+lie in `Adm`. -/
 def Formed (Adm : Set C) (Resp : C → U → C → Prop) (u : U) : Set (C × C) :=
   {p | p.1 ∈ Adm ∧ Resp p.1 u p.2}
 
-/-- The condition has an admissible response at `u`. -/
+/-- The condition has a response at `u`; no admissible set is consulted. -/
 def HasSucc (Resp : C → U → C → Prop) (u : U) (c : C) : Prop := ∃ c', Resp c u c'
 
-/-- **The conditions underlying formed presents.** -/
 theorem formed_fst (Adm : Set C) (Resp : C → U → C → Prop) (u : U) :
     Prod.fst '' Formed Adm Resp u = {c | c ∈ Adm ∧ HasSucc Resp u c} := by
   ext c
@@ -152,12 +104,15 @@ theorem formed_fst (Adm : Set C) (Resp : C → U → C → Prop) (u : U) :
   · rintro ⟨⟨c, c'⟩, ⟨hc, hr⟩, rfl⟩; exact ⟨hc, c', hr⟩
   · rintro ⟨hc, c', hr⟩; exact ⟨(c, c'), ⟨hc, hr⟩, rfl⟩
 
-/-- **Present-condition questions see only non-deadlocked conditions.** -/
+open Cascade.ChoiceSystem.Viability.FormedPresents (formedTo) in
+theorem formed_fst_eq_formedTo (Adm : Set C) (Resp : C → U → C → Prop) (u : U) :
+    Prod.fst '' Formed Adm Resp u = formedTo ⟨Adm, Resp⟩ Set.univ u := by
+  rw [formed_fst]; ext c; simp [HasSucc, formedTo]
+
 theorem field_formed (Adm : Set C) (Resp : C → U → C → Prop) (u : U) (q : C → A) :
     Field (Formed Adm Resp u) (q ∘ Prod.fst) = Field {c | c ∈ Adm ∧ HasSucc Resp u c} q := by
   rw [Field.comp, formed_fst]
 
-/-- **Exactly when no answer is lost.** -/
 theorem field_formed_eq_iff (Adm : Set C) (Resp : C → U → C → Prop) (u : U) (q : C → A) :
     Field (Formed Adm Resp u) (q ∘ Prod.fst) = Field Adm q ↔
       ∀ c ∈ Adm, ∃ c' ∈ Adm, HasSucc Resp u c' ∧ q c' = q c := by
@@ -173,8 +128,7 @@ theorem field_formed_eq_iff (Adm : Set C) (Resp : C → U → C → Prop) (u : U
       obtain ⟨c', hc', hs, e⟩ := h c hc
       exact ⟨c', ⟨hc', hs⟩, e⟩
 
-/-- A valve that is either free or jammed; a command to open.  A jammed valve is an admissible condition with no
-admissible response to the command. -/
+/-- A valve that is free or jammed while shut, or opened. -/
 inductive Valve where
   | shutFree
   | shutJammed
@@ -198,7 +152,6 @@ def vResp : Valve → Cmd → Valve → Prop
 /-- "Is the valve jammed?" -/
 def jammed (v : Valve) : Bool := v == .shutJammed
 
-/-- **A deadlocked admissible condition carries an answer no formed present has.** -/
 theorem deadlock_answer_lost :
     Field (Set.univ : Set Valve) jammed = Set.univ ∧
       Field (Formed Set.univ vResp .openIt) (jammed ∘ Prod.fst) = {false} := by
@@ -214,7 +167,6 @@ theorem deadlock_answer_lost :
     · intro hb; rw [Set.mem_singleton_iff] at hb; subst hb
       exact ⟨(.opened, .opened), ⟨trivial, rfl⟩, rfl⟩
 
-/-- **The formed carrier depends on the input** while the condition family is fixed. -/
 theorem formed_depends_on_input :
     Field (Formed Set.univ vResp .hold) (jammed ∘ Prod.fst) ≠
       Field (Formed Set.univ vResp .openIt) (jammed ∘ Prod.fst) := by

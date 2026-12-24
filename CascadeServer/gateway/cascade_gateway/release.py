@@ -83,7 +83,7 @@ def _release_ws(ws: str) -> dict:
     return m
 
 
-def create(principal: C.Principal, ws: str, branch: str, base: str | None = None, purpose: str = "",
+def create(principal: C.Principal, ws: str, branch: str, base: str | None = None,
            probe: bool = False, bound: dict | None = None) -> dict:
     """A release workspace, or with `probe` a release-shaped PROBE (Mode B, decision sheet D2): the same checkout,
     pins and checks, on a local `probe/*` branch that is never published. Both need only `lean`; neither grants or
@@ -107,10 +107,10 @@ def create(principal: C.Principal, ws: str, branch: str, base: str | None = None
         raise C.GatewayError(f"invalid base {base}")
     C.check_slot(principal, ws, "release", probe)
     with C.new_checkout(ws, RELEASE_REPO_URL, branch, base, "ws-create-release", ws,
-                        fixed_base=probe) as (start, exists):
+                        fixed_base=probe) as (start, exists, *_):
         m = {"ws": ws, "kind": "release", "repository": RELEASE_REPO_URL, "branch": branch, "base": base,
              "branch_existed": exists, "release": None, "foundation": None, "build_id": None, "toolchain": None,
-             "created_by": principal.name, "created_at": C.now(), "last_used_at": C.now(), "purpose": purpose[:300],
+             "created_by": principal.name, "created_at": C.now(), "last_used_at": C.now(),
              "commission": (bound or {}).get("commission"),
              "created_by_participant": (bound or {}).get("participant_id"), "head_at_creation": start}
         if probe:
@@ -461,14 +461,14 @@ def register(mcp, me, RO, bind=None):
     """Add the release tools to the gateway's MCP server; returns the REST operations. `bind` resolves an optional
     commission and participant (research.bind) for a probe's attribution."""
 
-    async def _create(workspace, branch, base=None, purpose="", probe=False, commission=None, participant_id=None):
+    async def _create(workspace, branch, base=None, probe=False, commission=None, participant_id=None):
         b = None
         if bind is not None and (commission or participant_id):
             b = await bind(me(), commission, participant_id, "workspace_create")
-        return create(me(), workspace, branch, base, purpose, probe, b)
+        return create(me(), workspace, branch, base, probe, b)
 
     @mcp.tool()
-    async def release_workspace_create(workspace: str, branch: str, base: str | None = None, purpose: str = "",
+    async def release_workspace_create(workspace: str, branch: str, base: str | None = None,
                                        probe: bool = False, commission: str | None = None,
                                        participant_id: str | None = None) -> dict:
         """Create a release workspace: a checkout of Cascade itself (WillWhittakerDHP/Cascade) on `branch`
@@ -485,7 +485,7 @@ def register(mcp, me, RO, bind=None):
         commission's probe (its candidate foundation) is not retired for idleness. It can be checked
         with release_check but is never published: release_publish refuses it whatever the connection's
         permissions, and its checkout has no push URL. Adoption stays the Owner's."""
-        return await _create(workspace, branch, base, purpose, probe, commission, participant_id)
+        return await _create(workspace, branch, base, probe, commission, participant_id)
 
     @mcp.tool()
     async def release_check(workspace: str, targets: list[str] | None = None, commission: str | None = None,

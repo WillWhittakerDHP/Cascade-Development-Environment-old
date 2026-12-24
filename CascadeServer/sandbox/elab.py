@@ -61,8 +61,7 @@ SKIP_DIRS = {".lake", "lake-packages", "node_modules", "__pycache__"}
 
 
 def available():
-    """Every workspace .lean file a local import may name (issue #280: not only COMMISSIONS/ and RESEARCH/, but
-    RECOVERIES/, Research/, critics' and formalizers' trees and module roots such as B1B91/)."""
+    """Every workspace .lean file a local import may name, wherever it stands (issue #280)."""
     out = set()
     for d, dirs, names in os.walk(WORK):
         dirs[:] = [x for x in dirs if not x.startswith(".") and x not in SKIP_DIRS]

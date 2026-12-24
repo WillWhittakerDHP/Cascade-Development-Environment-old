@@ -1,73 +1,70 @@
 import Cascade.Supply
 import Cascade.Observation
 import Inquiry.Resolution
-import CascadeMemory.Inquiry.DisturbingTests.AdaptivePlans
+import CascadeMemory.Inquiry.DisturbingTests.DestructiveSettling
 import Mathlib.Tactic
 
 /-!
-# B007 · Four kinds of missing information, and occasion dependence
+# Four kinds of missing information, and dependence on the occasion
 
-Nothing here is adopted.  This module imports release 1.0.1 (`Cascade.Supply`,
-`Cascade.Observation`, `Inquiry.Resolution`) and restates, on the current build, the pieces of
-B3-A10 (`silentExact`, `silence_settles_iff`), B3-A09 (the destructive Boolean triple) and the
-preparation's report selection that it needs.
-
-**Part A.**  A test with readout `out : M → O` on situations.
-* (i) not performed and (iii) performed-then-withdrawn have the same situation trace (both
-  `Cascade.Supply.Conservative`), hence the same field for every question about situations
-  (`Examples.MissingA1.same_fields`, `Examples.MissingA1.same_determined`); the history question
-  "what did the test say?" separates them (`Examples.MissingA1.history_separates`, needs a nonempty
-  family: `Examples.MissingA1.history_needs_nonempty`). Re-admission is a function of the (iii)
-  record (`Examples.MissingA1.readmit_withdrawn`, `Examples.MissingA1.readmit_uniform`); from the
-  (i) record such an act exists iff the test is uninformative on the family
-  (`Examples.MissingA1.notPerformed_uniform_iff`).
-* (ii) a silent exact detector of coverage `Cov` agrees with (i) on the region `S` iff
-  `S ∩ Cov = ∅` (`Examples.MissingA2.silent_eq_unperformed_on_iff`,
-  `Examples.MissingA2.silent_fields_on_iff`) and settles "nothing in `S`" iff `S ⊆ Cov`
-  (`Examples.MissingA2.silence_settles_iff`, `Examples.MissingA2.silence_determines_iff`).
-* (iv) the pooled family over candidate reading laws has the union of the supplied fields
-  (`Examples.MissingA3.pooled_field`); when every law determines an answer, the pooled family is
-  open exactly when two laws' answers differ (`Examples.MissingA3.pooled_underdetermined_iff`); the
-  release's `Cascade.Supply.missing_not_union` is an instance
-  (`Examples.MissingA3.missing_not_union_as_pooled`).
-  **On the joint carrier, supplying a law IS a restriction**
-  (`Examples.MissingA3.supply_is_restriction`, `Examples.MissingA3.supply_trace_restricting`); what
-  is not a restriction is *correcting* a supplied law (`Examples.MissingA3.law_correction_reopens`).
-* Demands: on the same silent family a mention-some demand is resolved iff `Cov` is nonempty, while
-  the mention-all and polar demands are resolved iff `Cov` is everything (`A4.*`).  The reverse
-  (mention-all settled, mention-some open) happens exactly when the settled complete answer is
-  empty (`Examples.MissingA4.mentionSome_of_mentionAll`, `Examples.MissingA4.reverse_witness`).
-  Under a known selection rule, learning which report was given restricts at least as much as
-  learning that a report is compatible, with equality iff the selection is the whole compatibility
-  relation (`Examples.MissingA4.selected_eq_compatible_iff`), strict on a witness
+**Missing information.**  A test reads situations by `out : M → O`.
+* (i) A test not performed and (iii) one performed whose outcome was withdrawn leave the same family of situations (both
+  are `Cascade.Supply.Conservative`), hence the same field for every question about situations
+  (`Examples.MissingA1.same_fields`, `Examples.MissingA1.same_determined`).  The history question "what did the test
+  say?" separates them (`Examples.MissingA1.history_separates`) when the family is nonempty, and not otherwise
+  (`Examples.MissingA1.history_needs_nonempty`).  Re-admission is a function of the record in (iii)
+  (`Examples.MissingA1.readmit_withdrawn`, `Examples.MissingA1.readmit_uniform`).  From the record in (i), as from any
+  fixed object, an act that reaches the performed family of the actual outcome in every situation exists iff `out` is
+  constant on the family (`Examples.MissingA1.fixed_input_uniform_iff`).
+* (ii) With every history admitted, a silent exact detector of coverage `Cov` agrees with (i) on the region `S` iff
+  `S ∩ Cov = ∅` (`Examples.MissingA2.silent_eq_unperformed_on_iff`, `Examples.MissingA2.silent_fields_on_iff`), and
+  settles "nothing in `S`" iff `S ⊆ Cov` (`Examples.MissingA2.silence_settles_iff`,
+  `Examples.MissingA2.silence_determines_iff`).  Several silent detectors say what one of their joint coverage says
+  (`Examples.MissingA2.iInter_silentExact`).  Under a prior these equivalences can fail
+  (`Histories/Edits/Limits/MissingInformation.lean`).
+* (iv) When the result is present and its reading law is missing, the pooled family over the candidate laws has the
+  union of the supplied fields (`Examples.MissingA3.pooled_field`).  When every law determines an answer, the pooled
+  family leaves the question open exactly when two laws' answers differ
+  (`Examples.MissingA3.pooled_underdetermined_iff`); `Cascade.Supply.missing_not_union` is an instance
+  (`Examples.MissingA3.missing_not_union_as_pooled`).  On the joint carrier, supplying a law is a restriction
+  (`Examples.MissingA3.supply_is_restriction`, `Examples.MissingA3.supply_trace_restricting`), while *correcting* a
+  supplied law can reopen (`Examples.MissingA3.law_correction_reopens`).
+* Demands.  On the same silent family, with every history admitted, a mention-some demand is resolved iff `Cov` is
+  nonempty, while the mention-all and polar demands are resolved iff `Cov` is everything
+  (`Examples.MissingA4.silent_mentionSome_iff`, `Examples.MissingA4.silent_mentionAll_iff`,
+  `Examples.MissingA4.silent_polar_iff`).  On a nonempty family where mention-all is settled, mention-some is open
+  exactly when the settled complete answer is empty (`Examples.MissingA4.mentionSome_of_mentionAll`,
+  `Examples.MissingA4.reverse_witness`).  Under a known selection rule, learning which report was given restricts at
+  least as much as learning that a report is compatible.  The two agree for every report iff on the family the selection
+  is the whole compatibility relation (`Examples.MissingA4.selected_eq_compatible_iff`), and they can differ
   (`Examples.MissingA4.selection_strict`).
 
-**Part B.**  A reply selects which test is run.
+**Dependence on the occasion.**  A reply selects which test is run.
 * Correcting or withdrawing the reply leaves the outcome's restriction untouched
-  (`Examples.MissingB1.withdrawReply_correct`, `Examples.MissingB1.correct_outcome_invariant`,
-  `Examples.MissingB1.correct_restricting`); the corrected occasion is not the occasion the
-  corrected reply would have produced (`Examples.MissingB1.correction_not_replanning`).  If the
-  reply supplied the reading law, a correction reaches the result
-  (`Examples.MissingB1.interpretive_correction_reaches`); with a reply-independent law it does not
-  (`Examples.MissingB1.famOccI_of_const`).
-* In A09's destructive triple, after test 1 the alternative test 2 reads `false` whatever `c` was
-  (`Examples.MissingB2.alt_after_constant`, `Examples.MissingB2.alt_after_not_original`), and **no**
-  strategy run afterwards settles the target on the corrected cell
-  (`Examples.MissingB2.no_repair_after_selected`); with non-destructive tests readings commute and
+  (`Examples.MissingB1.correct_outcome_invariant`), and the corrected occasion need not be the occasion the corrected
+  reply would have produced (`Examples.MissingB1.correction_not_replanning`).  If the reply supplied the reading law, a
+  correction can reach the result (`Examples.MissingB1.interpretive_correction_reaches`).  With a reply-independent law
+  the outcome's restriction stays the same, so a correction can change the family only through the reply's content
+  (`Examples.MissingB1.famOccI_of_const`, `Examples.MissingB1.correct_outcome_invariant`).
+* In `DestructiveSettling` test `B` reads `b` and destroys `c`, and test `C` reads `c` and destroys `b`.  After `B`, `C`
+  reads `false` whatever `c` was (`Examples.MissingB2.alt_after_constant`,
+  `Examples.MissingB2.alt_after_not_original`), and no strategy run afterwards settles the target on the corrected
+  cell (`Examples.MissingB2.no_repair_after_selected`), which `C`
+  settles when run first (`Examples.MissingB2.alt_before_resolves`).  With non-destructive tests readings commute and
   re-running repairs (`Examples.MissingB2.rerun_repairs_of_commute`, `Examples.MissingB2.nd_repair`,
-  `Examples.MissingB2.nd_order_irrelevant`, versus `Examples.MissingB2.destructive_order_matters`).
+  `Examples.MissingB2.nd_order_irrelevant`, against `Examples.MissingB2.destructive_order_matters`).
 -/
 
 set_option autoImplicit false
 
-/-! ## A1 · Not performed versus performed-then-withdrawn -/
+/-! ## Not performed, and performed then withdrawn -/
 
 namespace Cascade.Histories.Edits.Examples.MissingA1
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 variable {M O : Type}
 
-/-- What the inquiry's history records about the test. -/
+/-- What the history records about the test.  A negative result is a standing outcome. -/
 inductive Status (O : Type) where
   | notPerformed : MissingA1.Status O
   | standing : O → MissingA1.Status O
@@ -99,8 +96,6 @@ theorem notPerformed_conservative (Γ : Set M) :
 theorem withdrawn_conservative (Γ : Set M) (o : O) :
     Conservative Γ (famWithdrawn Γ o) Prod.fst := fst_image_singleton Γ _
 
-/-- **Same warranted answers about situations**: every question about situations has the same field
-under (i) and (iii) (both are conservative traces of `Γ`; `Cascade.Supply.conservative_iff`). -/
 theorem same_fields (Γ : Set M) (o : O) (B : Type) (q : M → B) :
     Field (famNotPerformed (O := O) Γ) (q ∘ Prod.fst) = Field (famWithdrawn Γ o) (q ∘ Prod.fst) := by
   rw [conservative_iff.1 (notPerformed_conservative Γ) B q,
@@ -129,7 +124,6 @@ theorem said_withdrawn {Γ : Set M} (hΓ : Γ.Nonempty) (o : O) :
   rw [Set.mem_singleton_iff] at hs
   subst hs; rfl
 
-/-- **The history question separates (i) from (iii).** -/
 theorem history_separates {Γ : Set M} (hΓ : Γ.Nonempty) (o : O) :
     Field (famNotPerformed (O := O) Γ) (Status.said ∘ Prod.snd) ≠
       Field (famWithdrawn Γ o) (Status.said ∘ Prod.snd) := by
@@ -138,7 +132,6 @@ theorem history_separates {Γ : Set M} (hΓ : Γ.Nonempty) (o : O) :
   have : (none : Option O) ∈ ({some o} : Set (Option O)) := h ▸ rfl
   simp at this
 
-/-- Necessity of nonemptiness: over the empty family the two history fields coincide (both empty). -/
 theorem history_needs_nonempty (o : O) :
     Field (famNotPerformed (O := O) (∅ : Set M)) (Status.said ∘ Prod.snd) =
       Field (famWithdrawn (∅ : Set M) o) (Status.said ∘ Prod.snd) := by
@@ -154,11 +147,10 @@ def admits (out : M → O) : MissingA1.Status O → M → Prop
   | .withdrawn o => fun m => out m = o
   | _ => fun _ => True
 
-/-- The re-admission act on a joint family: it consults the record, never a new observation. -/
+/-- The re-admission act on a joint family: it reads the recorded outcome by `out`, and uses no new observation. -/
 def readmitAct (out : M → O) (F : Set (M × MissingA1.Status O)) : Set (M × MissingA1.Status O) :=
   (fun p => (p.1, p.2.readmit)) '' {p | p ∈ F ∧ admits out p.2 p.1}
 
-/-- **Re-admission moves (iii) to the performed case.** -/
 theorem readmit_withdrawn (Γ : Set M) (out : M → O) (o : O) :
     readmitAct out (famWithdrawn Γ o) = famStanding Γ out o := by
   ext ⟨m, s⟩
@@ -174,7 +166,6 @@ theorem readmit_withdrawn (Γ : Set M) (out : M → O) (o : O) :
     subst hs
     exact ⟨(m, .withdrawn o), ⟨⟨hm, rfl⟩, h⟩, rfl⟩
 
-/-- **One record-only act re-admits every withdrawn outcome** (on the situation trace). -/
 theorem readmit_uniform (Γ : Set M) (out : M → O) :
     ∃ act : Set (M × MissingA1.Status O) → Set M,
       ∀ o, act (famWithdrawn Γ o) = restrict Γ (fun m => out m = o) :=
@@ -182,12 +173,8 @@ theorem readmit_uniform (Γ : Set M) (out : M → O) :
     show Prod.fst '' readmitAct out (famWithdrawn Γ o) = _
     rw [readmit_withdrawn]; exact fst_image_singleton _ _⟩
 
-/-- **From (i) no record-only act reaches the performed family** unless the test is uninformative
-on `Γ`: an act sending the (i) record to the performed family of the actual outcome, for every
-situation, exists iff `out` is constant on `Γ`.  Reaching it otherwise needs performance. -/
-theorem notPerformed_uniform_iff (Γ : Set M) (out : M → O) :
-    (∃ act : Set (M × MissingA1.Status O) → Set M,
-        ∀ m ∈ Γ, act (famNotPerformed Γ) = restrict Γ (fun m' => out m' = out m)) ↔
+theorem fixed_input_uniform_iff {X : Type*} (Γ : Set M) (out : M → O) (x : X) :
+    (∃ act : X → Set M, ∀ m ∈ Γ, act x = restrict Γ (fun m' => out m' = out m)) ↔
       ∀ m ∈ Γ, ∀ m' ∈ Γ, out m = out m' := by
   constructor
   · rintro ⟨act, h⟩ m hm m' hm'
@@ -199,37 +186,27 @@ theorem notPerformed_uniform_iff (Γ : Set M) (out : M → O) :
     ext x
     exact ⟨fun hx => ⟨hx, h x hx m hm⟩, fun hx => hx.1⟩
 
-/-- The withdrawn record, by contrast, reaches the performed family of the actual outcome for every
-situation, with no condition on `out`. -/
-theorem withdrawn_uniform (Γ : Set M) (out : M → O) :
-    ∃ act : Set (M × MissingA1.Status O) → Set M,
-      ∀ m ∈ Γ, act (famWithdrawn Γ (out m)) = restrict Γ (fun m' => out m' = out m) :=
-  let ⟨act, h⟩ := readmit_uniform Γ out
-  ⟨act, fun m _ => h (out m)⟩
-
-/-- Witness that the informativeness hypothesis bites: a two-outcome test on `Bool`. -/
 theorem notPerformed_needs_performance :
     ¬ ∃ act : Set (Bool × MissingA1.Status Bool) → Set Bool,
         ∀ m ∈ (Set.univ : Set Bool),
           act (famNotPerformed Set.univ) = restrict Set.univ (fun m' => id m' = id m) := by
-  rw [notPerformed_uniform_iff]
+  rw [fixed_input_uniform_iff]
   intro h
   exact absurd (h true trivial false trivial) (by decide)
 
 end Cascade.Histories.Edits.Examples.MissingA1
 
-/-! ## A2 · A silent detector (restating B3-A10 on the current build) -/
+/-! ## A silent detector -/
 
 namespace Cascade.Histories.Edits.Examples.MissingA2
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 variable {T : Type}
 
-/-- Histories (event sets) compatible with silence of an exact detector of coverage `Cov`:
-the detector reports `h ∩ Cov`, and silence means that report is empty. -/
+/-- Histories (event sets) compatible with silence of an exact detector of coverage `Cov`:  the detector reports
+`h ∩ Cov`, and silence means that report is empty. -/
 def silentExact (Cov : Set T) : Set (Set T) := {h | h ∩ Cov = ∅}
 
-/-- **Silence settles "nothing occurred in `S`" exactly when `S` is covered** (B3-A10). -/
 theorem silence_settles_iff (Cov S : Set T) :
     (∀ h ∈ silentExact Cov, ∀ t ∈ S, t ∉ h) ↔ S ⊆ Cov := by
   constructor
@@ -247,7 +224,10 @@ theorem silence_settles_iff (Cov S : Set T) :
     rw [show h ∩ Cov = ∅ from hh] at hx
     exact hx
 
-/-- The same, as a determined field of the polar question "nothing in `S`?". -/
+theorem iInter_silentExact {ι : Sort*} (Cov : ι → Set T) : ⋂ i, silentExact (Cov i) = silentExact (⋃ i, Cov i) := by
+  ext h
+  simp [silentExact, Set.inter_iUnion]
+
 theorem silence_determines_iff (Cov S : Set T) :
     Field.Determined (silentExact Cov) (fun h => h ∩ S = ∅) True ↔ S ⊆ Cov := by
   rw [← silence_settles_iff]
@@ -264,8 +244,6 @@ theorem silence_determines_iff (Cov S : Set T) :
     intro htk hts
     exact h k hk t hts htk
 
-/-- **(ii) equals (i) on the region `S` iff `S` is outside the coverage**: the silent family and the
-unrestricted family have the same `S`-part. -/
 theorem silent_eq_unperformed_on_iff (Cov S : Set T) :
     (· ∩ S) '' silentExact Cov = (· ∩ S) '' (Set.univ : Set (Set T)) ↔ S ∩ Cov = ∅ := by
   constructor
@@ -291,7 +269,6 @@ theorem silent_eq_unperformed_on_iff (Cov S : Set T) :
     show k ∩ S ∩ Cov = ∅
     rw [Set.inter_assoc, hSC, Set.inter_empty]
 
-/-- The same as invariance of every field of every question that reads only `S`. -/
 theorem silent_fields_on_iff (Cov S : Set T) :
     (∀ (B : Type) (q : Set T → B),
         Field (silentExact Cov) (q ∘ (· ∩ S)) = Field Set.univ (q ∘ (· ∩ S))) ↔ S ∩ Cov = ∅ := by
@@ -307,7 +284,7 @@ theorem silentLossy_eq_univ (Cov : Set T) : silentLossy Cov = Set.univ :=
 
 end Cascade.Histories.Edits.Examples.MissingA2
 
-/-! ## A3 · Result present, reading law missing -/
+/-! ## Result present, reading law missing -/
 
 namespace Cascade.Histories.Edits.Examples.MissingA3
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
@@ -322,8 +299,6 @@ def pooled (Γ : Set M) (law : Λ → M → R) (r : R) : Set (Λ × M) := {p | p
 def supplied (Γ : Set M) (law : Λ → M → R) (r : R) (l : Λ) : Set M :=
   restrict Γ (fun m => law l m = r)
 
-/-- **The pooled field is the union of the supplied fields.**  `Q` may read the law as well as the
-situation (as in `missing_not_union`, where the answer is the result read under the law). -/
 theorem pooled_field (Γ : Set M) (law : Λ → M → R) (r : R) (Q : Λ × M → A) :
     Field (pooled Γ law r) Q = ⋃ l, Field (supplied Γ law r l) (fun m => Q (l, m)) := by
   ext a
@@ -338,8 +313,6 @@ theorem pooled_field_of_determined {Γ : Set M} {law : Λ → M → R} {r : R} {
   rw [pooled_field, Set.iUnion_congr (fun l => Field.determined_iff.1 (h l))]
   exact Set.iUnion_singleton_eq_range a
 
-/-- **When every supplied law determines an answer, the pooled family leaves the question open
-exactly when two laws' answers differ.** -/
 theorem pooled_underdetermined_iff {Γ : Set M} {law : Λ → M → R} {r : R} {Q : Λ × M → A}
     {a : Λ → A} (h : ∀ l, Field.Determined (supplied Γ law r l) (fun m => Q (l, m)) (a l)) :
     Field.Underdetermined (pooled Γ law r) Q ↔ ∃ l l', a l ≠ a l' := by
@@ -348,8 +321,6 @@ theorem pooled_underdetermined_iff {Γ : Set M} {law : Λ → M → R} {r : R} {
   · rintro ⟨_, ⟨l, rfl⟩, _, ⟨l', rfl⟩, hne⟩; exact ⟨l, l', hne⟩
   · rintro ⟨l, l', hne⟩; exact ⟨_, ⟨l, rfl⟩, _, ⟨l', rfl⟩, hne⟩
 
-/-- **The release's `Cascade.Supply.missing_not_union` is the pooled family of a test whose raw
-result carries no constraint (`R = Unit`) and whose answer is the reading law itself.** -/
 theorem missing_not_union_as_pooled :
     (∀ σ : Bool, ∃ a, Field.Determined
         (supplied (Set.univ : Set Unit) (fun (_ : Bool) (_ : Unit) => ()) () σ) (fun _ => σ) a) ∧
@@ -364,8 +335,6 @@ theorem missing_not_union_as_pooled :
   dsimp only at hr
   exact ⟨fun σ => by rw [hs]; exact hr.1 σ, by rw [hp]; exact hr.2⟩
 
-/-- **On the joint carrier, supplying a law is a restriction of the pooled family**: the slice of
-the supplied law. -/
 theorem supply_is_restriction (Γ : Set M) (law : Λ → M → R) (r : R) (l₀ : Λ) :
     restrict (pooled Γ law r) (fun p => p.1 = l₀) = ({l₀} : Set Λ) ×ˢ supplied Γ law r l₀ := by
   ext ⟨l, m⟩
@@ -376,14 +345,11 @@ theorem supply_is_restriction (Γ : Set M) (law : Λ → M → R) (r : R) (l₀ 
     subst hl
     exact ⟨⟨hm, hlaw⟩, rfl⟩
 
-/-- …and on situations its trace is restricting (`Cascade.Supply.Restricting`). -/
 theorem supply_trace_restricting (Γ : Set M) (law : Λ → M → R) (r : R) (l₀ : Λ) :
     Restricting (Prod.snd '' pooled Γ law r) (supplied Γ law r l₀) id := by
   rintro _ ⟨m, hm, rfl⟩
   exact ⟨(l₀, m), hm, rfl⟩
 
-/-- **Correcting a supplied law is not a restriction**: it reopens, and the determined answer moves
-outside the earlier field (cf. `Cascade.Supply.meaning_change_not_restriction`). -/
 theorem law_correction_reopens :
     Field.Determined (supplied (Set.univ : Set Bool) (fun l m => xor l m) true false) id true ∧
       Field.Determined (supplied (Set.univ : Set Bool) (fun l m => xor l m) true true) id false ∧
@@ -401,7 +367,7 @@ theorem law_correction_reopens :
 
 end Cascade.Histories.Edits.Examples.MissingA3
 
-/-! ## A4 · Demands: mention-some, mention-all, polar; selected reports -/
+/-! ## Demands: mention-some, mention-all, polar; selected reports -/
 
 namespace Cascade.Histories.Edits.Examples.MissingA4
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
@@ -410,8 +376,6 @@ open _root_.Inquiry.Resolution MissingA2
 
 variable {T : Type}
 
-/-- **Mention-some** ("name a place where nothing occurred"): silence resolves it iff the detector
-covers something. -/
 theorem silent_mentionSome_iff (Cov : Set T) :
     silentExact Cov ∈ mentionSome (fun (h : Set T) (t : T) => t ∉ h) ↔ Cov.Nonempty := by
   constructor
@@ -428,7 +392,6 @@ theorem silent_mentionSome_iff (Cov : Set T) :
     rw [show h ∩ Cov = ∅ from hh] at hx
     exact hx
 
-/-- **Mention-all** ("which places had nothing?", answer `hᶜ`): resolved iff `Cov` is everything. -/
 theorem silent_mentionAll_iff (Cov : Set T) :
     silentExact Cov ∈ partIssue (fun h : Set T => hᶜ) ↔ Cov = Set.univ := by
   constructor
@@ -443,7 +406,6 @@ theorem silent_mentionAll_iff (Cov : Set T) :
     show hᶜ = Set.univ
     rw [he, Set.compl_empty]
 
-/-- **Polar** ("did nothing occur anywhere?"): resolved iff `Cov` is everything. -/
 theorem silent_polar_iff (Cov : Set T) :
     silentExact Cov ∈ polar {h : Set T | h = ∅} ↔ Cov = Set.univ := by
   constructor
@@ -456,8 +418,6 @@ theorem silent_polar_iff (Cov : Set T) :
     intro h hh
     exact (Set.inter_univ h).symm.trans hh
 
-/-- **Witness**: one covered place of two.  Silence already resolves the mention-some demand, while
-the mention-all and the polar demands on the same situations stay open. -/
 theorem mentionSome_before_mentionAll :
     silentExact ({true} : Set Bool) ∈ mentionSome (fun (h : Set Bool) t => t ∉ h) ∧
       silentExact ({true} : Set Bool) ∉ partIssue (fun h : Set Bool => hᶜ) ∧
@@ -468,10 +428,6 @@ theorem mentionSome_before_mentionAll :
   exact ⟨(silent_mentionSome_iff _).2 ⟨true, rfl⟩, fun h => hne ((silent_mentionAll_iff _).1 h),
     fun h => hne ((silent_polar_iff _).1 h)⟩
 
-/-- **The reverse, in general**: once the mention-all demand is resolved on a nonempty family, with
-settled complete answer `S₀`, the mention-some demand is resolved iff `S₀` is nonempty.  So the
-reverse order (mention-all settled, mention-some open) happens exactly when the settled complete
-answer is "none". -/
 theorem mentionSome_of_mentionAll {W B : Type} {P : W → B → Prop} {Γ : Set W} (hΓ : Γ.Nonempty)
     (hall : Γ ∈ partIssue (fun w => {b | P w b})) :
     ∃ S₀ : Set B, (∀ w ∈ Γ, {b | P w b} = S₀) ∧ (Γ ∈ mentionSome P ↔ S₀.Nonempty) := by
@@ -488,8 +444,6 @@ theorem mentionSome_of_mentionAll {W B : Type} {P : W → B → Prop} {Γ : Set 
     have hx : b ∈ {b | P w b} := by rw [show {b | P w b} = S₀ from hS w hw]; exact hb
     exact hx
 
-/-- **Reverse witness**: a detector covering everything is silent.  "Which places had an
-occurrence?" is settled (none), while "name a place that had one" has no answer. -/
 theorem reverse_witness :
     silentExact (Set.univ : Set Bool) ∈ partIssue (fun h : Set Bool => {t | t ∈ h}) ∧
       silentExact (Set.univ : Set Bool) ∉ mentionSome (fun (h : Set Bool) t => t ∈ h) := by
@@ -500,19 +454,15 @@ theorem reverse_witness :
   · rintro ⟨t, ht⟩
     exact ht ∅ (Set.empty_inter _)
 
-/-! ### Selected versus compatible reports (restating the preparation's `K`, `o` on cases) -/
+/-! ### Selected versus compatible reports -/
 
 variable {X Rp : Type}
 
-/-- Learning which report the speaker gave, under a known legal selection rule `o`, restricts at
-least as much as learning that the report is compatible. -/
 theorem selected_sub_compatible (K : Rp → X → Prop) (o : X → Rp) (legal : ∀ x, K (o x) x)
     (Γ : Set X) (r : Rp) : restrict Γ (fun x => o x = r) ⊆ restrict Γ (K r) := by
   rintro x ⟨hx, rfl⟩
   exact ⟨hx, legal x⟩
 
-/-- …with equality for every report iff, on the family, the selection rule is the whole
-compatibility relation. -/
 theorem selected_eq_compatible_iff (K : Rp → X → Prop) (o : X → Rp) (legal : ∀ x, K (o x) x)
     (Γ : Set X) :
     (∀ r, restrict Γ (fun x => o x = r) = restrict Γ (K r)) ↔ ∀ x ∈ Γ, ∀ r, K r x ↔ o x = r := by
@@ -531,8 +481,6 @@ theorem selected_eq_compatible_iff (K : Rp → X → Prop) (o : X → Rp) (legal
 /-- The weak report `false` is compatible with every case; `true` only with `true`. -/
 def weakK (r x : Bool) : Prop := r = false ∨ x = true
 
-/-- **Strict witness**: a speaker who gives the strongest true report.  Learning that `false` was
-said determines the case; learning only that `false` is compatible leaves it open. -/
 theorem selection_strict :
     (∀ x, weakK (id x) x) ∧
       Field.Determined (restrict (Set.univ : Set Bool) (fun x => id x = false)) id false ∧
@@ -542,7 +490,7 @@ theorem selection_strict :
 
 end Cascade.Histories.Edits.Examples.MissingA4
 
-/-! ## B1 · An answer selects which test is run -/
+/-! ## An answer selects which test is run -/
 
 namespace Cascade.Histories.Edits.Examples.MissingB1
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
@@ -578,32 +526,14 @@ theorem famOcc_eq_inter (Γ : Set M) (c : Rep → M → Prop) (obs : Test → M 
   ext m
   exact ⟨fun ⟨⟨hm, hc⟩, ho⟩ => ⟨⟨hm, hc⟩, hm, ho⟩, fun ⟨⟨hm, hc⟩, _, ho⟩ => ⟨⟨hm, hc⟩, ho⟩⟩
 
-/-- **Definitional**: the outcome's restriction is invariant under correcting the reply. -/
-theorem withdrawReply_correct (Γ : Set M) (obs : Test → M → O) (E : Occasion Rep Test O) (a' : Rep) :
-    famWithdrawReply Γ obs (E.correct a') = famWithdrawReply Γ obs E := rfl
-
-/-- After correcting the reply, the family is the new reply's content met with the *same* outcome
-restriction. -/
 theorem correct_outcome_invariant (Γ : Set M) (c : Rep → M → Prop) (obs : Test → M → O)
     (E : Occasion Rep Test O) (a' : Rep) :
     famOcc Γ c obs (E.correct a') = restrict Γ (c a') ∩ famWithdrawReply Γ obs E :=
   famOcc_eq_inter Γ c obs (E.correct a')
 
-/-- Whatever the correction, the family stays inside the outcome's restriction (a restricting
-trace in the sense of `Cascade.Supply`), and so does every field. -/
-theorem correct_restricting (Γ : Set M) (c : Rep → M → Prop) (obs : Test → M → O)
-    (E : Occasion Rep Test O) (a' : Rep) :
-    Restricting (famWithdrawReply Γ obs E) (famOcc Γ c obs (E.correct a')) id := by
-  rintro _ ⟨m, hm, rfl⟩
-  rw [correct_outcome_invariant] at hm
-  exact hm.2
-
 /-- Two tests each reading one coordinate. -/
 def coordObs (t : Bool) (m : Bool × Bool) : Bool := if t then m.1 else m.2
 
-/-- **The corrected occasion is not the occasion the corrected reply would have produced.**  The
-reply `true` selected the test of the first coordinate; after correcting it to `false`, the second
-coordinate is still open, though the plan for `false` would have settled it, whatever its outcome. -/
 theorem correction_not_replanning :
     Field.Underdetermined
         (famOcc Set.univ (fun _ _ => True) coordObs ((planned id true true).correct false)) Prod.snd ∧
@@ -617,17 +547,12 @@ def famOccI (Γ : Set M) (c : Rep → M → Prop) (obsI : Rep → Test → M →
     (E : Occasion Rep Test O) : Set M :=
   restrict (restrict Γ (c E.reply)) (fun m => obsI E.reply E.test m = E.outcome)
 
-/-- With a reply-independent law the interpretive model is the plain one, and correction invariance
-holds. -/
 theorem famOccI_of_const (Γ : Set M) (c : Rep → M → Prop) (obsI : Rep → Test → M → O)
     (obs : Test → M → O) (h : ∀ a, obsI a = obs) (E : Occasion Rep Test O) :
     famOccI Γ c obsI E = famOcc Γ c obs E := by
   simp only [famOccI, famOcc, h]
   rfl
 
-/-- **Witness where the correction reaches the result**: the reply says whether the gauge reads
-inverted.  With no reply content (`c` trivial), correcting the reply moves the determined answer
-from `true` to `false`; the act reopens. -/
 theorem interpretive_correction_reaches :
     Field.Determined (famOccI (Set.univ : Set Bool) (fun _ _ => True)
         (fun (a : Bool) (_ : Unit) m => xor a m) ⟨false, (), true⟩) id true ∧
@@ -650,69 +575,47 @@ theorem interpretive_correction_reaches :
 
 end Cascade.Histories.Edits.Examples.MissingB1
 
-/-! ## B2 · The alternative test's evidence is counterfactual (A09's destructive triple) -/
+/-! ## Destructive and non-destructive tests -/
 
 namespace Cascade.Histories.Edits.Examples.MissingB2
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
-/-- Test 0 reads `a`; test 1 reads `b`; test 2 reads `c`. -/
-def dObs : Fin 3 → Bool × Bool × Bool → Bool
-  | 0, m => m.1
-  | 1, m => m.2.1
-  | 2, m => m.2.2
-
-/-- Test 1 destroys `c`; test 2 destroys `b`. -/
-def dStep : Fin 3 → Bool × Bool × Bool → Bool × Bool × Bool
-  | 0, m => m
-  | 1, m => (m.1, m.2.1, false)
-  | 2, m => (m.1, false, m.2.2)
-
-/-- The target: `b` if `a` else `c`. -/
-def dQ (m : Bool × Bool × Bool) : Bool := if m.1 then m.2.1 else m.2.2
+open Cascade.Inquiry.DisturbingTests.DestructiveSettling (Test w)
 
 /-- Non-destructive tests: no test changes the unit. -/
-def ndStep : Fin 3 → Bool × Bool × Bool → Bool × Bool × Bool := fun _ m => m
+def ndStep : Test → Bool × Bool × Bool → Bool × Bool × Bool := fun _ m => m
 
-/-- Adaptive strategies (A09) are `Cascade.Inquiry.DisturbingTests.AdaptivePlans.Tree`, and the transcript of a strategy on a unit
-that each test may change is `Cascade.Inquiry.DisturbingTests.AdaptivePlans.Model.run` at the model with those readings and
-effects. -/
-abbrev tests (step : Fin 3 → Bool × Bool × Bool → Bool × Bool × Bool) :
-    Inquiry.DisturbingTests.AdaptivePlans.Model (Bool × Bool × Bool) (Fin 3) Bool := ⟨dObs, step⟩
+/-- The model with readings `Test.read` and effects `step`.  Its adaptive strategies are
+`Cascade.Inquiry.DisturbingTests.AdaptivePlans.Tree`, and `Model.run` gives the transcript of a strategy on a unit that
+each test may change. -/
+abbrev tests (step : Test → Bool × Bool × Bool → Bool × Bool × Bool) :
+    Inquiry.DisturbingTests.AdaptivePlans.Model (Bool × Bool × Bool) Test Bool := ⟨Test.read, step⟩
 
-/-- Before anything is run, the alternative test settles the target on the cell `a = false`. -/
-theorem alt_before_resolves : Resolves {m | m.1 = false} (dObs 2) dQ := by
+theorem alt_before_resolves : Resolves {m | m.1 = false} (Test.read .C) w := by
   rintro ⟨a, b, c⟩ ha ⟨a', b', c'⟩ ha' h
   simp only [Set.mem_ofPred_eq] at ha ha'
   subst ha ha'
-  simpa [dQ, dObs] using h
+  simpa [w, Test.read] using h
 
-/-- After test 1 the alternative reads `false`, whatever it would have read before. -/
-theorem alt_after_constant (m : Bool × Bool × Bool) : dObs 2 (dStep 1 m) = «false» := rfl
+theorem alt_after_constant (m : Bool × Bool × Bool) : Test.read .C (Test.eff .B m) = «false» := rfl
 
-/-- **The post-test alternative readout does not determine what the alternative would have read.** -/
-theorem alt_after_not_original : ¬ Resolves Set.univ (fun m => dObs 2 (dStep 1 m)) (dObs 2) := by
+theorem alt_after_not_original : ¬ Resolves Set.univ (fun m => Test.read .C (Test.eff .B m)) (Test.read .C) := by
   intro h
   have := h (false, false, true) trivial (false, false, false) trivial rfl
-  simp [dObs] at this
+  simp [Test.read] at this
 
-/-- **No repair by re-running**: once test 1 has been performed (prompted by the reply `a = true`),
-if the reply is corrected to `a = false`, no strategy whatever, run afterwards, settles the target on
-the corrected cell — together with test 1's own reading. -/
-theorem no_repair_after_selected (σ : Inquiry.DisturbingTests.AdaptivePlans.Tree (Fin 3) Bool) :
+theorem no_repair_after_selected (σ : Inquiry.DisturbingTests.AdaptivePlans.Tree Test Bool) :
     ¬ Resolves {m | m.1 = false}
-      (fun m => (dObs 1 m, (tests dStep).run σ (dStep 1 m))) dQ := by
+      (fun m => (Test.read .B m, (tests Test.eff).run σ (Test.eff .B m))) w := by
   intro h
   have := h (false, false, true) rfl (false, false, false) rfl rfl
-  simp [dQ] at this
+  simp [w] at this
 
-/-- Destructive tests do not commute. -/
 theorem destructive_order_matters :
-    (tests dStep).run (.ask 1 fun _ => .ask 2 fun _ => .stop) (false, true, true) ≠
-      ((tests dStep).run (.ask 2 fun _ => .ask 1 fun _ => .stop) (false, true, true)).reverse := by
+    (tests Test.eff).run (.ask .B fun _ => .ask .C fun _ => .done ()) (false, true, true) ≠
+      ((tests Test.eff).run (.ask .C fun _ => .ask .B fun _ => .done ()) (false, true, true)).reverse := by
   decide
 
-/-- **When the performed test does not disturb the alternative's reading, re-running repairs**:
-the alternative read afterwards settles whatever it settled before. -/
 theorem rerun_repairs_of_commute {M E O A : Type} (Γ : Set M) (step : E → M → M) (obs : E → M → O)
     (e e' : E) (q : M → A) (hc : ∀ m, obs e' (step e m) = obs e' m) (h : Resolves Γ (obs e') q) :
     Resolves Γ (fun m => obs e' (step e m)) q := by
@@ -720,20 +623,18 @@ theorem rerun_repairs_of_commute {M E O A : Type} (Γ : Set M) (step : E → M �
   simp only [hc] at he
   exact h m hm m' hm' he
 
-/-- Non-destructive tests commute: the order of two readings only permutes the transcript. -/
-theorem nd_order_irrelevant (e e' : Fin 3) (m : Bool × Bool × Bool) :
-    (tests ndStep).run (.ask e fun _ => .ask e' fun _ => .stop) m =
-      ((tests ndStep).run (.ask e' fun _ => .ask e fun _ => .stop) m).reverse := rfl
+theorem nd_order_irrelevant (e e' : Test) (m : Bool × Bool × Bool) :
+    (tests ndStep).run (.ask e fun _ => .ask e' fun _ => .done ()) m =
+      ((tests ndStep).run (.ask e' fun _ => .ask e fun _ => .done ()) m).reverse := rfl
 
-/-- **Non-destructive repair**: after test 1, re-running test 2 settles the target on the corrected
-cell. -/
 theorem nd_repair :
     Resolves {m | m.1 = false}
-      (fun m => (dObs 1 m, (tests ndStep).run (.ask 2 fun _ => .stop) (ndStep 1 m))) dQ := by
+      (fun m => (Test.read .B m, (tests ndStep).run (.ask .C fun _ => .done ()) (ndStep .B m))) w := by
   rintro ⟨a, b, c⟩ ha ⟨a', b', c'⟩ ha' h
   simp only [Set.mem_ofPred_eq] at ha ha'
   subst ha ha'
-  simp only [Inquiry.DisturbingTests.AdaptivePlans.Model.run, ndStep, dObs, Prod.mk.injEq, List.cons.injEq, and_true] at h
-  simp [dQ, h.2]
+  simp only [Inquiry.DisturbingTests.AdaptivePlans.Model.run, ndStep, Test.read, Prod.mk.injEq, List.cons.injEq,
+    and_true] at h
+  simp [w, h.2]
 
 end Cascade.Histories.Edits.Examples.MissingB2

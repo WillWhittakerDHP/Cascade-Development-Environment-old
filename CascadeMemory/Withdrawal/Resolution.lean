@@ -1,18 +1,36 @@
 import Mathlib.Order.SetNotation
 import Cascade.Support
 import CascadeMemory.Withdrawal.Exclusion
-import CascadeMemory.Withdrawal.Infinite
+import CascadeMemory.Withdrawal.IndexedFamilies
 
 /-!
-# Withdrawal · keeping the ability to answer
+# Demands with several acceptable responses, under withdrawal
 
-A demand is given by a relation `R m a`: in situation `m` the response `a` is acceptable.  More than one
-response may be acceptable (a mention-some demand).  A premise set **warrants** `a` when every situation it
-admits accepts `a`, and **resolves** the demand when it warrants some response.
+A demand is given by a relation `R m a`: in situation `m` the response `a` is acceptable.  More than one response may be
+acceptable.  A premise set **warrants** `a` when every situation it admits accepts `a` (`Warrants`), and **resolves**
+the demand when it warrants some response (`Resolving`).
 
-Warranting a fixed response is an exclusion, so `Exclusion` applies to it.  The resolving sets are the
-union of the warranting families: upward closed, so `Core` applies to them too.  What differs is the
-ground: a minimal resolving set does not say which response it warrants.
+Warranting a fixed response is an exclusion (`warrants_iff_excludes`).  The resolving sets are the union of the
+warranting families (`resolving_eq_iUnion`) and are upward closed.  On a complete catalogue a response, or resolution,
+survives a withdrawal exactly when some minimal warranting, or resolving, set avoids it (`response_survives_iff`,
+`resolution_survives_iff`).  Without completeness for resolution, `LabelledComplete.survives_iff` applies to the
+warranting families.  Two demands with the same grounds for a response, both complete for it on the catalogue, warrant
+it from the same premise sets (`warrants_iff_of_grounds_eq`).  A minimal resolving set is a ground of some response
+(`ground_resolving_ground_response`), and a ground of a response need not be a minimal resolving set
+(`LabelLoss.ground_b`).  Every indexed family of upward-closed families arises from a demand (`realize_warranting`).
+Over infinite catalogues completeness for every response and completeness for resolution are independent
+(`responses_complete_resolution_not`, `resolution_complete_response_not`).
+
+Two demands resolved by the same subfamilies of the base have the same resolving sets for all premises
+(`resolving_eq_of_forall_iff`), and single premises suffice for the converse (`forall_resolving_eq_iff`).
+
+If one situation left by the catalogue accepts at most one response, a part of the catalogue resolves the demand only by
+warranting the response that the catalogue warrants (`mem_resolving_iff_warrants`).  `exact_resolution_iff` is the case
+of a question with one answer in each situation.
+
+A withdrawal can leave the demand resolved, and the minimal resolving sets unchanged, while the response warranted
+before is lost; which response is lost is not determined by the resolving sets (`LabelLoss.label_loss`,
+`LabelLoss.grounds_resolving_withdraw_q`).
 -/
 
 namespace Cascade.Withdrawal
@@ -32,7 +50,6 @@ def Resolving : Set (Set P) := {S | ∃ a, Warrants R base prem a S}
 
 variable {R base prem}
 
-/-- **Warranting a response is an exclusion**: of the answer *no* to "is `a` acceptable here?". -/
 theorem warrants_iff_excludes (a : A) (S : Set P) :
     Warrants R base prem a S ↔ Excludes base prem (fun m => R m a) {False} S := by
   constructor
@@ -52,52 +69,64 @@ theorem isUpperSet_warranting (a : A) : IsUpperSet (Warranting R base prem a) :=
 theorem isUpperSet_resolving : IsUpperSet (Resolving R base prem) :=
   fun _ _ h ⟨a, ha⟩ => ⟨a, isUpperSet_warranting a h ha⟩
 
-/-! ## The two criteria -/
+/-! ## Survival of a response and of resolution -/
 
-/-- **Survival of a particular response.** -/
 theorem response_survives_iff {C : Set P} (a : A) (hc : MinComplete (Warranting R base prem a) C)
     (Y : Set P) :
     Warrants R base prem a (C \ Y) ↔ ∃ S ∈ Grounds (Warranting R base prem a) C, Disjoint S Y :=
   survives_iff (isUpperSet_warranting a) hc Y
 
-/-- **Survival of resolution.**  On a catalogue complete for the resolving sets, the demand stays resolved
-after withdrawing `Y` exactly when some minimal resolving set avoids `Y`. -/
 theorem resolution_survives_iff {C : Set P} (hc : MinComplete (Resolving R base prem) C) (Y : Set P) :
     C \ Y ∈ Resolving R base prem ↔ ∃ S ∈ Grounds (Resolving R base prem) C, Disjoint S Y :=
   survives_iff isUpperSet_resolving hc Y
 
-theorem resolution_survives_iff_finite {C : Set P} (hC : C.Finite) (Y : Set P) :
-    C \ Y ∈ Resolving R base prem ↔ ∃ S ∈ Grounds (Resolving R base prem) C, Disjoint S Y :=
-  resolution_survives_iff (minComplete_of_finite _ hC) Y
+theorem warrants_iff_of_grounds_eq {R₁ R₂ : M → A → Prop} {C : Set P} (a : A)
+    (h₁ : MinComplete (Warranting R₁ base prem a) C) (h₂ : MinComplete (Warranting R₂ base prem a) C)
+    (h : Grounds (Warranting R₁ base prem a) C = Grounds (Warranting R₂ base prem a) C) {S : Set P} (hS : S ⊆ C) :
+    Warrants R₁ base prem a S ↔ Warrants R₂ base prem a S :=
+  (mem_iff_ground_sub (isUpperSet_warranting a) h₁ hS).trans
+    (h ▸ (mem_iff_ground_sub (isUpperSet_warranting a) h₂ hS).symm)
 
-/-! ## How the two levels are related -/
+/-! ## Responses and resolution -/
 
-/-- A response that survives keeps the demand resolved. -/
 theorem resolving_of_warrants {a : A} {S : Set P} (h : Warrants R base prem a S) :
     S ∈ Resolving R base prem := ⟨a, h⟩
 
-/-- **Resolution survives exactly when some response does.** -/
-theorem resolution_survives_iff_exists_response (C Y : Set P) :
-    C \ Y ∈ Resolving R base prem ↔ ∃ a, Warrants R base prem a (C \ Y) := Iff.rfl
+theorem mem_resolving_iff_warrants {C T : Set P} {a : A} (hT : T ⊆ C)
+    (ha : Warrants R base prem a C) {m : M} (hm : m ∈ fam base prem C) (h1 : {b | R m b}.Subsingleton) :
+    T ∈ Resolving R base prem ↔ Warrants R base prem a T :=
+  ⟨fun ⟨_, hb⟩ => h1 (hb m (fam_anti hT hm)) (ha m hm) ▸ hb, resolving_of_warrants⟩
 
-/-- **A minimal resolving set is a ground of some response.**  The converse fails (`LabelLoss.ground_b`). -/
 theorem ground_resolving_ground_response {C S : Set P} (hS : S ∈ Grounds (Resolving R base prem) C) :
-    ∃ a, S ∈ Grounds (Warranting R base prem a) C := by
-  obtain ⟨hSC, ⟨a, ha⟩, hmin⟩ := hS
-  exact ⟨a, hSC, ha, fun T hT hTa => hmin T hT ⟨a, hTa⟩⟩
+    ∃ a, S ∈ Grounds (Warranting R base prem a) C :=
+  Set.mem_iUnion.1 (grounds_iUnion_subset (resolving_eq_iUnion ▸ hS))
 
-/-- **For an exact question over a consistent catalogue the two levels agree.**  If `C` admits a
-situation and determines `a`, then what is left resolves "what is `q`?" exactly when it still
-determines `a`. -/
+section SameIssue
+variable {A' : Type} {R' : M → A' → Prop}
+
+theorem resolving_eq_of_forall_iff (h : ∀ Δ ⊆ base, (∃ a, ∀ m ∈ Δ, R m a) ↔ ∃ a, ∀ m ∈ Δ, R' m a)
+    (prem : P → M → Prop) : Resolving R base prem = Resolving R' base prem :=
+  Set.ext fun _ => h _ fun _ hm => hm.1
+
+theorem forall_resolving_eq_iff :
+    (∀ prem : Unit → M → Prop, Resolving R base prem = Resolving R' base prem) ↔
+      ∀ Δ ⊆ base, (∃ a, ∀ m ∈ Δ, R m a) ↔ ∃ a, ∀ m ∈ Δ, R' m a := by
+  refine ⟨fun h Δ hΔ => ?_, resolving_eq_of_forall_iff⟩
+  have hfam : fam base (fun (_ : Unit) m => m ∈ Δ) Set.univ = Δ :=
+    Set.ext fun m => ⟨fun hm => hm.2 () trivial, fun hm => ⟨hΔ hm, fun _ _ => hm⟩⟩
+  have : (∃ a, ∀ m ∈ fam base (fun (_ : Unit) m => m ∈ Δ) Set.univ, R m a) ↔
+      ∃ a, ∀ m ∈ fam base (fun (_ : Unit) m => m ∈ Δ) Set.univ, R' m a :=
+    Set.ext_iff.1 (h fun _ m => m ∈ Δ) Set.univ
+  rwa [hfam] at this
+
+end SameIssue
+
 theorem exact_resolution_iff {q : M → A} {C : Set P} {a : A}
     (hd : Field.Determined (fam base prem C) q a) (Y : Set P) :
     C \ Y ∈ Resolving (fun m b => q m = b) base prem ↔ Field.Determined (fam base prem (C \ Y)) q a := by
-  have hne : (fam base prem (C \ Y)).Nonempty := hd.1.mono (fam_anti Set.sdiff_subset)
-  constructor
-  · rintro ⟨b, hb⟩
-    have hb' : Field.Determined (fam base prem (C \ Y)) q b := ⟨hne, hb⟩
-    rw [← determined_sub_eq Set.sdiff_subset hd hb']; exact hb'
-  · intro h; exact ⟨a, h.2⟩
+  obtain ⟨⟨m, hm⟩, h⟩ := hd
+  exact (mem_resolving_iff_warrants Set.sdiff_subset h hm fun _ e _ e' => e.symm.trans e').trans
+    (and_iff_right ⟨m, fam_anti Set.sdiff_subset hm⟩).symm
 
 /-! ## Every indexed family of upward-closed families is a demand -/
 
@@ -111,8 +140,6 @@ def rPrem : P → A × Set P → Prop := fun p x => p ∈ x.2
 /-- Response `a` is acceptable in every situation not tagged `a`. -/
 def rR : A × Set P → A → Prop := fun x a => x.1 ≠ a
 
-/-- **Realization.**  For upward-closed `U a`, the sets warranting `a` in the realized demand are `U a`.
-So `Core` is exactly as general as the theory of exclusions and of demands. -/
 theorem realize_warranting (hU : ∀ a, IsUpperSet (U a)) (a : A) :
     Warranting (rR (A := A) (P := P)) (rBase U) rPrem a = U a := by
   ext S
@@ -131,9 +158,6 @@ end Realize
 
 end General
 
-/-- **Infinite catalogues: every response complete, resolution not.**  A demand over the catalogue `ℕ`
-in which each response has a ground below every warranting set, while the resolving sets have no
-minimal member. -/
 theorem responses_complete_resolution_not :
     (∀ n, MinComplete (Warranting (rR (A := ℕ) (P := ℕ)) (rBase tails) rPrem n) Set.univ) ∧
       ¬ MinComplete (Resolving (rR (A := ℕ) (P := ℕ)) (rBase tails) rPrem) Set.univ := by
@@ -141,7 +165,6 @@ theorem responses_complete_resolution_not :
   refine ⟨fun n => ?_, parts_complete_union_not.2⟩
   rw [realize_warranting tails isUpperSet_tails]; exact parts_complete_union_not.1 n
 
-/-- **Infinite catalogues: resolution complete, a response not.** -/
 theorem resolution_complete_response_not :
     MinComplete (Resolving (rR (A := Bool) (P := ℕ)) (rBase nonemptyOrInf) rPrem) Set.univ ∧
       ¬ MinComplete (Warranting (rR (A := Bool) (P := ℕ)) (rBase nonemptyOrInf) rPrem false) Set.univ := by
@@ -152,7 +175,7 @@ theorem resolution_complete_response_not :
   rw [realize_resolving nonemptyOrInf hU, realize_warranting nonemptyOrInf hU]
   exact union_complete_part_not
 
-/-! ## Label loss: resolution survives, the response given does not -/
+/-! ## Resolution survives and the response does not -/
 
 namespace LabelLoss
 
@@ -196,9 +219,6 @@ theorem warrants_b (S : Set Prem) : Warrants R Set.univ prem .b S ↔ Prem.p ∈
       exact Bool.false_ne_true this.2
   · intro hpq m hm; exact ⟨hm.2 .p hpq.1, hm.2 .q hpq.2⟩
 
-theorem warrants'_a (S : Set Prem) : Warrants R' Set.univ prem .a S ↔ Warrants R Set.univ prem .b S := Iff.rfl
-theorem warrants'_b (S : Set Prem) : Warrants R' Set.univ prem .b S ↔ Warrants R Set.univ prem .a S := Iff.rfl
-
 theorem resolving_iff (S : Set Prem) : S ∈ Resolving R Set.univ prem ↔ Prem.p ∈ S := by
   constructor
   · rintro ⟨x, hx⟩
@@ -207,7 +227,6 @@ theorem resolving_iff (S : Set Prem) : S ∈ Resolving R Set.univ prem ↔ Prem.
     · exact ((warrants_b S).1 hx).1
   · intro hp; exact ⟨.a, (warrants_a S).2 hp⟩
 
-/-- The two labellings have the same resolving sets. -/
 theorem resolving_eq : Resolving R' Set.univ prem = Resolving R Set.univ prem := by
   ext S
   constructor
@@ -218,7 +237,6 @@ theorem resolving_eq : Resolving R' Set.univ prem = Resolving R Set.univ prem :=
     · exact ⟨.b, hx⟩
     · exact ⟨.a, hx⟩
 
-/-- `{p, q}` is a ground of the response `b` and is not a minimal resolving set. -/
 theorem ground_b :
     (Set.univ : Set Prem) ∈ Grounds (Warranting R Set.univ prem .b) Set.univ ∧
       (Set.univ : Set Prem) ∉ Grounds (Resolving R Set.univ prem) Set.univ := by
@@ -229,7 +247,6 @@ theorem ground_b :
     have : Prem.q ∈ ({Prem.p} : Set Prem) := hsub trivial
     exact absurd (Set.mem_singleton_iff.1 this) (by decide)
 
-/-- Withdrawing `q` from `{p, q}` leaves the minimal resolving sets of `R` unchanged. -/
 theorem grounds_resolving_withdraw_q :
     Grounds (Resolving R Set.univ prem) (Set.univ \ {Prem.q}) =
       Grounds (Resolving R Set.univ prem) Set.univ := by
@@ -239,10 +256,6 @@ theorem grounds_resolving_withdraw_q :
   exact h.2.2 (S \ {Prem.q}) (Set.sdiff_singleton_ssubset.2 hq)
     ((resolving_iff _).2 ⟨(resolving_iff S).1 h.2.1, by decide⟩)
 
-/-- **Label loss.**  Withdraw `q` from `{p, q}`.  Before the withdrawal `b` is warranted; after it the
-demand is still resolved, `b` is no longer warranted and `a` is.  Under the exchanged labelling the
-resolving sets are the same sets, and after the withdrawal it is `a` that is not warranted.  (That the
-minimal resolving sets are unchanged is `grounds_resolving_withdraw_q`.) -/
 theorem label_loss :
     Warrants R Set.univ prem .b Set.univ ∧
       (Set.univ \ {Prem.q} : Set Prem) ∈ Resolving R Set.univ prem ∧

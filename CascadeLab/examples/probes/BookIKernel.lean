@@ -1,4 +1,4 @@
--- CL-01 probe: Book I polar reply is NOT kernel-reducible (expected: `decide` fails to reduce). See docs/MATH_RETURN.md O-2.
+-- Book I polar reply is NOT kernel-reducible (expected: `decide` fails to reduce).
 import Cascade.Public
 open Cascade Cascade.Answer
 def demoInput : Input :=
