@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio, json, os, re
 
-from . import core as C, research as R
+from . import core as C, orientation as OR, research as R
 
 SOCK = os.environ.get("CASCADE_LIBRARY_SOCKET", "/run/cascade-library/library.sock")
 # Principals treated as the Owner for delivery decisions, besides any admin-scoped token (comma list of token names).
@@ -65,7 +65,12 @@ async def op_read(p, source: str, first_page: int = 1, last_page: int | None = N
 
 async def op_query(p, ids: list[str] | None = None, tradition: str | None = None, kind: str | None = None, limit: int = 50, view: str | None = None):
     asked = {"ids": ids, "tradition": tradition, "kind": kind, "limit": limit, "view": view}
-    return await call(p, "/query", {k: v for k, v in asked.items() if v not in (None, [], "")})
+    res = await call(p, "/query", {k: v for k, v in asked.items() if v not in (None, [], "")})
+    if ids and view != "brief" and res.get("records"):
+        where = await asyncio.to_thread(OR.citing, [r["id"] for r in res["records"]])
+        for r in res["records"]:
+            r["cited_in"] = where.get(r["id"], [])
+    return res
 
 
 async def op_register(p, record_type: str, record: dict, commission: str | None = None, participant_id: str | None = None, id: str | None = None,
@@ -117,7 +122,8 @@ def register(mcp, me, RO):
                             view: str | None = None) -> dict:
         """The sources: all, those named by `ids`, or those of a tradition or a kind (paper, book, …). view="brief" (the
         default for listings) gives a few fields of each, with whether its text is held and who may read it;
-        view="full" (the default when you name ids) the complete record: edition, identifiers, access."""
+        view="full" (the default when you name ids) the complete record: edition, identifiers, access, and `cited_in`,
+        the places in Cascade's mathematics that cite it, each with the passage and the declarations it names."""
         return await op_query(me(), ids, tradition, kind, limit, view)
 
     @mcp.tool()
