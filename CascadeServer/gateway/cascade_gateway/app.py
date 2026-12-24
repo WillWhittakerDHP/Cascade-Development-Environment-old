@@ -239,9 +239,9 @@ async def op_sync(workspace: str, commission: str | None = None, participant_id:
     if main is None:
         return C.sync_from_remote(me(), workspace)
     C.require(me(), "lean")
-    if main in ("plan", "assess"):
-        return await SY.examine(workspace, main, b)
-    return await SY.apply(me(), workspace, main, b)
+    who = me()
+    work = (lambda: SY.examine(workspace, main, b)) if main in ("plan", "assess") else (lambda: SY.apply(who, workspace, main, b))
+    return await I.poll_workspace(who.name, workspace, work, main=main, commission=commission, participant_id=participant_id)
 
 
 async def op_lean_check(workspace: str, files: list[str], connected: bool = False,
@@ -1071,7 +1071,7 @@ async def workspace_sync(workspace: str, commission: str | None = None, particip
     something else, declarations both sides changed. It changes nothing. main="<plan id>": do that plan; your own
     declarations are checked to say what they said, and if anything fails the workspace is put back. main="assess":
     what the check before a merge would say of your changes. The first call elaborates your files and what they
-    import, which can take many minutes."""
+    import, which can take many minutes: while it runs the answer is state=running; repeat the same call for the result."""
     return await op_sync(workspace, commission, participant_id, main)
 
 
@@ -1087,10 +1087,13 @@ async def migrate(workspace: str, action: str, commission: str, participant_id: 
     running and the last results. assess: compare actual workspace edits with the pinned corpus. To explore a
     removal before editing, use trace_dependencies(direction="used_by"). A declaration may go without a successor.
     Preserve independent results and explain losses. Record intentional removal with assess.py remove NAME --reason
-    KIND --by OTHER (duplicate, replaced, refuted, consequence, unused, scaffolding). Integration checks downstream builds and external citations separately."""
+    KIND --by OTHER (duplicate, replaced, refuted, consequence, unused, scaffolding). Integration checks downstream builds and external citations separately.
+    While it runs the answer is state=running: repeat the same call for the result."""
     b = await bound(commission, participant_id, "workspace_publish" if apply else "file_write")
     C.require(me(), "experiment")
-    return await MG.run(workspace, action, targets, names, namespaces, modules, apply, label, b)
+    return await I.poll_workspace(me().name, workspace, lambda: MG.run(workspace, action, targets, names, namespaces, modules, apply, label, b),
+                                  action=action, targets=targets, names=names, namespaces=namespaces, modules=modules,
+                                  apply=apply, label=label, commission=commission, participant_id=participant_id)
 
 
 @mcp.tool()

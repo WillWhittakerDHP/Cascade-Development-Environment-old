@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 import unittest.mock
+import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -135,6 +136,26 @@ class PartsTest(unittest.TestCase):
             for build, refused in ((None, 0), ("portable-aa", 0), ("1.0.1-bb", 0), ("1.0.1-cc", 1)):
                 with unittest.mock.patch.object(tree, "selected_build", lambda build=build: build):
                     self.assertEqual(len(index.problems(ix, index_only=True)[1]), refused, build)
+
+    def test_the_committed_index_answers_in_a_server_workspace_on_the_adopted_build(self):
+        """An index made on a portable build of the same pinned foundation is compared with, and with no other."""
+        cascade = json.loads((tree.REPO / "VERSIONS.json").read_text())["cascade"]
+        release = cascade["releases"][cascade["active_release"]]
+        build = release["ordinary_build"] + "-0123456789abcdef"
+        archive = tree.REPO / json.loads((tree.REPO / "VERSIONS.json").read_text())["foundations"][release["source"]]["archive"]
+        with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(archive) as z:
+            for name in ("lean-toolchain", "lake-manifest.json", "lakefile.toml"):
+                (pathlib.Path(tmp) / name).write_bytes(z.read(f"NATIVE/LEAN/{name}"))
+            made = json.loads((tree.INDEX / "META.json").read_text())["source"]["foundation"]
+
+            def bad(build_id):
+                with unittest.mock.patch.dict(os.environ, CASCADE_BUILD_ID=build_id, CASCADE_FOUNDATION=tmp):
+                    return " ".join(index.problems(tree.INDEX, index_only=True)[1])
+            if made.startswith("portable-"):
+                self.assertEqual(bad(build), "")
+                self.assertIn("foundation build", bad("9.9.9+lean4.36.0-0123456789abcdef"))
+                (pathlib.Path(tmp) / "lake-manifest.json").write_text("{}")
+            self.assertIn("foundation build", bad(build))
 
     def test_a_ledgers_decision_shows_in_no_standing(self):
         """Families alike but for what a ledger decided of them stand alike, whatever the decision was, in the account

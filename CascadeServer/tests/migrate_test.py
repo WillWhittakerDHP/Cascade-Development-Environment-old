@@ -85,6 +85,30 @@ async def main():
     ws["kind"] = "release"
     ok("release workspace" in (await call("status"))[0], "never a release workspace")
 
+    # Work longer than a client waits: the first call says it is running, the same call gives its result, once.
+    from cascade_gateway import inspect as I
+    I.checks.LONG_POLL, starts, go = 0.05, [], asyncio.Event()
+
+    async def work():
+        starts.append(1)
+        await go.wait()
+        return {"said": len(starts)}
+    poll = lambda **kw: I.poll_workspace("p", "w", work, **{"action": "assess", **kw})  # noqa: E731
+    first, again = await poll(), await poll()
+    ok(first["state"] == again["state"] == "running" and len(starts) == 1, "repeating a call that runs starts nothing", (first, starts))
+    ok((await poll(action="status"))["state"] == "running" and len(starts) == 2, "another question is other work", starts)
+    go.set()
+    ok(await poll() == {"said": 2}, "then the result")
+    ok(await poll() == {"said": 3}, "and a later call looks at the files again", starts)
+
+    async def bad():
+        raise C.GatewayError("no such thing")
+    try:
+        await I.poll_workspace("p", "w", bad, action="rename")
+        ok(False, "a refusal is passed on")
+    except C.GatewayError as e:
+        ok("no such thing" in str(e), "a refusal is passed on")
+
 
 asyncio.run(main())
 print(f"\n{passed} passed, {failed} failed")

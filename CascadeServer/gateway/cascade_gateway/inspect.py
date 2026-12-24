@@ -1377,7 +1377,8 @@ def _long_poll_entry(key, make):
     return entry
 
 
-async def _long_poll(key, make, running):
+async def _long_poll(key, make, running, once=False):
+    """`once`: the result is given to one call and forgotten, for work on files that the next call may find changed."""
     entry = _long_poll_entry(key, make)
     task = entry["task"]
     await asyncio.wait([task], timeout=checks.LONG_POLL)
@@ -1390,7 +1391,18 @@ async def _long_poll(key, make, running):
             del _INSPECTIONS[key]
         if task.cancelled():
             raise C.GatewayError("interrupted; repeat this call to restart it")
+    if once:
+        result = task.result()
+        if _INSPECTIONS.get(key) is entry:
+            del _INSPECTIONS[key]
+        return result
     return {**task.result(), "state": "complete", "started_at": entry["started_at"]}
+
+
+async def poll_workspace(principal, workspace, make, **asked):
+    """A plan, a change or an assessment of a workspace's mathematics, which can take longer than a client waits."""
+    key = ("workspace", principal, workspace, json.dumps(asked, sort_keys=True))
+    return await _long_poll(key, make, {"workspace": workspace, **{k: v for k, v in asked.items() if v}}, once=True)
 
 
 async def poll_experimental(principal, workspace, path, source, name):
