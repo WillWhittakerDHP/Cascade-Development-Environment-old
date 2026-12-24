@@ -1,0 +1,3 @@
+# Read only by the apply.sh of ecb90314, which decides by it whether this commit can be deployed over the live stores.
+# This commit keeps the commissions in /srv/cascade-commissions.
+store=separate
