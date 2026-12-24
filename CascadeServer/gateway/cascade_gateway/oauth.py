@@ -414,7 +414,14 @@ def _issue(d, client, scopes, owner=False, family=None):
                         headers={"Cache-Control": "no-store", "Pragma": "no-cache"})
 
 
-def _revoke_family(d, family):
+def _revoke_family(d, family, this=None):
+    """Revoke a whole chain. A refresh record issued before families existed has none, and `family` is then None:
+    matching on that would sweep every such record and cut off every connection approved before this code shipped.
+    Without a family there is nothing to walk, so only the token presented is revoked."""
+    if not family:
+        if this is not None:
+            this["expires_at"] = 0
+        return 0
     for v in d["refresh"].values():
         if v.get("family") == family:
             v["expires_at"] = 0
@@ -463,7 +470,7 @@ async def token(request: Request):
         if spent and now - spent > REFRESH_GRACE:
             # Rotation is kept, and so is what rotation is for: a token presented well after its successor was
             # issued is a replay, and the whole chain goes. Nothing detected this before.
-            n = _revoke_family(d, rec.get("family"))
+            n = _revoke_family(d, rec.get("family"), rec)
             _refused(d, changed, "refresh_reuse_detected", rec.get("client_name", "-"), f"{n} access tokens revoked")
             return _err("invalid_grant", "refresh token already used; this connection has been revoked")
         scopes = rec["scopes"]
