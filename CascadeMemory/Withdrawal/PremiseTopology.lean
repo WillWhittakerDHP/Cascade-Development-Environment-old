@@ -37,9 +37,10 @@ theorem excludes_iff_subset_iUnion {S : Set P} :
     exact hn (hm.2 p hp)
 
 theorem forall_finite_excludes_iff_isCompact {C : Set P} :
+    let t : TopologicalSpace M := generateFrom ((fun p => {m | ¬ prem p m}) '' C)
     (∀ S ⊆ C, Excludes base prem q X S → ∃ T ⊆ S, T.Finite ∧ Excludes base prem q X T) ↔
-      @IsCompact M (generateFrom ((fun p => {m | ¬ prem p m}) '' C)) {m | m ∈ base ∧ q m ∈ X} := by
-  let := generateFrom ((fun p => {m | ¬ prem p m}) '' C)
+      IsCompact {m | m ∈ base ∧ q m ∈ X} := by
+  intro t
   simp only [excludes_iff_subset_iUnion]
   constructor
   · refine fun h => isCompact_generateFrom rfl fun 𝒪 h𝒪 hc => ?_

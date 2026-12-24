@@ -1019,7 +1019,8 @@ async def existing(name: str | None = None, workspace: str | None = None, files:
     name. One question at a time: `name`, a declaration (or its last components): its copies, the families of equal
     and proved-equivalent declarations it belongs to, where each stands and its survivor, or the survivor of a deleted
     name; callers=true adds who uses them. `workspace` with `files`: every declaration of those files that the corpus
-    already holds (only they are elaborated). `family`, an id from another answer. residuals=true: the families
+    already holds (only they are elaborated; while that runs the answer is state=running: repeat the same call).
+    `family`, an id from another answer. residuals=true: the families
     the finder reports, filtered by `family_class` and `standing`. coverage=true: what the index covers and leaves out.
     Every answer names its revision and build. A name it does not hold may be unpublished, not compiled or newer than
     the index: that is not evidence that the mathematics is new."""
@@ -1027,8 +1028,12 @@ async def existing(name: str | None = None, workspace: str | None = None, files:
     if len(asked) != 1 or bool(files) != bool(workspace):
         raise C.GatewayError("ask one thing: name, workspace with files, family, residuals=true or coverage=true")
     if files:
-        res = await op_python(workspace, CO.SCRIPT, ["file", *files, "--summary"], 1800)
-        return {**res, "population": "the workspace's files against the index committed in its checkout"}
+        async def look():
+            res = await op_python(workspace, CO.SCRIPT, ["file", *files, "--summary"], 1800)
+            return {**res, "population": "the workspace's files against the index committed in its checkout"}
+        # a file changed since the last call is a new question
+        now = hashlib.sha256("\0".join(C.read_file(workspace, f) for f in files).encode()).hexdigest()
+        return await I.poll_workspace(me().name, workspace, look, files=files, stamp=now)
     C.require(me(), "inspect")
     limit, offset = str(min(max(limit, 1), 100)), str(max(offset, 0))
     if name:

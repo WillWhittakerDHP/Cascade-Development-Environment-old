@@ -29,16 +29,17 @@ open TopologicalSpace (generateFrom)
 variable {X : Type*}
 
 theorem closure_subset_hull (S : Set (Set X)) (D : Set X) :
-    @closure X (TopologicalSpace.generateFrom S) D ⊆ hull S D := by
-  let _ : TopologicalSpace X := TopologicalSpace.generateFrom S
-  intro x hx T hT hxT
+    let t : TopologicalSpace X := generateFrom S
+    closure D ⊆ hull S D := by
+  intro t x hx T hT hxT
   obtain ⟨y, hyT, hy⟩ :=
     (mem_closure_iff.mp hx) T (TopologicalSpace.GenerateOpen.basic _ hT) hxT
   exact ⟨y, hy, hyT⟩
 
 theorem closure_eq_hull_admit (S : Set (Set X)) (D : Set X) :
-    @closure X (generateFrom S) D = hull (Tests Admit {Set.univ} {w | ∀ A ∈ w, A ∈ S}) D := by
-  let _ := generateFrom S
+    let t : TopologicalSpace X := generateFrom S
+    closure D = hull (Tests Admit {Set.univ} {w | ∀ A ∈ w, A ∈ S}) D := by
+  intro t
   ext x
   rw [(TopologicalSpace.isTopologicalBasis_of_subbasis rfl).mem_closure_iff]
   constructor
@@ -52,8 +53,9 @@ theorem closure_eq_hull_admit (S : Set (Set X)) (D : Set X) :
     exact ⟨y, by simpa using hy, hD⟩
 
 theorem hull_eq_closure_iff (S : Set (Set X)) :
-    (∀ D, hull S D = @closure X (generateFrom S) D) ↔ ∀ F ⊆ S, F.Finite → Covered S (⋂₀ F) := by
-  let _ := generateFrom S
+    let t : TopologicalSpace X := generateFrom S
+    (∀ D, hull S D = closure D) ↔ ∀ F ⊆ S, F.Finite → Covered S (⋂₀ F) := by
+  intro t
   constructor
   · intro h F hF hf x hx
     by_contra hn
@@ -70,7 +72,10 @@ theorem hull_eq_closure_iff (S : Set (Set X)) :
     exact ⟨y, hs hyT, hy⟩
 
 theorem hull_eq_closure (S : Set (Set X)) (huniv : Set.univ ∈ S)
-    (hinter : ∀ T ∈ S, ∀ U ∈ S, T ∩ U ∈ S) (D : Set X) : hull S D = @closure X (generateFrom S) D := by
+    (hinter : ∀ T ∈ S, ∀ U ∈ S, T ∩ U ∈ S) (D : Set X) :
+    let t : TopologicalSpace X := generateFrom S
+    hull S D = closure D := by
+  intro t
   refine (hull_eq_closure_iff S).2 (fun F hF hf => covered_self S _ ?_) D
   induction F, hf using Set.Finite.induction_on with
   | empty => simpa
@@ -112,9 +117,9 @@ theorem mem_hull_square : ((false, true) : Bool × Bool) ∈ hull squareTests ag
   · simp at hx
 
 theorem not_mem_closure_square :
-    ((false, true) : Bool × Bool) ∉
-      @closure (Bool × Bool) (TopologicalSpace.generateFrom squareTests) agree := by
-  let _ : TopologicalSpace (Bool × Bool) := TopologicalSpace.generateFrom squareTests
+    let t : TopologicalSpace (Bool × Bool) := generateFrom squareTests
+    (false, true) ∉ closure agree := by
+  intro t
   have o1 : IsOpen {p : Bool × Bool | p.1 = false} :=
     TopologicalSpace.GenerateOpen.basic _ (by simp [squareTests])
   have o2 : IsOpen {p : Bool × Bool | p.2 = true} :=
@@ -128,8 +133,8 @@ theorem not_mem_closure_square :
   · simp at hy1
 
 theorem hull_ne_closure_square :
-    hull squareTests agree ≠
-      @closure (Bool × Bool) (TopologicalSpace.generateFrom squareTests) agree :=
+    let t : TopologicalSpace (Bool × Bool) := generateFrom squareTests
+    hull squareTests agree ≠ closure agree :=
   fun h => not_mem_closure_square (h ▸ mem_hull_square)
 
 end HullClosureGap

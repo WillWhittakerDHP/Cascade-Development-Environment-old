@@ -21,8 +21,10 @@ of `G` at window `i` is the answer field `Field G (res (U i)) = res (U i) '' G`.
   `Cascade.Organization.Views.coordGlue_iff_rectangle`.
 * The triangle windows `U i = {p | p ≠ i}` on `Fin 3 → Bool` have no running-intersection
   ordering (`Examples.NoRunningIntersection.not_running`); the full product satisfies the join
-  dependency but does not glue (`Examples.NoRunningIntersection.full_jd_not_glue`); the diagonal
-  glues (`Examples.NoRunningIntersection.diag_glue`), via the general `glue_of_overlapRigid`.
+  dependency but does not glue (`Examples.NoRunningIntersection.full_jd_not_glue`), because no condition meets the
+  three local sets `differ`, although they are nonempty and compatible
+  (`Examples.NoRunningIntersection.differ_no_whole`); the diagonal glues
+  (`Examples.NoRunningIntersection.diag_glue`), via the general `glue_of_overlapRigid`.
 -/
 
 set_option autoImplicit false
@@ -347,22 +349,12 @@ lemma differ_compatible : PairwiseCompatible (V := B) U differ := by
       differ_overlap_univ j i (Ne.symm hij) (U i ∩ U j) Set.inter_subset_right
         (fun p => ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩)]
 
-theorem full_jd_not_glue :
-    JD (V := B) Set.univ U ∧ ¬ Glue (V := B) Set.univ U := by
-  refine ⟨fun g _ => ⟨g, trivial, fun _ _ => rfl⟩, fun h => ?_⟩
-  obtain ⟨G, -, hG⟩ := h differ
-    (fun i => by rw [field_univ_full]; exact Set.subset_univ _) differ_compatible
-  -- `differ 0` is nonempty
-  have hne : (differ 0).Nonempty := by
-    have h01 : (0 : Fin 3) ≠ 1 := by decide
-    obtain ⟨x, hx, -⟩ := (differ_overlap_univ 0 1 h01 (U 0 ∩ U 1) Set.inter_subset_left
-      (fun p => ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.1, h.2⟩⟩)).symm ▸
-        (Set.mem_univ (fun _ => true) : (fun _ => true) ∈ (Set.univ : Set (↥(U 0 ∩ U 1) → Bool)))
-    exact ⟨x, hx⟩
-  obtain ⟨x, hx⟩ := hne
-  rw [← hG 0] at hx
-  obtain ⟨s, hs, -⟩ := hx
-  have hd : ∀ i, res (V := B) (U i) s ∈ differ i := fun i => by rw [← hG i]; exact ⟨s, hs, rfl⟩
+theorem differ_nonempty (i : Fin 3) : (differ i).Nonempty := by
+  have key : ∀ i p q : Fin 3, p ≠ i → q ≠ i → p ≠ q → decide (p = i + 1) ≠ decide (q = i + 1) := by decide
+  exact ⟨fun p => decide (p.1 = i + 1), fun p q hpq => key i p.1 q.1 p.2 q.2 fun h => hpq (Subtype.ext h)⟩
+
+theorem differ_no_whole : ¬ ∃ s : Fin 3 → Bool, ∀ i, res (V := B) (U i) s ∈ differ i := by
+  rintro ⟨s, hd⟩
   have h12 := hd 0 ⟨1, by simp [U]⟩ ⟨2, by simp [U]⟩
     (fun e => absurd (congrArg Subtype.val e) (by decide))
   have h02 := hd 1 ⟨0, by simp [U]⟩ ⟨2, by simp [U]⟩
@@ -372,6 +364,15 @@ theorem full_jd_not_glue :
   simp only [res] at h12 h02 h01
   revert h12 h02 h01
   cases s 0 <;> cases s 1 <;> cases s 2 <;> decide
+
+theorem full_jd_not_glue :
+    JD (V := B) Set.univ U ∧ ¬ Glue (V := B) Set.univ U := by
+  refine ⟨fun g _ => ⟨g, trivial, fun _ _ => rfl⟩, fun h => ?_⟩
+  obtain ⟨G, -, hG⟩ := h differ
+    (fun i => by rw [field_univ_full]; exact Set.subset_univ _) differ_compatible
+  obtain ⟨x, hx⟩ := differ_nonempty 0
+  obtain ⟨s, hs, -⟩ := (hG 0).superset hx
+  exact differ_no_whole ⟨s, fun i => (hG i).subset ⟨s, hs, rfl⟩⟩
 
 /-- The diagonal `{000, 111}`: the constant conditions. -/
 def diag : Set (Fin 3 → Bool) := Set.range fun b : Bool => fun _ => b
