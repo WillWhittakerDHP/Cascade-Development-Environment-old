@@ -1,4 +1,5 @@
 import CascadeMemory.Inspection.Reach.Basic
+import CascadeMemory.Histories.Edits.GradedEvidence
 
 /-!
 # What a model of selection or a probability law adds to clear readings
@@ -8,7 +9,8 @@ readings depends on which patterns and examined sets are possible, not on their 
 (`probability_zero_iff_excluded`).  Uniform random selection of the examined positions, with no law over patterns, gives
 the chance that a pattern shows clear, which depends only on how many positions are affected (`card_clear_samples`).
 Given a law, how the examined positions were selected matters exactly when the chance of selecting them differs between
-the situations of positive weight still compatible (`selection_ignorable_iff`).
+the situations of nonzero weight still compatible (`selection_ignorable_iff`).  This is the case of
+`Histories.Edits.graded_edit_unchanged_iff` in which the old likelihood is constantly `1`.
 -/
 
 set_option autoImplicit false
@@ -33,23 +35,9 @@ theorem card_clear_samples {α : Type*} [DecidableEq α] {U P : Finset α} (hP :
   simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_sdiff, disjoint_comm (a := P)]
   tauto
 
-theorem selection_ignorable_iff {Ω : Type*} {C : Finset Ω} {q σ : Ω → ℝ} (hq : ∀ x ∈ C, 0 < q x)
+theorem selection_ignorable_iff {Ω : Type*} {C : Finset Ω} {q σ : Ω → ℝ} (hq : ∀ x ∈ C, q x ≠ 0)
     (hσ : ∑ x ∈ C, q x * σ x ≠ 0) :
     (∀ x ∈ C, q x * σ x / ∑ y ∈ C, q y * σ y = q x / ∑ y ∈ C, q y) ↔ ∃ c, ∀ x ∈ C, σ x = c := by
-  have hC : C.Nonempty := Finset.nonempty_iff_ne_empty.2 (by rintro rfl; simp at hσ)
-  have hs : ∑ y ∈ C, q y ≠ 0 := (Finset.sum_pos hq hC).ne'
-  constructor
-  · refine fun h => ⟨(∑ y ∈ C, q y * σ y) / ∑ y ∈ C, q y, fun x hx => ?_⟩
-    have := h x hx
-    have := (hq x hx).ne'
-    field_simp at *
-    linarith
-  · rintro ⟨c, hc⟩ x hx
-    have e : ∑ y ∈ C, q y * σ y = (∑ y ∈ C, q y) * c := by
-      rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun y hy => by rw [hc y hy]
-    rw [e] at hσ ⊢
-    have := right_ne_zero_of_mul hσ
-    rw [hc x hx]
-    field_simp
+  simpa +contextual [hq] using Histories.Edits.graded_edit_unchanged_iff C q 1 σ hσ
 
 end Cascade.Inspection.Reach

@@ -116,34 +116,25 @@ namespace Examples.Alternatives
 def J : JInquiry Bool (Fin 3) :=
   ⟨Set.univ, fun t m => t = 2 → m = true, fun t => if t = 2 then {{0}, {1}} else ∅⟩
 
-theorem in_two_iff (E : Set (Fin 3)) (h2 : (2 : Fin 3) ∉ E) : In J E 2 ↔ (0 ∈ E ∨ 1 ∈ E) := by
-  have base : ∀ s : Fin 3, s ≠ 2 → (In J E s ↔ s ∈ E) := by
-    intro s hs
-    constructor
-    · intro h
-      cases h with
-      | asserted hm => exact hm
-      | derived hA _ => simp [J, hs] at hA
-    · exact .asserted
+theorem in_two_iff (E : Set (Fin 3)) : In J E 2 ↔ 2 ∈ E ∨ 0 ∈ E ∨ 1 ∈ E := by
+  have base : ∀ s : Fin 3, s ≠ 2 → In J E s → s ∈ E := by
+    rintro s hs (hm | ⟨hA, -⟩)
+    · exact hm
+    · simp [J, hs] at hA
   constructor
-  · intro h
-    cases h with
-    | asserted hm => exact absurd hm h2
-    | derived hA hall =>
-      simp only [J, if_true, Set.mem_insert_iff, Set.mem_singleton_iff] at hA
+  · rintro (hm | ⟨hA, hall⟩)
+    · exact .inl hm
+    · simp only [J, if_true, Set.mem_insert_iff, Set.mem_singleton_iff] at hA
       rcases hA with rfl | rfl
-      · exact Or.inl ((base 0 (by decide)).1 (hall 0 rfl))
-      · exact Or.inr ((base 1 (by decide)).1 (hall 1 rfl))
-  · rintro (h | h)
-    · exact .derived (A := {0}) (by simp [J]) fun s hs => by
-        rw [Set.mem_singleton_iff] at hs; subst hs; exact .asserted h
-    · exact .derived (A := {1}) (by simp [J]) fun s hs => by
-        rw [Set.mem_singleton_iff] at hs; subst hs; exact .asserted h
+      exacts [.inr (.inl (base 0 (by decide) (hall 0 rfl))), .inr (.inr (base 1 (by decide) (hall 1 rfl)))]
+  · rintro (h | h | h)
+    · exact .asserted h
+    · exact .derived (A := {0}) (by simp [J]) (by rintro _ rfl; exact .asserted h)
+    · exact .derived (A := {1}) (by simp [J]) (by rintro _ rfl; exact .asserted h)
 
 theorem alternative_support :
     In J ({0, 1} \ {0}) 2 ∧ In J ({0, 1} \ {1}) 2 ∧ ¬ In J ({0, 1} \ {0, 1}) 2 := by
-  refine ⟨(in_two_iff _ (by simp)).2 (Or.inr (by simp)), (in_two_iff _ (by simp)).2 (Or.inl (by simp)), ?_⟩
-  rw [in_two_iff _ (by simp)]; simp
+  simp [in_two_iff]
 
 end Examples.Alternatives
 

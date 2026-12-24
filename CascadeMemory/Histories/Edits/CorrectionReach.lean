@@ -303,15 +303,8 @@ def s : St Bool (Fin 3) Bool :=
 /-- Entry `0` is corrected to `false`, and `2` re-derived to `false`. -/
 def new : Fin 3 → Option Bool := fun t => if t = 1 then none else some false
 
-theorem in_twoB (D : Set (Fin 3)) : In SB D 2 ↔ 2 ∈ D ∨ 0 ∈ D ∨ 1 ∈ D := by
-  rw [in_iff_of_flat SB ?_ D 2]
-  · simp [SB]
-  · intro t B hB u _
-    by_cases ht : t = 2
-    · subst ht
-      simp only [SB, if_true, Set.mem_insert_iff, Set.mem_singleton_iff] at hB
-      rcases hB with rfl | rfl <;> simp_all [SB]
-    · simp [SB, ht] at hB
+theorem in_twoB (D : Set (Fin 3)) : In SB D 2 ↔ 2 ∈ D ∨ 0 ∈ D ∨ 1 ∈ D :=
+  Inquiry.Revision.Justification.Examples.Alternatives.in_two_iff D
 
 theorem in_otherB (D : Set (Fin 3)) (t : Fin 3) (ht : t ≠ 2) : In SB D t ↔ t ∈ D := by
   rw [in_iff_of_flat SB ?_ D t]

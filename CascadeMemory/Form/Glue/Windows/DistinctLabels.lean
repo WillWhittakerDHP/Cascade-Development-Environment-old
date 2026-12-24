@@ -3,8 +3,9 @@ import CascadeMemory.Form.Glue.Windows.ExposingFamilies
 /-!
 # How many finite windows expose distinct labels
 
-All windows are finite.  For injective labels in `ℕ` on an uncountable set, the least refuting family and the least one
-exposing any local reading have size `ℵ₁`.
+All windows are finite.  With injective labels in `ℕ` as local sets, each local reading extends compatibly over any
+countable family of windows (`Agreement.Rejoining.Examples.Uncountable.extends_over_countable`).  On an uncountable set
+the least refuting family and the least one exposing any local reading have size `ℵ₁` (`least_sizes_injective`).
 
 With a switch added, the readings are: switch off and the default at every point, or switch on and distinct labels from
 an infinite set `L`.  The report is compatible, and every reading with the switch off extends to a whole.  When `L` has
@@ -14,6 +15,36 @@ least size of a family that is not countably covered or, strictly above it, that
 -/
 
 set_option autoImplicit false
+
+namespace Cascade.Agreement.Rejoining.Examples.Uncountable
+
+open Form.Glue.Windows JoinDependency ExactRealization
+open Factorization (W W_cover)
+open FiniteLocalSets (W_directed)
+open ExposingFamilies (not_exposes_of_countablyCovered countablyCovered_of_countable)
+
+variable {Q : Type}
+
+/-- On each window: injective `ℕ`-labellings. -/
+def inj (F : Finset Q) : Set (W F → ℕ) := {x | Function.Injective x}
+
+theorem inj_eq_codes (F : Finset Q) : inj F = codes (V := fun _ : Q => ℕ) (fun _ _ => .refl ℕ) (W F) := by
+  have : Infinite ℕ := inferInstance
+  ext x
+  exact ⟨fun h => ⟨x, fun _ _ => rfl, fun _ _ _ _ e => h e⟩,
+    fun ⟨l, h, hl⟩ p q e => hl p q this this ((h p this).symm.trans (e.trans (h q this)))⟩
+
+theorem compatible : PairwiseCompatible (V := fun _ : Q => ℕ) W inj := fun F G => by
+  rw [inj_eq_codes, inj_eq_codes]
+  exact (codes_image _ Set.inter_subset_left F.finite_toSet).trans
+    (codes_image _ Set.inter_subset_right G.finite_toSet).symm
+
+theorem extends_over_countable {J : Set (Finset Q)} (hJ : J.Countable) (F : Finset Q) {z : W F → ℕ} (hz : z ∈ inj F) :
+    ∃ g : Q → ℕ, res (W F) g = z ∧ ∀ K ∈ J, res (W K) g ∈ inj K := by
+  classical
+  exact not_not.1 (not_exposes_of_countablyCovered W_directed W_cover compatible hz (countablyCovered_of_countable hJ))
+
+end Cascade.Agreement.Rejoining.Examples.Uncountable
 
 namespace Cascade.Form.Glue.Windows.DistinctLabels
 

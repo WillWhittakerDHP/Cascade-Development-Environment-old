@@ -21,6 +21,7 @@ set_option autoImplicit false
 namespace Cascade.Organization.Views.BooleanReadings
 
 open Form.Glue.Attachment
+open Form.Glue.Windows.JoinDependency (res_eq_iff)
 
 variable {P : Type} {V : P → Type}
 

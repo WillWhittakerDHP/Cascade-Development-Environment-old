@@ -1,4 +1,5 @@
 import CascadeMemory.DescriptionCount.Intervals.FlipConnectedSets
+import CascadeMemory.Support.Relevance.GraftMixing
 
 /-!
 # Constraint shapes that keep a set of vectors flip-connected

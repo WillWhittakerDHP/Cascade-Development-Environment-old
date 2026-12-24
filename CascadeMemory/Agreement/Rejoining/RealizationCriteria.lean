@@ -11,7 +11,10 @@ members (`jd_finite_windows_iff`).  A condition's own readings are realized in a
 
 A family is realized in the full product iff every local reading extends to a whole
 (`realized_univ_iff_exactlyRealized`).  On directed covers by finite windows, with finite value types, every compatible
-family is (`free_of_finite_windows_values`).
+family is (`free_of_finite_windows_values`).  On directed covers by finite windows, with nonempty value types, the full
+product glues iff at most countably many constituents have infinitely many values
+(`glue_univ_iff_countable_infinite`).  So on all finite windows of an uncountable type the full product of copies of `ℕ`
+does not glue, although it satisfies the join dependency.
 -/
 
 set_option autoImplicit false
@@ -44,6 +47,15 @@ theorem realized_univ_iff_exactlyRealized {e : ∀ i, Set (∀ p : U i, V p)} :
 theorem free_of_finite_windows_values [∀ p, Finite (V p)] [∀ i, Finite (U i)] (hd : Directed (· ⊆ ·) U)
     (hv : ∀ p, ∃ i, p ∈ U i) (S : Set (∀ p, V p)) : FreeRealization S U :=
   fun _ _ hc => realized_univ_iff_exactlyRealized.2 (exact_of_finite hd hv (fun _ => Set.toFinite _) hc)
+
+theorem glue_univ_iff_countable_infinite [∀ p, Nonempty (V p)] (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
+    (hfin : ∀ i, (U i).Finite) : Glue (V := V) Set.univ U ↔ {p | Infinite (V p)}.Countable := by
+  classical
+  rw [← exact_iff_countable_infinite hd hv hfin]
+  refine forall_congr' fun e => ⟨fun h hc => realized_univ_iff_exactlyRealized.1 (h (fun i x _ => ?_) hc),
+    fun h _ hc => realized_univ_iff_exactlyRealized.2 (h hc)⟩
+  exact ⟨fun p => if hp : p ∈ U i then x ⟨p, hp⟩ else Classical.arbitrary _, trivial,
+    funext fun a => by simp [res, a.2]⟩
 
 theorem realized_singletons_iff [Nonempty ι] (hcov : ∀ p, ∃ i, p ∈ U i) (g : ∀ p, V p) :
     (∃ G, Realized S U (fun i => {res (U i) g}) G) ↔ g ∈ S := by

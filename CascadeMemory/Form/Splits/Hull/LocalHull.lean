@@ -45,10 +45,8 @@ def LocalConj (E : Set (∀ i, X i)) : Prop :=
   ∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x, x ∈ E ↔ ∀ j, P j x
 
 theorem proj_eq_iff (s : Set ι) (x y : ∀ i, X i) :
-    Glue.Windows.JoinDependency.res s x = Glue.Windows.JoinDependency.res s y ↔ AgreeOn s x y := by
-  constructor
-  · intro h i hi; exact congrFun h ⟨i, hi⟩
-  · intro h; funext i; exact h i i.2
+    Glue.Windows.JoinDependency.res s x = Glue.Windows.JoinDependency.res s y ↔ AgreeOn s x y :=
+  Glue.Windows.JoinDependency.res_eq_iff
 
 theorem subset_hull (D : Set (∀ i, X i)) : D ⊆ H u D := fun x hx _ => ⟨x, hx, fun _ _ => rfl⟩
 

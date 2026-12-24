@@ -206,34 +206,10 @@ variable {M V A : Type}
 
 theorem replaceable_iff_uniqueAt {Γ Rest : Set M} {v : M → V} {q : M → A} {a : A}
     (hΓ : Γ ⊆ Rest) (hd : Field.Determined Γ q a) :
-    Cascade.Substitution.Replaceable Set.univ Γ Rest v q ↔ UniqueAt Rest v q (v '' Γ) := by
-  rw [Cascade.Substitution.replaceable_univ_iff hΓ hd]
-  constructor
-  · intro h
-    have key : ∀ Γ' ⊆ Rest, v '' Γ' = v '' Γ → Field Γ' q = {a} := by
-      intro Γ' hΓ' e
-      ext b; constructor
-      · rintro ⟨s, hs, rfl⟩
-        have : v s ∈ v '' Γ := e ▸ ⟨s, hs, rfl⟩
-        obtain ⟨t, ht, et⟩ := this
-        exact h s (hΓ' hs) ⟨t, ht, et⟩
-      · rintro rfl
-        obtain ⟨t, ht⟩ := hd.1
-        have : v t ∈ v '' Γ' := e.symm ▸ ⟨t, ht, rfl⟩
-        obtain ⟨s, hs, es⟩ := this
-        exact ⟨s, hs, h s (hΓ' hs) ⟨t, ht, es.symm⟩⟩
-    intro Γ₁ h₁ Γ₂ h₂ i₁ i₂
-    rw [key Γ₁ h₁ i₁, key Γ₂ h₂ i₂]
-  · intro hu s hs ⟨t, ht, et⟩
-    have himg : v '' (Γ ∪ {s}) = v '' Γ := by
-      rw [Set.image_union, Set.image_singleton]
-      exact Set.union_eq_left.2 (Set.singleton_subset_iff.2 ⟨t, ht, et⟩)
-    have hsub : Γ ∪ {s} ⊆ Rest := Set.union_subset hΓ (Set.singleton_subset_iff.2 hs)
-    have := hu _ hsub Γ hΓ himg rfl
-    have hq : q s ∈ Field (Γ ∪ {s}) q := ⟨s, Or.inr rfl, rfl⟩
-    rw [this, Field.determined_iff.1 hd] at hq
-    exact hq
-
+    Cascade.Substitution.Replaceable Set.univ Γ Rest v q ↔ UniqueAt Rest v q (v '' Γ) :=
+  (FibreConstancy.Limits.replaceable_univ_iff_resolves_sat hΓ hd).trans
+    (uniqueAt_iff_resolves_sat_of_subsingleton (Set.image_mono hΓ) hΓ rfl
+      (Field.determined_iff.1 hd ▸ Set.subsingleton_singleton)).symm
 
 theorem uniqueAt_not_sub :
     UniqueAt Set.univ FibreConstancy.Limits.v4 FibreConstancy.Limits.q4 (FibreConstancy.Limits.v4 '' Set.univ) ∧
@@ -303,13 +279,10 @@ example (S : PreSurgery Γ X Y I) (q : X → A) :
   · intro hA i o
     rw [(col_eq_predicted_iff S).2 hA |> funext]
 
-/-! ### Relative base change is `beckChevalley_iff_amalg`
+/-! ### Relative base change
 
-The relative Beck–Chevalley equation, `∀ O, S.ins '' (Γ ∩ S.out ⁻¹' O) =
-(S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O))`, is evidence by evidence the left side of
-`beckChevalley_iff_amalg` once its right side is rewritten by `bc_rhs_eq_ext` (the images on the left agree by
-definition); so it holds iff the family amalgamates.  `Assembly.Compatibility.BeckChevalley.bc_iff_amalg` proves this
-directly. -/
+The right side of the relative Beck–Chevalley equation (`Assembly.Compatibility.BeckChevalley.bc_iff_amalg`) is the
+additive extension of the predicted columns (`bc_rhs_eq_ext`), the right side of `beckChevalley_iff_amalg`. -/
 
 theorem bc_rhs_eq_ext (S : PreSurgery Γ X Y I) (O : Set Y) :
     (S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O)) = PointDetermination.ext (predicted S) O := by
@@ -318,12 +291,6 @@ theorem bc_rhs_eq_ext (S : PreSurgery Γ X Y I) (O : Set Y) :
     exact ⟨S.out m', ho, ⟨m', hm', rfl⟩, ⟨m, hm, rfl⟩, he.symm⟩
   · rintro ⟨y, hy, ⟨m', hm', rfl⟩, ⟨m, hm, rfl⟩, he⟩
     exact ⟨⟨m, hm, rfl⟩, S.out m', ⟨⟨m', hm', rfl⟩, hy⟩, he.symm⟩
-
-example (S : PreSurgery Γ X Y I) :
-    (∀ O : Set Y, S.ins '' (Γ ∩ S.out ⁻¹' O) =
-      (S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O))) ↔ Amalg S := by
-  simp only [bc_rhs_eq_ext]
-  exact beckChevalley_iff_amalg S
 
 end Points
 

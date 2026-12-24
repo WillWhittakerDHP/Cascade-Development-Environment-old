@@ -10,10 +10,9 @@ members differ, then the single flips of every question determine it. They lie i
 (`flip_mem_of_determines`), and over finitely many coordinates they are the relevant coordinates. A graft-closed
 family over finitely many coordinates is of this kind, and `{00, 01, 11}` is too without being graft-closed
 (`Limits.directlyJoined`, `Limits.not_graftClosed`). With the first bit as the question its only flip is the first
-coordinate (`Limits.flip0`, `Limits.not_flip1`). For Boolean vectors both this and flip-connection by any path give
-gap-free counts
-(`count_image_ordConnected_of_flipConnected`), but flip-connection alone does not make the relevant coordinates flips
-(`Limits.path_relevant_not_flip`).
+coordinate (`Limits.flip0`, `Limits.not_flip1`). A family of Boolean vectors of this kind is flip-connected
+(`DirectlyJoined.flipConnected`), so its counts are gap-free (`count_image_ordConnected_of_flipConnected`), but
+flip-connection alone does not make the relevant coordinates flips (`Limits.path_relevant_not_flip`).
 -/
 
 set_option autoImplicit false
@@ -22,15 +21,15 @@ namespace Cascade.Support.Relevance
 
 open Relation DescriptionCount.Intervals
 
-variable {ι β γ : Type} {D : Set (ι → β)}
+variable {ι β : Type*} {D : Set (ι → β)}
 
 /-- Any two members `x`, `y` are joined by a path in `D` whose steps each change one coordinate, on which `x` and `y`
 differ. -/
 def DirectlyJoined (D : Set (ι → β)) : Prop := ∀ x ∈ D, ∀ y ∈ D,
   ReflTransGen (fun u v => u ∈ D ∧ v ∈ D ∧ ∃ i, x i ≠ y i ∧ ∀ j, j ≠ i → u j = v j) x y
 
-theorem DirectlyJoined.determines_flip (hD : DirectlyJoined D) (f : (ι → β) → γ) :
-    Determines D f {i | Flip D f i} := by
+theorem DirectlyJoined.determines_flip {ι β γ : Type} {D : Set (ι → β)} (hD : DirectlyJoined D)
+    (f : (ι → β) → γ) : Determines D f {i | Flip D f i} := by
   intro x hx y hy ha
   have h := hD x hx y hy
   suffices ∀ z, ReflTransGen _ x z → f x = f z from this y h
@@ -41,8 +40,8 @@ theorem DirectlyJoined.determines_flip (hD : DirectlyJoined D) (f : (ι → β) 
     obtain ⟨hu, hv, i, hi, hj⟩ := h
     exact ih.trans (by_contra fun hne => hi (ha i ⟨_, hu, _, hv, hj, hne⟩))
 
-theorem DirectlyJoined.pRelevant_iff_flip [Finite ι] (hD : DirectlyJoined D) (f : (ι → β) → γ) (i : ι) :
-    PRelevant D f i ↔ Flip D f i := by
+theorem DirectlyJoined.pRelevant_iff_flip {ι β γ : Type} {D : Set (ι → β)} [Finite ι] (hD : DirectlyJoined D)
+    (f : (ι → β) → γ) (i : ι) : PRelevant D f i ↔ Flip D f i := by
   classical
   have := Fintype.ofFinite ι
   have h : ∀ i, PRelevant D f i → Flip D f i := (unique_minDet_tfae.out 1 2).2 (hD.determines_flip f)

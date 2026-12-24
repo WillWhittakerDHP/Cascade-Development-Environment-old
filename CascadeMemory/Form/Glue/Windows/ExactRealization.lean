@@ -19,8 +19,7 @@ Constituents `P`, value types `V p`, windows `U : ι → Set P`, local sets
   infinite.  When every value space is compact, `J = ∅` serves.  Without compactness or the countable cover it
   fails: `not_exact_of_uncountable_infinite`, with discrete values.
 * `exact_of_finite`: finite local sets on any directed cover: every compatible family is exactly realized.
-  Finiteness cannot be dropped (`Cascade.Agreement.Rejoining.Examples.Uncountable.univ_jd_not_glue`, with injective
-  `ℕ`-labellings on finite windows of an uncountable type), nor can directedness
+  Finiteness cannot be dropped (`not_exact_of_uncountable_infinite`), nor can directedness
   (`FiniteLocalSets.triangle_boundary`).
 * `exact_of_countable_infinite`: finite windows, fixed value types, at most countably many
   constituents with infinite value type: every compatible family is exactly realized.

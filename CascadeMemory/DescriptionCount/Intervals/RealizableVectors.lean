@@ -1,4 +1,4 @@
-import CascadeMemory.DescriptionCount.Intervals.FlipConnectedSets
+import CascadeMemory.Support.Relevance.DirectPaths
 import Cascade.DescriptionCount
 import Cascade.DescriptionCount.Examples
 
@@ -18,13 +18,17 @@ import Cascade.DescriptionCount.Examples
   (`Examples.CoupledDescriptions.coupled_not_graftClosed`).
 * `Examples.CoupledDescriptions.interval_overstates_one_description`: under a constraint `intervalCounts`, which reads
   the candidate lists, can list a count that is not possible, even for a single description.
+* If `globalGuard I = false` there is no admissible world, so there are no possible counts
+  (`Counterexamples.possibleCount_empty_of_not_globalGuard`).
+* The formula must be unary in `possibleCount_ordConnected_of_free`: in `Ishared` two descriptions share one bearer, and
+  the possible counts of the attribute `attrTrue` are `0` and `2` (`Counterexamples.possibleCount_shared_attr`).
 -/
 
 namespace Cascade.DescriptionCount.Intervals.Realizable
 
 open _root_.Cascade _root_.Cascade.Answer _root_.Cascade.DescriptionCount
 open Intervals
-open _root_.Cascade.Support.Relevance (GraftClosed graftClosed_iff_piecewise)
+open _root_.Cascade.Support.Relevance (GraftClosed graftClosed_iff_piecewise directlyJoined_of_graftClosed)
 
 /-- The satisfaction vector of a world: declared description `x` ↦ `φ` holds of it. -/
 noncomputable def satVec (I : Input) (φ : Fml) (W : World) : Fin I.nDesc → Bool :=
@@ -111,7 +115,7 @@ theorem realizable_mixClosed_of_free {I : Input} {φ : Fml} (hf : freeFamily I =
 
 theorem realizable_flipConnected_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
     (hu : uf φ = true) : FlipConnected (realizable I φ) :=
-  flipConnected_of_mixClosed _ (realizable_mixClosed_of_free hf hu)
+  (directlyJoined_of_graftClosed (realizable_mixClosed_of_free hf hu)).flipConnected
 
 theorem possibleCount_ordConnected_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
     (hu : uf φ = true) :
@@ -214,8 +218,52 @@ theorem realizable_coupled :
       rw [← this]; exact hu
 
 theorem coupled_not_graftClosed : ¬ GraftClosed (realizable Icoupled inGas) := fun h =>
-  coupled_not_flipConnected (flipConnected_of_mixClosed _ h)
+  coupled_not_flipConnected (directlyJoined_of_graftClosed h).flipConnected
 
 end Examples.CoupledDescriptions
 
 end Cascade.DescriptionCount.Intervals.Realizable
+
+/-! ## An input that fails the guard, and a formula that is not unary -/
+
+namespace Cascade.DescriptionCount.Intervals.Counterexamples
+
+open _root_.Cascade _root_.Cascade.Answer _root_.Cascade.DescriptionCount
+open _root_.Cascade.DescriptionCount.Examples
+
+theorem possibleCount_empty_of_not_globalGuard (I : Input) (φ : Fml) (hg : globalGuard I = false) :
+    {k | PossibleCount I φ k} = ∅ := by
+  ext k
+  simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+  rintro ⟨W, hW, _⟩
+  exact noAdmissible_of_globalGuard_false hg ⟨W, hW⟩
+
+theorem possibleCount_shared_attr :
+    freeFamily Ishared = true ∧ Ishared.org.H.acyclicCheck = true ∧ uf attrTrue = false ∧
+      (∀ k, PossibleCount Ishared attrTrue k ↔ k = 0 ∨ k = 2) ∧
+        ¬ {k | PossibleCount Ishared attrTrue k}.OrdConnected := by
+  have hf : freeFamily Ishared = true := by decide
+  have val (W : World) (hW : Admissible Ishared W) :
+      countOf Ishared attrTrue W = if W.val 0 0 = true then 2 else 0 := by
+    have h0 : W.ref 0 = some 0 := (two_descriptions_one_bearer.2 W hW).1
+    have h1 : W.ref 1 = some 0 := (two_descriptions_one_bearer.2 W hW).2
+    simp only [countOf, Ishared, cntR, attrTrue, fsem, Tm.eval, show List.range 2 = [0, 1] from rfl]
+    cases h : W.val 0 0 <;> simp [h0, h1, h]
+  have adm (b : Bool) : Admissible Ishared ⟨fun d => if d < 2 then some 0 else none, fun _ => true, fun _ _ => b⟩ := by
+    refine (admissible_freeFamily_iff hf _).2 ⟨fun d => ?_, fun _ _ _ _ => rfl⟩
+    match d with
+    | 0 | 1 => exact List.mem_singleton_self _
+    | d + 2 => simp [Input.candOf, Ishared]
+  have key (k : ℕ) : PossibleCount Ishared attrTrue k ↔ k = 0 ∨ k = 2 := by
+    constructor
+    · rintro ⟨W, hW, rfl⟩
+      rw [val W hW]
+      split_ifs <;> simp
+    · rintro (rfl | rfl)
+      · exact ⟨_, adm false, val _ (adm false)⟩
+      · exact ⟨_, adm true, val _ (adm true)⟩
+  refine ⟨hf, by decide, by decide, key, fun h => ?_⟩
+  have := (key 1).1 (h.out ((key 0).2 (.inl rfl)) ((key 2).2 (.inr rfl)) ⟨by decide, by decide⟩)
+  omega
+
+end Cascade.DescriptionCount.Intervals.Counterexamples

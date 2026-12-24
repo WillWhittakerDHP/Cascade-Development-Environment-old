@@ -19,9 +19,7 @@ variable {P ι : Type} {V : P → Type}
 
 theorem jd_iff_localConj {S : Set (∀ p, V p)} {U : ι → Set P} (hcov : ∀ p, ∃ i, p ∈ U i) :
     JD S U ↔ LocalConj U S := by
-  have hH : hullX S U = H U S := Set.ext fun g => (and_iff_right trivial).trans <| forall_congr' fun i =>
-    exists_congr fun d => and_congr_right fun _ => by rw [eq_comm, proj_eq_iff]
-  rw [jd_iff_hull_subset hcov, hH]
+  rw [jd_iff_hull_subset hcov]
   exact ⟨fun h => h.antisymm (subset_hull U S) ▸ hull_localConj U S, fun h => hull_least U S S h subset_rfl⟩
 
 theorem jd_conserved_total_iff [Fintype P] {G : Type} [AddCommGroup G] [Nontrivial G] {U : ι → Set P}

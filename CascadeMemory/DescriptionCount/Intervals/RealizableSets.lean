@@ -1,5 +1,5 @@
 import CascadeMemory.DescriptionCount.Intervals.ConstraintShapes
-import CascadeMemory.DescriptionCount.Intervals.Counterexamples
+import CascadeMemory.DescriptionCount.Intervals.RealizableVectors
 
 /-!
 # Which sets of vectors an input realizes
@@ -13,8 +13,8 @@ vectors (`exists_constraints_realizable`).  So under constraints the counts can 
 Even for a flip-connected set the endpoints of the count need not be
 coordinatewise: in `endpoints_not_coordinatewise` each description can be in Gas and can fail to be, and the least
 count is `1`.
-The shape `chain = {00, 01, 11}` is flip-connected but settable at neither value (`chain_not_settable`); imposed both
-ways round it leaves `{00, 11}` (`imposed_chain_diagonal`).
+The shape `{00, 01, 11}` (`Cascade.Support.Relevance.Limits.DD`) is flip-connected but settable at neither value
+(`chain_not_settable`); imposed both ways round it leaves `{00, 11}` (`imposed_chain_diagonal`).
 -/
 
 set_option autoImplicit false
@@ -22,8 +22,9 @@ set_option autoImplicit false
 namespace Cascade.DescriptionCount.Intervals.Realizable
 
 open _root_.Cascade _root_.Cascade.Answer _root_.Cascade.DescriptionCount
-open _root_.Cascade.DescriptionCount.Examples Counterexamples
+open _root_.Cascade.DescriptionCount.Examples
 open _root_.Cascade.Support.Relevance (GraftClosed)
+open _root_.Cascade.Support.Relevance.Limits (DD)
 
 /-! ## Free families -/
 
@@ -98,24 +99,20 @@ theorem countLo_countHi_eq_card {I : Input} {φ : Fml} (hf : freeFamily I = true
     exact ⟨fun ⟨c, hc, h⟩ => by obtain ⟨v, hv, e⟩ := ex x c hc; exact ⟨v, hv, e.trans h⟩,
       fun ⟨v, hv, h⟩ => by obtain ⟨c, hc, e⟩ := mem x v hv; exact ⟨c, hc, e ▸ h⟩⟩
 
-/-! ## The shape `chain` -/
+/-! ## The shape `{00, 01, 11}` -/
 
-theorem chain_not_settable (b : Bool) : ¬ Settable b chain := by
-  intro h
-  cases b
-  · have := h ![true, true] (by simp [chain]) ![false, false] (by simp [chain]) 1 rfl
-    revert this; simp only [chain, Set.mem_insert_iff, Set.mem_singleton_iff]; decide
-  · have := h ![false, false] (by simp [chain]) ![true, true] (by simp [chain]) 0 rfl
-    revert this; simp only [chain, Set.mem_insert_iff, Set.mem_singleton_iff]; decide
+theorem chain_not_settable (b : Bool) : ¬ Settable b DD := by
+  simp only [Settable, DD, Set.mem_setOf_eq]
+  revert b; decide
 
-theorem imposed_chain_diagonal : Imposed {⟨2, chain⟩} ({![false, false], ![true, true]} : Set (Fin 2 → Bool)) := by
+theorem imposed_chain_diagonal : Imposed {⟨2, DD⟩} ({![false, false], ![true, true]} : Set (Fin 2 → Bool)) := by
   have e : ({![false, false], ![true, true]} : Set (Fin 2 → Bool)) =
-      {v | v ∘ (id : Fin 2 → Fin 2) ∈ chain} ∩ {v | v ∘ Equiv.swap (0 : Fin 2) 1 ∈ chain} := by
+      {v | v ∘ (id : Fin 2 → Fin 2) ∈ DD} ∩ {v | v ∘ Equiv.swap (0 : Fin 2) 1 ∈ DD} := by
     ext v
-    simp only [chain, Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    simp only [DD, Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
     revert v; decide
   rw [e]
-  exact .inter (.one (r := ⟨2, chain⟩) rfl id) (.one (r := ⟨2, chain⟩) rfl (Equiv.swap 0 1))
+  exact .inter (.one (r := ⟨2, DD⟩) rfl id) (.one (r := ⟨2, DD⟩) rfl (Equiv.swap 0 1))
 
 /-! ## Constraints -/
 
@@ -184,14 +181,15 @@ theorem gapfree_not_flipConnected : ∃ cs, (∀ k, PossibleCount (gasOrNone 2 c
 
 theorem flipConnected_not_graftClosed : ∃ cs, (∀ k, PossibleCount (gasOrNone 2 cs) inGas k ↔ k ≤ 2) ∧
     FlipConnected (realizable (gasOrNone 2 cs) inGas) ∧ ¬ GraftClosed (realizable (gasOrNone 2 cs) inGas) := by
-  obtain ⟨cs, h⟩ := exists_constraints_realizable chain
-  refine ⟨cs, fun k => ?_, h ▸ chain_flipConnected, h ▸ chain_not_graftClosed⟩
+  obtain ⟨cs, h⟩ := exists_constraints_realizable DD
+  refine ⟨cs, fun k => ?_, h ▸ Support.Relevance.Limits.directlyJoined.flipConnected,
+    h ▸ Support.Relevance.Limits.not_graftClosed⟩
   rw [possibleCount_iff_mem_image, h]
   constructor
   · rintro ⟨v, -, rfl⟩; exact (by decide : ∀ v : Fin 2 → Bool, wt v ≤ 2) v
   · intro hk; interval_cases k
-    exacts [⟨![false, false], .inl rfl, rfl⟩, ⟨![false, true], .inr (.inl rfl), rfl⟩,
-      ⟨![true, true], .inr (.inr rfl), rfl⟩]
+    exacts [⟨![false, false], id, rfl⟩, ⟨![false, true], fun _ => rfl, rfl⟩,
+      ⟨![true, true], fun _ => rfl, rfl⟩]
 
 theorem endpoints_not_coordinatewise : ∃ cs, FlipConnected (realizable (gasOrNone 2 cs) inGas) ∧
     (∀ (i : Fin 2) (c : Bool), ∃ v ∈ realizable (gasOrNone 2 cs) inGas, v i = c) ∧

@@ -41,7 +41,9 @@ when the configuration is admissible and an edge is enabled (`formed_at_iff`).  
 formed presents is `Cascade.Supply.Conservative` exactly when no admissible configuration is deadlocked
 (`formed_conservative_iff`); no formed present has a deadlocked configuration (`deadlock_invisible`).  At one input,
 with admissible successors, the condition is that no admissible configuration is deadlocked at that input
-(`formedAt_conservative_iff`).  Conversely, the configurations do not determine what is enabled
+(`formedAt_conservative_iff`).  The formed presents of all inputs together can keep every admissible configuration
+although at one input none is left, also when successors must be admissible
+(`formedAdm_conservative_not_at_each_input`).  Conversely, the configurations do not determine what is enabled
 (`Examples.Toggle.configurations_do_not_determine_enabling`).
 -/
 
@@ -445,5 +447,16 @@ theorem formedAt_conservative_iff (F : Sys X I) (i : I) :
     · intro x hx
       by_contra hn
       apply h x hx ⟨hx, fun y he hy => hn ⟨(x, i, y), ⟨⟨hx, he, hy⟩, rfl⟩, rfl⟩⟩
+
+theorem formedAdm_conservative_not_at_each_input :
+    let F : Sys Bool Bool := ⟨{false}, fun x i y => x = false ∧ i = true ∧ y = false⟩
+    formed F = formedAdm F ∧ Supply.Conservative F.adm (formedAdm F) (fun e => e.1) ∧
+      ¬ Supply.Conservative F.adm {e | e ∈ formedAdm F ∧ e.2.1 = false} (fun e => e.1) := by
+  intro F
+  refine ⟨?_, ?_, fun h => (formedAt_conservative_iff F false).1 h false rfl ⟨rfl, by simp [F]⟩⟩
+  · exact Set.ext fun e => ⟨fun h => ⟨h.1, h.2, h.2.2.2⟩, fun h => ⟨h.1, h.2.1⟩⟩
+  · refine Set.Subset.antisymm ?_ ?_
+    · rintro _ ⟨e, he, rfl⟩; exact he.1
+    · rintro _ rfl; exact ⟨(false, true, false), ⟨rfl, ⟨rfl, rfl, rfl⟩, rfl⟩, rfl⟩
 
 end Cascade.Histories.Equivalence

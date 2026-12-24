@@ -14,7 +14,7 @@ every constituent with two possible values (`separates_iff_effective`).
 namespace Cascade.Form.Glue.Attachment
 
 open Attachment
-open Windows.JoinDependency (res resSub)
+open Windows.JoinDependency (res resSub res_eq_iff)
 
 variable {P : Type} {V : P → Type}
 variable (C : Set (Set P)) (e : ∀ U : Set P, Set (Local V U))

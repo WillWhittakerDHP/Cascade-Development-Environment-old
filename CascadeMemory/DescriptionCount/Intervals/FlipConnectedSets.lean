@@ -4,7 +4,6 @@ import Mathlib.Logic.Relation
 import Mathlib.InformationTheory.Hamming
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
-import CascadeMemory.Support.Relevance.GraftMixing
 
 /-!
 # Interval criteria for count sets
@@ -15,8 +14,6 @@ import CascadeMemory.Support.Relevance.GraftMixing
 * `count_image_ordConnected_of_flipConnected`: for Boolean vectors, connectivity under single-coordinate flips (Hamming
   distance ≤ 1, `flipAdj_iff_hammingDist`) is sufficient for the image of the number-of-`true`-coordinates map to be
   gap-free; `count_image_eq_Icc_of_flipConnected` gives the `[min, max]` form for nonempty finite sets.
-* `flipConnected_of_mixClosed`: a set closed under coordinatewise mixing (`Cascade.Support.Relevance.GraftClosed`) is
-  flip-connected.
 * Flip-connectedness is not necessary: `converse_witness` (`{01, 10}` has count image `{1}` and is not flip-connected);
   there is no such set in dimension 1 (`fin_one_flipConnected`).  For `{00, 11}` the count image is not gap-free
   (`coupled_shape_not_interval`).  A flip-connected set of vectors of one weight has at most one member
@@ -26,7 +23,6 @@ import CascadeMemory.Support.Relevance.GraftMixing
 namespace Cascade.DescriptionCount.Intervals
 
 open Relation
-open _root_.Cascade.Support.Relevance (GraftClosed graftClosed_iff_piecewise)
 
 /-! ## Discrete intermediate value theorem -/
 
@@ -153,21 +149,7 @@ theorem count_image_eq_Icc_of_flipConnected (S : Finset (α → Bool)) (hne : S.
     have := hoc.out (Finset.mem_coe.mpr h1) (Finset.mem_coe.mpr h2) (Finset.mem_Icc.mp hk)
     exact Finset.mem_coe.mp this
 
-/-! ## Product (mix-closed) sets are flip-connected -/
-
-theorem flipConnected_of_mixClosed (S : Set (α → Bool)) (hS : GraftClosed S) : FlipConnected S := by
-  rw [graftClosed_iff_piecewise] at hS
-  intro v hv w hw
-  have key : ∀ s : Finset α, ReflTransGen (FlipAdj S) v (s.piecewise w v) := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => rw [Finset.piecewise_empty]
-    | @insert a s _ ih =>
-      refine ih.tail ⟨hS v hv w hw s, hS v hv w hw (insert a s), a, fun j hj => ?_⟩
-      simp [Finset.piecewise, hj]
-  simpa using key Finset.univ
-
-/-! ## The converse fails, first in dimension two -/
+/-! ## A gap-free count image without flip-connection, first in dimension two -/
 
 /-- `{01, 10}` in `Bool²`. -/
 def antiDiag : Set (Fin 2 → Bool) := {![false, true], ![true, false]}

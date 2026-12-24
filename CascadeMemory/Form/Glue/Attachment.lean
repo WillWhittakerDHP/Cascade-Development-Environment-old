@@ -47,12 +47,7 @@ abbrev Local (V : P → Type) (U : Set P) := ∀ p : U, V p
 /-! Restriction of a complete condition to an organization is `Windows.JoinDependency.res`; restriction
 between organizations is `Windows.JoinDependency.resSub`. -/
 
-open Windows.JoinDependency (res resSub)
-
-theorem res_eq_iff {U : Set P} {g g' : ∀ p, V p} : res U g = res U g' ↔ ∀ p ∈ U, g p = g' p := by
-  constructor
-  · intro h p hp; exact congrFun h ⟨p, hp⟩
-  · intro h; funext p; exact h p p.2
+open Windows.JoinDependency (res resSub res_eq_iff)
 
 /-- The organization-level attribution induced by a bearer-level one. -/
 def familyOf (G : Set (∀ p, V p)) (U : Set P) : Set (Local V U) := res U '' G

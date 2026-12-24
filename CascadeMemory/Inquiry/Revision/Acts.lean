@@ -19,9 +19,7 @@ equal families (`Counterexamples.law_revision_separates`), nor does correcting a
 **Entries and dependence.**  An `Inquiry` has a base set of situations, entries with contents, a relation saying which
 entry rests on which, and a set of active entries; its family is that of `Cascade.Support` for the active entries.
 Withdrawing entries removes everything that depends on them (`Inquiry.withdraw`), and withdrawals compose by union
-(`Inquiry.withdraw_withdraw`).  With finitely many active entries, a set of answers stays excluded after a withdrawal
-exactly when some support of the exclusion has no member that rests on a withdrawn entry
-(`Inquiry.excludes_withdraw_iff`).  Admitting an entry restricts the family of the other active entries by its content
+(`Inquiry.withdraw_withdraw`).  Admitting an entry restricts the family of the other active entries by its content
 (`Inquiry.fam_admit`).
 
 **What withdrawal depends on.**  Two inquiries with the same base, contents, active set and family can have different
@@ -135,19 +133,6 @@ theorem fam_admit [DecidableEq Tok] (I : Inquiry M Tok) (t : Tok) (c : M → Pro
     by_cases e : p = t
     · subst e; simpa [admit] using hc
     · simpa [admit, e] using h p ⟨hp.resolve_left e, e⟩
-
-theorem excludes_withdraw_iff [DecidableEq Tok] {A : Type} (I : Inquiry M Tok) (hf : I.active.Finite) (q : M → A)
-    (X : Set A) (W : Set Tok) :
-    Cascade.Support.Excludes I.base I.content q X (I.withdraw W).active ↔
-      ∃ S, Cascade.Support.IsSupport I.base I.content q X I.active S ∧ ∀ s ∈ S, ∀ w ∈ W, ¬ I.Depends s w := by
-  constructor
-  · intro h
-    have hC : (I.withdraw W).active.Finite := hf.subset fun _ ht => ht.1
-    obtain ⟨S, -, hS⟩ := Cascade.Support.exists_support hC.toFinset le_rfl (by rwa [hC.coe_toFinset])
-    have hS' : ∀ s ∈ (S : Set Tok), s ∈ (I.withdraw W).active := fun s hs => by simpa using hS.1 hs
-    exact ⟨S, ⟨fun s hs => (hS' s hs).1, hS.2⟩, fun s hs => (hS' s hs).2⟩
-  · rintro ⟨S, hS, hW⟩
-    exact hS.2.1.mono fun s hs => ⟨hS.1 hs, hW s hs⟩
 
 end Inquiry
 

@@ -1,6 +1,5 @@
 import Cascade.Sufficiency
 import Cascade.Observation
-import Cascade.Substitution
 import Cascade.Assembly
 import Cascade.Relational
 import Cascade.Approximation
@@ -15,11 +14,10 @@ open Cascade.Assembly.FieldLocality.Rectangles (rectangle rectangle_amalg)
 # Fibre constancy, the update interval, and the bracket as closure equality
 
 A. **Fibre constancy.**  `Cascade.Observation.Resolves D α f` says that `f` is constant on the fibres of `α`
-   within `D`.  This holds iff every yes/no predicate of `f` is recognized (`resolves_iff_all_recognized`).  For a
-   determined question replaceability is constancy of the field on the families with the view image of `Γ`
-   (`replaceable_univ_iff_fibre`).  Amalgamation, and so middle exchange of the interface value, is fibre constancy of
-   the section map on occurring inside parts (`amalg_iff_section_const`, `exchange_iff_section_const`); a functional
-   dependency on the interface value implies it (`amalg_of_fd`), not conversely (`amalg_without_fd`).
+   within `D`.  This holds iff every yes/no predicate of `f` is recognized (`resolves_iff_all_recognized`).
+   Amalgamation, and so middle exchange of the interface value, is fibre constancy of the section map on occurring
+   inside parts (`amalg_iff_section_const`, `exchange_iff_section_const`); a functional dependency on the interface
+   value implies it (`amalg_of_fd`), not conversely (`amalg_without_fd`).
 B. **The update as bounds.**  Given the retained image `S`, the possible survivors' images are
    exactly the interval `[lowerS, upperS]` (`survivor_images_eq`).  For a sufficient view the possible updated fields
    are the interval of fields between the bounds
@@ -46,35 +44,6 @@ theorem resolves_iff_all_recognized {D : Set M} {α : M → V} {f : M → W} :
     rw [h m hm m' hm' hα]
   · intro h m hm m' hm' hα
     exact ((h (fun w => w = f m) m hm m' hm' hα).1 rfl).symm
-
-
-theorem replaceable_univ_iff_fibre {Γ Rest : Set M} {v : M → V} {q : M → A} {a : A}
-    (hΓ : Γ ⊆ Rest) (hd : Field.Determined Γ q a) :
-    Cascade.Substitution.Replaceable Set.univ Γ Rest v q ↔
-      ∀ Γ' ⊆ Rest, v '' Γ' = v '' Γ → Field Γ' q = Field Γ q := by
-  rw [Cascade.Substitution.replaceable_univ_iff hΓ hd, Cascade.Answer.Field.determined_iff.1 hd]
-  constructor
-  · intro h Γ' hΓ' e
-    ext b
-    constructor
-    · rintro ⟨s, hs, rfl⟩
-      have : v s ∈ v '' Γ := e ▸ ⟨s, hs, rfl⟩
-      obtain ⟨t, ht, et⟩ := this
-      exact h s (hΓ' hs) ⟨t, ht, et⟩
-    · rintro rfl
-      obtain ⟨m, hm⟩ := hd.1
-      have : v m ∈ v '' Γ' := e.symm ▸ ⟨m, hm, rfl⟩
-      obtain ⟨s, hs, es⟩ := this
-      exact ⟨s, hs, h s (hΓ' hs) ⟨m, hm, es.symm⟩⟩
-  · intro h s hs ⟨t, ht, et⟩
-    have himg : v '' (Γ ∪ {s}) = v '' Γ := by
-      rw [Set.image_union, Set.image_singleton]
-      exact Set.union_eq_left.2 (Set.singleton_subset_iff.2 ⟨t, ht, et⟩)
-    have hsub : Γ ∪ {s} ⊆ Rest := Set.union_subset hΓ (Set.singleton_subset_iff.2 hs)
-    have := h _ hsub himg
-    have hq : q s ∈ Field (Γ ∪ {s}) q := ⟨s, Or.inr rfl, rfl⟩
-    rw [this] at hq
-    exact hq
 
 end Fibre
 

@@ -25,41 +25,12 @@ On a full product `ι → β` this notion is `Flip Set.univ f i`, and "readings 
 
 namespace Cascade.Support.Relevance.SingleFlip
 
-open Relevance (Within GateSound Flip Determines)
-
-section Product
-variable {ι β γ : Type}
-
-/-- The first part of `flip_least_of_finite`, directly: change the coordinates that are not flips one at a time. -/
-example [DecidableEq ι] {f : (ι → β) → γ} (R : Finset ι)
-    (hR : Determines Set.univ f ↑R) : Determines Set.univ f {i | Flip Set.univ f i} := by
-  intro σ _ σ' _ h
-  let τ : Finset ι → ι → β := fun L j => if j ∈ L then σ' j else σ j
-  have step : ∀ L : Finset ι, f σ = f (τ L) := by
-    intro L
-    induction L using Finset.induction_on with
-    | empty => simp [τ]
-    | insert a L ha ih =>
-      rw [ih]
-      by_cases hr : Flip Set.univ f a
-      · have e : τ L = τ (insert a L) := by
-          funext j
-          by_cases hj : j = a
-          · subst hj; simp [τ, ha, h j hr]
-          · simp [τ, Finset.mem_insert, hj]
-        rw [e]
-      · by_contra hne
-        exact hr ⟨τ L, trivial, τ (insert a L), trivial,
-          fun j hj => by simp [τ, Finset.mem_insert, hj], hne⟩
-  rw [step R]
-  exact hR _ trivial _ trivial (fun j hj => by simp [τ, Finset.mem_coe.mp hj])
+open Relevance (Within)
 
 /-- The gate is **exact** for `K`: it accepts exactly the readings whose value some reading within
 `K` also gives. -/
 def GateExact {ι β γ : Type*} (f : (ι → β) → γ) (E : Set ι) (K : ι → β → Prop) : Prop :=
   ∀ σ₀, (∀ i ∈ E, K i (σ₀ i)) ↔ Faithful f K σ₀
-
-end Product
 
 /-! ## No exact per-coordinate gate for a fixed box -/
 

@@ -15,7 +15,8 @@ input exactly when every enabled input of an admitted condition has an admitted 
 The field of a question about conditions survives restriction to formed presents iff each answer value is
 realized by some admitted condition that is not deadlocked (`formed_field_eq_iff`); every question
 survives iff no admitted condition is deadlocked (`formed_conservative_iff`).  Reading the formed
-presents of all inputs together can hide a deadlock at one input (`Counterexamples.per_input_deadlock`).
+presents of all inputs together can hide a deadlock at one input
+(`Histories.Equivalence.formedAdm_conservative_not_at_each_input`).
 
 A set of admitted states that every response keeps (`AInvDomain`) and in which every state has a response lies in the
 viability kernel (`ainv_live_sub_rviab` and `rviab_sub_viab`).  The second condition is needed: a deadlocked
@@ -124,27 +125,3 @@ theorem a08_ne_a10 : false ∉ formedTo T' T'.adm () ∧ false ∈ formedTo T' S
 end Examples.AdmittedSuccessor
 
 end Cascade.ChoiceSystem.Viability.FormedPresents.Comparison
-
-namespace Cascade.ChoiceSystem.Viability.FormedPresents.Counterexamples
-
-open Histories.Equivalence
-
-/-- Admissible: only `false`.  One edge, at input `true`, from `false` to the inadmissible `true`. -/
-def F : Viability.FormedPresents.Sys Bool Bool := ⟨{false}, fun x i y => x = false ∧ i = true ∧ y = true⟩
-
-theorem per_input_deadlock :
-    Cascade.Supply.Conservative F.adm (formed F) (fun e => e.1) ∧
-      ¬ Cascade.Supply.Conservative F.adm {e | e ∈ formed F ∧ e.2.1 = false} (fun e => e.1) := by
-  constructor
-  · rw [formed_conservative_iff]
-    rintro x hx ⟨-, hd⟩
-    have hx' : x = «false» := hx
-    subst hx'
-    exact hd true true ⟨rfl, rfl, rfl⟩
-  · intro h
-    have : false ∈ (fun e : Bool × Bool × Bool => e.1) '' {e | e ∈ formed F ∧ e.2.1 = false} := by
-      rw [h]; rfl
-    obtain ⟨⟨x, i, y⟩, ⟨⟨-, -, hi, -⟩, hi'⟩, -⟩ := this
-    simp_all
-
-end Cascade.ChoiceSystem.Viability.FormedPresents.Counterexamples

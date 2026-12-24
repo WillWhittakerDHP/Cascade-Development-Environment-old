@@ -7,7 +7,7 @@ import CascadeMemory.Language.Identifications.CoherentAssignment
 When the windows are the edges of a connected network without loops and each local set is the graph of a bijection,
 every local reading extends to a whole iff the bijections compose to the identity along each closed walk
 (`exactlyRealized_iff_holonomy`); on a cycle the single turn from any one constituent decides
-(`exactlyRealized_iff_turn`).
+(`Form.Glue.Windows.CyclicHolonomy.exactlyRealized_iff_turn`).
 On a cycle of at least three constituents, free realization holds for a carrier iff in every two-way infinite walk
 through its window readings each step closes up around the cycle through steps of the same walk
 (`free_iff_walks_close`, and `free_iff_walks_close_sigma` for values in a type that varies with the constituent).
@@ -71,59 +71,6 @@ variable {n : ℕ} {V : Type}
 
 /-- The windows `{k, k + 1}` around a cycle of `n` constituents. -/
 def window (k : ZMod n) : Set (ZMod n) := {k, k + 1}
-
-theorem exactlyRealized_iff_turn (hn : 2 ≤ n) {X : ZMod n → Type} (σ : ∀ k, X k ≃ X (k + 1)) (p : ZMod n) :
-    ExactlyRealized (V := X) window (fun k => {x | x ⟨k + 1, .inr rfl⟩ = σ k (x ⟨k, .inl rfl⟩)}) ↔
-      ∀ x : X p, (Sigma.map (· + 1) fun k => σ k)^[n] ⟨p, x⟩ = ⟨p, x⟩ := by
-  classical
-  have : NeZero n := ⟨by omega⟩
-  have h1 : ∀ k : ZMod n, k + 1 ≠ k := fun k h => by
-    have := Nat.le_of_dvd one_pos ((ZMod.natCast_eq_zero_iff 1 n).1 (by simpa using h)); omega
-  let T : (Σ k, X k) → Σ k, X k := Sigma.map (· + 1) fun k => σ k
-  change _ ↔ ∀ x : X p, T^[n] ⟨p, x⟩ = ⟨p, x⟩
-  have hT : ∀ (m : ℕ) (t : Σ k, X k), (T^[m] t).1 = t.1 + m := fun m t => by
-    induction m with
-    | zero => simp
-    | succ m ih => rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc, ← ih]; rfl
-  constructor
-  · intro h x
-    obtain ⟨g, hg, hx⟩ := h p (fun q => if hq : q.1 = p then cast (congrArg X hq.symm) x else
-      cast (congrArg X (q.2.resolve_left hq).symm) (σ p x)) (by simp [h1])
-    obtain rfl : g p = x := (congrFun hx ⟨p, .inl rfl⟩).trans (by simp)
-    let G : ZMod n → Σ k, X k := fun q => ⟨q, g q⟩
-    have hG : ∀ q, T (G q) = G (q + 1) := fun q => congrArg (Sigma.mk _) (hg q).symm
-    have hm : ∀ m : ℕ, T^[m] (G p) = G (p + m) := fun m => by
-      induction m with
-      | zero => simp
-      | succ m ih => rw [Function.iterate_succ_apply', ih, hG, Nat.cast_succ, add_assoc]
-    exact (hm n).trans (by simp [G])
-  · intro h k z hz
-    -- the turns from two constituents are conjugate
-    have hs : Function.Surjective T := (add_right_surjective 1).sigma_map fun k => (σ k).surjective
-    have turn : ∀ t, T^[n] t = t := fun t => by
-      obtain ⟨⟨q, x⟩, hu⟩ := hs.iterate (t.1 - p).val t
-      obtain rfl : q = p := by
-        have := hT (t.1 - p).val ⟨q, x⟩
-        rw [hu, ZMod.natCast_zmod_val] at this
-        linear_combination -this
-      rw [← hu, ← Function.iterate_add_apply, add_comm, Function.iterate_add_apply, h]
-    have fibre : ∀ q (t : Σ k, X k), t.1 = q → ∃ x : X q, ⟨q, x⟩ = t := by
-      rintro _ ⟨q, x⟩ rfl
-      exact ⟨x, rfl⟩
-    choose g hg using fun q => fibre q (T^[(q - k).val] ⟨k, z ⟨k, .inl rfl⟩⟩) (by simp [hT])
-    have step : ∀ q, g (q + 1) = σ q (g q) := fun q => by
-      refine sigma_mk_injective ((hg (q + 1)).trans (.trans ?_ (congrArg T (hg q)).symm))
-      rw [← Function.iterate_succ_apply' T, ← Function.IsPeriodicPt.iterate_mod_apply (turn _) (Nat.succ _)]
-      congr 2
-      rw [← ZMod.val_natCast]
-      congr 1
-      simp
-      ring
-    have h0 : g k = z ⟨k, .inl rfl⟩ := sigma_mk_injective ((hg k).trans (by simp))
-    refine ⟨g, step, funext ?_⟩
-    rintro ⟨q, rfl | rfl⟩
-    · exact h0
-    · exact (step _).trans ((congrArg _ h0).trans (Eq.symm hz))
 
 lemma exists_int_chain {T : Type} {ρ : T → T → Prop} (hf : ∀ t, ∃ u, ρ t u) (hg : ∀ t, ∃ u, ρ u t) (t : T) :
     ∃ w : ℤ → T, w 0 = t ∧ ∀ j, ρ (w j) (w (j + 1)) := by

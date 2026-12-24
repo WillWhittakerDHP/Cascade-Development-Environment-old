@@ -36,6 +36,9 @@ variable {P ι : Type} {V : P → Type}
 /-- Restriction of a complete condition to a window: Mathlib's `Set.domRestrict U g`. -/
 def res (U : Set P) (g : ∀ p, V p) : ∀ p : U, V p := fun p => g p.1
 
+theorem res_eq_iff {U : Set P} {g g' : ∀ p, V p} : res U g = res U g' ↔ ∀ p ∈ U, g p = g' p := by
+  simp [funext_iff, res]
+
 /-- Restriction of a local condition on `B` to a smaller window `A ⊆ B`: Mathlib's `Set.domRestrict₂ h x`. -/
 def resSub {A B : Set P} (h : A ⊆ B) (x : ∀ p : B, V p) : ∀ p : A, V p :=
   fun p => x ⟨p.1, h p.2⟩

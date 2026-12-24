@@ -12,7 +12,8 @@ import CascadeMemory.Form.Splits.Hull.LocalHull
 * `Compact.glue_iff_jd_finite`: with finite value types, on all finite windows of an arbitrary type `Q` (no
   countability), every pairwise compatible family is realized in the full product
   (`Cascade.Agreement.Rejoining.Factorization.free_of_finite_windows_values`), so gluing is the join dependency.
-  With values in `ℕ` this fails on `ℝ` (`Uncountable.real_univ_not_glue`).
+  With values in `ℕ` this fails on every uncountable type
+  (`Cascade.Agreement.Rejoining.Factorization.glue_univ_iff_countable_infinite`).
 -/
 
 set_option autoImplicit false
