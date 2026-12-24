@@ -19,6 +19,8 @@ The server is **`https://api.cascadelab.dev/mcp`**, a standard remote MCP endpoi
 
 **Approving a connection.** The approval page asks for a one-time connection code: a Cascade Lab connection that holds `ops` can mint one with `ops_connect_code` (no SSH), or run `ssh cascade-lab cascade-admin connect-code` on the server. The code is valid for 15 minutes and works once. The page also shows which permissions to grant. `cascade-admin connections` lists connected clients; `cascade-admin disconnect CLIENT_ID` ends one immediately. Access tokens last an hour, and refresh tokens 90 days with rotation.
 
+**When a client asks to be authorized again.** It should not have to: one approval is meant to last until the refresh token's 90 days run out. If it happens, `cascade-admin connections` now answers why — `recent_refusals` gives the last refusals with their reason (`refresh_unknown_or_expired`, `refresh_reuse_detected`, `pkce_failed`, `unknown_client`, `code_invalid`), and `metadata_fetch_failing` names any client whose Client ID Metadata Document has stopped loading. A rotated refresh token keeps working for five minutes, so a renewal cut off in transit recovers on the client's own retry; presented after that it counts as reuse and the whole chain is revoked deliberately, which `recent_refusals` will say. Both credential stores are written under a lock (`core.store_lock`), because `cascade-admin` writes them from its own process while the gateway serves — before that, a `token create` or `connect-code` landing beside a renewal could discard the credential the client had just been given. `CascadeServer/tests/oauth_test.py` holds all of this.
+
 ### Permissions
 
 | Scope | Grants |

@@ -8,7 +8,7 @@ gateway execute it.
 """
 from __future__ import annotations
 
-import asyncio, contextvars, datetime, errno, hashlib, hmac, json, os, re, secrets, shutil, stat, subprocess, tempfile, threading, time, uuid
+import asyncio, contextvars, datetime, errno, fcntl, hashlib, hmac, json, os, re, secrets, shutil, socket, stat, subprocess, tempfile, threading, time, uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -91,6 +91,43 @@ def atomic_json(path: Path, obj):
     os.replace(tmp, path)
 
 
+STORE_LOCKS = STATE / "locks" / "store"
+
+
+@contextmanager
+def store_lock(name: str, timeout: float = 15.0):
+    """Hold the exclusive, cross-process lock for one state file across a read-modify-write.
+
+    atomic_json makes each write whole; it does nothing about two writers that both read, both modify their own
+    copy and both write. The gateway serves from a single uvicorn worker, so its own handlers cannot interleave —
+    but `cascade-admin` and the deploy and e2e scripts mutate the same files from their own processes (`token
+    create`, `token revoke`, `connect-code`, `disconnect`, all through the `gw()` helper). Without this lock the
+    later writer writes back a snapshot taken before the earlier one's change and silently discards it, which for
+    tokens.json and oauth.json means a client's live credential vanishing from the server while the client still
+    holds it. Every read-modify-write of those files takes this lock.
+
+    Lock order, where both are needed, is always oauth before tokens (see oauth._issue and oauth.revoke).
+    """
+    STORE_LOCKS.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(STORE_LOCKS / f"{name}.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise GatewayError(f"the {name} store stayed locked for {timeout:g}s; try again")
+                time.sleep(0.01)
+        yield
+    finally:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
+
+
 # ----------------------------------------------------------------------------------------------- tokens
 # Tokens are random 256-bit secrets shown once at creation; only their SHA-256 is stored.
 
@@ -104,7 +141,7 @@ def load_tokens():
 
 
 def create_token(name: str, scopes: list[str], ttl: int | None = None, kind: str = "static", client_id=None,
-                 owner: bool = False):
+                 owner: bool = False, family: str | None = None):
     """owner=True: an Owner token or connection (cascade-admin token create … --owner, connect-code --owner). Only
     these (and admin tokens, which the Owner creates on the server) may do what is the Owner's alone over MCP, e.g.
     library delivery decisions."""
@@ -112,26 +149,43 @@ def create_token(name: str, scopes: list[str], ttl: int | None = None, kind: str
         raise GatewayError("token name: 1-64 of [A-Za-z0-9._:-]")
     if not scopes or any(s not in SCOPES for s in scopes):
         raise GatewayError(f"scopes must be from {SCOPES}")
-    toks = load_tokens()
-    tid = "t" + secrets.token_hex(4)
-    secret = f"cgw_{tid}_{secrets.token_urlsafe(32)}"
-    toks[tid] = {"name": name, "scopes": sorted(set(scopes)), "sha256": hashlib.sha256(secret.encode()).hexdigest(),
-                 "created_at": now(), "revoked_at": None, "kind": kind, "client_id": client_id, "owner": bool(owner),
-                 "expires_at": (time.time() + ttl) if ttl else None}
-    if kind == "oauth":   # keep the store small: drop expired OAuth access tokens
-        toks = {k: v for k, v in toks.items() if not (v.get("kind") == "oauth" and v.get("expires_at")
-                                                      and v["expires_at"] < time.time() - 86400)}
-    atomic_json(_tokens_path(), toks)
-    os.chmod(_tokens_path(), 0o600)
-    return tid, secret
+    with store_lock("tokens"):
+        toks = load_tokens()
+        tid = "t" + secrets.token_hex(4)
+        secret = f"cgw_{tid}_{secrets.token_urlsafe(32)}"
+        toks[tid] = {"name": name, "scopes": sorted(set(scopes)), "sha256": hashlib.sha256(secret.encode()).hexdigest(),
+                     "created_at": now(), "revoked_at": None, "kind": kind, "client_id": client_id,
+                     "owner": bool(owner), "family": family,
+                     "expires_at": (time.time() + ttl) if ttl else None}
+        if kind == "oauth":   # keep the store small: drop expired OAuth access tokens
+            toks = {k: v for k, v in toks.items() if not (v.get("kind") == "oauth" and v.get("expires_at")
+                                                          and v["expires_at"] < time.time() - 86400)}
+        atomic_json(_tokens_path(), toks)
+        os.chmod(_tokens_path(), 0o600)
+        return tid, secret
 
 
 def revoke_token(tid: str):
-    toks = load_tokens()
-    if tid not in toks:
-        raise NotFound("no such token")
-    toks[tid]["revoked_at"] = now()
-    atomic_json(_tokens_path(), toks)
+    with store_lock("tokens"):
+        toks = load_tokens()
+        if tid not in toks:
+            raise NotFound("no such token")
+        toks[tid]["revoked_at"] = now()
+        atomic_json(_tokens_path(), toks)
+
+
+def revoke_family(family: str) -> int:
+    """Revoke every access token issued under one refresh-token family (oauth.reuse detection). Returns the count."""
+    if not family:
+        return 0
+    with store_lock("tokens"):
+        toks = load_tokens()
+        hit = [t for t, v in toks.items() if v.get("family") == family and not v.get("revoked_at")]
+        for t in hit:
+            toks[t]["revoked_at"] = now()
+        if hit:
+            atomic_json(_tokens_path(), toks)
+        return len(hit)
 
 
 @dataclass

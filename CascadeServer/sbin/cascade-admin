@@ -40,6 +40,23 @@ case "${1:-health}" in
     systemctl --no-pager --plain list-units 'cascade-*' caddy.service | head -20
     echo; df -h /srv | tail -1; free -h | head -2; uptime
     echo; curl -fsS http://127.0.0.1:8471/healthz && echo
+    # OAuth connection health, read-only, so a recurrence of clients losing access can be diagnosed without SSH:
+    # the live connections, any client whose metadata document has stopped loading, and why grants were refused.
+    # `cascade-admin connections` has the detail.
+    sudo -u cascade-gw env CASCADE_ROOT=/srv/cascade /opt/cascade/venv/bin/python -I - <<'PY' 2>/dev/null || echo "connections: unreadable"
+import collections, sys, time
+sys.path.insert(0, '/opt/cascade/gateway')
+from cascade_gateway import oauth as O
+d, now = O._load(), time.time()
+live = [v for v in d["refresh"].values() if v["expires_at"] > now and not v.get("superseded_at")]
+who = ", ".join(sorted({"%s[%s]" % (v["client_name"], ",".join(v["scopes"])) for v in live})) or "none"
+print("connections: %d live - %s" % (len(live), who))
+cut = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 86400))
+seen = collections.Counter(r["reason"] for r in d.get("refusals", []) if r.get("at", "") > cut)
+stale = [v["client_name"] for v in d["clients"].values() if v.get("fetch_failed_at", 0) > now - 86400]
+print("connections: refusals in the last 24 h: %s; metadata fetch failing: %s"
+      % (", ".join("%s x%d" % kv for kv in seen.most_common()) or "none", ", ".join(stale) or "none"))
+PY
     # Resource limits as they are in force (CE-21): the research slice's systemd properties, the per-job settings
     # cascade-job reads from server.env (only these named keys are printed), swap, and the gateway's admission slots
     # and any admission hold (state/gateway/jobs-active.json). Unset server.env keys show the built-in default.
