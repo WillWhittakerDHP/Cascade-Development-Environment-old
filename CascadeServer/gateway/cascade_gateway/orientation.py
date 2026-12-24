@@ -34,6 +34,7 @@ def development(name, detail="budgeted", group=None):
     """One generated page; `group`: the statements about one of its constructions, in full."""
     d = _views()
     have = ED._read(d / "VIEWS.json")["developments"]
+    name = str(name).split("/")[0]               # word search names parts, "Settling/Parity"
     hit = name if name in have else next((x for x in have if x.lower() == str(name).lower()), None)
     if hit is None or not NAME_RE.match(hit):
         raise C.NotFound(f"no development {str(name)[:60]!r}; there are: {', '.join(have)}")

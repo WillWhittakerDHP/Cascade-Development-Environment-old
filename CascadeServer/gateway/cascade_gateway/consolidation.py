@@ -68,6 +68,8 @@ def _load() -> dict:
                         for m in f.get("members", []):
                             names.setdefault(m["name"], []).append(row)
             for r in json.loads((root / "survivors.json").read_text(encoding="utf-8")):
+                if not r.get("survivor"):
+                    continue                                    # names nothing to read instead
                 gone.setdefault(r["old"], []).append({"survivor": r.get("survivor"), "survivor_file": r.get("survivor_file")})
         except Exception:  # noqa: BLE001 — whatever is wrong with the index, it is read once and adds nothing
             meta, names, gone = None, {}, {}
@@ -99,11 +101,12 @@ def status() -> dict | None:
         return {"error": f"{type(e).__name__}: {e}"[:200]}
 
 
-def for_name(name: str) -> dict | None:
-    """The `consolidation` field of inspect_definition, or None."""
+def for_name(name: str, stands: bool = False) -> dict | None:
+    """The `consolidation` field of inspect_definition, or None. `stands`: the corpus has a declaration of this name, so
+    that nothing is said of another that once had it."""
     try:
         c = _load()
-        fams, gone = c["names"].get(name), c["gone"].get(name)
+        fams, gone = c["names"].get(name), None if stands else c["gone"].get(name)
         if not c["meta"] or not (fams or gone):
             return None
         out = {"indexed_revision": c["meta"]["source"].get("revision"), "next": NEXT}

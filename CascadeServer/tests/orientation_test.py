@@ -130,6 +130,7 @@ async def main():
     ok(len((await call("landscape", detail="extended"))["landscape"]) > len(r["landscape"]), "the extended level")
     r = await call("development", name="pan")
     ok("Cascade.Pan.full" in r["view"] and r["development"] == "Pan", "a development, whatever the case of its name", r)
+    ok((await call("development", name="Pan/Handles"))["development"] == "Pan", "a part, as the word search names it, opens its development")
     r = await call("development", name="Pan", group="full")
     ok("Cascade.Pan.holds" in r["view"] and "Cascade.Pan.Pot :" not in r["view"], "the statements about one construction", r)
     ok("there are: Pan, Stove" in str(await call("development", name="../facts")), "an unknown name lists the developments")
