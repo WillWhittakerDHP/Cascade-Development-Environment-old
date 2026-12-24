@@ -969,7 +969,8 @@ def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | N
         raise GatewayError(f"build {fname} did not verify on this server ({ident['status']}); choose another build")
     if slot and ws_meta_path(ws).exists():
         current = get_ws(ws)
-        if current.get("unreadable"):
+        free = ended or not current.get("commission")
+        if current.get("unreadable") and (not free or cid and current.get("commission") == cid or key_fits(current, key)):
             raise GatewayError(f"{ws}: {UNREADABLE}; take another of {', '.join(research_slots())}")
         if (current.get("commission") or None) == cid and (cid or key_fits(current, key)):
             if (current.get("system") or current.get("kind", "research") != "research"
@@ -980,7 +981,7 @@ def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | N
             dropped = 0 if ENGINEERING.get() else drop_prose(ws)
             return {**{k: v for k, v in get_ws(ws).items() if k != "key_sha256"}, "reused": True, **({"ws": f"{ws}:{key}"} if key and not cid else {}),
                     **({"unpublishable_files_dropped": dropped} if dropped else {})}
-        hand_on(ws, current, ended or not current.get("commission"))
+        hand_on(ws, current, free)
     if slot and not cid and not asked:
         branch = f"lab/{ws}-{time.strftime('%Y%m%d%H%M%S', time.gmtime())}"
     key = secrets.token_urlsafe(9) if not cid and not ENGINEERING.get() and ws not in TEST_SLOTS else None
@@ -1038,15 +1039,21 @@ def hand_on(ws, m, ended=False):
                    if x and not (x.startswith("?? ") and not PUBLISHED.fullmatch(x[3:]))]
         if changed or git(ws, "rev-parse", "HEAD").strip() not in kept:
             raise GatewayError(f"{ws} holds other work that is not published; take another of {', '.join(research_slots())}")
-    BEAM.stop(ws)
-    r = subprocess.run(job_cmd("ws-retire", ws), capture_output=True, text=True, timeout=120)
-    if r.returncode:
-        raise GatewayError(f"{ws} could not be made ready: {r.stderr[-400:]}")
-    atomic_json(ws_meta_path(ws), {**m, "retired_at": now()})
-    archive = STATE / "handed-on" / ws / uuid.uuid4().hex
-    archive.mkdir(parents=True)
-    ws_gitdir(ws).rename(archive / "repo.git")
-    ws_meta_path(ws).rename(archive / "workspace.json")
+    lock = _CUTTING.setdefault(ws, threading.Lock())
+    if not lock.acquire(blocking=False):
+        raise GatewayError(f"{ws} is being repaired; take another of {', '.join(research_slots())}")
+    try:
+        BEAM.stop(ws)
+        r = subprocess.run(job_cmd("ws-retire", ws), capture_output=True, text=True, timeout=120)
+        if r.returncode:
+            raise GatewayError(f"{ws} could not be made ready: {r.stderr[-400:]}")
+        atomic_json(ws_meta_path(ws), {**m, "retired_at": now()})
+        archive = STATE / "handed-on" / ws / uuid.uuid4().hex
+        archive.mkdir(parents=True)
+        ws_gitdir(ws).rename(archive / "repo.git")
+        ws_meta_path(ws).rename(archive / "workspace.json")
+    finally:
+        lock.release()
 
 
 def touch_ws(ws):

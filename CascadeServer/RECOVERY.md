@@ -70,7 +70,8 @@ sudo -u cascade-gw env CASCADE_ROOT=/srv/cascade CASCADE_REPO_SNAPSHOT=/opt/casc
 `Git stores that cannot be read` lists them. Step 76 leaves each whole and marks it, and the gateway serves nothing from it.
 The gateway mends them when it starts, from the server's mirror, and its journal says of each `whole again` or `not mended`.
 One that lacks something no branch of the mirror has stays marked (`beyond the mirror`): put its own commits back from the
-backup's workspace archive and run the command above with `workspaces --apply`, or retire it. To do by hand what the
+backup's workspace archive and run the command above with `workspaces --apply`, or retire it. A research workspace
+of no commission, or of one that has ended, needs neither: once idle it is set aside whole when its name is next asked for. To do by hand what the
 gateway does, with it stopped and as `cascade-gw`, fetch everything again; without `--refetch` git
 asks only for what its branches do not already claim to have, and reports success with the objects still missing:
 
