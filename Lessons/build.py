@@ -3,9 +3,9 @@
 
     python3 Lessons/build.py --out DIR [--commit SHA]
 
-The site has one public page, /enter (enter.html), which takes an invite from the link's #fragment; every other file
-is served only to invited readers (deploy step 67). Each lesson's version is a digest of its source files, so readers'
-answers stay comparable across deploys that don't touch the lesson.
+The public directory at / links to the lesson built from Lessons/books-i-ii/ at /slides/.
+The /enter page accepts invitation tokens for named feedback. Each lesson version is a digest
+of its source files, so answers stay comparable across deploys that leave the lesson unchanged.
 
 Each lesson directory holds a lesson.json naming its shell, styles, engine (models, UI) and content (stations,
 questions, and the cases it teaches with: each original with its sha256).
