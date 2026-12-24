@@ -1,4 +1,6 @@
 """Disposable git origin, delivery key placeholders and fake Office installer. No network or sudo."""
+import fcntl
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -74,6 +76,19 @@ printf '{{"revision":"%s"}}' "$3" > "{home}/release/release.json"
         (self.repo/'client/link').symlink_to('app.js')
         with self.assertRaisesRegex(ValueError,'Unsafe'):
             deploy(self.commit())
+
+    def test_commission(self):
+        from unittest.mock import patch
+        with env['LOCK'].open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            with self.assertRaises(BlockingIOError):
+                deploy(self.tip)
+            dup = os.dup
+            with patch.object(os, 'dup', side_effect=lambda fd: dup(lock.fileno()) if fd == 9 else dup(fd)):
+                deploy(self.tip, inherited=True)
+            with self.assertRaises(BlockingIOError):
+                deploy(self.tip)
+        self.assertEqual(worker['state']()['revision'], self.tip)
 
     def test_pending(self):
         (self.home/'upgrade-pending').touch()

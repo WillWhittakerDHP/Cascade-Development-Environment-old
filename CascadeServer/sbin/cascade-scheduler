@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Fixed-target Office upgrade. Only cascade-ops may dispatch this worker."""
+"""Fixed-target Office upgrade. Dispatched by Cascade Ops or the explicit commissioning step."""
 import fcntl
 import hashlib
 import io
@@ -58,6 +58,7 @@ def package(root, revision, previous):
     git(root, 'fetch', '--no-tags', '--filter=blob:none', 'origin', BRANCH)
     if git(root, 'rev-parse', 'FETCH_HEAD').decode().strip() != revision:
         raise ValueError('Requested commit is no longer the Scheduler integration tip')
+    print('Checking ancestry from active release', previous, flush=True)
     git(root, 'merge-base', '--is-ancestor', previous, revision)
     # Enumerate only allowed regular blobs. Never check out repository hooks or links.
     listing = git(root, 'ls-tree', '-rz', revision, '--', 'client', 'server', 'shared', 'deploy',
@@ -78,6 +79,7 @@ def package(root, revision, previous):
             raise ValueError('Unsafe release member')
         entries.append((name, mode, oid))
     ids = b''.join(oid+b'\n' for oid in sorted({e[2] for e in entries}))
+    print('Fetching', len(entries), 'selected release files', flush=True)
     git(root, 'fetch', '--no-tags', '--no-write-fetch-head', '--stdin', 'origin', data=ids)
     archive = root / 'office.tgz'
     with tarfile.open(archive, 'w:gz') as tar:
@@ -96,10 +98,13 @@ def package(root, revision, previous):
     return archive
 
 
-def deploy(revision):
+def deploy(revision, inherited=False):
     if not SHA.fullmatch(revision):
         raise ValueError('Expected full Scheduler commit')
-    with LOCK.open('a') as lock, tempfile.TemporaryDirectory(prefix='office-release-') as tmp:
+    handle = os.fdopen(os.dup(9), 'a') if inherited else LOCK.open('a')
+    with handle as lock, tempfile.TemporaryDirectory(prefix='office-release-') as tmp:
+        if not os.path.samestat(os.fstat(lock.fileno()), LOCK.stat()):
+            raise ValueError('Expected the Cascade deployment lock')
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         before = state()
         if before['pending'] or not before['reader_ready']:
@@ -125,11 +130,16 @@ if __name__ == '__main__':
     try:
         if sys.argv[1:] == ['status']:
             print(json.dumps(dict(ok=True, **state())))
+        elif len(sys.argv) == 3 and sys.argv[1] == '--commission':
+            deploy(sys.argv[2], inherited=True)
         elif len(sys.argv) == 2:
             deploy(sys.argv[1])
         else:
             raise ValueError('Invalid Scheduler command')
     except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError) as exc:
         message = str(exc) if type(exc) is ValueError else 'Office check failed: ' + type(exc).__name__
+        if isinstance(exc, subprocess.CalledProcessError):
+            phase = ('git ' + exc.cmd[1]) if exc.cmd[0] == 'git' else 'Office installer'
+            message = f'{phase} exited {exc.returncode}'
         print(json.dumps(dict(ok=False, error=message)))
         sys.exit(1)
