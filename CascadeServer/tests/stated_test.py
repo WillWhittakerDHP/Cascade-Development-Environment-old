@@ -142,6 +142,12 @@ async def main():
     for view in ("full", "brief"):
         done, there = await call("library_query", {"record_type": "bridge", "view": view})
         ok(done and r["id"] in there, f"library_query {view}: a bridge without declarations is listed", there)
+    # and one whose Lean is not in the repository says nothing: it is not listed or counted
+    n = (await do("library_query", record_type="bridge"))["count"]
+    kept.write_text(json.dumps(dict(json.loads(kept.read_text()), lean=dict(lean, path="companion/Gone.lean"))))
+    for view in ("full", "brief"):
+        there = await do("library_query", record_type="bridge", view=view)
+        ok(there["count"] == n - 1 and r["id"] not in json.dumps(there), f"library_query {view}: a bridge that names nothing there is is not listed", there)
     claim = (await do("library_query", ids=["BRG-0001"]))["records"][0]["derived"]["claim_revision"]
     filings.append(lib("assessment", {"bridge": "BRG-0001", "endpoint_revisions": [head, ends[1]["revision"]], "claim_revision": claim, "judgment": "narrowed",
                                       "evidence_lean": ["companion/Pan.lean:Pan.agree"], "scope_change": ["0 < n", "T.other"]}))
