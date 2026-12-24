@@ -100,5 +100,14 @@ for cmd, args in COMMANDS.items():
             code = EV.main(["bank", cmd, *[x for x in args if x not in com[:2]]])
         ok(code == 3 and not SENT, f"bank {cmd}: without a commission nothing is sent", SENT)
 
+# lean_check says what the corpus will refuse: a docstring on a theorem
+TEXT = "/-! head -/\n/-- A frame. -/\ndef f := 1\n/-- Says it again. -/\n@[simp] private theorem A.g : f = 1 := rfl\ntheorem h : f = 1 := rfl\n"
+A.C.read_file, real = (lambda ws, f: TEXT), A.C.read_file
+got = A.glossed_theorems("w", ["CascadeMemory/X.lean", "scratch/X.lean"])
+ok(got["theorem_docstrings"]["in"] == {"CascadeMemory/X.lean": ["A.g"]}, "a docstring on a theorem is named, one on a definition is not", got)
+TEXT = TEXT.replace("/-- Says it again. -/\n", "")
+ok(A.glossed_theorems("w", ["CascadeMemory/X.lean"]) == {}, "and nothing is said of a file without one")
+A.C.read_file = real
+
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(bool(failed))
