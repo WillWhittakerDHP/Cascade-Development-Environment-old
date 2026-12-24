@@ -49,7 +49,7 @@ the store survives a restart.
 ## The live stores without free text: step 76
 
 Step 76 (`76-present-stores.sh`, after 60 and 66) takes free text out of the gateway's records and logs and the
-Library's sources, cards and question records, and cuts live research workspaces to their own commits. It
+Library's sources, and cuts live research workspaces to their own commits. It
 makes no copy of what it takes out of the records; a daily archive older than the run holds it until that archive ages out.
 Each time it is deployed it counts three
 things: what there is to take out of the records, the copies of the foundation an earlier Lab made in a workspace's home, and the
@@ -98,6 +98,18 @@ every daily `lab` archive. In a full clone, `git fetch <bundle> 'refs/held/*:ref
 under its own id. The gateway cuts a store again whenever a workspace is synchronized, and bundles there first in the same way. The bank
 and the commissions are not touched by it.
 
+## The Library's records: step 78
+
+Step 78 (`78-library-records.sh`) leaves sources and their texts in the Library's store and deletes every other record. After
+the Library is restored from an archive, run it: `apply.sh COMMIT 78`. An archive older than the run holds the records until
+that archive ages out. If the step stops at the bank's ledger, the entries it names refer to a record it would delete: nothing
+was changed, and what to do about those entries is the Owner's decision. If it fails after the services stopped, they start
+again; run it again. To see what it would delete, changing nothing:
+
+```sh
+sudo -u cascade-library python3 -I -B - records /srv/cascade-library < <checkout>/CascadeServer/deploy/library_records.py
+```
+
 ## The Owner's copy (optional)
 
 Nothing requires the Owner to keep a copy or to run a drill: backups (daily), their checks and the monthly restore drill are
@@ -109,7 +121,7 @@ schedule. Its results never gate anything, and no issue is opened asking for the
 ## Restoring on a fresh host (the server is gone)
 
 1. Ubuntu 24.04. Create the admin key login, clone this repository to `/opt/cascade/src`, and restore `/etc/cascade` from the newest `lab/` archive (`etc-cascade.tar`). That restores `server.env`, the backup recipients and the secrets, including the server's own age key. Without that archive, decrypt everything with the Owner's key and create new service keys.
-2. Run `apply.sh` with steps 20 to 70 named, not the whole list: `apply.sh COMMIT 20 30 40 45 46 47 50 52 55 60 65 66 67 70`. Steps 73 and 76 work on the data (the corpus refresh, the stores without free text) and come after it. This rebuilds toolchains, foundations, Mathlib, Loogle, the directory, Beam and the lesson site.
+2. Run `apply.sh` with steps 20 to 70 named, not the whole list: `apply.sh COMMIT 20 30 40 45 46 47 50 52 55 60 65 66 67 70`. Steps 73, 76 and 78 work on the data (the corpus refresh, the stores without free text, the Library's records) and come after it. This rebuilds toolchains, foundations, Mathlib, Loogle, the directory, Beam and the lesson site.
 3. Stop the services and `cascade-backup.timer`, then restore the data. First put the archives of the off-server snapshot in `/var/lib/cascade-backup/repo/<kind>/` (join any `.partNNN` files with `cat`): each backup replaces that snapshot whole, and one that would drop a kind it holds is refused (`CASCADE_BACKUP_DROP_KINDS="kind …"` gives a kind up on purpose).
    - **Bank.** Decrypt `bank/`. Run `cascadelab bank validate-snapshot` and then `bank restore snapshot.json /srv/cascade-bank/wd --protected protected --archive inputs/<…>.zip --trust <HEAD.txt head>` as `cascade-bank`; this is the same pair `cascade-backup verify` runs every drill. Copy `requests`, `packets` and `inputs` back. [ledger/README.md](../ledger/README.md) says which copy is writable and how the writer's authority passes. Before any draw, compare the restored head with `HEAD.txt` and with the Owner's last check.
    - **Commissions.** Decrypt `commissions/`. Clone `records.bundle` to `/srv/cascade-commissions/repo`, check that its head is the one in `HEAD`, `touch /srv/cascade-commissions/ACTIVE`, and unpack `requests.tar` in `/srv/cascade-research/`.
@@ -119,7 +131,7 @@ schedule. Its results never gate anything, and no issue is opened asking for the
 
    In every case, `chown` to the service's user.
 4. Workspaces: their published branches are on GitHub. The drill's `workspaces` check shows every live workspace's unpublished branch heads and uncommitted files come back from `lab/`, by name (`workspaces` in DRILL.json). Unpublished commits are in `ws-<name>.bundle` and changed files in `ws-<name>-changes.tar` (`lab/`; retired workspaces in `retired/`, named with their retirement stamp). Recreate a workspace and fetch or unpack into it when its owner needs it.
-5. Start the services and the timer; run `apply.sh COMMIT 65 73 76`, which starts the registry with its restored commissions, refreshes the corpus, and takes free text out of the restored gateway state and Library if their archives are older than step 76. Then run e2e and `ops_backup_drill`; repoint DNS.
+5. Start the services and the timer; run `apply.sh COMMIT 65 73 76 78`, which starts the registry with its restored commissions, refreshes the corpus, takes free text out of the restored gateway state and Library, and deletes every Library record that is not a source, if the archives are older than those steps. Step 78 deletes only while the newest `library` and `lab` archives are under 30 hours old: run `cascade-backup run` first if they are not. Then run e2e and `ops_backup_drill`; repoint DNS.
 
 ## Moving to a new or resized host (planned)
 

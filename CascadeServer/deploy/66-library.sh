@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CascadeLibrary: its own identity, data root, service and admin CLI. Reached only by the gateway over a Unix
 # socket (group cascade-libraryclient); outside research sandboxes, which cannot reach it. Data it holds that GitHub
-# does not (the authoritative registry until exported, and restricted texts) is covered by cascade-backup.
+# does not (the records, and restricted texts) is covered by cascade-backup.
 . "$(dirname "$0")/lib.sh"; need_root
 
 log "identity and data root"
@@ -19,7 +19,7 @@ command -v pdftotext >/dev/null || { NEEDRESTART_MODE=l DEBIAN_FRONTEND=noninter
 
 log "service code, unit and CLI"
 install -D -m 755 "$SERVER_DIR/library/cascade_library_service.py" "$CASCADE_OPT/library/cascade_library_service.py"
-install -m 644 "$REPO_DIR/CascadeMemory/consolidation/resolver.py" "$CASCADE_OPT/library/cascade_resolver.py"
+rm -f "$CASCADE_OPT/library/cascade_resolver.py"
 chown -R root:root "$CASCADE_OPT/library"; chmod -R go-w "$CASCADE_OPT/library"
 install -m 755 "$SERVER_DIR/sbin/cascade-library" /usr/local/sbin/cascade-library
 install -m 644 "$DEPLOY_DIR/files/cascade-library.service" /etc/systemd/system/

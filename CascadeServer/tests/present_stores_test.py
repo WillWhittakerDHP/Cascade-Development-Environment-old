@@ -196,12 +196,10 @@ ok("D " not in g(repo, "status", "--porcelain") and run("workspaces", "--apply")
 
 lib = T / "library"
 put(lib / "records/source/SRC-0001.json", {"id": "SRC-0001", "type": "source", "title": "T", "stance": "rival", "notes": MARK, "bears_on": [MARK], "rivals": []})
-put(lib / "records/card/CARD-0001.json", {"id": "CARD-0001", "type": "card", "statement": "S", "our_reading": MARK, "cascade_relevance": MARK})
-put(lib / "records/question/OQ-0001.json", {"id": "OQ-0001", "type": "question", "question": MARK})
-bridge = put(lib / "records/bridge/BRG-0001.json", {"id": "BRG-0001", "type": "bridge", "statement": "kept"})
-was = bridge.read_bytes()
+other = put(lib / "records/source/SRC-0003.json", {"id": "SRC-0003", "type": "source", "title": "kept"})
+was = other.read_bytes()
 code, r = run("library", "--root", str(lib), "--apply")
-ok(code == 0 and MARK not in everything(lib) and bridge.read_bytes() == was, "sources and cards lose their remarks; a bridge, which a verdict is pinned to, is untouched", r)
+ok(code == 0 and MARK not in everything(lib) and other.read_bytes() == was, "a source loses its remarks; one without any is untouched", r)
 ok(json.loads((lib / "records/source/SRC-0001.json").read_text()) == {"id": "SRC-0001", "type": "source", "title": "T"}, "the source is described as before")
 # RECOVERY.md's way to mend a store that lacks a commit its `shallow` file names
 gd = STATE / "git/one.git"
@@ -250,7 +248,7 @@ def step():
 
 code, did, out = step()
 ok(code == 0 and did == [""] and "nothing to take out" in out, "the step ends at once where there is nothing to take out: no service stops", out)
-for what, p, doc in (("Library", lib / "records/card/CARD-0002.json", {"id": "CARD-0002", "type": "card", "our_reading": MARK}),
+for what, p, doc in (("Library", lib / "records/source/SRC-0002.json", {"id": "SRC-0002", "type": "source", "notes": MARK}),
                      ("gateway state", STATE / "questions/Q-2.json", {"key": "Q-2", "answers": [{"remedy": MARK}]})):
     put(p, doc)
     code, did, out = step()

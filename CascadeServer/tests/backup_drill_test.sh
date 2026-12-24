@@ -362,8 +362,8 @@ c=$(git -C "$T/remote.git" rev-parse main); bash "$T/77.sh" > /dev/null 2>&1; rc
 check "a further run does nothing, and the drill passes" "[ $rc = 0 ] && [ $rd = 0 ] && [ \$(git -C $T/remote.git rev-parse main) = $c ]"
 
 # Step 70's one deletion: the kind before-present and the set-aside clones, here and off-server, and nothing else.
-{ echo ". $T/lib.sh; S=$T/etc/cascade/secrets"; sed -n '/^# Once, and irreversible/,$p' "$HERE/../deploy/70-backups.sh"; } \
-  | sed -e "s#/var/lib/cascade-backup#$T/var/lib/cascade-backup#g" -e "s#/usr/local/sbin/cascade-backup#$T/cascade-backup#g" -e "s#/usr/local/bin/age#age#g" > "$T/70.sh"
+{ echo ". $T/lib.sh"; sed -n '/^reads_back() {/,/^}/p' "$HERE/../deploy/lib.sh"; sed -n '/^# Once, and irreversible/,$p' "$HERE/../deploy/70-backups.sh"; } \
+  | sed -e "s#/var/lib/cascade-backup#$T/var/lib/cascade-backup#g" -e "s#/usr/local/sbin/cascade-backup#$T/cascade-backup#g" -e "s#/usr/local/bin/age#age#g" -e "s#/etc/cascade/secrets#$T/etc/cascade/secrets#g" > "$T/70.sh"
 VB=$T/var/lib/cascade-backup; c=$(git -C "$T/remote.git" rev-parse main); bash "$T/70.sh" > "$T/p0.log" 2>&1; rc=$?
 check "step 70 with neither there does nothing" "[ $rc = 0 ] && [ ! -s $T/p0.log ] && [ \$(git -C $T/remote.git rev-parse main) = $c ]"
 mkdir -p "$R/before-present" "$VB/repo.git.pre-238-20261206T000000Z/objects" "$VB/repo-local-test-1" "$R/before-present-other"
