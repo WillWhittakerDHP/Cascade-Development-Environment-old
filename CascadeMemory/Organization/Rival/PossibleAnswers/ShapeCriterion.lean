@@ -131,15 +131,6 @@ theorem agree_correct (T : Prem) {φ : Formula compSig} (hφ : φ.PosEx) :
   rw [beq_iff_eq, Bool.eq_iff_iff]
   simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true, Formula.eval_iff,table_exact]
 
-
-theorem possible_false_iff (T : Prem) {φ : Formula compSig} (hφ : φ.PosEx) :
-    (∃ G, (τ T).Completes G ∧ ¬sat (compInterp (τ T) G) Assign.empty φ) ↔
-    ∃ s ∈ ΓT T, ¬sat (compInterp (τ T) (J s)) Assign.empty φ := by
-  classical
-  have h := not_congr (certain_posEx_iff T hφ)
-  push Not at h
-  exact h.symm
-
 theorem lifted_agree_correct (T : Prem) {φ : Formula compSig} (hφ : φ.PosEx) :
     agree? T φ = true ↔
     ((∃ I ∈ rivalFam T, sat I Assign.empty (lift φ)) ↔

@@ -1,22 +1,23 @@
 import CascadeMemory.Choice.Transversal.BoundaryWitnesses
 import CascadeMemory.Settling.Obstructions.Limits
+import CascadeMemory.Settling.Strategies.FreeAccess
 
 /-!
 # When infinite access has a finite sufficient sub-choice
 
-**(A) Compactness theorem** (`exists_finset_of_isCompact`, dependent outcome types;
-`exists_finite_sufficient_iff_locallyCertified`, direction `←`, the `Sufficient` form). Tests `t i : X → O i`, each
-`O i` discrete; profile `x ↦ (t i x)_{i ∈ J}`. If the profile image of `Γ` is compact and every `x ∈ Γ`
-has a finite `F ⊆ J` whose `F`-cell of `x` in `Γ` lies in the downward-closed demand `I` (*local
-certificates*, `LocallyCertified`), then some finite `K ⊆ J` is sufficient on `Γ`.
-With a finite outcome type a closed profile image is enough (`exists_finite_sufficient_of_isClosed`).
+**(A)** Tests `t i : X → O i`, each `O i` discrete; profile `x ↦ (t i x)_{i ∈ J}`. If the closure of the profile image
+of `Γ` is compact, in particular if tests have finitely many outcomes, some finite `K ⊆ J` has all its cells on `Γ` in
+the downward-closed demand `I` exactly when each profile in the closure has a finite certificate, whether or not a case
+has that profile (`exists_finset_iff_closure`; `exists_finite_sufficient_iff_closure`, the `Sufficient` form).  If the
+profile image itself is compact, it is enough that every `x ∈ Γ` has a finite `F ⊆ J` whose `F`-cell of `x` in `Γ` lies
+in `I` (*local certificates*, `LocallyCertified`; `exists_finset_of_isCompact`).
 
 **(B)** A finite sufficient `K ⊆ J` is itself a local certificate everywhere
 (`locallyCertified_of_sufficient`), so under compact image the two coincide
 (`exists_finite_sufficient_iff_locallyCertified`). Local certificates imply sufficiency of all of
 `J` (`LocallyCertified.sufficient`). Neither hypothesis can be dropped: the ℕ example
-(`nat_locallyCertified`, `nat_no_finite`, hence `nat_profile_not_compact`) and the Cantor example
-(`cantor_profile_image_closed`, `cantor_no_finite`), where the certificate fails at the all-`false` point only
+(`nat_locallyCertified`, `nat_profile_not_compact`; no finite choice is sufficient) and the Cantor example
+(`cantor_profile_image_closed`, `cantor_boundary`), where the certificate fails at the all-`false` point only
 (`cantor_not_certified_at_zero`, `cantor_certified_elsewhere`).
 
 **(C)** For `mentionSome R`, local certificates say: each case has a finite `F ⊆ J` and a response
@@ -37,50 +38,62 @@ open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal Settling
   BoundaryWitnesses
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
-/-! ## (A) The compactness theorem, dependent outcome types -/
+/-! ## (A) Certificates at limit profiles, dependent outcome types -/
 
 section Dependent
 
 variable {X ι : Type} {O : ι → Type} [∀ i, TopologicalSpace (O i)] [∀ i, DiscreteTopology (O i)]
 
-/-- The profile of `x` on the tests of `J`, a point of the product `Π i : J, O i`. -/
-def profile (t : ∀ i, X → O i) (J : Set ι) (x : X) : ∀ i : J, O i := fun i => t i x
+theorem mem_closure_profile_iff {t : ∀ i, X → O i} {Γ : Set X} {p : ∀ i, O i} :
+    p ∈ closure ((fun x i => t i x) '' Γ) ↔ ∀ F : Finset ι, ∃ x ∈ Γ, ∀ i ∈ F, t i x = p i := by
+  rw [mem_closure_iff]
+  constructor
+  · intro h F
+    obtain ⟨_, hp, x, hx, rfl⟩ := h ((F : Set ι).pi fun i => {p i})
+      (isOpen_set_pi F.finite_toSet fun _ _ => isOpen_discrete _) fun _ _ => rfl
+    exact ⟨x, hx, hp⟩
+  · intro h U hU hp
+    obtain ⟨F, u, hu, hF⟩ := isOpen_pi_iff.1 hU p hp
+    obtain ⟨x, hx, hxp⟩ := h F
+    exact ⟨_, hF fun i hi => by simpa only [hxp i hi] using (hu i hi).2, x, hx, rfl⟩
 
-theorem isOpen_agree (t : ∀ i, X → O i) (J : Set ι) (F : Finset ι) (x : X) :
-    IsOpen {f : ∀ i : J, O i | ∀ i : J, (i : ι) ∈ F → f i = t i x} := by
-  have : {f : ∀ i : J, O i | ∀ i : J, (i : ι) ∈ F → f i = t i x} =
-      Set.pi (Subtype.val ⁻¹' (F : Set ι)) (fun i : J => ({t i x} : Set (O i))) := by
-    ext f
-    simp [Set.mem_pi]
-  rw [this]
-  exact isOpen_set_pi (F.finite_toSet.preimage Subtype.val_injective.injOn)
-    (fun _ _ => isOpen_discrete _)
+theorem certificate_of_mem_closure {I : Set (Set X)} {t : ∀ i, X → O i} {J : Set ι} {Γ : Set X} {K : Finset ι}
+    (hK : ↑K ⊆ J) (h : ∀ x ∈ Γ, {y | y ∈ Γ ∧ ∀ i ∈ K, t i y = t i x} ∈ I) {p : ∀ i : J, O i}
+    (hp : p ∈ closure ((fun x (i : J) => t i x) '' Γ)) : ∃ F : Finset J, {y ∈ Γ | ∀ i ∈ F, t i y = p i} ∈ I := by
+  classical
+  obtain ⟨x, hx, hxp⟩ := mem_closure_profile_iff.1 hp (K.subtype (· ∈ J))
+  refine ⟨K.subtype (· ∈ J), ?_⟩
+  convert h x hx using 1
+  ext y
+  simp only [Finset.mem_subtype, Subtype.forall] at hxp ⊢
+  exact and_congr_right fun _ => ⟨fun hy i hi => (hy i (hK hi) hi).trans (hxp i (hK hi) hi).symm,
+    fun hy i _ hi => (hy i hi).trans (hxp i _ hi)⟩
+
+theorem exists_finset_iff_closure {I : Set (Set X)} (hI : IsLowerSet I) {t : ∀ i, X → O i} {J : Set ι} {Γ : Set X}
+    (hc : IsCompact (closure ((fun x (i : J) => t i x) '' Γ))) :
+    (∃ K : Finset ι, ↑K ⊆ J ∧ ∀ x ∈ Γ, {y | y ∈ Γ ∧ ∀ i ∈ K, t i y = t i x} ∈ I) ↔
+      ∀ p ∈ closure ((fun x (i : J) => t i x) '' Γ), ∃ F : Finset J, {y ∈ Γ | ∀ i ∈ F, t i y = p i} ∈ I := by
+  classical
+  refine ⟨fun ⟨K, hK, h⟩ p hp => certificate_of_mem_closure hK h hp, fun h => ?_⟩
+  choose! F hF using h
+  obtain ⟨T, hTc, hT⟩ := hc.elim_nhds_subcover (fun p => (F p : Set J).pi fun i => {p i}) fun p _ =>
+    set_pi_mem_nhds (F p).finite_toSet fun _ _ => mem_nhds_discrete.2 rfl
+  refine ⟨(T.biUnion F).map (Function.Embedding.subtype _), by simp, fun x hx => ?_⟩
+  obtain ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.1 (hT (subset_closure ⟨x, hx, rfl⟩))
+  refine hI (a := {y ∈ Γ | ∀ i ∈ F p, t i y = p i}) (fun y hy => ⟨hy.1, fun i hi => ?_⟩) (hF p (hTc p hp))
+  exact (hy.2 i (by simpa using ⟨p, hp, hi⟩)).trans (hxp i hi)
 
 theorem exists_finset_of_isCompact {I : Set (Set X)} (hI : IsLowerSet I)
     (t : ∀ i, X → O i) (J : Set ι) (Γ : Set X)
-    (hc : IsCompact (profile t J '' Γ))
+    (hc : IsCompact ((fun x (i : J) => t i x) '' Γ))
     (hloc : ∀ x ∈ Γ, ∃ F : Finset ι, ↑F ⊆ J ∧ {y | y ∈ Γ ∧ ∀ i ∈ F, t i y = t i x} ∈ I) :
     ∃ K : Finset ι, ↑K ⊆ J ∧ ∀ x ∈ Γ, {y | y ∈ Γ ∧ ∀ i ∈ K, t i y = t i x} ∈ I := by
   classical
-  choose F hFJ hFI using hloc
-  let U : Γ → Set (∀ i : J, O i) := fun z => {f | ∀ i : J, (i : ι) ∈ F z z.2 → f i = t i z}
-  have hU : ∀ z, IsOpen (U z) := fun z => isOpen_agree t J (F z z.2) z
-  have hcov : profile t J '' Γ ⊆ ⋃ z, U z := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact Set.mem_iUnion.2 ⟨⟨x, hx⟩, fun i _ => rfl⟩
-  obtain ⟨T, hT⟩ := hc.elim_finite_subcover U hU hcov
-  refine ⟨T.biUnion (fun z => F z z.2), ?_, ?_⟩
-  · intro i hi
-    obtain ⟨z, -, hiz⟩ := Finset.mem_biUnion.1 (Finset.mem_coe.1 hi)
-    exact hFJ z z.2 hiz
-  · intro x hx
-    have hx' := hT ⟨x, hx, rfl⟩
-    simp only [Set.mem_iUnion] at hx'
-    obtain ⟨z, hzT, hz⟩ := hx'
-    refine hI (a := {y | y ∈ Γ ∧ ∀ i ∈ F z z.2, t i y = t i z}) (fun y ⟨hy, hyK⟩ => ⟨hy, fun i hi => ?_⟩) (hFI z z.2)
-    have h1 := hyK i (Finset.mem_biUnion.2 ⟨z, hzT, hi⟩)
-    have h2 : t i x = t i z := hz ⟨i, hFJ z z.2 hi⟩ hi
-    exact h1.trans h2
+  rw [exists_finset_iff_closure hI (hc.isClosed.closure_eq.symm ▸ hc), hc.isClosed.closure_eq]
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨F, hF, h⟩ := hloc x hx
+  refine ⟨F.subtype (· ∈ J), hI ?_ h⟩
+  exact fun y hy => ⟨hy.1, fun i hi => hy.2 ⟨i, hF hi⟩ (by simpa using hi)⟩
 
 end Dependent
 
@@ -109,16 +122,17 @@ theorem LocallyCertified.sufficient (hI : IsLowerSet I) (h : LocallyCertified I 
 
 variable [TopologicalSpace O] [DiscreteTopology O]
 
+theorem exists_finite_sufficient_iff_closure (hI : IsLowerSet I)
+    (hc : IsCompact (closure ((fun x (i : J) => t i x) '' Γ))) :
+    (∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t K Γ) ↔ ∀ p ∈ closure ((fun x (i : J) => t i x) '' Γ),
+      ∃ F : Finset J, {y ∈ Γ | ∀ i ∈ F, t i y = p i} ∈ I :=
+  exists_finset_iff_closure (O := fun _ => O) hI hc
+
 theorem exists_finite_sufficient_iff_locallyCertified (hI : IsLowerSet I)
     (hc : IsCompact ((fun x (i : J) => t i x) '' Γ)) :
     (∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t (↑K : Set ι) Γ) ↔ LocallyCertified I t J Γ :=
   ⟨fun ⟨_, hK, h⟩ => locallyCertified_of_sufficient hK h,
     exists_finset_of_isCompact (O := fun _ => O) hI t J Γ hc⟩
-
-theorem exists_finite_sufficient_of_isClosed [Finite O] (hI : IsLowerSet I)
-    (hc : IsClosed ((fun x (i : J) => t i x) '' Γ)) (h : LocallyCertified I t J Γ) :
-    ∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t (↑K : Set ι) Γ :=
-  (exists_finite_sufficient_iff_locallyCertified hI hc.isCompact).2 h
 
 end Sufficient
 
@@ -133,25 +147,13 @@ theorem nat_locallyCertified :
   have := hy.2 x (by simp)
   simpa [Limits.InfiniteFamily.t] using this
 
-theorem nat_no_finite (K : Finset ℕ) :
-    ¬ Sufficient (mentionSome (fun x y : ℕ => x = y)) Limits.InfiniteFamily.t (↑K : Set ℕ) Set.univ := by
-  intro h
-  obtain ⟨m, hm⟩ := Infinite.exists_notMem_finset K
-  obtain ⟨m', hm'⟩ := Infinite.exists_notMem_finset (insert m K)
-  obtain ⟨y, hy⟩ := h m trivial
-  have a : m = y := hy m ⟨trivial, fun _ _ => rfl⟩
-  have b : m' = y := hy m' ⟨trivial, fun i hi => by
-    have h1 : m' ≠ i := fun e => hm' (Finset.mem_insert_of_mem (e ▸ hi))
-    have h2 : m ≠ i := fun e => hm (e ▸ hi)
-    simp [Limits.InfiniteFamily.t, h1, h2]⟩
-  exact hm' (Finset.mem_insert.2 (Or.inl (b.trans a.symm)))
-
 theorem nat_profile_not_compact :
     ¬ IsCompact ((fun x (i : (Set.univ : Set ℕ)) => Limits.InfiniteFamily.t i x) '' (Set.univ : Set ℕ)) := by
   intro hc
   obtain ⟨K, -, hK⟩ :=
     (exists_finite_sufficient_iff_locallyCertified (mentionSome_down _) hc).2 nat_locallyCertified
-  exact nat_no_finite K hK
+  obtain ⟨n, hn⟩ := (exists_settleable_iff_sufficient _ _ K _).2 hK
+  exact Limits.InfiniteFamily.never n (settleable_mono _ _ (Set.subset_univ _) le_rfl subset_rfl hn)
 
 theorem cantor_profile_image_closed :
     IsClosed ((fun x (i : (Set.univ : Set ℕ)) => cT i x) '' (Set.univ : Set (ℕ → Bool))) := by
@@ -194,13 +196,7 @@ theorem cantor_boundary :
     fun h => by
       obtain ⟨F, -, hF⟩ := h (fun _ => false) trivial
       exact cantor_not_certified_at_zero F hF,
-    cantor_no_finite⟩
-
-theorem sufficient_not_locallyCertified :
-    ∃ (I : Issue (ℕ → Bool)) (t : ℕ → (ℕ → Bool) → Bool),
-      IsLowerSet I ∧ Sufficient I t Set.univ Set.univ ∧
-      ¬ LocallyCertified I t Set.univ Set.univ :=
-  ⟨_, cT, mentionSome_down cR, cantor_boundary.2.1, cantor_boundary.2.2.1⟩
+    fun K h => cantor_not_certified_at_zero K (h _ trivial)⟩
 
 end Boundary
 
@@ -223,48 +219,12 @@ theorem locallyCertified_mentionSome_iff (R : X → Y → Prop) (t : ι → X �
     obtain ⟨F, hFJ, y, hy⟩ := h x hx
     exact ⟨F, hFJ, y, fun x' hx' => hy x' hx'.1 hx'.2⟩
 
-/-- Read the tests of `L` in order whatever the outcomes, then answer `y`. -/
-abbrev readThen (L : List ι) (y : Y) : Tree ι O Y :=
-  Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ofList L fun _ => y
-
-theorem readThen_within (J : Set ι) (y : Y) :
-    ∀ L : List ι, (∀ i ∈ L, i ∈ J) → (readThen (O := O) L y).Within J L.length
-  | [], _ => trivial
-  | i :: L, h => ⟨h i List.mem_cons_self,
-      fun _ => readThen_within J y L (fun j hj => h j (List.mem_cons_of_mem _ hj))⟩
-
-theorem settlesAt_readThen (R : X → Y → Prop) (t : ι → X → O) (y : Y) (x : X) :
-    ∀ (L : List ι) (Γ : Set X),
-      settlesAt R t (readThen L y) Γ x ↔ ∀ x' ∈ Γ, (∀ i ∈ L, t i x' = t i x) → R x' y
-  | [], Γ => by simp [Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ofList, settlesAt]
-  | i :: L, Γ => by
-      simp only [Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ofList, settlesAt]
-      rw [settlesAt_readThen R t y x L]
-      constructor
-      · intro h x' hx' hag
-        exact h x' ⟨hx', hag i List.mem_cons_self⟩ fun j hj => hag j (List.mem_cons_of_mem _ hj)
-      · rintro h x' ⟨hx', hi⟩ hag
-        refine h x' hx' fun j hj => ?_
-        rcases List.mem_cons.1 hj with rfl | hj
-        · exact hi
-        · exact hag j hj
-
 theorem locallyCertified_iff_forall_exists_settlesAt (R : X → Y → Prop) (t : ι → X → O)
     (J : Set ι) (Γ : Set X) :
     LocallyCertified (mentionSome R) t J Γ ↔
       ∀ x ∈ Γ, ∃ n, ∃ σ : Tree ι O Y, σ.Within J n ∧ settlesAt R t σ Γ x := by
-  rw [locallyCertified_mentionSome_iff]
-  constructor
-  · intro h x hx
-    obtain ⟨F, hFJ, y, hy⟩ := h x hx
-    refine ⟨F.toList.length, readThen F.toList y,
-      readThen_within J y _ fun i hi => hFJ (Finset.mem_toList.1 hi), ?_⟩
-    rw [settlesAt_readThen]
-    exact fun x' hx' hag => hy x' hx' fun i hi => hag i (Finset.mem_toList.2 hi)
-  · rintro h x hx
-    obtain ⟨n, σ, hw, hs⟩ := h x hx
-    obtain ⟨F, hFJ, -, hy⟩ := Settling.FreeAccess.certificate_of_settlesAt_card R t J σ n Γ x hw hs
-    exact ⟨F, hFJ, hy⟩
+  simp only [locallyCertified_mentionSome_iff, Settling.FreeAccess.exists_settlesAt_iff]
+  exact forall₂_congr fun x hx => ⟨fun ⟨F, hFJ, h⟩ => ⟨F.card, F, hFJ, le_rfl, h⟩, fun ⟨_, F, hFJ, _, h⟩ => ⟨F, hFJ, h⟩⟩
 
 theorem locallyCertified_of_pointSettleable (R : X → Y → Prop) (t : ι → X → O) (J : Set ι)
     (n : ℕ) (Γ : Set X) (h : PointSettleable R t J n Γ) :

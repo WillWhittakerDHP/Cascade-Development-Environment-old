@@ -5,8 +5,14 @@ import CascadeMemory.Settling.Obstructions.BlockSensitivity
 # Anchored adversaries are certificate complexity
 
 An adversary system with `Γ` at level `n` all of whose parts contain the case `x` exists exactly when `x ∈ Γ` and every
-agreement cell of `x` in `Γ` on at most `n` accessible tests is unwarranted (`exists_anchored_adversary_iff`).  Such a
-system can exist without a block-sensitivity certificate: the empty set
+agreement cell of `x` in `Γ` on at most `n` accessible tests is unwarranted (`exists_anchored_adversary_iff`), that is,
+when no strategy within `n` readings succeeds on `x` (`exists_anchored_iff_not_settlesAt`).  So some case anchors one
+exactly when `Γ` is not pointwise settleable (`pointSettleable_iff_no_anchored`).  Nor does any strategy within `n`
+readings succeed on the case of a block-sensitivity certificate at `n` (`not_settlesAt_of_blockCert`).  So a family in
+which each case has a strategy and no strategy serves all, such as the three cases of `Examples.PointVersusUniform`, has
+neither an anchored adversary nor a block-sensitivity certificate.
+
+An anchored adversary can exist without a block-sensitivity certificate: the empty set
 together with the `(n + 1)`-subsets of `2n + 1` positions, asked "is it empty?" with membership tests, has an anchored
 adversary at `n` and no block-sensitivity certificate at any allowance `m ≥ 1` (`Examples.MajorityLayer`).
 -/
@@ -17,6 +23,7 @@ namespace Cascade.Settling.Obstructions
 
 open Choice.Transversal (jointCell)
 open Settling Remedies BlockSensitivity
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 section
 
@@ -48,6 +55,35 @@ theorem exists_anchored_adversary_iff (x : X) :
   · rintro ⟨hxΓ, hx⟩
     exact ⟨_, anchored_adversary R t A n Γ x hx, ⟨∅, by simp, by simp, h0.symm⟩,
       fun k S ⟨T, _, _, hS⟩ => hS ▸ ⟨hxΓ, fun _ _ => rfl⟩⟩
+
+theorem exists_anchored_iff_not_settlesAt {x : X} (hx : x ∈ Γ) :
+    (∃ F, Adversary R t A F ∧ Γ ∈ F n ∧ ∀ k, ∀ S ∈ F k, x ∈ S) ↔
+      ¬ ∃ σ : Tree ι O Y, σ.Within A n ∧ settlesAt R t σ Γ x := by
+  rw [exists_anchored_adversary_iff, FreeAccess.exists_settlesAt_iff]
+  simp [hx, jointCell]
+
+theorem pointSettleable_iff_no_anchored :
+    PointSettleable R t A n Γ ↔ ¬ ∃ x F, Adversary R t A F ∧ Γ ∈ F n ∧ ∀ k, ∀ S ∈ F k, x ∈ S :=
+  ⟨fun h ⟨x, hF⟩ => have hx := ((exists_anchored_adversary_iff x).1 hF).1
+    (exists_anchored_iff_not_settlesAt hx).1 hF (h x hx),
+    fun h x hx => not_not.1 fun hn => h ⟨x, (exists_anchored_iff_not_settlesAt hx).2 hn⟩⟩
+
+theorem not_settlesAt_of_blockCert {x : X} {B : Fin (n + 1) → Set ι} {xs : Fin (n + 1) → X}
+    (hc : BlockCert R t A n Γ x B xs) : ¬ ∃ σ : Tree ι O Y, σ.Within A n ∧ settlesAt R t σ Γ x := by
+  rw [FreeAccess.exists_settlesAt_iff]
+  rintro ⟨T, hT, hn, y, hy⟩
+  obtain ⟨j, hj⟩ := exists_block_avoiding B hc.disjoint T.toList (by simpa using hn)
+  exact hc.separated j y ⟨hy x hc.mem fun _ _ => rfl, hy _ (hc.partner_mem j) fun i hi =>
+    hc.agree j i ⟨hT hi, hj i (by simpa using hi)⟩⟩
+
+/-- Three cases that one reading does not settle, without a block certificate and without an anchored adversary. -/
+example : ¬ Settleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t Set.univ 1 Set.univ ∧
+    (¬ ∃ x B xs, BlockCert Examples.PointVersusUniform.R Examples.PointVersusUniform.t Set.univ 1 Set.univ x B xs) ∧
+    ¬ ∃ x F, Adversary Examples.PointVersusUniform.R Examples.PointVersusUniform.t Set.univ F ∧
+      Set.univ ∈ F 1 ∧ ∀ k, ∀ S ∈ F k, x ∈ S :=
+  ⟨Examples.PointVersusUniform.not_uniform,
+    fun ⟨x, _, _, h⟩ => not_settlesAt_of_blockCert h (Examples.PointVersusUniform.point x trivial),
+    pointSettleable_iff_no_anchored.1 Examples.PointVersusUniform.point⟩
 
 end
 

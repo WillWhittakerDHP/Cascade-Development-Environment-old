@@ -11,10 +11,9 @@ non-member.
 
 * `sigma_equiv_padded`: pairs of an organization and a condition, `Σ m, Asg St m`, are in bijection with option-padded
   total assignments `∀ b, Option (St b)`, the support of the padding being the membership.
-* `Flatten.conflates`, `Flatten.membership_open`: when a condition type itself has a value for absence
+* `Flatten.membership_open`: when a condition type itself has a value for absence
   (`St b = Option V`), flattening `Option (Option V)` to `Option V` identifies a non-member with a member that reports
   nothing, and membership is unsettled (`Field.Underdetermined`) among configurations with the same flattened value.
-* `res`, `res_id`, `res_comp`: restriction along an inclusion of memberships is functorial, a presheaf on memberships.
 * `regroup`: a total assignment over participants is equivalent to an assignment, to each group, of an assignment over
   its members.
 -/
@@ -86,24 +85,11 @@ def flat : Cfg → Option Bool := Option.join
 def nonMember : Cfg := none
 def silentMember : Cfg := some none
 
-theorem conflates : flat nonMember = flat silentMember ∧ nonMember ≠ silentMember :=
-  ⟨rfl, by simp [nonMember, silentMember]⟩
-
 theorem membership_open :
     Field.Underdetermined {c : Cfg | flat c = none} (fun c => c.isSome) :=
   ⟨nonMember, rfl, silentMember, rfl, by simp [nonMember, silentMember]⟩
 
 end Flatten
-
-/-! ## Restriction along organizational inclusion -/
-
-/-- Restrict a borne condition to a smaller membership. -/
-def res {m m' : Set B} (h : m ⊆ m') (a : Asg St m') : Asg St m := fun b hb => a b (h hb)
-
-theorem res_id {m : Set B} (a : Asg St m) : res St (subset_refl m) a = a := rfl
-
-theorem res_comp {m m' m'' : Set B} (h : m ⊆ m') (h' : m' ⊆ m'') (a : Asg St m'') :
-    res St h (res St h' a) = res St (h.trans h') a := rfl
 
 /-! ## Regrouping -/
 

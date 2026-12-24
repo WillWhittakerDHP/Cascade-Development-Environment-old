@@ -5,7 +5,7 @@ import CascadeMemory.Histories.Records.Alignments
 
 The record names the occurrences at which the episode begins and ends, and states a range for an aggregate of a quantity
 between them (`aggregateOver`).  It reads those two names only, so it combines with other clauses as they do
-(`Consequences.sat_append_iff_agree`).
+(`sat_append_iff_agree`).
 -/
 
 set_option autoImplicit false

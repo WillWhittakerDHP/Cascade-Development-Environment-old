@@ -14,15 +14,19 @@ For a labelled transition system `T` with initial partition `p`, consider questi
 
 Results:
 
-* `no_omegaCoarse_language`: no language in (S) has (P) for the system `Examples.Counter.CT`, which is not image-finite.
 * `depth_agree_iff_bisimilar`: for image-finite systems `depthLanguage`, which is in (S), has (P).
 * `bisimilar_is_agreement`: for every system, the one observation returning a state's bisimilarity class has (P).
 * `exists_omegaCoarse_P_iff_no_pair`: for every `T` and `p`, some language in (S) has (P) iff every pair kept together
   by all finite stages is bisimilar; the same holds for the finite-depth subclass
   (`exists_finiteDepth_P_iff_no_pair`), and `depthLanguage` is a witness whenever one exists
   (`depthLanguage_witness`).
-* `completeGraph_witness`: the complete graph on `ℕ` with loops is not image-finite, yet a finite-depth language on it
-  has (P).
+* `counter_has_pair`: the system `Examples.Counter.CT`, which is not image-finite, has a pair kept together by all
+  finite stages that is not bisimilar; so no language in (S) has (P) for it.
+* `completeGraph_every_p`: the complete graph on `ℕ` with loops is not image-finite, yet `depthLanguage` has (P) on it
+  for every initial partition.
+* `universal_exactness_fails`: a language in (S) need not have (P) where some language in (S) has it.  On the complete
+  graph with the discrete initial partition a language of one constant question is in (S) (`constLang_finiteDepth`) and
+  lacks (P) (`constLang_not_P`).
 * `finiteDepth_strict_on_counter`: on `Examples.Counter.CT` the class `FiniteDepth` is strictly smaller than
   `OmegaCoarse`.
 -/
@@ -53,17 +57,6 @@ theorem finiteDepth_omegaCoarse (T : LTS M L) (p : Setoid M) {ι α : Type} (obs
 def AgreeIsBisimilarity (T : LTS M L) (p : Setoid M) {ι α : Type} (obs : ι → M → α) : Prop :=
   ∀ m m', Agree obs m m' ↔ Bisimilar T p m m'
 
-theorem no_omegaCoarse_language {ι α : Type} (obs : ι → Examples.Counter.St → α)
-    (hS : OmegaCoarse Examples.Counter.CT ⊤ obs) : ¬ AgreeIsBisimilarity Examples.Counter.CT ⊤ obs := by
-  intro hP
-  apply Examples.Counter.s_t_not_bisimilar
-  rw [← hP]
-  exact hS _ _ ((omegaApprox_iff _ _ _ _).2 Examples.Counter.s_t_every_stage)
-
-theorem no_finiteDepth_language {ι α : Type} (obs : ι → Examples.Counter.St → α)
-    (hS : FiniteDepth Examples.Counter.CT ⊤ obs) : ¬ AgreeIsBisimilarity Examples.Counter.CT ⊤ obs :=
-  no_omegaCoarse_language obs (finiteDepth_omegaCoarse _ _ obs hS)
-
 /-- The depth-`k` observation: a state's block at stage `k`. -/
 def depthLanguage (T : LTS M L) (p : Setoid M) : ℕ → M → Set M :=
   fun k m => {m' | approx T p k m m'}
@@ -86,11 +79,6 @@ theorem agree_depth_iff (T : LTS M L) (p : Setoid M) (m m' : M) :
     ext z
     exact ⟨fun hz => (approx T p k).trans' ((approx T p k).symm' (h k)) hz,
       fun hz => (approx T p k).trans' (h k) hz⟩
-
-theorem depth_agree_iff_bisimilar (T : LTS M L) (hT : ImageFinite T) (p : Setoid M) :
-    AgreeIsBisimilarity T p (depthLanguage T p) := by
-  intro m m'
-  rw [agree_depth_iff, bisimilar_iff_csr, ← omegaApprox_eq_csr T hT, omegaApprox_iff]
 
 theorem bisimilar_is_agreement (T : LTS M L) (p : Setoid M) :
     AgreeIsBisimilarity T p (fun (_ : Unit) (m : M) => {m' | Bisimilar T p m m'}) := by
@@ -121,6 +109,10 @@ theorem depth_P_of_no_pair (T : LTS M L) (p : Setoid M)
   intro m m'
   rw [agree_depth_iff, ← omegaApprox_iff]
   exact ⟨h m m', bisimilar_omegaApprox T p⟩
+
+theorem depth_agree_iff_bisimilar (T : LTS M L) (hT : ImageFinite T) (p : Setoid M) :
+    AgreeIsBisimilarity T p (depthLanguage T p) :=
+  depth_P_of_no_pair T p fun _ _ h => (bisimilar_iff_csr T p _ _).2 (omegaApprox_eq_csr T hT p ▸ h)
 
 theorem exists_omegaCoarse_P_iff_no_pair (T : LTS M L) (p : Setoid M) :
     (∃ (ι α : Type) (obs : ι → M → α), OmegaCoarse T p obs ∧ AgreeIsBisimilarity T p obs) ↔
@@ -160,15 +152,30 @@ theorem completeGraph_not_imageFinite : ¬ ImageFinite completeGraph := by
   intro h
   exact Set.infinite_univ (h () 0)
 
-theorem completeGraph_bisimilar (m m' : ℕ) : Bisimilar completeGraph ⊤ m m' :=
-  ⟨fun _ _ => True, ⟨fun _ _ _ _ => ⟨fun x' _ => ⟨x', trivial, trivial⟩,
-    fun y' _ => ⟨y', trivial, trivial⟩⟩, fun _ _ _ => trivial⟩, trivial⟩
+theorem completeGraph_bisimilar (p : Setoid ℕ) (m m' : ℕ) : Bisimilar completeGraph p m m' ↔ p m m' :=
+  ⟨fun ⟨_, ⟨_, hp⟩, h⟩ => hp _ _ h, fun h => ⟨fun x y => p x y, ⟨fun _ _ _ _ =>
+    ⟨fun x' _ => ⟨x', trivial, p.refl' x'⟩, fun y' _ => ⟨y', trivial, p.refl' y'⟩⟩, fun _ _ h => h⟩, h⟩⟩
 
-theorem completeGraph_witness :
-    ¬ ImageFinite completeGraph ∧ FiniteDepth completeGraph ⊤ (depthLanguage completeGraph ⊤) ∧
-      AgreeIsBisimilarity completeGraph ⊤ (depthLanguage completeGraph ⊤) :=
-  ⟨completeGraph_not_imageFinite, depthLanguage_finiteDepth completeGraph ⊤,
-    depth_P_of_no_pair completeGraph ⊤ fun m m' _ => completeGraph_bisimilar m m'⟩
+theorem completeGraph_every_p (p : Setoid ℕ) : AgreeIsBisimilarity completeGraph p (depthLanguage completeGraph p) :=
+  depth_P_of_no_pair completeGraph p fun _ _ h => (completeGraph_bisimilar p _ _).2 ((omegaApprox_iff _ _ _ _).1 h 0)
+
+/-- One question with one answer. -/
+def constLang : Unit → ℕ → Unit := fun _ _ => ()
+
+theorem constLang_finiteDepth : FiniteDepth completeGraph ⊥ constLang :=
+  fun _ => ⟨0, fun _ _ _ => rfl⟩
+
+theorem constLang_not_P : ¬ AgreeIsBisimilarity completeGraph ⊥ constLang := fun hP =>
+  have h : (0 : ℕ) = 1 := (completeGraph_bisimilar ⊥ 0 1).1 ((hP 0 1).1 fun _ => rfl)
+  absurd h (by decide)
+
+theorem universal_exactness_fails :
+    ¬ ∀ (M L : Type) (T : LTS M L) (p : Setoid M) (ι α : Type) (obs : ι → M → α),
+        OmegaCoarse T p obs →
+          (AgreeIsBisimilarity T p obs ↔ ∀ m m', omegaApprox T p m m' → Bisimilar T p m m') :=
+  fun h => constLang_not_P ((h ℕ Unit completeGraph ⊥ Unit Unit constLang
+    (finiteDepth_omegaCoarse _ _ _ constLang_finiteDepth)).2
+    ((exists_finiteDepth_P_iff_no_pair _ _).1 ⟨_, _, _, depthLanguage_finiteDepth _ _, completeGraph_every_p ⊥⟩))
 
 /-! ### Strictness of `FiniteDepth` inside `OmegaCoarse` on `Examples.Counter.CT` -/
 

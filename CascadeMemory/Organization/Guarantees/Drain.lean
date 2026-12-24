@@ -35,10 +35,6 @@ theorem allPartsOK_orgOut_isolates :
 theorem allPartsOK_nonempty : ∃ x : Inside, allPartsOK x = «true» :=
   ⟨xs 2 .closes .seated .clear .quiet, by decide⟩
 
-theorem card_allPartsOK :
-    (Finset.univ.filter (fun x : Inside => allPartsOK x = true)).card = 4 ∧
-      Fintype.card Inside = 64 := by decide
-
 /-! ## 2. The abstract setting: soundness of a duty division -/
 
 /-- The compliant failures: admitted configurations meeting every duty and lacking the service. -/
@@ -99,13 +95,5 @@ theorem compliantFailures_orgIn :
   constructor
   · exact fun h => h.1
   · intro hx; exact ⟨hx, by simp [allPartsOK_orgIn_fails x hx]⟩
-
-theorem compliantFailures_orgOut : compliantFailures Set.univ (W orgOut) duty = ∅ :=
-  (sound_iff_compliantFailures_empty _ _ _).1 sound_orgOut
-
-theorem organization_decides_soundness :
-    Sound Set.univ (W orgOut) duty ∧ ¬ Sound Set.univ (W orgIn) duty ∧
-      compliantFailures Set.univ (W orgIn) duty = {x | allPartsOK x = true} :=
-  ⟨sound_orgOut, not_sound_orgIn, compliantFailures_orgIn⟩
 
 end Cascade.Organization.Guarantees.Drain

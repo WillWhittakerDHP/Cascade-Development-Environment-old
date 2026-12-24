@@ -13,8 +13,6 @@ of `c`.
 * `comp_readable`: conversely every function of `K` is readable from each side.
 * `retains_all_iff`: an interface value `I` retains every common label iff `I` determines `K`;
   `retains_all_iff'`: if `I` is itself a common label, iff `I` and `K` determine one another on cases.
-* `Examples.ThreeCorner`: on the relation `{(0,0),(0,1),(1,0)}` all cases have one component, so every common label is
-  constant, though the pair `(1,1)` is not realized.
 
 "`I` determines `l`" is `Function.FactorsThrough l I`: cases with one value of `I` have one value of `l`.  This is
 factorization through `I` on realized values and needs no inhabited label type.
@@ -79,32 +77,5 @@ theorem retains_all_iff' {J : Type} (I : Case → J) (hI : CommonLabel inside ou
   rw [retains_all_iff]
   exact ⟨fun h _ _ => ⟨fun e => h e, fun e => interface_determined_by_K inside outside I hI e⟩,
     fun h c c' => (h c c').1⟩
-
-/-! ## The three-corner relation -/
-
-namespace Examples.ThreeCorner
-
-/-- Three cases realizing `(0,0)`, `(0,1)`, `(1,0)`. -/
-def ins : Fin 3 → Bool := ![false, false, true]
-def outs : Fin 3 → Bool := ![false, true, false]
-
-theorem one_component (c c' : Fin 3) : K ins outs c = K ins outs c' := by
-  have h01 : K ins outs 0 = K ins outs 1 := rfl
-  have h02 : K ins outs 0 = K ins outs 2 := by
-    -- inl false — inr false — inl true
-    rw [K_eq_outside ins outs 0]
-    show (Quot.mk _ (Sum.inr (outs 0)) : Comp ins outs) = Quot.mk _ (Sum.inl (ins 2))
-    have : (Quot.mk _ (Sum.inl (ins 2)) : Comp ins outs) = Quot.mk _ (Sum.inr (outs 2)) :=
-      K_eq_outside ins outs 2
-    rw [this]; rfl
-  fin_cases c <;> fin_cases c' <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
-    first | rfl | exact h01 | exact h01.symm | exact h02 | exact h02.symm |
-      exact h01.symm.trans h02 | exact h02.symm.trans h01
-
-theorem missing_corner : ¬ ∃ c, ins c = true ∧ outs c = true := by
-  rintro ⟨c, h1, h2⟩
-  fin_cases c <;> simp [ins, outs] at h1 h2
-
-end Examples.ThreeCorner
 
 end Cascade.Observation.Views.CommonInformation

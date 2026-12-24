@@ -4,9 +4,7 @@ import CascadeMemory.Correspondence.Presentations.Transfer
 /-!
 # Report links and subject links as press-congruences
 
-A question that respects a link relation invariant under `f` also respects its images under `f`
-(`invariant_links_closure_free`).  Equality of counts is not invariant under a press
-(`count_kernel_not_press_invariant`); equality of positions is (`subject_links_press_invariant`).  With the report
+Equality of counts is not invariant under a press (`count_kernel_not_press_invariant`).  With the report
 `(wiring, count)`, the report links and their images under a press are respected by a nonconstant question
 (`tagged_report_press_closed_nonconst`), unlike those of the count alone (`report_links_press_closed_const`).
 
@@ -21,22 +19,12 @@ namespace Cascade.Agreement.CommonQuestion.PressCongruence
 open CommonQuestion
 open Correspondence.Presentations.Transfer (HObs HStrong HWeak)
 
-theorem invariant_links_closure_free {X β : Type*} (R : X → X → Prop) (f : X → X)
-    (hinv : ∀ a b, R a b → R (f a) (f b)) (q : X → β)
-    (h0 : ∀ a b, R a b → q a = q b) :
-    ∀ a b, R a b → q (f a) = q (f b) :=
-  fun a b hab => h0 _ _ (hinv a b hab)
-
 theorem count_kernel_not_press_invariant :
     ¬ ∀ a b : Wiring × Pos, count a.1 a.2 = count b.1 b.2 →
       count a.1 (press a.2) = count b.1 (press b.2) := by
   intro h
   have := h (.A, .one) (.B, .two) rfl
   simp [count, press, switches, pulses] at this
-
-theorem subject_links_press_invariant :
-    ∀ a b : Wiring × Pos, a.2 = b.2 → (press a.2) = (press b.2) := by
-  intro a b h; rw [h]
 
 theorem tagged_report_press_closed_nonconst :
     let r : Wiring × Pos → Wiring × ℕ := fun a => (a.1, count a.1 a.2)

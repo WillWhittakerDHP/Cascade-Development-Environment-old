@@ -3,13 +3,15 @@ import CascadeMemory.Settling.Obstructions.Inseparability
 /-!
 # Obstructions to settling with noisy tests
 
-A test gives each outcome with a chance that depends on the case, and repeated readings are independent.  With finitely
-many cases and outcomes and some response available, strategies using the accessible tests can make the chance of an
-unacceptable response as small as one likes in every case iff every nonempty set of cases on which the accessible tests
-have the same chances has a common acceptable response (`exists_error_le_iff`).  If every outcome has a positive chance
-and the cases have no common acceptable response, no strategy avoids error altogether (`exists_error_pos`).  If also
-the cases and the accessible tests are finitely many, then for each `n` some `ε > 0` bounds from below the
-greatest error of every strategy within `n` readings (`exists_error_bound`).
+A test gives each outcome with a chance that depends on the case, and repeated readings are independent.  With
+finitely many cases and outcomes and some response available, strategies using the accessible tests can make the chance
+of an unacceptable response as small as one likes in every case iff every nonempty set of cases on which the accessible
+tests have the same chances has a common acceptable response (`exists_error_le_iff`).  It is also enough to have, for
+each case `x` and each `δ > 0`, a strategy that may decline to respond, and that in every case, except with chance at
+most `δ`, declines or responds acceptably, and does not decline in the case `x` (`exists_error_le_iff_pointwise`).  If
+every outcome has a positive chance and the cases have no common acceptable response, no strategy avoids error
+altogether (`exists_error_pos`).  If also the cases and the accessible tests are finitely many, then for each `n` some
+`ε > 0` bounds from below the greatest error of every strategy within `n` readings (`exists_error_bound`).
 -/
 
 set_option autoImplicit false
@@ -144,6 +146,18 @@ theorem exists_error_le_iff [Finite X] [Nonempty Y] (h0 : ∀ i x o, 0 ≤ K i x
     simp only [one_mul, Real.sqrt_one, mul_one, List.map_flatten, List.map_replicate, List.prod_flatten,
       List.prod_replicate] at hs
     exact (single_le_sum (fun x _ => Tree.error_nonneg h0 x σ) (mem_univ x)).trans (hs.trans hm.le)
+
+/-- The demand on a strategy for the case `x`: the response `none` declines, and is acceptable except at `x`. -/
+def orDecline (R : X → Y → Prop) (x x' : X) (o : Option Y) : Prop := o.elim (x' ≠ x) (R x')
+
+theorem exists_error_le_iff_pointwise [Finite X] [Nonempty Y] (h0 : ∀ i x o, 0 ≤ K i x o)
+    (h1 : ∀ i x, ∑ o, K i x o = 1) :
+    (∀ δ > 0, ∃ (σ : Tree ι O Y) (n : ℕ), σ.Within A n ∧ ∀ x, σ.error R K x ≤ δ) ↔
+      ∀ x, ∀ δ > 0, ∃ (σ : Tree ι O (Option Y)) (n : ℕ), σ.Within A n ∧ ∀ x', σ.error (orDecline R x) K x' ≤ δ := by
+  simp only [exists_error_le_iff h0 h1]
+  refine ⟨fun h x Δ hne hs => (h Δ hne hs).imp' some fun _ hy => hy, fun h Δ ⟨x, hx⟩ hs => ?_⟩
+  obtain ⟨_ | y, hy⟩ := h x Δ ⟨x, hx⟩ hs
+  exacts [(hy x hx rfl).elim, ⟨y, hy⟩]
 
 theorem exists_error_pos [Nonempty O] (h0 : ∀ i x o, 0 ≤ K i x o) (hK : ∀ i ∈ A, ∀ x o, 0 < K i x o) {Γ : Set X}
     (hΓ : Γ ∉ mentionSome R) : ∀ (σ : Tree ι O Y) (n : ℕ), σ.Within A n → ∃ x ∈ Γ, 0 < σ.error R K x

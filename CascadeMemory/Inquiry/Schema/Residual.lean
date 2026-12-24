@@ -16,15 +16,14 @@ pairs.  It *contributes* when it separates some of them (`Residual.Contributes`;
 (`Cascade.Family.Expansion.Refinement.resolves_pair_iff_kernel`).  It is *needed* when it completes `q` and `s` alone
 does not resolve it (`Residual.Needed`).
 
-That nothing is known yet, "`s` is constant on `Γ`", is `Resolves Γ (fun _ => ()) s`: the observation that sees nothing
-resolves `s`.  Then a split contributes (`Residual.rcontributes_of_someSplit`), `allResolve` is completion
+That nothing is known yet, "`s` is constant on `Γ`", is `Resolves Γ (fun _ => ()) s`: the observation that sees
+nothing resolves `s`.  Then a split contributes (`Residual.rcontributes_of_someSplit`), `allResolve` is completion
 (`Residual.allResolve_iff_resolves_pair`), and needed is `allResolve` and `allReduce` on a nonempty family
-(`Residual.needed_iff`).  The converse of the first fails, and the four flags do not determine whether an observation
-contributes (`Examples.ResidualCatalogue.contributes_not_split`,
-`Examples.ResidualCatalogue.flags_do_not_determine_contributes`).  For constant `s`, a functional observation
-contributes exactly when two points of the answer–outcome field differ in both coordinates
-(`Residual.contributes_iff_field`).  For other `s` the statements hold cell by cell, except that needed asks two answers
-of some cell only, not `allReduce` of every cell (`Residual.needed_iff_cells`).
+(`Residual.rneeded_iff`).  The converse of the first fails, and the four flags do not determine whether an observation
+contributes (`Examples.ResidualCatalogue.flags_do_not_determine_contributes`).  For constant `s`, a functional
+observation contributes exactly when two points of the answer–outcome field differ in both coordinates
+(`Residual.contributes_iff_field`).  For other `s` the statements hold cell by cell, except that needed asks two
+answers of some cell only, not `allReduce` of every cell (`Residual.needed_iff_cells`).
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge
@@ -111,10 +110,6 @@ theorem rcontributes_of_someSplit {Γ : Set M} {s : M → B} {q : M → A} {P : 
   refine ⟨x, y, ⟨hx, hy, hs x hx y hy rfl, fun e => hn ⟨x, hx, e, hpx⟩⟩, c, hpx,
     fun hpy => hn ⟨y, hy, rfl, hpy⟩⟩
 
-theorem contributes_of_someSplit {Γ : Set M} {s : M → B} {q : M → A} {o : M → C}
-    (hs : Resolves Γ (fun _ => ()) s) (h : Rel.SomeSplit (· ∈ Γ) (graph o) q) : Contributes Γ s q o :=
-  rcontributes_graph_iff.mp (rcontributes_of_someSplit hs h)
-
 /-! ### `allResolve` is completion, for a function and `s` constant -/
 
 theorem resolves_pair_iff_of_const {Γ : Set M} {s : M → B} {q : M → A} {o : M → C}
@@ -144,18 +139,6 @@ theorem not_resolves_const_iff {Γ : Set M} {s : M → B} {q : M → A} (hs : Re
       exact hc ⟨q x, q y, ⟨x, hx, rfl⟩, ⟨y, hy, rfl⟩, hne⟩
   · rintro ⟨_, _, ⟨x, hx, rfl⟩, ⟨y, hy, rfl⟩, hne⟩ h
     exact hne (h x hx y hy (hs x hx y hy rfl))
-
-theorem needed_iff {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} (hs : Resolves Γ (fun _ => ()) s) :
-    Needed Γ s q o ↔
-      Rel.AllResolve (· ∈ Γ) (graph o) q ∧ Rel.AllReduce (· ∈ Γ) (graph o) q ∧ Γ.Nonempty := by
-  unfold Needed
-  rw [← allResolve_iff_resolves_pair hs, not_resolves_const_iff hs]
-  constructor
-  · rintro ⟨⟨a, a', ha, ha', hne⟩, hr⟩
-    have ⟨x, hx, _⟩ := ha
-    exact ⟨hr, Rel.allReduce_of_allResolve hr ha ha' hne, x, hx⟩
-  · rintro ⟨hr, hred, x, hx⟩
-    exact ⟨Rel.two_answers_of_allReduce hred ⟨o x, x, hx, rfl⟩, hr⟩
 
 theorem contributes_iff_field {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} (hs : Resolves Γ (fun _ => ()) s) :
     Contributes Γ s q o ↔
@@ -192,10 +175,6 @@ theorem contributes_iff_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M �
   · rintro ⟨b, x, y, ⟨⟨hx, hxs⟩, ⟨hy, hys⟩, -, hq⟩, ho⟩
     exact ⟨x, y, ⟨hx, hy, hxs.trans hys.symm, hq⟩, ho⟩
 
-theorem contributes_of_someSplit_cell {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} (b : B)
-    (h : Rel.SomeSplit (· ∈ cell Γ s b) (graph o) q) : Contributes Γ s q o :=
-  contributes_iff_cells.mpr ⟨b, contributes_of_someSplit (fun _ _ _ _ _ => rfl) h⟩
-
 theorem needed_iff_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} :
     Needed Γ s q o ↔ (∀ b, Rel.AllResolve (· ∈ cell Γ s b) (graph o) q) ∧
       ∃ b, ¬ Resolves (cell Γ s b) s q := by
@@ -227,11 +206,6 @@ abbrev o₂ : Bool × Bool → Bool := fun _ => false
 theorem fld₁ (a c : Bool) : Fld (· ∈ Γ) (graph o₁) q a c := ⟨(a, c), trivial, rfl, rfl⟩
 theorem fld₂ (a : Bool) : Fld (· ∈ Γ) (graph o₂) q a «false» := ⟨(a, false), trivial, rfl, rfl⟩
 
-theorem contributes_not_split :
-    Contributes Γ s q o₁ ∧ ¬ SomeSplit (· ∈ Γ) (graph o₁) q :=
-  ⟨⟨(false, false), (true, true), ⟨trivial, trivial, rfl, by decide⟩, by decide⟩,
-   fun ⟨c, _, a, _, hn⟩ => hn (fld₁ a c)⟩
-
 theorem flags_do_not_determine_contributes :
     (¬ SomeSplit (· ∈ Γ) (graph o₁) q ∧ ¬ AllReduce (· ∈ Γ) (graph o₁) q ∧
       ¬ AllResolve (· ∈ Γ) (graph o₁) q ∧ Covers (· ∈ Γ) (graph o₁) q) ∧
@@ -239,13 +213,14 @@ theorem flags_do_not_determine_contributes :
       ¬ AllResolve (· ∈ Γ) (graph o₂) q ∧ Covers (· ∈ Γ) (graph o₂) q) ∧
     Contributes Γ s q o₁ ∧ ¬ Contributes Γ s q o₂ := by
   have f₂ : ∀ c, Feasible (· ∈ Γ) (graph o₂) c → c = «false» := fun c ⟨_, _, h⟩ => h.symm
-  refine ⟨⟨contributes_not_split.2, fun h => ?_, fun h => absurd (h false false true
+  refine ⟨⟨fun ⟨c, _, a, _, hn⟩ => hn (fld₁ a c), fun h => ?_, fun h => absurd (h false false true
       (fld₁ false false) (fld₁ true false)) (by decide),
       fun a _ => ⟨false, fld₁ a false⟩⟩,
     ⟨fun ⟨c, hc, a, _, hn⟩ => hn (f₂ c hc ▸ fld₂ a), fun h => ?_,
       fun h => absurd (h false false true (fld₂ false) (fld₂ true)) (by decide),
       fun a _ => ⟨false, fld₂ a⟩⟩,
-    contributes_not_split.1, fun ⟨_, _, _, hne⟩ => hne rfl⟩
+    ⟨(false, false), (true, true), ⟨trivial, trivial, rfl, by decide⟩, by decide⟩,
+    fun ⟨_, _, _, hne⟩ => hne rfl⟩
   · obtain ⟨a, _, hn⟩ := h false ⟨(false, false), trivial, rfl⟩
     exact hn (fld₁ a false)
   · obtain ⟨a, _, hn⟩ := h false ⟨(false, false), trivial, rfl⟩

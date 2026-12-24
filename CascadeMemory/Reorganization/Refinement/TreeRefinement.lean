@@ -1,4 +1,3 @@
-import CascadeMemory.Reorganization.Refinement.ComponentAtoms
 import CascadeMemory.Reorganization.Refinement.AtomCorrespondence
 
 /-!
@@ -65,11 +64,7 @@ theorem Refines.keepsChildrenSet {O O' : Org} {g : ℕ → ℕ} (hR : Refines O 
 theorem Refines.atomCorrespondence_of_tree {O O' : Org} {g : ℕ → ℕ} (hR : Refines O O' g) (hc : O.H.Acyclic)
     (hc' : O'.H.Acyclic) (ht : OneParent O.H) (ht' : OneParent O'.H) (h1 : NoNewOrthogonality O O' g hR.range)
     (h4 : KeepsLabels O O' g hR.range) (h5 : NoNewEdges O O' g hR.range) : AtomCorrespondence O O' g (OldBearer O) :=
-  have h2 := hR.keepsChildrenSet hc hc' ht ht'
-  { constituent := hR.const
-    member := memberCorrespondence_of hR.const hR.out h1 h2 (keepsPartitioned_of_set h2 h4)
-    inComponent := (inComponentCorrespondence_iff_atomic hR.const hR.out h2 h4).2 fun X hX _ => h1 X hX _ .refl
-    reach := reachCorrespondence_of hR.const hR.out
-      (fun X Y h => Fin.ext (hR.inj X Y X.2 Y.2 (congrArg Fin.val h))) h5 }
+  atomCorrespondence_of hR.const hR.out (fun X h _ => h1 X h) (hR.keepsChildrenSet hc hc' ht ht') h4
+    (keepsEdgesInto_of (fun X Y h => Fin.ext (hR.inj X Y X.2 Y.2 (congrArg Fin.val h))) h5)
 
 end Cascade.Reorganization.Refinement

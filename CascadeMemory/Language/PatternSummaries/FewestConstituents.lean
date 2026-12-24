@@ -47,22 +47,8 @@ variable {F : Type} [DecidableEq F]
 
 theorem realizable_iff_squareCover (k : ℕ) (R : Finset (F × F)) :
     (∃ t : Fin k → Finset F, realized t t = R) ↔
-      ∃ C : Finset (Finset F), C.card ≤ k ∧ C.biUnion (fun T => T ×ˢ T) = R := by
-  constructor
-  · rintro ⟨t, rfl⟩
-    exact ⟨univ.image t, card_image_le.trans (by simp), by simp [realized, image_biUnion]⟩
-  · rintro ⟨C, hk, rfl⟩
-    obtain ⟨g, hg⟩ := exists_fin_enum C hk
-    refine ⟨fun i => (g i).getD ∅, ?_⟩
-    ext ⟨x, y⟩
-    simp only [realized, mem_biUnion, mem_univ, true_and, mem_product, hg]
-    constructor
-    · rintro ⟨i, h⟩
-      cases hi : g i with
-      | none => simp [hi] at h
-      | some T => exact ⟨T, ⟨i, hi⟩, by simpa [hi] using h⟩
-    · rintro ⟨T, ⟨i, hi⟩, h⟩
-      exact ⟨i, by simpa [hi] using h⟩
+      ∃ C : Finset (Finset F), C.card ≤ k ∧ C.biUnion (fun T => T ×ˢ T) = R :=
+  exists_fin_biUnion_iff (fun T : Finset F => T ×ˢ T) ∅ (by simp) k R
 
 theorem exists_realized_self_iff (R : Finset (F × F)) :
     (∃ (k : ℕ) (t : Fin k → Finset F), realized t t = R) ↔ ∀ p q, (p, q) ∈ R → (q, p) ∈ R ∧ (p, p) ∈ R := by

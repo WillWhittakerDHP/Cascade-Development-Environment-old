@@ -56,16 +56,11 @@ theorem refPairs_eq_prod {A : Atoms} {I : InputA} {d e : ℕ} (hde : d ≠ e) (h
     (hr : I.reports = []) (hne : ∀ k, I.candOf k ≠ []) :
     refPairs A I d e = {o | o ∈ I.candOf d} ×ˢ {o | o ∈ I.candOf e} := by
   ext ⟨o, o'⟩
-  constructor
-  · rintro ⟨W, hW, h⟩
-    cases h
-    exact ⟨hW.dom d, hW.dom e⟩
-  · rintro ⟨h, h'⟩
-    refine ⟨⟨fun k => if k = d then o else if k = e then o' else (I.candOf k).head (hne k), fun _ => true,
-      fun _ _ => false⟩, ⟨fun k => ?_, fun _ _ _ _ => rfl, by simp [hc], by simp [hr]⟩, by simp [hde.symm]⟩
-    dsimp only
-    split_ifs with h1 h2
-    exacts [h1 ▸ h, h2 ▸ h', List.head_mem _]
+  refine ⟨fun ⟨W, hW, h⟩ => by cases h; exact ⟨hW.dom d, hW.dom e⟩, fun ⟨h, h'⟩ =>
+    ⟨_, (admissible_free hc hr (fun k => if k = d then o else if k = e then o' else (I.candOf k).head (hne k))
+      fun _ _ => false).2 fun k => ?_, by simp [hde.symm]⟩⟩
+  split_ifs with h1 h2
+  exacts [h1 ▸ h, h2 ▸ h', List.head_mem _]
 
 /-- Description 0 has the candidates `c` and description 1 is the place `p`.  One strict report says of description `r`
 that it has attribute `a`. -/

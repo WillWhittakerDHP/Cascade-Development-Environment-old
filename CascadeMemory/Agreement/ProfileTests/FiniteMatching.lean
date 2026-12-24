@@ -7,11 +7,9 @@ import Mathlib.Data.Fintype.Prod
 
 The tests of a profile are the finite Boolean formulas over an arbitrary index type.  One family has its answer fields
 inside those of another for every premise and question iff each of its profiles is matched in the other on every finite
-list of indices (`field_subset_iff_finiteMatch`).  This forces inclusion of the families themselves, whatever the first
-family, iff the second contains every profile that its members match on every finite list
-(`finite_closure_criterion`).  The last section reads two classifications at the same leaf: the pairs of features that
-occur together can be prescribed on a given set of leaves iff it has a distinct leaf for each pair
-(`realizesPairs_iff`).
+list of indices (`field_subset_iff_finiteMatch`).  The last section reads two classifications at the same leaf: the
+pairs of features that occur together can be prescribed on a given set of leaves iff it has a distinct leaf for each
+pair (`realizesPairs_iff`).
 -/
 namespace Cascade.Agreement.ProfileTests
 
@@ -81,18 +79,6 @@ theorem field_subset_iff_finiteMatch (Γ Δ : Set (I → Bool)) :
     have f_eq := Test.local_eval q p f fun i hi => eq i (List.mem_append_left _ hi)
     have g_eq := Test.local_eval q p g fun i hi => eq i (List.mem_append_right _ hi)
     exact ⟨q, hq, f_eq.2 hf, g_eq.trans hg⟩
-
-theorem finite_closure_criterion (Δ : Set (I → Bool)) :
-    (∀ Γ, (∀ f g : Test I, field Γ f g ⊆ field Δ f g) → Γ ⊆ Δ) ↔
-    ∀ p, (∀ is : List I, ∃ q ∈ Δ, ∀ i ∈ is, q i = p i) → p ∈ Δ := by
-  constructor
-  · intro h p hp
-    apply h {p} _ (Set.mem_singleton p)
-    apply (field_subset_iff_finiteMatch _ _).2
-    intro q hq
-    simpa [Set.mem_singleton_iff.mp hq] using hp
-  · intro h Γ hsub p hp
-    exact h p ((field_subset_iff_finiteMatch _ _).1 hsub p hp)
 
 section CoLocation
 

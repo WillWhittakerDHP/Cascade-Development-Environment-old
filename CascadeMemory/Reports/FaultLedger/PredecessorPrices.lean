@@ -5,7 +5,8 @@ import CascadeMemory.Answer.Field.Persistence.Levels
 
 A report `a` read after the set `S` of reports is charged `m S a`.  The total is the same for all orders of reading,
 whatever was read before, exactly when `m S a + m (insert a S) b = m S b + m (insert b S) a` for all `S`, `a`, `b`
-(`total_perm_iff`).  That the price depends only on the set of earlier reports is not enough: see
+(`total_perm_iff`).  The totals agree up to an additive congruence in all orders exactly when the two sides of this
+equation do (`total_perm_con_iff`).  That the price depends only on the set of earlier reports is not enough: see
 `Cascade.Reports.FaultLedger.OrderEffects.primInc_set` and `primacy_order_effect_W`.
 
 With prices in `ℕ` for each history, the best histories are the same for all orders, whatever was read before and
@@ -31,42 +32,33 @@ def total [DecidableEq R] [AddCommMonoid M] (m : Finset R → R → M) : Finset 
   | _, [] => 0
   | S, a :: l => m S a + total m (insert a S) l
 
-theorem total_perm_iff [DecidableEq R] [AddCommMonoid M] (m : Finset R → R → M) :
-    (∀ S l l', l.Perm l' → total m S l = total m S l') ↔
-      ∀ S a b, m S a + m (insert a S) b = m S b + m (insert b S) a := by
+theorem total_perm_con_iff [DecidableEq R] [AddCommMonoid M] (c : AddCon M) (m : Finset R → R → M) :
+    (∀ S l l', l.Perm l' → c (total m S l) (total m S l')) ↔
+      ∀ S a b, c (m S a + m (insert a S) b) (m S b + m (insert b S) a) := by
   refine ⟨fun h S a b => by simpa [total] using h S _ _ (.swap b a []), fun h S l l' hl => ?_⟩
   induction hl generalizing S with
-  | nil => rfl
-  | cons a _ ih => simp only [total, ih]
-  | swap a b l => simp only [total, ← add_assoc, h S b a, Finset.insert_comm a b]
-  | trans _ _ h₁ h₂ => exact (h₁ S).trans (h₂ S)
+  | nil => exact c.refl _
+  | cons a _ ih => exact c.add (c.refl _) (ih _)
+  | swap a b l => simpa only [total, ← add_assoc, Finset.insert_comm a b] using c.add (h S b a) (c.refl _)
+  | trans _ _ h₁ h₂ => exact c.trans (h₁ S) (h₂ S)
 
-theorem total_perm_shiftEq_iff [DecidableEq R] (m : Finset R → R → H → ℕ) :
-    (∀ S l l', l.Perm l' → ShiftEq (total m S l) (total m S l')) ↔
-      ∀ S a b, ShiftEq (m S a + m (insert a S) b) (m S b + m (insert b S) a) := by
-  refine ⟨fun e S a b => by simpa [total] using e S _ _ (.swap b a []), fun e S l l' p => ?_⟩
-  induction p generalizing S with
-  | nil => exact ⟨0, by simp⟩
-  | cons a _ ih =>
-    obtain ⟨c, hc⟩ := ih (insert a S)
-    exact ⟨c, fun h => by simp [total, hc h]; ring⟩
-  | swap a b l =>
-    obtain ⟨c, hc⟩ := e S b a
-    refine ⟨c, fun h => ?_⟩
-    have := hc h
-    simp only [total, Pi.add_apply, Finset.insert_comm a b] at *
-    push_cast at *
-    linarith
-  | trans _ _ h₁ h₂ =>
-    obtain ⟨c, hc⟩ := h₁ S
-    obtain ⟨d, hd⟩ := h₂ S
-    exact ⟨d + c, fun h => by rw [hc, hd]; ring⟩
+/-- The congruence of cost functions that differ by a constant. -/
+def shiftCon (H : Type*) : AddCon (H → ℕ) where
+  r := ShiftEq
+  iseqv := ⟨fun _ => ⟨0, by simp⟩, fun ⟨c, h⟩ => ⟨-c, fun x => by rw [h]; ring⟩,
+    fun ⟨c, h⟩ ⟨d, k⟩ => ⟨d + c, fun x => by rw [h, k]; ring⟩⟩
+  add' := fun ⟨c, h⟩ ⟨d, k⟩ => ⟨c + d, fun x => by simp only [Pi.add_apply, Nat.cast_add, h, k]; ring⟩
+
+theorem total_perm_iff [DecidableEq R] [AddCommMonoid M] (m : Finset R → R → M) :
+    (∀ S l l', l.Perm l' → total m S l = total m S l') ↔
+      ∀ S a b, m S a + m (insert a S) b = m S b + m (insert b S) a :=
+  total_perm_con_iff ⊥ m
 
 theorem best_total_perm_iff [DecidableEq R] [Nonempty H] (m : Finset R → R → H → ℕ) :
     (∀ S l l', l.Perm l' → ∀ g, best (total m S l + g) = best (total m S l' + g)) ↔
       ∀ S a b, ShiftEq (m S a + m (insert a S) b) (m S b + m (insert b S) a) := by
   simp only [best_persist_iff]
-  exact total_perm_shiftEq_iff m
+  exact total_perm_con_iff (shiftCon H) m
 
 theorem exists_best_total_perm_not_shiftEq :
     ∃ m : Finset Bool → Bool → Fin 3 → ℕ, (∀ S l l', l.Perm l' → best (total m S l) = best (total m S l')) ∧
@@ -111,7 +103,7 @@ theorem ans_total_perm_iff [DecidableEq R] [Nonempty H] {π : H → β} (hπ : S
     (∀ S l l', l.Perm l' → ∀ g, ans π (total m S l + g) = ans π (total m S l' + g)) ↔
       ∀ S a b, ShiftEq (m S a + m (insert a S) b) (m S b + m (insert b S) a) := by
   simp only [ans_persist_iff π hπ]
-  exact total_perm_shiftEq_iff m
+  exact total_perm_con_iff (shiftCon H) m
 
 theorem exists_rule_of_positions (f : List R → β) :
     ∃ g : Set (ℕ × R) → β, ∀ xs, f xs = g {p | xs[p.1]? = some p.2} := by

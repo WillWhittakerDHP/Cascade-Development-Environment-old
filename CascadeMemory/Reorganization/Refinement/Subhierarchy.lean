@@ -123,11 +123,11 @@ theorem restrict_atomCorrespondence (hedge : ∀ u x, (u, e x) ∈ O.H.edge → 
       rw [← hg ⟨X, hX⟩] at this
       exact ⟨fun ⟨_, h⟩ => ⟨hX, this.1 h⟩, fun ⟨_, h⟩ => ⟨hr X hX, this.2 h⟩⟩
     · exact ⟨fun ⟨h, _⟩ => absurd h (not_lt.2 (hout X (not_lt.1 hX))), fun ⟨h, _⟩ => absurd h hX⟩
-  · intro x hx y hy
+  · intro x hx _ y hy
     rw [hg'] at hy
     have h0 := (restrict_sub_eq_nil he hsub).1 hx
     exact subStar_atomic h0 hy ▸ O.H.partitioned_false_of_sub_nil h0
-  · intro x _
+  · refine keepsChildrenSet_of fun x _ => ?_
     rw [hg', ← map_restrict_sub he hsub]
   · intro x _ y _
     rw [hg']; rfl
@@ -149,12 +149,11 @@ theorem semanticAnswer_restrict (I : Input) {e : Fin m → Fin I.org.n} (he : Fu
     (q : Question) :
     semanticAnswer { I with org := restrict I.org e, constraints := cs } q =
       semanticAnswer I ⟨q.presup.mapOrg (restrictMap e), q.body.mapOrg (restrictMap e)⟩ := by
-  have hOK (φ : Fml) : φ.orgOK true true true = true := by induction φ <;> simp_all [Fml.orgOK]
   have h := restrict_atomCorrespondence he hsub hedge
   have := semanticAnswer_org (I := { I with org := restrict I.org e, constraints := cs }) (O' := I.org)
     (g := restrictMap e)
     (bs := fun _ => True) (m := true) (ic := true) (r := true) (fun _ _ => trivial) h.constituent (fun _ => h.member)
-    (fun _ => h.inComponent) (fun _ => h.reach) (fun _ _ => hOK _) hL (q := q) ⟨hOK _, hOK _⟩
+    (fun _ => h.inComponent) (fun _ => h.reach) (fun _ _ => orgOK_true _) hL (q := q) ⟨orgOK_true _, orgOK_true _⟩
   rw [← this, ← hcs]
 
 end Cascade.Reorganization.Refinement

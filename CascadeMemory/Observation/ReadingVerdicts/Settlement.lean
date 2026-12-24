@@ -1,6 +1,5 @@
 import Mathlib
 import Cascade.Observation
-import CascadeMemory.Observation.Recovery.LocalRankLimit
 
 /-!
 # When an imprecise reading settles a criterion
@@ -829,13 +828,12 @@ end Guard
 
 section ExactTolerance
 
-/-- `Cascade.Observation.Recovery.LocalRankLimit.tolerance_resolved` through verdicts: the value `x²` factors
-through the exact reading `Cascade.Observation.Recovery.LocalRankLimit.h`, so every reading settles `x² ≤ 1`. -/
+/-- The value `x²` factors through the exact reading `x²`, so every reading settles `x² ≤ 1`. -/
 example :
-    Cascade.Observation.Resolves Set.univ Recovery.LocalRankLimit.h (fun x => decide (x ^ 2 ≤ 1)) := by
+    Cascade.Observation.Resolves Set.univ (fun x : ℝ => x ^ 2) (fun x => decide (x ^ 2 ≤ 1)) := by
   classical
-  have := (settled_exact_iff_resolves_decide (Γ := Set.univ) (O := Recovery.LocalRankLimit.h)
-    (f := Recovery.LocalRankLimit.h)
+  have := (settled_exact_iff_resolves_decide (Γ := Set.univ) (O := fun x : ℝ => x ^ 2)
+    (f := fun x : ℝ => x ^ 2)
     (C := Set.Iic 1)).1 (settled_exact_of_factor id (fun _ _ => rfl))
   intro x hx y hy hxy
   exact decide_eq_decide.2 (decide_eq_decide.1 (this x hx y hy hxy))

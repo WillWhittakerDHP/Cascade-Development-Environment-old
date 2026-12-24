@@ -1,5 +1,4 @@
-import CascadeMemory.Reference.Identity.TokenBudget
-import Mathlib.Basic.Countable.Basic
+import CascadeMemory.Reference.Identity.SameCandidate
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Set.Finite.Lattice
@@ -40,8 +39,7 @@ theorem coupled_iff_finite_tests (F : Flags H K) :
     let G : Flags T K := ⟨fun x y => F.same x y, fun k x => F.val k x⟩
     have hG : Coupled sub G := ⟨fun _ => hF.refl _, fun _ _ => hF.symm _ _, fun _ _ _ => hF.trans _ _ _,
       fun k hk _ _ => hF.cong k hk _ _⟩
-    obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin (Quotient (TokenBudget.flagSetoid G hG))
-    obtain ⟨c, hc⟩ := (TokenBudget.realizable_iff_class_embedding G hG).2 ⟨e.toEmbedding.trans Fin.valEmbedding⟩
+    obtain ⟨c, hc⟩ := (coupled_iff_view G).1 hG
     -- the case for the handles mentioned, extended arbitrarily
     have hs : ∀ x y : T, decide (c.σ x = c.σ y) = F.same x y := fun x y => congrFun₂ (congrArg Flags.same hc) x y
     have hv : ∀ k (x : T), c.«at» sub k x = F.val k x := fun k x => congrFun₂ (congrArg Flags.val hc) k x

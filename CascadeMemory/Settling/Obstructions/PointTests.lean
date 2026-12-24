@@ -1,5 +1,6 @@
 import CascadeMemory.Settling.Obstructions.BlockSensitivity
 import CascadeMemory.Settling.Obstructions.Limits
+import CascadeMemory.Settling.Strategies.FreeAccess
 import CascadeMemory.Withdrawal.Infinite
 
 /-!
@@ -102,22 +103,13 @@ variable {ι O : Type} {A : Set ι}
 theorem settleable_card_add_of_cells {X Y : Type} [Nonempty Y] {R : X → Y → Prop} {t : ι → X → O} {n : ℕ}
     (T : Finset ι) (hT : ↑T ⊆ A) {Γ : Set X}
     (h : ∀ x ∈ Γ, Settleable R t A n {z ∈ Γ | ∀ i ∈ T, t i z = t i x}) : Settleable R t A (T.card + n) Γ := by
-  classical
-  obtain rfl | hΓ := Γ.eq_empty_or_nonempty
+  obtain rfl | ⟨x₀, h₀⟩ := Γ.eq_empty_or_nonempty
   · exact ⟨.done (Classical.arbitrary Y), trivial, fun _ h => h.elim⟩
-  induction T using Finset.induction_on generalizing Γ with
-  | empty =>
-    obtain ⟨x, hx⟩ := hΓ
-    exact settleable_mono R t subset_rfl (by simp) (fun z hz => And.intro hz (by simp)) (h x hx)
-  | insert i T hi ih =>
-    rw [Finset.card_insert_of_notMem hi, Nat.add_right_comm, settleable_succ_iff]
-    refine .inr ⟨i, hT (by simp), fun o => ?_⟩
-    obtain he | hne := (cell t Γ i o).eq_empty_or_nonempty
-    · rw [he]; exact ⟨.done (Classical.arbitrary Y), trivial, fun _ h => h.elim⟩
-    refine ih ((Finset.coe_subset.2 (Finset.subset_insert i T)).trans hT) (fun x hx => ?_) hne
-    refine settleable_mono R t subset_rfl le_rfl ?_ (h x hx.1)
-    rintro z ⟨⟨hz, ho⟩, hv⟩
-    exact ⟨hz, Finset.forall_mem_insert _ _ _ |>.2 ⟨ho.trans hx.2.symm, hv⟩⟩
+  have : Nonempty Γ := ⟨x₀, h₀⟩
+  rw [Nat.add_comm, ← Finset.length_toList]
+  exact settleable_add (Q := fun z (x : Γ) => ∀ i ∈ T, t i z = t i x)
+    (FreeAccess.settleable_readAll _ t A T.toList (fun i hi => hT (by simpa using hi)) Γ fun x hx =>
+      ⟨⟨x, hx⟩, fun _ _ h i hi => h i (by simpa using hi)⟩) fun x => h x x.2
 
 /-- Agreeing with `x` on `T` fixes the value of `f`. -/
 def Certifies (f : (ι → O) → Bool) (T : Finset ι) (x : ι → O) : Prop := ∀ z, (∀ i ∈ T, z i = x i) → f z = f x
@@ -195,8 +187,8 @@ theorem exists_certificate_card_le_sq {f : (ι → Bool) → Bool} {b : ℕ}
       (hF : ∀ B ∈ F, f (reverse B x) ≠ f x) : F.card ≤ b := by
     by_contra! hc
     obtain ⟨e⟩ : Nonempty (Fin (b + 1) ↪ F) := Function.Embedding.nonempty_of_card_le (by simpa using hc)
-    refine h x (fun j => e j) (fun j => reverse (e j) x) ⟨trivial, fun j k hjk => ?_, fun _ => Set.subset_univ _,
-      fun _ => trivial, fun j i hi => if_neg hi.2, fun j y hy => hF _ (e j).2 (hy.2.trans hy.1.symm)⟩
+    refine h x (fun j => e j) (fun j => reverse (e j) x) ⟨trivial, fun j k hjk => ?_, fun _ => trivial,
+      fun j i hi => if_neg hi.2, fun j y hy => hF _ (e j).2 (hy.2.trans hy.1.symm)⟩
     exact hd (e j).2 (e k).2 fun he => hjk (e.injective (Subtype.ext he))
   -- a least sensitive block has at most `b` members
   have small {B : Set ι} (hB : Minimal (fun B => f (reverse B x) ≠ f x) B) : B.toFinset.card ≤ b := by
@@ -268,8 +260,8 @@ theorem settleable_cube_of_blockCert {f : (ι → Bool) → Bool} {b : ℕ}
       obtain ⟨x, hx, hf⟩ := h1 true
       obtain ⟨z, hz, hfz⟩ := h1 false
       obtain ⟨B, xs, hd, hU, ha, ht⟩ := h' x hx hf
-      refine h x (Fin.cons {i | z i ≠ x i} B) (Fin.cons z xs) ⟨trivial, ?_, fun _ => Set.subset_univ _,
-        fun _ => trivial, fun j => ?_, fun j => ?_⟩
+      refine h x (Fin.cons {i | z i ≠ x i} B) (Fin.cons z xs) ⟨trivial, ?_, fun _ => trivial,
+        fun j => ?_, fun j => ?_⟩
       · have h0 (j) : Disjoint {i | z i ≠ x i} (B j) := Set.disjoint_left.2 fun i hi hj =>
           hi ((hz i (hU j hj)).trans (hx i (hU j hj)).symm)
         intro i j

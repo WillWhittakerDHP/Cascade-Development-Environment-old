@@ -10,8 +10,7 @@ For a total criterion `Q : U → V → Bool`, the response profile of `u` is `Q 
 * A one-bit message suffices iff at most two profiles occur (`one_bit_iff`).
 
 So a cut has none of the three splits iff more than two profiles occur, or exactly two occur, neither constant and not
-complementary.  The selector `if u then a else b` is of the second kind (`sel_one_bit`, `sel_not_and`, `sel_not_or`,
-`sel_not_xor`).
+complementary.
 -/
 
 namespace Cascade.Form.Splits.GateProfiles
@@ -94,36 +93,5 @@ theorem one_bit_iff (Q : U → V → Bool) :
       show Q u v = (if decide (Q u = g₁) then g₁ else g₀) v
       rw [hd, h0]
       simp
-
-/-- The selector: one bit across the cut `{u} | {a,b}`, but no AND, OR or XOR split there. -/
-def sel (u : Bool) (p : Bool × Bool) : Bool := if u then p.1 else p.2
-
-theorem sel_one_bit : ∃ f : Bool → Bool, ∃ φ : Bool → Bool × Bool → Bool,
-    ∀ u p, sel u p = φ (f u) p := ⟨id, sel, fun _ _ => rfl⟩
-
-theorem sel_not_and : ¬ ∃ f : Bool → Bool, ∃ g : Bool × Bool → Bool,
-    ∀ u p, sel u p = (f u && g p) := by
-  rintro ⟨f, g, h⟩
-  have a := h true (true, false); have b := h false (true, false)
-  have c := h false (false, true); have d := h true (false, true)
-  simp [sel] at a b c d
-  rw [a.1] at d; simp_all
-
-theorem sel_not_or : ¬ ∃ f : Bool → Bool, ∃ g : Bool × Bool → Bool,
-    ∀ u p, sel u p = (f u || g p) := by
-  rintro ⟨f, g, h⟩
-  have a := h true (false, true); have b := h false (false, true)
-  have c := h false (true, false); have d := h true (true, false)
-  simp [sel] at a b c d
-  simp_all
-
-theorem sel_not_xor : ¬ ∃ f : Bool → Bool, ∃ g : Bool × Bool → Bool,
-    ∀ u p, sel u p = xor (f u) (g p) := by
-  rintro ⟨f, g, h⟩
-  have a := h true (true, true); have b := h false (true, true)
-  have c := h true (true, false); have d := h false (true, false)
-  simp [sel] at a b c d
-  cases hf1 : f true <;> cases hf0 : f false <;>
-    cases g1 : g (true, true) <;> cases g2 : g (true, false) <;> simp_all
 
 end Cascade.Form.Splits.GateProfiles

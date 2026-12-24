@@ -32,7 +32,7 @@ families `Support.Grounds.Dset` of the relations `flip Q` and `Qneg Q`.
 
 namespace Cascade.Withdrawal.FollowUps.Referent
 
-open _root_.Organization.Incidence Cascade.Support Inquiry.RestrictionFutures.MeetFutures Support.Grounds
+open _root_.Organization.Incidence Cascade.Support Support.Grounds
 
 /-- The verdict of a yes/no question `φ` on a family `Γ`: (yes warranted, no warranted).
 Both hold exactly when `Γ` is empty. -/
@@ -53,11 +53,11 @@ def NoG (a : A) : Set (Set P) := Dset (Qneg Q) base prem C a
 
 theorem yes_iff_excludes (a : A) (S : Set P) :
     (verdict (Q a) (fam base prem S)).1 ↔ Excludes base prem (Q a) {False} S :=
-  mem_up_fam_iff_excludes (flip Q) base prem S a
+  warrants_iff_excludes (R := flip Q) a S
 
 theorem no_iff_excludes (a : A) (S : Set P) :
     (verdict (Q a) (fam base prem S)).2 ↔ Excludes base prem (fun m => ¬ Q a m) {False} S :=
-  mem_up_fam_iff_excludes (Qneg Q) base prem S a
+  warrants_iff_excludes (R := Qneg Q) a S
 
 end General
 
@@ -151,7 +151,7 @@ end Referent
 
 end Cascade.Withdrawal.FollowUps.Referent
 namespace Cascade.Withdrawal.FollowUps.Examples.Valve
-open _root_.Organization.Incidence Cascade.Support Cascade.Inquiry.RestrictionFutures.MeetFutures
+open _root_.Organization.Incidence Cascade.Support
   Cascade.Support.Grounds
 
 inductive St | leftOnly | rightOnly | both
@@ -256,8 +256,7 @@ theorem Dset_works (C : Set Prem) (a : Side) :
 
 theorem supports_R (a : Side) (S : Set Prem) :
     IsSupport Set.univ prem (fun m => R m a) {False} Set.univ S ↔ S = {tOf a} := by
-  rw [← mem_min_Dset_iff_isSupport, Dset_works,
-    LabelLoss.min_principal (Set.subset_univ _)]
+  rw [← mem_min_Dset_iff_isSupport, Dset_works, min_principal (Set.subset_univ _)]
   rfl
 
 theorem supports_Q (a : Side) (S : Set Prem) :
@@ -308,7 +307,7 @@ end Cascade.Withdrawal.FollowUps.Examples.Valve
 /-! ## Edits that leave a use unchanged -/
 
 namespace Cascade.Withdrawal.FollowUps.Examples.Factor
-open _root_.Organization.Incidence Cascade.Support Cascade.Inquiry.RestrictionFutures.MeetFutures
+open _root_.Organization.Incidence Cascade.Support
   Cascade.Support.Grounds
 
 /-- One edit step from `s` to `t`. -/

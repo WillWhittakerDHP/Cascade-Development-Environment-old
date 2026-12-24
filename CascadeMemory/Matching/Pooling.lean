@@ -1,6 +1,6 @@
 import Cascade.Answer.Field
 import Organization.Lift
-import CascadeMemory.Agreement.Rejoining.RejoinedViews
+import CascadeMemory.Form.Splits.Hull.LocalHull
 import Mathlib.Logic.Equiv.Basic
 
 /-!
@@ -14,8 +14,8 @@ there is an account and every one has it.
   (`possible_iff_field`, `warranted_iff_determined`).
 * `possible_admissible`, `DeadPair.admissible_not_possible` — possible pairs are admissible; not conversely.
 * `Traced.warranted_and_open` — one pair occurs in every complete matching while two complete matchings survive.
-* `pooled` — the complete matchings inside the union of the possible pairs.  `pooled_eq_rejoin` identifies it
-  with rejoining the one-coordinate views (`Cascade.Agreement.Rejoining.rejoin`) among bijections.
+* `pooled` — the complete matchings inside the union of the possible pairs.  `pooled_eq_hull` identifies it
+  with the bijections in the local hull (`Form.Splits.LocalHull.H`) for the one-point windows.
 * `pooled_within` — the family of all complete matchings inside a relation is closed under pooling.
 * `Rotations.pooled_invents` — a family need not be: the three rotations of three ends pool to every pair, and a
   transposition is a complete matching that is not in the family.
@@ -25,7 +25,7 @@ there is an account and every one has it.
 -/
 
 namespace Cascade.Matching.Pooling
-open Cascade.Answer Agreement.Rejoining
+open Cascade.Answer
 
 section General
 variable {α β : Type}
@@ -60,19 +60,10 @@ def pooled (Γ : Set (α → β)) : Set (α → β) := {f | Function.Bijective f
 theorem subset_pooled {Γ : Set (α → β)} (hΓ : ∀ f ∈ Γ, Function.Bijective f) : Γ ⊆ pooled Γ :=
   fun f hf => ⟨hΓ f hf, fun _ => ⟨f, hf, rfl⟩⟩
 
-theorem pooled_eq_rejoin (Γ : Set (α → β)) :
-    pooled Γ = {f | Function.Bijective f} ∩ rejoin {S | ∃ a, S = {a}} Γ := by
+theorem pooled_eq_hull (Γ : Set (α → β)) :
+    pooled Γ = {f | Function.Bijective f} ∩ Form.Splits.LocalHull.H (fun a : α => {a}) Γ := by
   ext f
-  constructor
-  · rintro ⟨hb, hp⟩
-    refine ⟨hb, ?_⟩
-    rintro S ⟨a, rfl⟩
-    obtain ⟨g, hg, he⟩ := hp a
-    exact ⟨g, hg, fun i hi => by rw [Set.mem_singleton_iff.1 hi]; exact he⟩
-  · rintro ⟨hb, hr⟩
-    refine ⟨hb, fun a => ?_⟩
-    obtain ⟨g, hg, he⟩ := hr {a} ⟨a, rfl⟩
-    exact ⟨g, hg, he a rfl⟩
+  simp [pooled, Possible, Form.Splits.LocalHull.H, Form.Splits.LocalHull.AgreeOn, eq_comm]
 
 theorem pooled_within (R : α → β → Prop) : pooled (within R) = within R := by
   refine Set.Subset.antisymm (fun f hf => ⟨hf.1, fun a => ?_⟩) (subset_pooled fun _ hf => hf.1)

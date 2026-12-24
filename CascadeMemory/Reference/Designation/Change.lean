@@ -1,16 +1,13 @@
 import Cascade.Answer.Field
-import Cascade.Family
 import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 import Mathlib.Data.Set.Image
 
 /-!
-# Correction, physical change, reinterpretation and formed presents
+# Correction, replacement and formed presents
 
-A case pairs a world with a designation of the handles through which claims were made.  Correcting designations
-preserves the admitted worlds (`correct_preserves_worlds`); a hypothesis of physical change restricts them
-(`hypothesis_restricts_worlds`).  On a socket whose occupant may be replaced, a correction and a replacement give the
-same determined answer to whether two records concern the same body, and admit disjoint sets of worlds
-(`same_answer_different_change`).
+A case pairs a world with a designation of the handles through which claims were made.  On a socket whose occupant may
+be replaced, a correction of designations (`correct`) and a replacement give the same determined answer to whether two
+records concern the same body, and admit disjoint sets of worlds (`same_answer_different_change`).
 
 `Formed Adm Resp u` pairs an admissible condition with a response to the input `u`, which need not be admissible; it
 is the expansion `Cascade.Family.expand` (`Presentations.Counterexamples.formed_eq_expand`).  Its conditions are the
@@ -25,21 +22,15 @@ set_option autoImplicit false
 
 namespace Cascade.Reference.Designation.Change
 
-open Cascade.Answer Cascade.Family
+open Cascade.Answer
 
 /-! ## Operations on an inquiry -/
 
 section Ops
-variable {W D A : Type}
+variable {W D : Type}
 
 /-- Apply a correction of designations. -/
 def correct (Γ : Set (W × D)) (f : D → D) : Set (W × D) := (fun p => (p.1, f p.2)) '' Γ
-
-theorem correct_preserves_worlds (Γ : Set (W × D)) (f : D → D) : Prod.fst '' correct Γ f = Prod.fst '' Γ := by
-  rw [correct, Set.image_image]
-
-theorem hypothesis_restricts_worlds (Γ : Set (W × D)) (h : W → Prop) :
-    Prod.fst '' restrict Γ (fun p => h p.1) ⊆ Prod.fst '' Γ := Set.image_mono fun _ hp => hp.1
 
 end Ops
 

@@ -1,7 +1,7 @@
 import Mathlib.Order.SetNotation
 import Cascade.Support
 import CascadeMemory.Withdrawal.Exclusion
-import CascadeMemory.Withdrawal.Infinite
+import CascadeMemory.Withdrawal.IndexedFamilies
 
 /-!
 # Demands with several acceptable responses, under withdrawal
@@ -13,11 +13,16 @@ the demand when it warrants some response (`Resolving`).
 Warranting a fixed response is an exclusion (`warrants_iff_excludes`).  The resolving sets are the union of the
 warranting families (`resolving_eq_iUnion`) and are upward closed.  On a complete catalogue a response, or resolution,
 survives a withdrawal exactly when some minimal warranting, or resolving, set avoids it (`response_survives_iff`,
-`resolution_survives_iff`).  A minimal resolving set is a ground of some response (`ground_resolving_ground_response`),
-and a ground of a response need not be a minimal resolving set (`LabelLoss.ground_b`).  Every indexed family of
-upward-closed families arises from a demand (`realize_warranting`).  Over infinite catalogues completeness for every
-response and completeness for resolution are independent (`responses_complete_resolution_not`,
-`resolution_complete_response_not`).
+`resolution_survives_iff`).  Without completeness for resolution, `LabelledComplete.survives_iff` applies to the
+warranting families.  Two demands with the same grounds for a response, both complete for it on the catalogue, warrant
+it from the same premise sets (`warrants_iff_of_grounds_eq`).  A minimal resolving set is a ground of some response
+(`ground_resolving_ground_response`), and a ground of a response need not be a minimal resolving set
+(`LabelLoss.ground_b`).  Every indexed family of upward-closed families arises from a demand (`realize_warranting`).
+Over infinite catalogues completeness for every response and completeness for resolution are independent
+(`responses_complete_resolution_not`, `resolution_complete_response_not`).
+
+Two demands resolved by the same subfamilies of the base have the same resolving sets for all premises
+(`resolving_eq_of_forall_iff`), and single premises suffice for the converse (`forall_resolving_eq_iff`).
 
 If one situation left by the catalogue accepts at most one response, a part of the catalogue resolves the demand only by
 warranting the response that the catalogue warrants (`mem_resolving_iff_warrants`).  `exact_resolution_iff` is the case
@@ -75,6 +80,13 @@ theorem resolution_survives_iff {C : Set P} (hc : MinComplete (Resolving R base 
     C \ Y ∈ Resolving R base prem ↔ ∃ S ∈ Grounds (Resolving R base prem) C, Disjoint S Y :=
   survives_iff isUpperSet_resolving hc Y
 
+theorem warrants_iff_of_grounds_eq {R₁ R₂ : M → A → Prop} {C : Set P} (a : A)
+    (h₁ : MinComplete (Warranting R₁ base prem a) C) (h₂ : MinComplete (Warranting R₂ base prem a) C)
+    (h : Grounds (Warranting R₁ base prem a) C = Grounds (Warranting R₂ base prem a) C) {S : Set P} (hS : S ⊆ C) :
+    Warrants R₁ base prem a S ↔ Warrants R₂ base prem a S :=
+  (mem_iff_ground_sub (isUpperSet_warranting a) h₁ hS).trans
+    (h ▸ (mem_iff_ground_sub (isUpperSet_warranting a) h₂ hS).symm)
+
 /-! ## Responses and resolution -/
 
 theorem resolving_of_warrants {a : A} {S : Set P} (h : Warrants R base prem a S) :
@@ -86,9 +98,28 @@ theorem mem_resolving_iff_warrants {C T : Set P} {a : A} (hT : T ⊆ C)
   ⟨fun ⟨_, hb⟩ => h1 (hb m (fam_anti hT hm)) (ha m hm) ▸ hb, resolving_of_warrants⟩
 
 theorem ground_resolving_ground_response {C S : Set P} (hS : S ∈ Grounds (Resolving R base prem) C) :
-    ∃ a, S ∈ Grounds (Warranting R base prem a) C := by
-  obtain ⟨hSC, ⟨a, ha⟩, hmin⟩ := hS
-  exact ⟨a, hSC, ha, fun T hT hTa => hmin T hT ⟨a, hTa⟩⟩
+    ∃ a, S ∈ Grounds (Warranting R base prem a) C :=
+  Set.mem_iUnion.1 (grounds_iUnion_subset (resolving_eq_iUnion ▸ hS))
+
+section SameIssue
+variable {A' : Type} {R' : M → A' → Prop}
+
+theorem resolving_eq_of_forall_iff (h : ∀ Δ ⊆ base, (∃ a, ∀ m ∈ Δ, R m a) ↔ ∃ a, ∀ m ∈ Δ, R' m a)
+    (prem : P → M → Prop) : Resolving R base prem = Resolving R' base prem :=
+  Set.ext fun _ => h _ fun _ hm => hm.1
+
+theorem forall_resolving_eq_iff :
+    (∀ prem : Unit → M → Prop, Resolving R base prem = Resolving R' base prem) ↔
+      ∀ Δ ⊆ base, (∃ a, ∀ m ∈ Δ, R m a) ↔ ∃ a, ∀ m ∈ Δ, R' m a := by
+  refine ⟨fun h Δ hΔ => ?_, resolving_eq_of_forall_iff⟩
+  have hfam : fam base (fun (_ : Unit) m => m ∈ Δ) Set.univ = Δ :=
+    Set.ext fun m => ⟨fun hm => hm.2 () trivial, fun hm => ⟨hΔ hm, fun _ _ => hm⟩⟩
+  have : (∃ a, ∀ m ∈ fam base (fun (_ : Unit) m => m ∈ Δ) Set.univ, R m a) ↔
+      ∃ a, ∀ m ∈ fam base (fun (_ : Unit) m => m ∈ Δ) Set.univ, R' m a :=
+    Set.ext_iff.1 (h fun _ m => m ∈ Δ) Set.univ
+  rwa [hfam] at this
+
+end SameIssue
 
 theorem exact_resolution_iff {q : M → A} {C : Set P} {a : A}
     (hd : Field.Determined (fam base prem C) q a) (Y : Set P) :

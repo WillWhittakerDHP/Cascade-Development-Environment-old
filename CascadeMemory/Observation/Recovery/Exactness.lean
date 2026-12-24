@@ -11,20 +11,21 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 1. **PBH.**  The eigenvector test is sufficient for every target iff the never-seen subspace is spanned by unobserved
    eigenvectors (`pbh_exact_for_all_targets_iff`), that is, iff the dynamics on that subspace is diagonalizable over `K`
-   (`neverSeen_le_pbhSpan_iff`).  Diagonalizability of the whole dynamics gives this (`diag_neverSeen_le_pbhSpan`).
+   (`neverSeen_le_pbhSpan_iff`).  It is sufficient when the whole dynamics is diagonalizable
+   (`pbh_sufficient_of_diagonalizable`).
    Over a field extension that contains every eigenvalue of the extended dynamics in the image of `K`, the test agrees
    with the test over `K` (`pbh_baseChange_iff`).
    Over `ℝ`, for a rotation with no reading, the test passes for the full state, which is not recovered
    (`rot_pbh_vacuous_not_fo`).
-2. **Observer gains.**  On the never-seen subspace `A - L C` acts as `A` (`gain_invisible_on_neverSeen`), so the error
-   of every Luenberger observer from a never-seen initial error evolves by `A` alone (`observer_error_on_neverSeen`).
+2. **Observer gains.**  On the never-seen subspace `A - L C` acts as `A` (`gain_invisible_on_neverSeen`), so by
+   `Observers.observer_error` the error of every Luenberger observer from a never-seen initial error evolves by `A`
+   alone.
 3. **Darouach's observer.**  The kernel condition of `darouach_closure_iff` holds iff the closure equation of the
    observer `ẇ = N w + J y + H u`, `ẑ = w + E y` has a solution (`darouach_iff_feedthrough`), whose error then evolves
    by `N` (`feedthrough_observer_error`).  It does not give an exact update of a view of the compatible set: it holds
    of the zero target, for which the constant view has none (`darouach_not_view_lumpable`).
-4. **Future answers.**  The future-answer map answers `q` and resolves its own successor (`fut_answers`, `fut_self`).  A
-   summary that refines it need not resolve its own successor (`fut_not_self_of_refines`).  The exact update of a view
-   by a ground is the case of `Retention.summary_filter_iff` at the image summary (`image_update_as_summary`).
+4. **Updating a view by a ground.**  The exact update of a view by a ground is the case of
+   `Retention.summary_filter_iff` at the image summary (`image_update_as_summary`).
 5. **Nonstrict budgets.**  The nonstrict sublevel set of the cost-to-arrive can strictly exceed the set of states
    reachable within budget (`nonstrict_budget_fails`): with initial costs `1/n` and free moves the cost-to-arrive is `0`
    and no history costs `0`.  `nonstrict_budget_iff_of_coercive` gives conditions under which the two agree.
@@ -75,10 +76,6 @@ theorem pbhSpan_le_neverSeen (A : Module.End K V) (C : V →ₗ[K] W) :
   have := h μ v (Module.End.mem_eigenspace_iff.1 hE) hC
   rwa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at this
 
-theorem pbh_sound_of_le {A : Module.End K V} {C : V →ₗ[K] W} (h : neverSeen A C ≤ pbhSpan A C)
-    (F : V →ₗ[K] Z) (hF : PBH A C F) : neverSeen A C ≤ LinearMap.ker F :=
-  h.trans ((pbh_iff_span A C F).1 hF)
-
 theorem pbh_exact_for_all_targets_iff (A : Module.End K V) (C : V →ₗ[K] W) :
     (∀ F : V →ₗ[K] (V ⧸ pbhSpan A C), PBH A C F → neverSeen A C ≤ LinearMap.ker F) ↔
       neverSeen A C ≤ pbhSpan A C := by
@@ -86,13 +83,27 @@ theorem pbh_exact_for_all_targets_iff (A : Module.End K V) (C : V →ₗ[K] W) :
   · intro h
     have := h (pbhSpan A C).mkQ ((pbh_iff_span A C _).2 (by rw [Submodule.ker_mkQ]))
     rwa [Submodule.ker_mkQ] at this
-  · exact fun h F hF => pbh_sound_of_le h F hF
+  · exact fun h F hF => h.trans ((pbh_iff_span A C F).1 hF)
 
-theorem diag_neverSeen_le_pbhSpan [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W)
-    (hdiag : ⨆ μ, A.eigenspace μ = ⊤) : neverSeen A C ≤ pbhSpan A C := by
-  have := pbh_sufficient_of_diagonalizable A C (pbhSpan A C).mkQ hdiag
-    ((pbh_iff_span A C _).2 (by rw [Submodule.ker_mkQ]))
-  rwa [Submodule.ker_mkQ] at this
+theorem neverSeen_le_pbhSpan_iff (A : Module.End K V) (C : V →ₗ[K] W) :
+    neverSeen A C ≤ pbhSpan A C ↔
+      ⨆ μ, Module.End.eigenspace (A.restrict (neverSeen_invariant A C)) μ = ⊤ := by
+  have key : (⨆ μ, Module.End.eigenspace (A.restrict (neverSeen_invariant A C)) μ).map
+      (neverSeen A C).subtype = pbhSpan A C := by
+    rw [Submodule.map_iSup]
+    refine iSup_congr fun μ => ?_
+    ext v
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨Module.End.mem_eigenspace_iff.2 (congrArg Subtype.val (Module.End.mem_eigenspace_iff.1 hx)),
+        by simpa using mem_neverSeen.1 x.2 0⟩
+    · intro hv
+      exact ⟨⟨v, pbhSpan_le_neverSeen A C (Submodule.mem_iSup_of_mem μ hv)⟩,
+        Module.End.mem_eigenspace_iff.2 (Subtype.ext (Module.End.mem_eigenspace_iff.1 hv.1)), rfl⟩
+  rw [← key]
+  refine ⟨fun h => eq_top_iff.2 fun x _ => ?_, fun h => by rw [h]; simp⟩
+  obtain ⟨y, hy, e⟩ := h x.2
+  rwa [← Subtype.ext e]
 
 open TensorProduct in
 theorem pbh_baseChange_iff (L : Type) [Field L] [Algebra K L] (A : Module.End K V) (C : V →ₗ[K] W) (F : V →ₗ[K] Z)
@@ -109,15 +120,8 @@ theorem pbh_baseChange_iff (L : Type) [Field L] [Algebra K L] (A : Module.End K 
     by_cases hv : v = 0
     · simp [hv]
     obtain ⟨m, rfl⟩ := hs μ (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2 hA, hv⟩)
-    obtain ⟨R, hR⟩ := (exists_linear_recovery_on_iff ⊤ ((A - m • LinearMap.id).prod C) F).2 (by
-      rintro x ⟨-, hx⟩
-      have hx : (A x - m • x, C x) = 0 := hx
-      rw [Prod.mk_eq_zero] at hx
-      exact h m x (sub_eq_zero.1 hx.1) hx.2)
-    have e : F = (R ∘ₗ LinearMap.inl K V W) ∘ₗ (A - m • LinearMap.id) + (R ∘ₗ LinearMap.inr K V W) ∘ₗ C := by
-      ext x
-      rw [← hR x trivial]
-      simp [← map_add]
+    obtain ⟨N, J, e⟩ := (exists_two_term_recovery_iff (A - m • LinearMap.id) C F).2 fun x hx =>
+      h m x (sub_eq_zero.1 (LinearMap.mem_ker.1 hx.1)) hx.2
     rw [e]
     simp only [LinearMap.baseChange_add, LinearMap.baseChange_comp, LinearMap.baseChange_sub, LinearMap.baseChange_smul,
       LinearMap.baseChange_id, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
@@ -151,8 +155,6 @@ theorem rot_pbh_vacuous_not_fo :
 
 section Gain
 
-section
-
 variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
 
 theorem gain_invisible_on_neverSeen (A : Module.End K V) (C : V →ₗ[K] W) (L : W →ₗ[K] V) :
@@ -166,16 +168,6 @@ theorem gain_invisible_on_neverSeen (A : Module.End K V) (C : V →ₗ[K] W) (L 
     rw [pow_succ, Module.End.mul_apply, pow_succ, Module.End.mul_apply]
     have : (A - L.comp C) x = A x := by simp [hC]
     rw [this, ih _ (neverSeen_invariant A C x hx)]
-
-end
-
-variable {K V W U : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-  [AddCommGroup U] [Module K U]
-
-theorem observer_error_on_neverSeen (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K] W)
-    (L : W →ₗ[K] V) (u : ℕ → U) (x₀ xh₀ : V) (h : x₀ - xh₀ ∈ neverSeen A C) (n : ℕ) :
-    Inquiry.DisturbingTests.traj A B u x₀ n - Observers.est A B C L u x₀ xh₀ n = (A ^ n) (x₀ - xh₀) := by
-  rw [Observers.observer_error, gain_invisible_on_neverSeen A C L n _ h]
 
 end Gain
 
@@ -238,40 +230,13 @@ theorem darouach_not_view_lumpable :
   rw [hb] at hb0
   norm_num at hb0
 
-/-! ## 4. Future answers -/
-
-section Nerode
-
-variable {I O S : Type}
-
-/-- The future-answer map: the answer to `q` after every possible future record (`AdaptivePlans.after` performs a
-record). -/
-def fut (q : I → S) (U : O → I → I) (Γ : I) : List O → S :=
-  fun ys => q (Inquiry.DisturbingTests.AdaptivePlans.after U ys Γ)
-
-theorem fut_answers (𝓕 : Set I) (q : I → S) (U : O → I → I) : Resolves 𝓕 (fut q U) q :=
-  fun _ _ _ _ h => congrFun h []
-
-theorem fut_self (𝓕 : Set I) (q : I → S) (U : O → I → I) (y : O) :
-    Resolves 𝓕 (fut q U) (fut q U ∘ U y) :=
-  fun _ _ _ _ h => funext fun ys => congrFun h (y :: ys)
-
-theorem fut_not_self_of_refines :
-    let U : Unit → Fin 3 → Fin 3 := fun _ m => if m = 0 then 0 else 2
-    let σ : Fin 3 → Bool := fun m => decide (m = 2)
-    Resolves Set.univ σ (fut (fun _ => ()) U) ∧ ¬ Resolves Set.univ σ (σ ∘ U ()) := by
-  intro U σ
-  refine ⟨fun _ _ _ _ _ => rfl, fun h => ?_⟩
-  have := h 0 trivial 1 trivial rfl
-  simp [σ, U] at this
+/-! ## 4. Updating a view by a ground -/
 
 theorem image_update_as_summary {M V : Type} (D : Set M) (α : M → V) (e : M → Prop) :
     Resolves {Γ | Γ ⊆ D} (fun Γ => α '' Γ) ((fun Γ => α '' Γ) ∘ fun Γ => Cascade.Family.restrict Γ e)
       ↔ Cascade.Sufficiency.Recognizes D α e := by
   rw [← Observation.Retention.summary_filter_iff]
   exact Cascade.Sufficiency.image_update_iff D α e
-
-end Nerode
 
 /-! ## 5. Nonstrict budgets need attainment -/
 

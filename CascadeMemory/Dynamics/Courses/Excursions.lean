@@ -5,28 +5,25 @@ open Cascade.Dynamics.Bisimulation (LTS)
 open Cascade.Dynamics.Runs (Run Run.cons Run.nil)
 
 /-!
-# Courses between observed endpoints: elapsed time, repeatability and evidence
+# Courses between observed endpoints: elapsed time and repeatability
 
 1. **Known elapsed time.**  A course of `n` steps that is at `y` after `k ≤ n` steps is a course of `k` steps to `y`
    and one of `n - k` steps from it (`exists_pathIn_through_iff`), also when the present at each occasion is
    restricted to a given set (`reachWithin_through_iff`).  Every lawful course of exactly `n` steps from `x` to `z`
    stays in `C` iff no `y ∉ C` is reachable from `x` in `k` steps and reaches `z` in `n - k` (`timed_between_iff`).
-   For a valve free to open or close at each tick, being closed at two inspections one tick apart gives
-   persistence, and two ticks apart does not (`Examples.Valve.one_tick_persists`, `Examples.Valve.two_ticks_open`).
-   For a mechanism that changes at every tick, the first is impossible and the second forces an excursion
-   (`Examples.AlternatingLaw.one_tick_impossible`, `Examples.AlternatingLaw.two_ticks_forced`).
+   Under the law of `Examples.SlowValve`, being closed at two occasions two ticks apart gives persistence, and three
+   ticks apart does not (`Examples.SlowValve.two_ticks_persists`, `Examples.SlowValve.three_ticks_excursion`).
 2. **A witnessed excursion and its repetition.**  A word *permits* a passage out of `C` and back
    when some course along it makes the passage, and *forces* it when it can be applied and every
    course along it leaves `C` and ends in `C`.  Under a deterministic law a
    permitted passage is forced (`det_permits_forces`); under a relation it may only be permitted
-   (`Examples.Stiction.permits_not_forces`).  A passage permitted at `x` is permitted at any `z` simulating
-   `x` respecting `C` (`permits_of_sim`).  A return of the class `C` alone does not suffice
+   (`Examples.endpoints_not_forces` in `Examples/TraceLimits.lean`).  A passage permitted at `x` is permitted at any
+   `z` simulating `x` respecting `C` (`permits_of_sim`).  A return of the class `C` alone does not suffice
    (`Examples.ClassReturn.class_return_blocks`).
-3. **Evidence.**  An answer is possible when some admissible history meeting the evidence has it, warranted when such
-   histories exist and all have it.  For the valve of `Evidence`, two closed readings warrant the return and not the
-   course between (`Evidence.readings_warrant_return`), and one reading alone leaves the return possible and
-   unwarranted (`Evidence.redesignate_removes_warrant`).  The report that no command was given warrants the return, and
-   with one closed reading the course (`Evidence.independent_ground`, `Evidence.command_report_warrants_course`).
+   Under a total deterministic law, every simulation respecting `C` is contained in future equivalence with respect to
+   `C` (`FutC`), and `FutC` is itself one (`isSim_le_futC`, `futC_isSim`).  Neither is necessary for permitting the same
+   words (`Examples.Shortcut.permits_eq_not_condTrace_le` for `FutC` under such a law, `Examples.BranchingLaw` for
+   simulation under a relation, in `Examples/TraceLimits.lean`).
 -/
 
 set_option autoImplicit false
@@ -100,47 +97,38 @@ theorem timed_between_iff (C : X → Prop) (n : ℕ) (x z : X) :
 
 end Timed
 
-/-! A valve free to open or close at each tick; `false` is closed. -/
-namespace Examples.Valve
+/-! A valve that needs at least three ticks for any excursion (`0` closed, `1`, `2` open): closed (0) may stay closed or
+begin to open (1); 1 goes to 2; 2 closes (0). -/
+namespace Examples.SlowValve
 
-def R : Bool → Bool → Prop := fun _ _ => True
+def R : Fin 3 → Fin 3 → Prop := fun x y =>
+  (x = 0 ∧ (y = 0 ∨ y = 1)) ∨ (x = 1 ∧ y = 2) ∨ (x = 2 ∧ y = 0)
 
-theorem one_tick_persists :
-    ∀ s : ℕ → Bool, s 0 = false → s 1 = false → PathIn R 1 s → ∀ k ≤ 1, s k = «false» := by
-  intro s h0 h1 _ k hk
+theorem two_ticks_persists :
+    ∀ s : ℕ → Fin 3, s 0 = 0 → s 2 = 0 → PathIn R 2 s → ∀ k ≤ 2, s k = 0 := by
+  intro s h0 h2 hp k hk
+  have h01 := hp 0 (by omega)
+  have h12 := hp 1 (by omega)
+  simp only [zero_add] at h01
+  rw [h0] at h01
+  rw [show (1 : ℕ) + 1 = 2 from rfl, h2] at h12
+  have h1 : s 1 = 0 := by
+    revert h01 h12
+    generalize s 1 = a
+    fin_cases a <;> simp [R]
   interval_cases k <;> assumption
 
-theorem two_ticks_open :
-    (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s ∧ s 1 = true) ∧
-    (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s ∧ s 1 = false) :=
-  ⟨⟨fun n => decide (n = 1), rfl, rfl, fun _ _ => trivial, rfl⟩,
-   ⟨fun _ => false, rfl, rfl, fun _ _ => trivial, rfl⟩⟩
+theorem three_ticks_excursion :
+    ∃ s : ℕ → Fin 3, s 0 = 0 ∧ s 3 = 0 ∧ PathIn R 3 s ∧ s 1 = 1 := by
+  refine ⟨fun n => if n = 1 then 1 else if n = 2 then 2 else 0, rfl, rfl, fun k hk => ?_, rfl⟩
+  interval_cases k <;> simp [R]
 
-end Examples.Valve
-
-/-! A mechanism that must change at every tick. -/
-namespace Examples.AlternatingLaw
-
-def R : Bool → Bool → Prop := fun x y => y = !x
-
-theorem one_tick_impossible : ¬ ∃ s : ℕ → Bool, s 0 = false ∧ s 1 = false ∧ PathIn R 1 s := by
-  rintro ⟨s, h0, h1, hp⟩
-  have := hp 0 (by omega); rw [h0, h1] at this; exact absurd this (by simp [R])
-
-theorem two_ticks_forced :
-    (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s) ∧
-    ∀ s : ℕ → Bool, s 0 = false → s 2 = false → PathIn R 2 s → s 1 = «true» := by
-  refine ⟨⟨fun n => decide (n = 1), rfl, rfl, fun k hk => ?_⟩, fun s h0 _ hp => ?_⟩
-  · interval_cases k <;> simp [R]
-  · have := hp 0 (by omega); rw [h0] at this; simpa [R] using this
-
-end Examples.AlternatingLaw
+end Examples.SlowValve
 
 /-! ## 2. Witnessed excursions and repetition -/
 
 section Repeat
 variable {X L : Type}
-
 
 /-- The word **permits** a passage out of `C` and back. -/
 def Permits (S : LTS X L) (C : X → Prop) (x : X) (w : List L) : Prop :=
@@ -210,23 +198,28 @@ theorem permits_of_sim {S : LTS X L} {C : X → Prop} {r : X → X → Prop} (hr
   obtain ⟨e', hv', hre⟩ := sim_run hr hry hv
   exact ⟨u, v, y', e', rfl, hu', fun h => hy ((hr.1 _ _ hry).2 h), hv', (hr.1 _ _ hre).1 he⟩
 
+def Total (S : LTS X L) : Prop := ∀ x a, ∃ y, S.step a x y
+
+/-- Future equivalence with respect to the condition: after every word, the two presents agree on
+`C`. -/
+def FutC (S : LTS X L) (C : X → Prop) (x z : X) : Prop :=
+  ∀ w x' z', Run S x w x' → Run S z w z' → (C x' ↔ C z')
+
+theorem futC_isSim {S : LTS X L} (hT : Total S) (C : X → Prop) :
+    IsSim S C (FutC S C) := by
+  refine ⟨fun x z h => h [] x z (Run.nil x) (Run.nil z), fun x z a x' hxz hs => ?_⟩
+  obtain ⟨z', hz'⟩ := hT z a
+  refine ⟨z', hz', fun w x'' z'' hx hz => ?_⟩
+  exact hxz (a :: w) x'' z'' (Run.cons hs hx) (Run.cons hz' hz)
+
+theorem isSim_le_futC {S : LTS X L} (hD : Deterministic S) {C : X → Prop} {r : X → X → Prop}
+    (hr : IsSim S C r) {x z : X} (hxz : r x z) : FutC S C x z := by
+  intro w x' z' hx hz
+  obtain ⟨z'', hz'', hr''⟩ := sim_run hr hxz hx
+  rw [run_unique hD hz hz'']
+  exact hr.1 _ _ hr''
+
 end Repeat
-
-/-! A sticking valve (`false` closed): a pulse may open a closed valve or leave it closed. -/
-namespace Examples.Stiction
-
-def S : LTS Bool Unit := ⟨fun _ x y => x = true → y = false⟩
-
-theorem permits_not_forces :
-    Permits S (fun b => b = false) false [(), ()] ∧
-      ¬ Forces S (fun b => b = false) false [(), ()] := by
-  refine ⟨⟨[()], [()], true, false, rfl, Run.cons (y := true) (fun h => absurd h (by decide))
-    (Run.nil _), by decide, Run.cons (y := false) (fun _ => rfl) (Run.nil _), rfl⟩, ?_⟩
-  rintro ⟨-, -, H⟩
-  exact H ⟨false, RunIn.cons rfl (y := false) (fun h => absurd h (by decide))
-    (RunIn.cons rfl (y := false) (fun h => absurd h (by decide)) (RunIn.nil rfl))⟩
-
-end Examples.Stiction
 
 /-! A valve that seizes: new and closed (0), open (1), closed and seized (2). -/
 namespace Examples.ClassReturn
@@ -249,59 +242,5 @@ theorem class_return_blocks :
   exact hy (by rw [from_two hu]; decide)
 
 end Examples.ClassReturn
-
-/-! ## 3. Evidence -/
-
-/-! A history is the valve's position at occasions 0, 1, 2 (`false` closed) and
-whether it was commanded in the interval; the law: uncommanded, it holds its position. -/
-namespace Evidence
-
-abbrev H := (Fin 3 → Bool) × Bool
-
-def Adm (h : H) : Prop := h.2 = false → h.1 0 = h.1 1 ∧ h.1 1 = h.1 2
-
-inductive Rep | closed0 | closed2 | noCommand
-  deriving DecidableEq
-
-def Sat (h : H) : Rep → Prop
-  | .closed0 => h.1 0 = false
-  | .closed2 => h.1 2 = false
-  | .noCommand => h.2 = false
-
-def Fam (ev : List Rep) (h : H) : Prop := Adm h ∧ ∀ r ∈ ev, Sat h r
-
-def Possible (ev : List Rep) (Q : H → Prop) : Prop := ∃ h, Fam ev h ∧ Q h
-def Warranted (ev : List Rep) (Q : H → Prop) : Prop := (∃ h, Fam ev h) ∧ ∀ h, Fam ev h → Q h
-
-/-- The same position at occasions 0 and 2. -/
-def Ret (h : H) : Prop := h.1 0 = h.1 2
-/-- Closed at all three occasions. -/
-def Stayed (h : H) : Prop := h.1 0 = false ∧ h.1 1 = false ∧ h.1 2 = false
-
-instance (h : H) : Decidable (Adm h) := by unfold Adm; infer_instance
-instance (h : H) (r : Rep) : Decidable (Sat h r) := by cases r <;> unfold Sat <;> infer_instance
-instance (ev : List Rep) (h : H) : Decidable (Fam ev h) := by unfold Fam; infer_instance
-instance (h : H) : Decidable (Ret h) := by unfold Ret; infer_instance
-instance (h : H) : Decidable (Stayed h) := by unfold Stayed; infer_instance
-
-theorem readings_warrant_return :
-    Warranted [.closed0, .closed2] Ret ∧ ¬ Warranted [.closed0, .closed2] Stayed ∧
-      Possible [.closed0, .closed2] Stayed := by
-  unfold Warranted Possible; decide
-
-theorem redesignate_removes_warrant :
-    ¬ Warranted [.closed0] Ret ∧ Possible [.closed0] Ret := by
-  unfold Warranted Possible; decide
-
-theorem independent_ground :
-    Warranted [.closed0, .noCommand] Ret ∧ Warranted [.closed0, .noCommand] Stayed ∧
-      Warranted [.noCommand] Ret ∧ ¬ Warranted [.noCommand] Stayed := by
-  unfold Warranted; decide
-
-theorem command_report_warrants_course :
-    Warranted [.closed0, .closed2, .noCommand] Stayed ∧ ¬ Warranted [.closed0, .closed2] Stayed := by
-  unfold Warranted; decide
-
-end Evidence
 
 end Cascade.Dynamics.Courses

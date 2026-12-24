@@ -1,4 +1,7 @@
-import Mathlib
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Data.Set.Basic
+import Mathlib.Logic.Equiv.Defs
+import Mathlib.Tactic.FinCases
 
 /-!
 # Preservation of content under changes of evaluation and designation
@@ -8,10 +11,14 @@ Before the change a handle `h` designates `d₀ h : C₀` and candidates are eva
 Boolean answer at `h`.
 
 * `preserves_iff`: every assertion has the same truth value at each `w ∈ Γ` before and after iff
-  `v₀ w (d₀ h) = v₁ w (d₁ h)` on `Γ`; the assertions "the answer is `b`" suffice (`preservesValues_iff`).
+  `v₀ w (d₀ h) = v₁ w (d₁ h)` on `Γ`.
 * `renaming_preserves`: the renaming `d₁ = π ∘ d₀`, `v₁ w c = v₀ w (π⁻¹ c)` preserves every assertion at every handle.
-* `fixed_evaluation`: with one evaluation that separates candidates over `Γ`, content is preserved iff the designata
-  are equal.
+* `separates_iff`: with one evaluation, content is preserved exactly when the designata are equal, for all designations,
+  iff the evaluation separates candidates over `Γ`.
+* `withdrawal_ends_preservation`: content preserved while two candidates are known to be alike can fail once worlds
+  where they differ are readmitted.
+* `no_correction_on_predicates`: the predicate a handle expresses does not determine the predicate it expresses after
+  a correction of designations.
 -/
 
 set_option autoImplicit false
@@ -29,11 +36,6 @@ def Preserves (Γ : Set W) (v₀ : W → C₀ → Bool) (d₀ : H → C₀) (v�
     (h : H) : Prop :=
   ∀ w ∈ Γ, ∀ P : Bool → Prop, P (v₀ w (d₀ h)) ↔ P (v₁ w (d₁ h))
 
-/-- The same for the assertions "the answer is `b`" only. -/
-def PreservesValues (Γ : Set W) (v₀ : W → C₀ → Bool) (d₀ : H → C₀) (v₁ : W → C₁ → Bool)
-    (d₁ : H → C₁) (h : H) : Prop :=
-  ∀ w ∈ Γ, ∀ b : Bool, v₀ w (d₀ h) = b ↔ v₁ w (d₁ h) = b
-
 theorem preserves_iff (Γ : Set W) (v₀ : W → C₀ → Bool) (d₀ : H → C₀) (v₁ : W → C₁ → Bool)
     (d₁ : H → C₁) (h : H) :
     Preserves Γ v₀ d₀ v₁ d₁ h ↔ ∀ w ∈ Γ, v₀ w (d₀ h) = v₁ w (d₁ h) := by
@@ -43,25 +45,28 @@ theorem preserves_iff (Γ : Set W) (v₀ : W → C₀ → Bool) (d₀ : H → C�
   · intro he w hw P
     rw [he w hw]
 
-theorem preservesValues_iff (Γ : Set W) (v₀ : W → C₀ → Bool) (d₀ : H → C₀) (v₁ : W → C₁ → Bool)
-    (d₁ : H → C₁) (h : H) :
-    PreservesValues Γ v₀ d₀ v₁ d₁ h ↔ ∀ w ∈ Γ, v₀ w (d₀ h) = v₁ w (d₁ h) := by
-  constructor
-  · intro hp w hw
-    exact ((hp w hw (v₀ w (d₀ h))).1 rfl).symm
-  · intro he w hw b
-    rw [he w hw]
-
 theorem renaming_preserves (Γ : Set W) (v₀ : W → C₀ → Bool) (d₀ : H → C₀) (π : C₀ ≃ C₁) (h : H) :
     Preserves Γ v₀ d₀ (fun w c => v₀ w (π.symm c)) (fun h => π (d₀ h)) h := by
   rw [preserves_iff]
   intro w _
   simp
 
-theorem fixed_evaluation (Γ : Set W) (v : W → C₀ → Bool) (d₀ d₁ : H → C₀) (h : H)
-    (hsep : ∀ c c' : C₀, (∀ w ∈ Γ, v w c = v w c') → c = c') :
-    Preserves Γ v d₀ v d₁ h ↔ d₀ h = d₁ h := by
-  rw [preserves_iff]
-  exact ⟨fun he => hsep _ _ he, fun e w _ => by rw [e]⟩
+theorem separates_iff (Γ : Set W) (v : W → C₀ → Bool) (h : H) :
+    (∀ d₀ d₁ : H → C₀, Preserves Γ v d₀ v d₁ h ↔ d₀ h = d₁ h) ↔ ∀ c c', (∀ w ∈ Γ, v w c = v w c') → c = c' := by
+  simp only [preserves_iff]
+  exact ⟨fun H c c' => (H (fun _ => c) fun _ => c').1, fun hs _ _ => ⟨hs _ _, fun e w _ => by rw [e]⟩⟩
+
+theorem withdrawal_ends_preservation :
+    let v : Bool × Bool → Bool → Bool := fun w c => if c then w.1 else w.2
+    Preserves {w | w.1 = w.2} v (fun _ : Unit => true) v (fun _ => false) () ∧
+      ¬ Preserves Set.univ v (fun _ : Unit => true) v (fun _ => false) () := by
+  simp [preserves_iff]
+
+theorem no_correction_on_predicates :
+    let v : Unit → Fin 3 → Bool := fun _ c => c = 2
+    let f : Fin 3 → Fin 3 := ![2, 1, 2]
+    ¬ ∃ F : (Unit → Bool) → Unit → Bool, ∀ c, F (fun w => v w c) = fun w => v w (f c) := by
+  rintro v f ⟨F, hF⟩
+  exact absurd (congrFun ((hF 0).symm.trans (hF 1)) ()) (by decide)
 
 end Cascade.Reference.Designation.ContentPreservation

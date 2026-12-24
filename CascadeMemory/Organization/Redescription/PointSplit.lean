@@ -104,14 +104,6 @@ def project : Nat → Nat
   | 1 => 1
   | n+2 => n+1
 
-def liftLeaf : Nat → Nat
-  | 0 => 0
-  | 1 => 1
-  | n+2 => n+3
-
-theorem project_lift (x : Nat) : project (liftLeaf x) = x := by
-  rcases x with _ | _ | x <;> rfl
-
 def gFine (landing : Nat) : Comp :=
   ⟨[0,1,2], some, [(0,landing),(1,0)]⟩
 
@@ -148,7 +140,6 @@ theorem same_coarse_opposite_fine :
     landsB fine (gFine 1) 0 3 (fun _ => true) = true ∧
     landsB fine (gFine 2) 0 3 (fun _ => true) = true ∧
     landsB fine (gFine 1) 0 3 w = true ∧ landsB fine (gFine 2) 0 3 w = false := by decide
-
 
 /-- Some connection from `s` lands in `r` at a leaf with the feature `a`. -/
 def joint (P : Pres) (G : Comp) (s r : Nat) (w : Nat → Nat → Prop) (a : Nat) : Prop :=

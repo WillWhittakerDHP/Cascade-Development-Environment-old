@@ -1,5 +1,5 @@
 import CascadeMemory.Choice.Transversal.QuestionTrees
-import CascadeMemory.Settling.Obstructions.Limits
+import CascadeMemory.Settling.Obstructions.Characterization
 import CascadeMemory.Settling.Remedies.ReportComparison
 
 /-!
@@ -11,7 +11,7 @@ nonempty set of cases that the tests held leave together, and that has no common
 further test, split by the report, not inside the confinement, or given a common response by `R'`
 (`exists_reportSuffices_iff`).
 
-A report whose value `k` readings can determine is worth at most `k` readings (`settleable_add_of_reportSuffices`).  One
+A report whose value `k` readings can determine is worth at most `k` readings (`settleable_add`).  One
 that they cannot determine can be worth more than any number: with the first bit alone accessible, the report of the
 second settles parity in one reading (`Examples.TwoSwitchParity.reportY_suffices`), and no number of readings does
 without it, even given the report of the first (`Examples.TwoSwitchParity.reportX_fails_without_y`).
@@ -45,21 +45,6 @@ theorem reportSuffices_of_refines_of_nonempty {γ : Type} {f : X → β} {g : X 
   have : Inhabited Y := ⟨y⟩
   exact reportSuffices_of_refines R t hfg h
 
-theorem settleable_add_of_reportSuffices {f : X → β} {k : ℕ} (hf : Settleable (fun x b => f x = b) t A k Γ)
-    (h : ReportSuffices R t A n Γ f) : Settleable R t A (n + k) Γ := by
-  induction k generalizing Γ with
-  | zero =>
-    obtain ⟨b, hb⟩ := (Settling.settleable_zero_iff ..).1 hf
-    refine settleable_mono R t subset_rfl le_rfl ?_ (h b)
-    exact fun x hx => ⟨hx, hb x hx⟩
-  | succ k ih =>
-    obtain ⟨b, hb⟩ | ⟨i, hi, hc⟩ := (Settling.settleable_succ_iff ..).1 hf
-    · refine settleable_mono R t subset_rfl (Nat.le_add_right ..) ?_ (h b)
-      exact fun x hx => ⟨hx, hb x hx⟩
-    · refine (Settling.settleable_succ_iff ..).2 (.inr ⟨i, hi, fun o => ih (hc o) fun b => ?_⟩)
-      refine settleable_mono R t subset_rfl le_rfl ?_ (h b)
-      exact fun _ hx => ⟨hx.1.1, hx.2⟩
-
 theorem exists_reportSuffices_iff [DecidableEq ι] [Nonempty Y] (hR : ∀ x y, R x y → R' x y) (A B : Finset ι) (C : Set X)
     (f : X → β) :
     (∃ n, ReportSuffices R' t ↑(A ∪ B) n (Γ ∩ C) f) ↔
@@ -77,7 +62,7 @@ theorem exists_reportSuffices_iff [DecidableEq ι] [Nonempty Y] (hR : ∀ x y, R
     · by_contra hne
       exact hB i hi ⟨x, hx, x', hx', hne⟩
   · refine fun h => ⟨_, fun b =>
-      Settling.Limits.complete_of_finite_access R' t _ (A ∪ B).toList (by simp) _ fun Δ hΔ hne hs => ?_⟩
+      (settleable_iff_of_card_le le_rfl).2 fun Δ hΔ hne hs => ?_⟩
     by_cases hR0 : Δ ∈ mentionSome R
     · exact hR0.imp fun y hy x hx => hR x y (hy x hx)
     obtain ⟨i, hi, x, hx, x', hx', hi'⟩ | ⟨x, hx, x', hx', hf⟩ | hC | h :=

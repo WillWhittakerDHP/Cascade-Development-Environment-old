@@ -8,8 +8,8 @@ the canonical record for it; neither coordinate resolves it, and it does not det
 (`parity_not_coordinate`).
 
 The record moves with the class of operations.  When both readings can only be flipped together, equal parity still
-gives equal futures (`flip_keeps_parity`).  When the second reading can also be reset, states with equal parity can
-have different futures (`reset_refines`), and only equal pairs have the same (`reset_full`).
+gives equal futures (`flip_keeps_parity`).  When the second reading can also be reset, only equal pairs have
+equal futures (`reset_full`).
 -/
 
 set_option autoImplicit false
@@ -46,13 +46,6 @@ theorem flip_keeps_parity {s s' : Coord} (h : differ s = differ s') : Fut act di
   intro s s' o ho h
   rw [Set.mem_singleton_iff] at ho; subst ho
   revert s s'; decide
-
-theorem reset_refines :
-    differ (true, true) = differ (false, false) ∧ Fut act differ {true} (true, true) (false, false) ∧
-      ¬ Fut act differ {true, false} (true, true) (false, false) := by
-  refine ⟨rfl, flip_keeps_parity rfl, fun h => ?_⟩
-  have := h [false] (by simp)
-  simp [runOps, act, differ] at this
 
 theorem reset_full (s s' : Coord) : Fut act differ {true, false} s s' ↔ s = s' := by
   constructor

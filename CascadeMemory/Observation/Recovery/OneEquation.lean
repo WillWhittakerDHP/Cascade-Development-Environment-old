@@ -1,3 +1,4 @@
+import Cascade.Observation
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Algebra.GCDMonoid.Nat
@@ -18,11 +19,12 @@ ring there always are such `d`, `a`, `q` (`exists_generator`).
 
 `M` need not be free or torsion-free, so a sum can be determined because of torsion alone.  For a product of modules
 both questions are asked factor by factor (`solvable_pi_iff`, `forall_ker_pi_iff`).  Over a domain acting on itself
-the condition is that `c` is proportional to `m` (`forall_ker_self_iff`); for `ZMod n` with `n ≠ 0` it is that `c` is
-a multiple of `m` (`forall_ker_zmod_iff`).  With integer coefficients the equation is solvable in `ZMod n` exactly
-when the greatest common divisor of `n` and the coefficients divides the right-hand side (`solvable_zmod_iff`).  So
-for integer coefficients and a product of finitely many cyclic groups, each finite or infinite, both questions are
-decidable (`decidableSolvable`, `decidableForallKer`).
+the condition is that `c` is proportional to `m` (`forall_ker_self_iff`), so for `m ≠ 0` the reading `∑ i, m i * x i`
+resolves `∑ i, c i * x i` iff `c i * m j = c j * m i` for all `i`, `j` (`resolves_sum_iff`).  For `ZMod n` with `n ≠ 0`
+it is that `c` is a multiple of `m` (`forall_ker_zmod_iff`).  With integer coefficients the equation is solvable in
+`ZMod n` exactly when the greatest common divisor of `n` and the coefficients divides the right-hand side
+(`solvable_zmod_iff`).  So for integer coefficients and a product of finitely many cyclic groups, each finite or
+infinite, both questions are decidable (`decidableSolvable`, `decidableForallKer`).
 -/
 
 set_option autoImplicit false
@@ -137,6 +139,16 @@ theorem forall_ker_self_iff [IsDomain K] :
             exact Finset.sum_congr rfl fun i _ => by linear_combination x i * h i k
         _ = 0 := by rw [hx, mul_zero]
 
+theorem resolves_sum_iff {ι K : Type} [Fintype ι] [CommRing K] [IsDomain K] {m c : ι → K} (hm : ∃ i, m i ≠ 0) :
+    Resolves Set.univ (fun x : ι → K => ∑ i, m i * x i) (fun x => ∑ i, c i * x i) ↔
+      ∀ i j, c i * m j = c j * m i := by
+  obtain ⟨i, hi⟩ := hm
+  refine Iff.trans ⟨fun h x hx => ?_, fun h x _ y _ e => ?_⟩
+    (forall_ker_self_iff.trans (and_iff_right fun h => (hi (h i)).elim))
+  · simpa using h x trivial 0 trivial (by simpa using hx)
+  · have := h (x - y) (by simpa [mul_sub, sub_eq_zero] using e)
+    simpa [mul_sub, sub_eq_zero] using this
+
 end Module
 
 section Cyclic
@@ -227,12 +239,6 @@ theorem product_example :
       (¬ ∀ x : Fin 2 → ∀ j, ZMod (![0, 6] j : ℕ),
         ∑ i, (![2, 4] i : ℤ) • x i = 0 → ∑ i, (![1, 2] i : ℤ) • x i = 0) ∧
       ∀ x : Fin 2 → ∀ j, ZMod (![6] j : ℕ), ∑ i, (![2, 4] i : ℤ) • x i = 0 → ∑ i, (![4, 2] i : ℤ) • x i = 0 := by
-  decide
-
-theorem solvable_example :
-    (∃ x : Fin 2 → ∀ j, ZMod (![0, 9] j : ℕ), ∑ i, (![4, 6] i : ℤ) • x i = Fin.cons 2 (Fin.cons 3 finZeroElim)) ∧
-      ¬ ∃ x : Fin 2 → ∀ j, ZMod (![0, 8] j : ℕ),
-        ∑ i, (![4, 6] i : ℤ) • x i = Fin.cons 2 (Fin.cons 3 finZeroElim) := by
   decide
 
 end Examples

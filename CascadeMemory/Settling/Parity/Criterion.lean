@@ -1,4 +1,4 @@
-import CascadeMemory.Settling.Strategies.Settleability
+import CascadeMemory.Settling.Obstructions.BlockSensitivity
 
 /-!
 # The parity criterion for settling with independent switches
@@ -12,16 +12,17 @@ readings iff every unread relevant switch is accessible and there are at most `b
 
 * `slack_conservation`: reading an accessible relevant unread switch uses up exactly one unit of allowance, on either
   outcome.
-* `no_early_warrant`: while a relevant switch stays unread, no response is warranted.  For OR one reading can warrant
-  the answer (`Examples.OrQuestion.lucky_branch`).
-* `Examples.DependentSwitches`: for switches constrained to agree the criterion fails.
-* `Examples.Presentations`: with the test `x 0 xor x 1` one reading settles the parity of two switches; with the switch
-  tests alone it takes two.
+* `no_early_warrant`: while a relevant switch stays unread, no response is warranted.  OR on two switches also takes
+  two readings (`Examples.OrQuestion.settleable_univ_iff`), but one reading can warrant the answer
+  (`Examples.OrQuestion.lucky_branch`).
+* `Examples.DependentSwitches`: two switches constrained to agree have parity settled without a reading, so the switches
+  must be independent.
+* `Examples.Presentations`: with the test `x 0 xor x 1` one reading settles the parity of two switches.
 -/
 
 namespace Cascade.Settling.Parity
 
-open Settling _root_.Inquiry.Resolution
+open Settling BlockSensitivity _root_.Inquiry.Resolution
 
 set_option linter.unusedSectionVars false
 
@@ -95,107 +96,37 @@ theorem parity_flip (P : ℕ) (b : Bool) :
   rw [Ne, decide_eq_decide]
   rcases Nat.mod_two_eq_zero_or_one P with hP | hP <;> cases b <;> simp <;> omega
 
+omit [DecidableEq κ] in
+theorem par_congr {S : Finset κ} {x x' : κ → Bool} (h : ∀ i ∈ S, x i = x' i) : par S x = par S x' := by
+  rw [par, par, psum, psum, Finset.sum_congr rfl fun i hi => by rw [h i hi]]
+
+theorem par_update_not {S : Finset κ} (x : κ → Bool) {j : κ} (hj : j ∈ S) :
+    par S (Function.update x j (!x j)) = !par S x := by
+  have := parity_flip (psum (S.erase j) x) (x j)
+  rw [← psum_update S x hj, ← psum_update S x hj, Function.update_eq_self] at this
+  exact Bool.eq_not.2 this.symm
+
+theorem not_common_update_not {S : Finset κ} (x : κ → Bool) {i : κ} (hi : i ∈ S) (y : Bool) :
+    ¬ (R S x y ∧ R S (Function.update x i (!x i)) y) := fun ⟨h, h'⟩ => by simp_all [R, par_update_not x hi]
+
 theorem not_warranted (S U : Finset κ) (v : κ → Bool) (h : (S ∩ U).Nonempty) :
     live U v ∉ mentionSome (R S) := by
   rw [mem_mentionSome_iff]
   rintro ⟨y, hy⟩
   obtain ⟨j, hj⟩ := h
-  rw [Finset.mem_inter] at hj
-  have hmem : ∀ b, Function.update v j b ∈ live U v := by
-    intro b k hk
-    rw [Function.update_of_ne (show k ≠ j from fun e => hk (e ▸ hj.2))]
-  have h1 : y = par S (Function.update v j (v j)) := hy _ (hmem (v j))
-  have h2 : y = par S (Function.update v j (!v j)) := hy _ (hmem (!v j))
-  rw [par, psum_update S v hj.1] at h1
-  rw [par, psum_update S v hj.1] at h2
-  rw [h1] at h2
-  exact parity_flip _ _ h2
-
-theorem warranted_of_empty (S U : Finset κ) (v : κ → Bool) (h : S ∩ U = ∅) :
-    live U v ∈ mentionSome (R S) := by
-  rw [mem_mentionSome_iff]
-  refine ⟨par S v, fun x hx => ?_⟩
-  have hjU : ∀ j ∈ S, j ∉ U := fun j hj hjU => by
-    have : j ∈ S ∩ U := Finset.mem_inter.2 ⟨hj, hjU⟩
-    rw [h] at this; exact absurd this (Finset.notMem_empty j)
-  have hs : psum S x = psum S v := by
-    unfold psum
-    exact Finset.sum_congr rfl (fun j hj => by rw [hx j (hjU j hj)])
-  show par S v = par S x
-  rw [par, par, hs]
-
-theorem settleable_forward (S : Finset κ) (A : Set κ) (b : ℕ) :
-    ∀ (U : Finset κ) (v : κ → Bool), Settleable (R S) sw A b (live U v) →
-      (↑(S ∩ U) : Set κ) ⊆ A ∧ (S ∩ U).card ≤ b := by
-  induction b with
-  | zero =>
-    intro U v h
-    rw [settleable_zero_iff] at h
-    have he : S ∩ U = ∅ := by
-      by_contra hne
-      exact not_warranted S U v (Finset.nonempty_iff_ne_empty.2 hne) h
-    simp [he]
-  | succ b ih =>
-    intro U v h
-    rw [settleable_succ_iff] at h
-    rcases h with h | ⟨i, hiA, hi⟩
-    · have he : S ∩ U = ∅ := by
-        by_contra hne
-        exact not_warranted S U v (Finset.nonempty_iff_ne_empty.2 hne) h
-      simp [he]
-    · by_cases hiU : i ∈ U
-      · have h' := hi true
-        rw [cell_live_of_mem hiU] at h'
-        obtain ⟨hsub, hcard⟩ := ih _ _ h'
-        have hset : S ∩ U ⊆ insert i (S ∩ U.erase i) := by
-          intro k hk
-          rw [Finset.mem_insert, Finset.mem_inter, Finset.mem_erase]
-          rw [Finset.mem_inter] at hk
-          by_cases hki : k = i
-          · exact Or.inl hki
-          · exact Or.inr ⟨hk.1, hki, hk.2⟩
-        constructor
-        · intro k hk
-          have hk' := hset (Finset.mem_coe.1 hk)
-          rw [Finset.mem_insert] at hk'
-          rcases hk' with hki | hk'
-          · rw [hki]; exact hiA
-          · exact hsub (Finset.mem_coe.2 hk')
-        · calc (S ∩ U).card ≤ (insert i (S ∩ U.erase i)).card := Finset.card_le_card hset
-            _ ≤ (S ∩ U.erase i).card + 1 := Finset.card_insert_le _ _
-            _ ≤ b + 1 := by omega
-      · have h' := hi (v i)
-        rw [cell_live_of_not_mem hiU] at h'
-        obtain ⟨hsub, hcard⟩ := ih _ _ h'
-        exact ⟨hsub, by omega⟩
-
-theorem settleable_backward (S : Finset κ) (A : Set κ) (b : ℕ) :
-    ∀ (U : Finset κ) (v : κ → Bool), (↑(S ∩ U) : Set κ) ⊆ A → (S ∩ U).card ≤ b →
-      Settleable (R S) sw A b (live U v) := by
-  induction b with
-  | zero =>
-    intro U v _ hb
-    have he : S ∩ U = ∅ := Finset.card_eq_zero.1 (by omega)
-    exact (settleable_zero_iff _ _ _ _).2 (warranted_of_empty S U v he)
-  | succ b ih =>
-    intro U v hA hb
-    rcases (S ∩ U).eq_empty_or_nonempty with he | ⟨j, hj⟩
-    · exact settleable_mono _ _ subset_rfl (Nat.zero_le _) subset_rfl
-        ((settleable_zero_iff _ _ _ _).2 (warranted_of_empty S U v he))
-    · rw [settleable_succ_iff]
-      right
-      refine ⟨j, hA (Finset.mem_coe.2 hj), fun o => ?_⟩
-      have hjU := (Finset.mem_inter.1 hj).2
-      rw [cell_live_of_mem hjU]
-      apply ih
-      · rw [Finset.inter_erase]
-        intro k hk
-        exact hA (Finset.mem_coe.2 (Finset.mem_of_mem_erase (Finset.mem_coe.1 hk)))
-      · rw [Finset.inter_erase, Finset.card_erase_of_mem hj]; omega
+  obtain ⟨hS, hU⟩ := Finset.mem_inter.1 hj
+  exact not_common_update_not v hS y ⟨hy v fun _ _ => rfl, hy _ fun k hk =>
+    Function.update_of_ne (by rintro rfl; exact hk hU) _ _⟩
 
 theorem settleable_iff (S U : Finset κ) (v : κ → Bool) (A : Set κ) (b : ℕ) :
     Settleable (R S) sw A b (live U v) ↔ ((↑(S ∩ U) : Set κ) ⊆ A ∧ (S ∩ U).card ≤ b) :=
-  ⟨settleable_forward S A b U v, fun h => settleable_backward S A b U v h.1 h.2⟩
+  settleable_iff_of_sensitive (fun x hx => ⟨par S x, fun x' hx' h => (par_congr fun i hi => by
+      by_cases hU : i ∈ U
+      · exact h i (Finset.mem_inter.2 ⟨hi, hU⟩)
+      · rw [hx i hU, hx' i hU]).symm⟩) (x := v) (fun _ _ => rfl) fun i hi =>
+    ⟨Function.update v i (!v i),
+      fun k hk => Function.update_of_ne (by rintro rfl; exact hk (Finset.mem_inter.1 hi).2) _ _,
+      fun k hk => by simp [sw, Function.update_of_ne hk], not_common_update_not v (Finset.mem_inter.1 hi).1⟩
 
 theorem slack_conservation {S U : Finset κ} {v : κ → Bool} {A : Set κ} {j : κ}
     (hjS : j ∈ S) (hjU : j ∈ U) (hjA : j ∈ A) (b : ℕ) (o : Bool) :
@@ -235,22 +166,15 @@ namespace Examples.OrQuestion
 /-- The OR question on two switches. -/
 def ROr (x : Fin 2 → Bool) (y : Bool) : Prop := y = (x 0 || x 1)
 
-theorem not_settleable_one :
-    ¬ Settleable ROr sw (Set.univ : Set (Fin 2)) 1 (Set.univ : Set (Fin 2 → Bool)) := by
-  intro h
-  rcases (settleable_succ_iff _ _ _ 0 _).1 h with h0 | ⟨i, -, hi⟩
-  · obtain ⟨y, hy⟩ := (mem_mentionSome_iff _ _).1 h0
-    have h1 := hy ![false, false] trivial
-    have h2 := hy ![true, false] trivial
-    cases y <;> simp [ROr] at h1 h2
-  · obtain ⟨y, hy⟩ := (mem_mentionSome_iff _ _).1 ((settleable_zero_iff _ _ _ _).1 (hi false))
-    fin_cases i
-    · have h1 := hy ![false, false] ⟨trivial, rfl⟩
-      have h2 := hy ![false, true] ⟨trivial, rfl⟩
-      cases y <;> simp [ROr] at h1 h2
-    · have h1 := hy ![false, false] ⟨trivial, rfl⟩
-      have h2 := hy ![true, false] ⟨trivial, rfl⟩
-      cases y <;> simp [ROr] at h1 h2
+theorem settleable_univ_iff {n : ℕ} : Settleable ROr sw Set.univ n Set.univ ↔ 2 ≤ n := by
+  refine (settleable_iff_of_sensitive (B := Finset.univ) (fun x _ => ⟨x 0 || x 1, fun x' _ h => ?_⟩)
+    (x := fun _ => false) trivial fun i _ => ⟨Function.update (fun _ => false) i true, trivial, fun k hk => ?_,
+      ?_⟩).trans (by simp)
+  · have h0 : x' 0 = x 0 := h 0 (Finset.mem_univ _)
+    have h1 : x' 1 = x 1 := h 1 (Finset.mem_univ _)
+    simp [ROr, h0, h1]
+  · simp [sw, hk]
+  · fin_cases i <;> simp [ROr]
 
 theorem lucky_branch :
     cell sw (Set.univ : Set (Fin 2 → Bool)) 0 true ∈ mentionSome ROr := by
@@ -259,28 +183,8 @@ theorem lucky_branch :
   have : x 0 = «true» := hx.2
   simp [ROr, this]
 
-theorem settleable_two :
-    Settleable ROr sw (Set.univ : Set (Fin 2)) 2 (Set.univ : Set (Fin 2 → Bool)) := by
-  refine (settleable_succ_iff _ _ _ 1 _).2 (Or.inr ⟨0, trivial, fun o => ?_⟩)
-  cases o
-  · refine (settleable_succ_iff _ _ _ 0 _).2 (Or.inr ⟨1, trivial, fun o' => ?_⟩)
-    refine (settleable_zero_iff _ _ _ _).2 ((mem_mentionSome_iff _ _).2 ⟨o', fun x hx => ?_⟩)
-    have h0 : x 0 = «false» := hx.1.2
-    have h1 : x 1 = o' := hx.2
-    simp [ROr, h0, h1]
-  · exact settleable_mono _ _ subset_rfl (Nat.zero_le _) subset_rfl
-      ((settleable_zero_iff _ _ _ _).2 lucky_branch)
-
 theorem univ_eq_live : (Set.univ : Set (Fin 2 → Bool)) = live Finset.univ (fun _ => false) := by
   ext x; simp [live]
-
-theorem parity_no_lucky_branch (j : Fin 2) (o : Bool) :
-    cell sw (Set.univ : Set (Fin 2 → Bool)) j o ∉ mentionSome (R Finset.univ) := by
-  rw [univ_eq_live]
-  apply no_early_warrant (Finset.mem_univ j)
-  fin_cases j
-  · exact ⟨1, by decide⟩
-  · exact ⟨0, by decide⟩
 
 end Examples.OrQuestion
 
@@ -299,12 +203,6 @@ theorem settleable_zero :
   show false = par Finset.univ x
   rw [par, psum_two, hx]
   cases x 1 <;> rfl
-
-theorem criterion_rhs_fails :
-    ¬ ((↑((Finset.univ : Finset (Fin 2)) ∩ Finset.univ) : Set (Fin 2)) ⊆ ∅ ∧
-      ((Finset.univ : Finset (Fin 2)) ∩ Finset.univ).card ≤ 0) := by
-  rintro ⟨-, h⟩
-  simp at h
 
 end Examples.DependentSwitches
 
@@ -326,40 +224,6 @@ theorem settleable_one_xor :
   show o = par Finset.univ x
   rw [par_eq_xor]
   exact this.symm
-
-theorem not_settleable_one_switches :
-    ¬ Settleable (R Finset.univ) sw (Set.univ : Set (Fin 2)) 1
-      (Set.univ : Set (Fin 2 → Bool)) := by
-  rw [OrQuestion.univ_eq_live, settleable_iff]
-  rintro ⟨-, h⟩
-  simp at h
-
-theorem settleable_two_switches :
-    Settleable (R Finset.univ) sw (Set.univ : Set (Fin 2)) 2
-      (Set.univ : Set (Fin 2 → Bool)) := by
-  rw [OrQuestion.univ_eq_live, settleable_iff]
-  exact ⟨Set.subset_univ _, by simp⟩
-
-theorem not_settleable_one_tP_switches :
-    ¬ Settleable (R Finset.univ) tP (Set.range some : Set (Option (Fin 2))) 1
-      (Set.univ : Set (Fin 2 → Bool)) := by
-  intro h
-  rcases (settleable_succ_iff _ _ _ 0 _).1 h with h0 | ⟨i, ⟨j, rfl⟩, hi⟩
-  · obtain ⟨y, hy⟩ := (mem_mentionSome_iff _ _).1 h0
-    have h1 := hy ![false, false] trivial
-    have h2 := hy ![true, false] trivial
-    rw [R, par_eq_xor] at h1 h2
-    cases y <;> simp at h1 h2
-  · obtain ⟨y, hy⟩ := (mem_mentionSome_iff _ _).1 ((settleable_zero_iff _ _ _ _).1 (hi false))
-    fin_cases j
-    · have h1 := hy ![false, false] ⟨trivial, rfl⟩
-      have h2 := hy ![false, true] ⟨trivial, rfl⟩
-      rw [R, par_eq_xor] at h1 h2
-      cases y <;> simp at h1 h2
-    · have h1 := hy ![false, false] ⟨trivial, rfl⟩
-      have h2 := hy ![true, false] ⟨trivial, rfl⟩
-      rw [R, par_eq_xor] at h1 h2
-      cases y <;> simp at h1 h2
 
 end Examples.Presentations
 

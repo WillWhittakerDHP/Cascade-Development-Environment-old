@@ -1,4 +1,4 @@
-import CascadeMemory.Histories.Records.Consequences
+import CascadeMemory.Inquiry.Revision.DerivationLimits
 import CascadeMemory.Support.Additivity.ClassesOfGrounds
 
 /-!
@@ -28,7 +28,7 @@ theorem established_iff_fam_subset {M Tok U : Type} [DecidableEq U] {J : JInquir
     (u : Tok → U) (C : Set M) (k : ℕ) (T : Finset Tok) :
     Established (fun t => {m | J.content t m}) u C k T (fun m _ => m ∈ J.base) ↔
       ∀ F : Finset U, F.card ≤ k → Justification.fam J {t | t ∈ T ∧ u t ∉ F} ⊆ C := by
-  simp only [(Histories.Records.Consequences.derivation_preserves_families_iff J).2 hJ]
+  simp only [(Justification.derivation_preserves_families_iff J).2 hJ]
   exact ⟨fun h F hF m hm => h m F hm.1 ⟨hF, fun g hg hu => hm.2 g ⟨hg, hu⟩⟩,
     fun h _ F hB hA => h F hA.1 ⟨hB, fun g hg => hA.2 g hg.1 hg.2⟩⟩
 

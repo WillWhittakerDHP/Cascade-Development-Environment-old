@@ -72,10 +72,6 @@ theorem generated_coarsest :
   have hle : agreeSetoid Q ≤ Setoid.ker D.out := fun x y h => hout x y h
   exact (csr_iff_agree_generated D m m').1 (le_csr D.toLTS hle hst hQ)
 
-theorem out_factors [Nonempty O] :
-    ∃ g : (List L → O) → O, ∀ m, D.out m = g (view (generated D) m) :=
-  (factors_iff (generated D) D.out).2 (generated_coarsest D).1
-
 /-! ## Relational change: the back condition -/
 
 section Relational

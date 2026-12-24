@@ -10,10 +10,15 @@ A total deterministic update `δ : S → X → S` (states `S`, reports `X`), ext
 `EntryLedger.Fut δ D Set.univ s t` says that `s` and `t` give the same diagnosis after every list
 of further reports; it is an equivalence and a congruence (`fut_equivalence`, `fut_univ_runOps`).
 
-* `perm_futEq_of_exchangeOn`: local exchange (up to future equivalence) of `Y`-reports at every state of a
-  `δ`-closed set `R` gives future equivalence for every permutation of a list of `Y`-reports, from any
-  state of `R`.  The states reachable from a given one are such a set (`reachable_closed`).
-* `exchangeOn_iff_perm`: on a closed set, local exchange is equivalent to permutation invariance.
+* `perm_futEq`: local exchange (up to future equivalence) of `Y`-reports at every state of a set `R` that is closed
+  under `Y`-reports gives future equivalence for every permutation of a list of `Y`-reports, from any state of `R`.
+  With `fut_univ_runOps` the same holds for a block of `Y`-reports before an arbitrary suffix, and after any prefix that
+  leads into `R`.  The states reachable from a given one are closed under all reports (`reachable_closed`).
+* `exchangeOn_iff_perm`: on a set closed under `Y`-reports, local exchange is equivalent to permutation invariance.
+* `exchangeOn_union`: if `Y`-reports exchange up to later `Y`-reports, new `Z`-reports commute with them, and the
+  `Z`-reports exchange among themselves, then all reports exchange up to all later reports.
+* `perm_invariant_iff_exchangeOn`: with the whole log as state, an answer computed from the log in any way is the same
+  for all orders of the reports exactly if any two reports exchange, up to future equivalence, at every log.
 * `AppendLog.diag_exchange_not_enough`, `AppendLog.initial_exchange_not_enough`: exchange judged by the present
   diagnosis, or at the initial state alone, is not enough.
 -/
@@ -48,37 +53,58 @@ def ExchangeOn (δ : S → X → S) (D : S → α) (R : Set S) (Y : Set X) : Pro
 
 section Exchange
 
-variable {δ : S → X → S} {D : S → α} {R : Set S} {Y : Set X}
+variable {δ : S → X → S} {D : S → α} {R : Set S} {Y Z : Set X}
 
-theorem perm_futEq_of_exchangeOn (hR : ClosedUnder δ R) (hex : ExchangeOn δ D R Y)
+theorem perm_futEq (hR : ∀ s ∈ R, ∀ x ∈ Y, δ s x ∈ R) (hex : ExchangeOn δ D R Y)
     {xs xs' : List X} (hp : xs.Perm xs') (hY : ∀ x ∈ xs, x ∈ Y) :
     ∀ s ∈ R, Fut δ D Set.univ (runOps δ s xs) (runOps δ s xs') := by
-  revert hY
-  induction hp with
-  | nil => intro _ s _; exact (fut_equivalence _).refl _
-  | cons x _ ih =>
-    intro hY s hs
-    simp only [runOps_cons]
-    exact ih (fun a ha => hY a (List.mem_cons_of_mem _ ha)) _ (hR s hs x)
-  | swap x y l =>
-    intro hY s hs
-    simp only [runOps_cons]
-    exact fut_univ_runOps (hex s hs y (hY y (by simp)) x (hY x (by simp))) l
+  intro s hs
+  induction hp generalizing s with
+  | nil => exact (fut_equivalence _).refl _
+  | cons x _ ih => exact ih (fun a ha => hY a (.tail _ ha)) _ (hR s hs x (hY x (.head _)))
+  | swap x y l => exact fut_univ_runOps (hex s hs y (hY y (by simp)) x (hY x (by simp))) l
   | trans h₁ _ ih₁ ih₂ =>
-    intro hY s hs
-    exact (fut_equivalence _).trans (ih₁ hY s hs)
-      (ih₂ (fun a ha => hY a (h₁.mem_iff.mpr ha)) s hs)
+    exact (fut_equivalence _).trans (ih₁ hY s hs) (ih₂ (fun a ha => hY a (h₁.mem_iff.2 ha)) s hs)
 
-theorem exchangeOn_iff_perm (hR : ClosedUnder δ R) :
+theorem exchangeOn_iff_perm (hR : ∀ s ∈ R, ∀ x ∈ Y, δ s x ∈ R) :
     ExchangeOn δ D R Y ↔
       ∀ s ∈ R, ∀ xs xs' : List X, xs.Perm xs' → (∀ x ∈ xs, x ∈ Y) →
-        Fut δ D Set.univ (runOps δ s xs) (runOps δ s xs') := by
-  constructor
-  · intro hex s hs xs xs' hp hY
-    exact perm_futEq_of_exchangeOn hR hex hp hY s hs
-  · intro h s hs x hx y hy
-    have := h s hs [x, y] [y, x] (List.Perm.swap y x []) (by simp [hx, hy])
-    simpa using this
+        Fut δ D Set.univ (runOps δ s xs) (runOps δ s xs') :=
+  ⟨fun hex s hs _ _ hp hY => perm_futEq hR hex hp hY s hs, fun h s hs x hx y hy =>
+    h s hs [x, y] [y, x] (.swap y x []) (by simp [hx, hy])⟩
+
+theorem exchangeOn_union (hR : ClosedUnder δ R) (hYZ : Y ∪ Z = Set.univ)
+    (hY : ∀ s ∈ R, ∀ x ∈ Y, ∀ y ∈ Y, Fut δ D Y (δ (δ s x) y) (δ (δ s y) x))
+    (hc : ∀ s ∈ R, ∀ x ∈ Y, ∀ z ∈ Z, δ (δ s x) z = δ (δ s z) x) (hZ : ExchangeOn δ D R Z) :
+    ExchangeOn δ D R Set.univ := by
+  have mem (x : X) : x ∈ Y ∨ x ∈ Z := hYZ.symm.subset trivial
+  have key {x y : X} (hx : x ∈ Y) (hy : y ∈ Y) (w : List X) : ∀ v : List X, (∀ a ∈ v, a ∈ Y) → ∀ s ∈ R,
+      D (runOps δ (runOps δ (δ (δ s x) y) v) w) = D (runOps δ (runOps δ (δ (δ s y) x) v) w) := by
+    have comm {z : X} (hz : z ∈ Z) (v : List X) : (∀ a ∈ v, a ∈ Y) → ∀ s ∈ R,
+        δ (runOps δ s v) z = runOps δ (δ s z) v := by
+      induction v with
+      | nil => exact fun _ _ _ => rfl
+      | cons a v ih =>
+        intro hv s hs
+        rw [runOps_cons, runOps_cons, ih (fun b hb => hv b (.tail _ hb)) _ (hR s hs a), hc s hs a (hv a (.head _)) z hz]
+    induction w with
+    | nil => exact fun v hv s hs => hY s hs x hx y hy v hv
+    | cons z w ih =>
+      intro v hv s hs
+      rcases mem z with hz | hz
+      · have := ih (v ++ [z]) (by simpa [or_imp, forall_and] using ⟨hv, hz⟩) s hs
+        rwa [runOps_append, runOps_append] at this
+      · have h {a b : X} (ha : a ∈ Y) (hb : b ∈ Y) :
+            δ (runOps δ (δ (δ s a) b) v) z = runOps δ (δ (δ (δ s z) a) b) v := by
+          rw [comm hz v hv _ (hR _ (hR s hs a) b), hc _ (hR s hs a) b hb z hz, hc s hs a ha z hz]
+        rw [runOps_cons, runOps_cons, h hx hy, h hy hx]
+        exact ih v hv _ (hR s hs z)
+  intro s hs x _ y _
+  rcases mem x with hx | hx <;> rcases mem y with hy | hy
+  · exact fun w _ => key hx hy w [] (by simp) s hs
+  · exact hc s hs x hx y hy ▸ (fut_equivalence _).refl _
+  · exact hc s hs y hy x hx ▸ (fut_equivalence _).refl _
+  · exact hZ s hs x hx y hy
 
 end Exchange
 
@@ -87,6 +113,16 @@ theorem runOps_append_log (s w : List X) :
   induction w generalizing s with
   | nil => simp
   | cons x w ih => exact (ih _).trans (by simp)
+
+theorem perm_invariant_iff_exchangeOn (F : List X → α) :
+    (∀ s t : List X, s.Perm t → F s = F t) ↔ ExchangeOn (fun s x => s ++ [x]) F Set.univ Set.univ := by
+  constructor
+  · intro h s _ x _ y _ w _
+    simp only [runOps_append_log, List.append_assoc]
+    exact h _ _ (.append_left s (.append_right w (.swap y x [])))
+  · intro h s t hp
+    simpa [runOps_append_log] using
+      perm_futEq (fun _ _ _ _ => trivial) h hp (fun _ _ => trivial) [] trivial [] (by simp)
 
 /-! ## Separating examples: the state is the whole log of Boolean reports. -/
 

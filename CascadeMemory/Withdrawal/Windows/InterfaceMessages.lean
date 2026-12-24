@@ -13,8 +13,7 @@ enough (`exists_message_iff_of_full`).
 If there are at least two values, each coordinate of the separator and of the reading is needed: without it two left
 sides that some right side tells apart send the same message (`coordinate_needed`).
 
-Two left sides give the same field with every set of right points iff their interface relations agree at the interface
-values that some right point carries (`fields_eq_iff_on_range`).  With a right side that carries every interface value
+With a right side that carries every interface value
 and reads a constant, the field depends only on the left readings (`field_of_const`).
 -/
 
@@ -64,17 +63,7 @@ theorem coordinate_needed {K V W : Type} {sep reading : Set K} {c : K} (hc : c �
 
 section RightSides
 
-variable {L L' R T U V : Type} {σL : L → T} {σR : R → T} {qL : L → U} {qR : R → V} {AL : Set L}
-
-theorem fields_eq_iff_on_range {σL' : L' → T} {qL' : L' → U} {AL' : Set L'} :
-    (∀ AR, field σL σR qL qR AL AR = field σL' σR qL' qR AL' AR) ↔
-      ∀ r u, (σR r, u) ∈ rel σL qL AL ↔ (σR r, u) ∈ rel σL' qL' AL' := by
-  simp_rw [field_eq_comp]
-  refine ⟨fun h r u => by simpa [mem_comp_rel_singleton] using Set.ext_iff.1 (h {r}) (u, qR r), fun h AR => ?_⟩
-  ext ⟨u, v⟩
-  constructor <;> rintro ⟨_, hl, r, hr, e⟩ <;> obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 e
-  · exact ⟨_, (h r u).1 hl, r, hr, rfl⟩
-  · exact ⟨_, (h r u).2 hl, r, hr, rfl⟩
+variable {L R T U V : Type} {σL : L → T} {σR : R → T} {qL : L → U} {qR : R → V} {AL : Set L}
 
 theorem field_of_const {AR : Set R} {c : V} (hσ : σR '' AR = Set.univ) (hq : ∀ r ∈ AR, qR r = c) :
     field σL σR qL qR AL AR = (qL '' AL) ×ˢ {c} := by

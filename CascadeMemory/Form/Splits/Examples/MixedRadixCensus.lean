@@ -178,7 +178,7 @@ open Cascade.Form.Splits.CrossedCuts.MixedRadixCensus in
        maximal [2,3,3] [true,false,false] [false,true,false])
 
 -- a ≠ ∅ geometry (coords x,y,z; P = x|yz, Q = xy|z; cell b empty):
--- type I needs every block to take ≥ 3 values (`RivalRoots.three_values`)
+-- type I needs every block to take ≥ 3 values (`RivalRoots.three_values_fst`)
 open Cascade.Form.Splits.CrossedCuts.MixedRadixCensus in
 #eval (maximal [3,3,2] [true,false,false] [true,true,false],
        maximal [3,2,3] [true,false,false] [true,true,false],

@@ -1,5 +1,6 @@
 import Cascade.Support
 import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
+import CascadeMemory.Withdrawal.Exclusion
 import Mathlib.Tactic
 
 /-!
@@ -13,13 +14,15 @@ pair agrees at `i`, its question is constant and every answer is to be excluded.
 
 A set excludes in it exactly when it determines (`pExcludes_iff`), the supports are the minimal determining sets
 (`pSupport_iff`), and a premise is `Cascade.Support.Essential` exactly when a single flip inside `D` changes the answer
-(`pEssential_iff_flip`).  `PRelevant` is `Cascade.Support.Relevant` for this catalogue.  With finitely many coordinates
-(`general`):
+(`pEssential_iff_flip`).  `PRelevant` is `Cascade.Support.Relevant` for this catalogue: `PRelevant D f i` exactly when
+`i` lies in some minimal determining set (`pRelevant_iff_minDet`).  With finitely many coordinates:
 
-* `Flip D f i` exactly when `i` lies in every minimal determining set;
-* `PRelevant D f i` exactly when `i` lies in some minimal determining set; when some `J` without `i` does not determine
-  while `J ∪ {i}` does; and when two members of `D` with different answers exist such that what they share, together
-  with `i`, determines.
+* `Flip D f i` exactly when `i` lies in every minimal determining set (`flip_iff_forall_minDet`);
+* `PRelevant D f i` exactly when some `J` without `i` does not determine while `J ∪ {i}` does
+  (`pRelevant_iff_setFlip`), and exactly when two members of `D` with different answers exist such that what they share,
+  together with `i`, determines (`pRelevant_iff_pairFlip`).
+
+If the flips determine, they are the only minimal determining set (`minDet_iff_eq_flip`).
 
 A coordinate is a flip on `D` exactly when it is a flip, on the full product, of every extension of `f` from `D`
 (`flip_iff_forall_extension`).
@@ -27,8 +30,9 @@ A coordinate is a flip on `D` exactly when it is a flip, on the full product, of
 **Graft-closed families**, closed under copying one coordinate of a member into another, include full products and
 boxes.  There a relevant coordinate is a flip and a minimal determining set is the set of flips, with no finiteness
 (`flip_of_pRelevant`, `graft_minDet_eq_flip`), and given a finite determining set the flips form the least determining
-set and the only support (`graft_least`, `graft_support_unique`).  On a correlated family this can fail
-(`Examples.CorrelatedFamily.separation`).
+set and the only support (`graft_least`, `graft_support_unique`).  On a correlated family this can fail: for
+the question `x a` on the readings with `x a = x b` there is no flip, and `{a}` and `{b}` are minimal determining sets
+(`equal_coordinates`).
 
 **Premises switched on and off** (`flip_cube_iff_relevant`): for a finite catalogue, a premise is a single flip of the
 exclusion, as a function of the premises that are present, exactly when it is relevant.  It need not be essential
@@ -123,31 +127,12 @@ theorem flip_iff_forall_minDet [Fintype ι] [DecidableEq ι] (i : ι) :
   simp only [Finset.mem_univ, true_and]
   exact forall_congr' fun S => imp_congr_left (pSupport_iff S)
 
-theorem pRelevant_iff_setFlip [Fintype ι] [DecidableEq ι] (i : ι) :
+theorem pRelevant_iff_setFlip [Finite ι] (i : ι) :
     PRelevant D f i ↔
       ∃ J : Set ι, i ∉ J ∧ Determines D f (insert i J) ∧ ¬ Determines D f J := by
-  constructor
-  · rintro ⟨S, hS, hiS⟩
-    have hm := (pSupport_iff S).1 hS
-    refine ⟨S \ {i}, fun h => h.2 rfl, ?_, ?_⟩
-    · rw [Set.insert_sdiff_singleton, Set.insert_eq_of_mem hiS]; exact hm.1
-    · exact hm.2 _ (Set.sdiff_singleton_ssubset.2 hiS)
-  · rintro ⟨J, -, hdet, hnd⟩
-    classical
-    let T : Finset ι := Finset.univ.filter (· ∈ insert i J)
-    have hT : (↑T : Set ι) = insert i J := by ext; simp [T]
-    have hx : Excludes (Delta f D) pairPrem (fun _ => ()) Set.univ ↑T := by
-      rw [hT, pExcludes_iff]; exact hdet
-    obtain ⟨U, hUT, hU⟩ := exists_support (C := Set.univ) T (Set.subset_univ _) hx
-    refine ⟨↑U, hU, ?_⟩
-    by_contra hiU
-    apply hnd
-    rw [← pExcludes_iff]
-    refine hU.2.1.mono fun r hr => ?_
-    have hr' : r ∈ insert i J := hT ▸ Finset.mem_coe.2 (hUT hr)
-    rcases hr' with rfl | h
-    · exact absurd hr hiU
-    · exact h
+  refine (Withdrawal.mem_ground_iff_insert (p := i) Withdrawal.isUpperSet_excluding
+    (Withdrawal.minComplete_of_finite _ (Set.toFinite Set.univ))).trans ?_
+  simp [Withdrawal.Excluding, pExcludes_iff]
 
 theorem pRelevant_iff_pairFlip [Fintype ι] [DecidableEq ι] (i : ι) :
     PRelevant D f i ↔
@@ -163,14 +148,11 @@ theorem pRelevant_iff_pairFlip [Fintype ι] [DecidableEq ι] (i : ι) :
     · rw [Set.insert_sdiff_singleton]; exact hdet
     · exact fun h => hne (h x hx y hy fun j hj => hj.1)
 
-theorem general [Fintype ι] [DecidableEq ι] (i : ι) :
-    (Cascade.Support.Essential (Delta f D) pairPrem (fun _ => ()) Set.univ Set.univ i ↔ Flip D f i) ∧
-    (Flip D f i ↔ ∀ S, MinDet D f S → i ∈ S) ∧
-    (PRelevant D f i ↔ ∃ S, MinDet D f S ∧ i ∈ S) ∧
-    (PRelevant D f i ↔ ∃ J : Set ι, i ∉ J ∧ Determines D f (insert i J) ∧ ¬ Determines D f J) ∧
-    (PRelevant D f i ↔ ∃ x ∈ D, ∃ y ∈ D, f x ≠ f y ∧ Determines D f (insert i (Agree x y))) :=
-  ⟨pEssential_iff_flip i, flip_iff_forall_minDet i, pRelevant_iff_minDet i,
-    pRelevant_iff_setFlip i, pRelevant_iff_pairFlip i⟩
+theorem minDet_iff_eq_flip (h : Determines D f {i | Flip D f i}) (S : Set ι) :
+    MinDet D f S ↔ S = {i | Flip D f i} := by
+  simpa only [pEssential_iff_flip, pSupport_iff] using
+    Withdrawal.isSupport_iff_eq_essential (base := Delta f D) (prem := pairPrem) (q := fun _ => ()) (X := Set.univ)
+      (C := Set.univ) (by simpa only [pEssential_iff_flip, pExcludes_iff] using h) S
 
 theorem pRelevant_of_flip [DecidableEq ι] (R : Finset ι) (hR : Determines D f ↑R) {i : ι}
     (h : Flip D f i) : PRelevant D f i := by
@@ -265,11 +247,10 @@ theorem graft_least (hD : GraftClosed D) (R : Finset ι) (hR : Determines D f �
   exact flip_of_pRelevant hD ⟨_, hS, hi⟩
 
 theorem graft_support_unique (hD : GraftClosed D) (R : Finset ι) (hR : Determines D f ↑R)
-    (S : Set ι) : MinDet D f S ↔ S = {i | Flip D f i} := by
-  have hlt := graft_least hD R hR
-  exact ⟨graft_minDet_eq_flip hD, fun h => h ▸ ⟨hlt.1, fun T hT hdT => hT.2 (hlt.2 T hdT)⟩⟩
+    (S : Set ι) : MinDet D f S ↔ S = {i | Flip D f i} :=
+  minDet_iff_eq_flip (graft_least hD R hR).1 S
 
-/-! ### Full products and boxes -/
+/-! ### Full products -/
 
 theorem product [Fintype ι] (i : ι) :
     (PRelevant (Set.univ : Set (ι → β)) f i ↔ Flip Set.univ f i) ∧
@@ -281,13 +262,6 @@ theorem product [Fintype ι] (i : ι) :
   exact ⟨graft_relevant_iff_flip graftClosed_univ _ hR i,
     (graft_least graftClosed_univ _ hR).1, (graft_least graftClosed_univ _ hR).2,
     graft_support_unique graftClosed_univ _ hR⟩
-
-theorem box (K : ι → Set β) (R : Finset ι) (hR : Determines {x : ι → β | ∀ i, x i ∈ K i} f ↑R)
-    (i : ι) :
-    (PRelevant {x : ι → β | ∀ i, x i ∈ K i} f i ↔ Flip {x : ι → β | ∀ i, x i ∈ K i} f i) ∧
-    Determines {x : ι → β | ∀ i, x i ∈ K i} f {j | Flip {x : ι → β | ∀ i, x i ∈ K i} f j} :=
-  ⟨graft_relevant_iff_flip (graftClosed_box K) R hR i,
-    (graft_least (graftClosed_box K) R hR).1⟩
 
 end Graft
 
@@ -350,27 +324,31 @@ theorem flip_both (i : Fin 2) : Flip Set.univ ff i := by
   · exact ⟨![false, false], trivial, ![false, true], trivial,
       fun j hj => by fin_cases j <;> simp_all, by decide⟩
 
-theorem essential_and_relevant (i : Fin 2) : Flip Set.univ ff i ∧ PRelevant Set.univ ff i :=
-  ⟨flip_both i, (product i).1.2 (flip_both i)⟩
-
 end Examples.Disjunction
 
-/-! ## Separation: a correlated family (`{00, 11}`, question = first bit) -/
+/-! ## Separation: equal coordinates, and the family `{00, 11}` with the first bit as its question -/
+
+theorem equal_coordinates {ι β : Type} [Nontrivial β] {a b : ι} (hab : a ≠ b) :
+    (∀ i, ¬ Flip {x : ι → β | x a = x b} (fun x => x a) i) ∧
+      MinDet {x : ι → β | x a = x b} (fun x => x a) {a} ∧ MinDet {x : ι → β | x a = x b} (fun x => x a) {b} ∧
+      ¬ Determines {x : ι → β | x a = x b} (fun x => x a) {i | Flip {x : ι → β | x a = x b} (fun x => x a) i} := by
+  have h0 : ¬ Determines {x : ι → β | x a = x b} (fun x => x a) ∅ := fun h => by
+    obtain ⟨u, v, huv⟩ := exists_pair_ne β
+    exact huv (h (fun _ => u) rfl (fun _ => v) rfl (by simp))
+  have hn (i : ι) : ¬ Flip {x : ι → β | x a = x b} (fun x => x a) i := by
+    rintro ⟨x, hx, y, hy, hag, hne⟩
+    by_cases h : a = i
+    · exact hne (hx.trans ((hag b (h ▸ hab.symm)).trans hy.symm))
+    · exact hne (hag a h)
+  have hm {i : ι} (h : Determines {x : ι → β | x a = x b} (fun x => x a) {i}) :
+      MinDet {x : ι → β | x a = x b} (fun x => x a) {i} :=
+    ⟨h, fun T hT => by rwa [Set.ssubset_singleton_iff.1 hT]⟩
+  exact ⟨hn, hm fun x _ y _ h => h a rfl, hm fun x hx y hy h => hx.trans ((h b rfl).trans hy.symm), by simpa [hn]⟩
 
 namespace Examples.CorrelatedFamily
 
 def DD : Set (Fin 2 → Bool) := {x | x 0 = x 1}
 def ff : (Fin 2 → Bool) → Bool := fun x => x 0
-
-theorem det_single (i : Fin 2) : Determines DD ff {i} := by
-  intro x hx y hy h
-  have hxi := h i rfl
-  change x 0 = x 1 at hx
-  change y 0 = y 1 at hy
-  change x 0 = y 0
-  fin_cases i
-  · exact hxi
-  · rw [hx, hy]; exact hxi
 
 theorem warrant_single (i : Fin 2) (a : Bool) :
     Answer.Field (Family.restrict DD fun x => x i = a) ff = {a} := by
@@ -383,37 +361,11 @@ theorem warrant_single (i : Fin 2) (a : Bool) :
     · exact hx.trans hi
   · exact Set.singleton_subset_iff.2 ⟨fun _ => a, ⟨rfl, rfl⟩, rfl⟩
 
-theorem not_det_empty : ¬ Determines DD ff ∅ := by
-  intro h
-  have := h (fun _ => true) rfl (fun _ => false) rfl (fun _ h => absurd h (Set.notMem_empty _))
-  simp [ff] at this
-
-theorem no_flip (i : Fin 2) : ¬ Flip DD ff i := by
-  rintro ⟨x, hx, y, hy, hag, hne⟩
-  change x 0 = x 1 at hx
-  change y 0 = y 1 at hy
-  apply hne
-  change x 0 = y 0
-  fin_cases i
-  · rw [hx, hy]; exact hag 1 (by decide)
-  · exact hag 0 (by decide)
-
-theorem single_minDet (i : Fin 2) : MinDet DD ff {i} := by
-  refine ⟨det_single i, fun T hT => ?_⟩
-  have : T = ∅ := by
-    rcases Set.subset_singleton_iff_eq.1 hT.1 with h | h
-    · exact h
-    · exact absurd (h ▸ le_refl _) hT.2
-  subst this; exact not_det_empty
-
 theorem separation :
     (∀ i, ¬ Flip DD ff i) ∧ (∀ i, PRelevant DD ff i) ∧
       MinDet DD ff {0} ∧ MinDet DD ff {1} ∧ ¬ Determines DD ff {i | Flip DD ff i} := by
-  refine ⟨no_flip,
-    fun i => (pRelevant_iff_minDet i).2 ⟨{i}, single_minDet i, rfl⟩,
-    single_minDet 0, single_minDet 1, ?_⟩
-  have e : {i | Flip DD ff i} = ∅ := Set.eq_empty_of_forall_notMem fun i hi => no_flip i hi
-  rw [e]; exact not_det_empty
+  obtain ⟨h, h0, h1, h2⟩ := equal_coordinates (β := Bool) (a := (0 : Fin 2)) (b := 1) (by decide)
+  exact ⟨h, fun i => (pRelevant_iff_minDet i).2 ⟨{i}, by fin_cases i <;> assumption, rfl⟩, h0, h1, h2⟩
 
 theorem not_graftClosed : ¬ GraftClosed DD := by
   intro h
@@ -434,34 +386,10 @@ variable (base prem q X) in
 it; it does not assert its negation. -/
 def cubeExcl (C : Finset P) (b : P → Bool) : Prop := Excludes base prem q X {p | p ∈ C ∧ b p = true}
 
-theorem relevant_iff_setFlip_cat [DecidableEq P] (C : Finset P) (p : P) :
-    Relevant base prem q X ↑C p ↔
-      ∃ S : Set P, insert p S ⊆ ↑C ∧ p ∉ S ∧ Excludes base prem q X (insert p S) ∧
-        ¬ Excludes base prem q X S := by
-  constructor
-  · rintro ⟨T, hT, hpT⟩
-    refine ⟨T \ {p}, ?_, fun h => h.2 rfl, ?_, hT.remove_member hpT⟩
-    · rw [Set.insert_sdiff_singleton, Set.insert_eq_of_mem hpT]; exact hT.1
-    · rw [Set.insert_sdiff_singleton, Set.insert_eq_of_mem hpT]; exact hT.2.1
-  · rintro ⟨S, hSC, -, hx, hnx⟩
-    classical
-    let T : Finset P := C.filter (· ∈ insert p S)
-    have hT : (↑T : Set P) = insert p S := by
-      ext r; simp only [T, Finset.coe_filter, Set.mem_ofPred_eq]
-      exact ⟨fun h => h.2, fun h => ⟨hSC h, h⟩⟩
-    obtain ⟨U, hUT, hU⟩ := exists_support (C := ↑C) T (by rw [hT]; exact hSC) (hT ▸ hx)
-    refine ⟨↑U, hU, ?_⟩
-    by_contra hpU
-    apply hnx
-    refine hU.2.1.mono fun r hr => ?_
-    have hr' : r ∈ insert p S := hT ▸ Finset.mem_coe.2 (hUT hr)
-    rcases hr' with rfl | h
-    · exact absurd hr hpU
-    · exact h
-
 theorem flip_cube_iff_relevant [DecidableEq P] (C : Finset P) (p : P) :
     Flip Set.univ (cubeExcl base prem q X C) p ↔ Relevant base prem q X ↑C p := by
-  rw [relevant_iff_setFlip_cat]
+  refine Iff.trans ?_ (Withdrawal.mem_ground_iff_insert Withdrawal.isUpperSet_excluding
+    (Withdrawal.minComplete_of_finite _ C.finite_toSet)).symm
   constructor
   · rintro ⟨b, -, b', -, hag, hne⟩
     let S : Set P := {r | r ∈ C ∧ b r = true ∧ r ≠ p}

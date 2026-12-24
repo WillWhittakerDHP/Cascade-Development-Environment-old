@@ -3,7 +3,8 @@ import CascadeMemory.Assembly.Ports.Translation
 /-!
 # Limits of translating pressure reports into allocations
 
-* `z ∉ Tot` and `∃ t ∈ Tot, t ≠ z` agree for every `z` iff `Tot` is a singleton (`polarity_coincide_iff_singleton`).
+* `z ∉ T` and `∃ t ∈ T, t ≠ z` agree iff `T = {z}`, or `T` is nonempty without `z` (`polarity_coincide_iff`).  They
+  agree for every `z` iff `T` is a singleton (`polarity_coincide_iff_singleton`).
 * The negated midpoint report against the total of the valve block, with one endpoint report withdrawn: they agree with
   the outlet report alone (`negMid_eq_valve_outlet_only`) and differ with the inlet report alone
   (`negMid_ne_valve_inlet_only`).
@@ -20,47 +21,27 @@ open Ports
 
 /-! ## Polarity -/
 
-theorem polarity_empty :
-    (0 : ℝ) ∉ (∅ : Set ℝ) ∧ ¬ ∃ t ∈ (∅ : Set ℝ), t ≠ 0 := by
-  simp
+theorem polarity_coincide_iff {α : Type*} (T : Set α) (z : α) :
+    (z ∉ T ↔ ∃ t ∈ T, t ≠ z) ↔ T = {z} ∨ z ∉ T ∧ T.Nonempty := by
+  by_cases hz : z ∈ T
+  · simp only [hz, not_true, false_iff, false_and, or_false, Set.eq_singleton_iff_unique_mem, true_and]
+    push Not; rfl
+  · have : T ≠ {z} := fun h => hz (h ▸ rfl)
+    simp only [hz, not_false_iff, true_iff, this, true_and, false_or]
+    exact exists_congr fun t => and_iff_left_of_imp fun h e => hz (e ▸ h)
 
-theorem polarity_coincide_two :
-    ((0 : ℝ) ∉ ({1, 2} : Set ℝ) ↔ ∃ t ∈ ({1, 2} : Set ℝ), t ≠ 0) := by
-  constructor
-  · intro _
-    exact ⟨1, by simp, one_ne_zero⟩
-  · intro _
-    norm_num
-
-theorem polarity_coincide_iff_singleton (Tot : Set ℝ) :
-    (∀ z : ℝ, (z ∉ Tot ↔ ∃ t ∈ Tot, t ≠ z)) ↔ ∃ t, Tot = {t} := by
+theorem polarity_coincide_iff_singleton {α : Type*} [Nonempty α] (Tot : Set α) :
+    (∀ z, (z ∉ Tot ↔ ∃ t ∈ Tot, t ≠ z)) ↔ ∃ t, Tot = {t} := by
+  simp only [polarity_coincide_iff]
   constructor
   · intro h
-    by_cases hne : Tot.Nonempty
-    · obtain ⟨t, ht⟩ := hne
-      refine ⟨t, ?_⟩
-      ext s
-      constructor
-      · intro hs
-        by_contra hst
-        exact ((h t).not.mp (not_not.mpr ht)) ⟨s, hs, hst⟩
-      · intro hs
-        rw [Set.mem_singleton_iff] at hs
-        subst hs
-        exact ht
-    · exfalso
-      rw [Set.not_nonempty_iff_eq_empty] at hne
-      subst hne
-      have := (h 0).mp (by simp)
-      simp at this
+    obtain ⟨z⟩ := ‹Nonempty α›
+    obtain ⟨t, ht⟩ : Tot.Nonempty := (h z).elim (fun e => e ▸ Set.singleton_nonempty z) (·.2)
+    exact ⟨t, (h t).resolve_right fun k => k.1 ht⟩
   · rintro ⟨t, rfl⟩ z
-    constructor
-    · intro hz
-      refine ⟨t, rfl, fun h => hz ?_⟩
-      rw [h]; rfl
-    · rintro ⟨u, hu, hne⟩ hz
-      rw [Set.mem_singleton_iff] at hu hz
-      exact hne (hu.trans hz.symm)
+    by_cases e : z = t
+    · exact .inl (by rw [e])
+    · exact .inr ⟨e, t, rfl⟩
 
 /-! ## Negation of the midpoint report under withdrawal of one endpoint -/
 

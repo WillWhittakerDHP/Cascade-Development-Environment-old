@@ -8,9 +8,11 @@ import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
 
 * Two times with a reading `v` of the later one.  The retained reading is enough to update on a ground about the past
   exactly when the ground is constant on the admissible predecessors of each reading (`reading_exact_iff`); the update
-  is then intersection with a fixed set of readings (`R_adm_eq_inter`).  The relation `K` between past and reading is
-  what the readings after all possible admissions determine (`R_adm_all_iff_K`).  At `Y = Z`, `v = id` these are
-  statements about `lawful`, `before`, `present` and `pred` of `Inquiry/ChangeVersusRevision/Change.lean`.
+  is then intersection with a fixed set of readings (`R_adm_eq_inter`).  The criterion holds on every class of
+  admissible attributions that contains the admissible singletons (`reading_congr_iff_of_singletons`).  The relation
+  `K` between past and reading is what the readings after all possible admissions determine (`R_adm_all_iff_K`).  At
+  `Y = Z`, `v = id` these are statements about `lawful`, `before`, `present` and `pred` of
+  `Inquiry/ChangeVersusRevision/Change.lean`.
 * Histories of any type, with a set `Ψ` of grounds that may be accepted.  The joint record `D` keeps, for each
   reading, the finite sets of grounds that some history with that reading satisfies together.  It answers every question
   about later admissions of finitely many of them (`mem_surv_iff`), and any record that answers these determines it
@@ -85,25 +87,24 @@ theorem mem_R_adm_singleton (v : Z → Y) (ψ : Set X) (x : X) (z : Z) :
   · intro hx
     exact ⟨(x, z), ⟨rfl, hx⟩, rfl⟩
 
-theorem reading_congr_iff (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (ψ : Set X) :
-    (∀ H H' : Set (X × Z), Records.Admissible τ A₀ H → Records.Admissible τ A₀ H' → R v H = R v H' →
-        R v (adm ψ H) = R v (adm ψ H')) ↔
+theorem reading_congr_iff_of_singletons (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (ψ : Set X)
+    {𝒞 : Set (Set (X × Z))} (h𝒞 : ∀ H ∈ 𝒞, Records.Admissible τ A₀ H) (h₁ : ∀ x ∈ A₀, ∀ z, τ x z → {(x, z)} ∈ 𝒞) :
+    (∀ H ∈ 𝒞, ∀ H' ∈ 𝒞, R v H = R v H' → R v (adm ψ H) = R v (adm ψ H')) ↔
       ∀ y, ∀ x₁ ∈ P τ A₀ v y, ∀ x₂ ∈ P τ A₀ v y, (x₁ ∈ ψ ↔ x₂ ∈ ψ) := by
   constructor
   · rintro h y x₁ ⟨hx₁, z₁, ht₁, rfl⟩ x₂ ⟨hx₂, z₂, ht₂, hz⟩
-    have a₁ : Records.Admissible τ A₀ ({(x₁, z₁)} : Set (X × Z)) := by
-      intro p hp; rw [Set.mem_singleton_iff] at hp; subst hp; exact ⟨hx₁, ht₁⟩
-    have a₂ : Records.Admissible τ A₀ ({(x₂, z₂)} : Set (X × Z)) := by
-      intro p hp; rw [Set.mem_singleton_iff] at hp; subst hp; exact ⟨hx₂, ht₂⟩
-    have hR : R v ({(x₁, z₁)} : Set (X × Z)) = R v {(x₂, z₂)} := by
-      simp only [R, Set.image_singleton, hz]
-    have e := h _ _ a₁ a₂ hR
-    have m1 := mem_R_adm_singleton v ψ x₁ z₁
-    have m2 := mem_R_adm_singleton v ψ x₂ z₂
-    rw [hz, ← e] at m2
-    exact m1.symm.trans m2
-  · intro hψ H H' hH hH' hR
-    rw [R_adm_eq_inter τ A₀ v ψ hψ H hH, R_adm_eq_inter τ A₀ v ψ hψ H' hH', hR]
+    rw [← mem_R_adm_singleton v ψ x₁ z₁, ← mem_R_adm_singleton v ψ x₂ z₂, hz,
+      h _ (h₁ x₁ hx₁ z₁ ht₁) _ (h₁ x₂ hx₂ z₂ ht₂) (by simp [R, hz])]
+  · intro hψ H hH H' hH' hR
+    rw [R_adm_eq_inter τ A₀ v ψ hψ H (h𝒞 H hH), R_adm_eq_inter τ A₀ v ψ hψ H' (h𝒞 H' hH'), hR]
+
+theorem reading_congr_iff (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (ψ : Set X) :
+    (∀ H H' : Set (X × Z), Records.Admissible τ A₀ H → Records.Admissible τ A₀ H' → R v H = R v H' →
+        R v (adm ψ H) = R v (adm ψ H')) ↔
+      ∀ y, ∀ x₁ ∈ P τ A₀ v y, ∀ x₂ ∈ P τ A₀ v y, (x₁ ∈ ψ ↔ x₂ ∈ ψ) :=
+  Iff.trans ⟨fun h H hH H' hH' => h H H' hH hH', fun h H H' hH hH' => h H hH H' hH'⟩ <|
+    reading_congr_iff_of_singletons τ A₀ v ψ (𝒞 := {H | Records.Admissible τ A₀ H}) (fun _ h => h)
+      fun x hx z hz => by rintro _ rfl; exact ⟨hx, hz⟩
 
 theorem reading_exact_iff (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (ψ : Set X) :
     (∃ f : Set Y → Set Y, ∀ H : Set (X × Z), Records.Admissible τ A₀ H → R v (adm ψ H) = f (R v H)) ↔
@@ -120,15 +121,6 @@ admissible. -/
 /-- The past–reading relation of an attribution. -/
 def K (v : Z → Y) (H : Set (X × Z)) : Set (X × Y) := {q | ∃ z, (q.1, z) ∈ H ∧ v z = q.2}
 
-theorem R_adm_eq_snd_K (v : Z → Y) (ψ : Set X) (H : Set (X × Z)) :
-    R v (adm ψ H) = Prod.snd '' (K v H ∩ ψ ×ˢ (univ : Set Y)) := by
-  ext y
-  constructor
-  · rintro ⟨⟨x, z⟩, ⟨hxz, hx⟩, rfl⟩
-    exact ⟨(x, v z), ⟨⟨z, hxz, rfl⟩, hx, trivial⟩, rfl⟩
-  · rintro ⟨⟨x, y'⟩, ⟨⟨z, hxz, hz⟩, hx, -⟩, rfl⟩
-    exact ⟨(x, z), ⟨hxz, hx⟩, hz⟩
-
 theorem K_adm (v : Z → Y) (ψ : Set X) (H : Set (X × Z)) :
     K v (adm ψ H) = K v H ∩ ψ ×ˢ (univ : Set Y) := by
   ext ⟨x, y⟩
@@ -137,6 +129,10 @@ theorem K_adm (v : Z → Y) (ψ : Set X) (H : Set (X × Z)) :
     exact ⟨⟨z, hxz, hz⟩, hx, trivial⟩
   · rintro ⟨⟨z, hxz, hz⟩, hx, -⟩
     exact ⟨z, ⟨hxz, hx⟩, hz⟩
+
+theorem R_adm_eq_snd_K (v : Z → Y) (ψ : Set X) (H : Set (X × Z)) :
+    R v (adm ψ H) = Prod.snd '' (K v H ∩ ψ ×ˢ (univ : Set Y)) := by
+  rw [← K_adm]; ext y; simp [R, K]
 
 theorem mem_R_adm_singleton_iff_K (v : Z → Y) (H : Set (X × Z)) (x : X) (y : Y) :
     y ∈ R v (adm {x} H) ↔ (x, y) ∈ K v H := by
@@ -281,30 +277,12 @@ theorem image_restrictWord (H : Set Hist) (l : List (Set Hist)) :
   ext h
   simp
 
-theorem D_eq_of_surv_factor {ρ : Type*} (r : Set Hist → ρ) (g : Finset (Set Hist) → ρ → Set Y)
-    (hg : ∀ F : Finset (Set Hist), ↑F ⊆ Ψ → ∀ H, surv v H F = g F (r H)) (H : Set Hist) :
-    D v Ψ H = fun y => {F | ↑F ⊆ Ψ ∧ y ∈ g F (r H)} := by
-  funext y
-  ext F
-  constructor
-  · intro hFD
-    refine ⟨hFD.1, ?_⟩
-    rw [← hg F hFD.1 H, mem_surv_iff v Ψ H y hFD.1]
-    exact hFD
-  · rintro ⟨hF, hy⟩
-    rw [← hg F hF H, mem_surv_iff v Ψ H y hF] at hy
-    exact hy
-
 theorem D_factors_through {ρ : Type*} (r : Set Hist → ρ)
     (hr : ∀ F : Finset (Set Hist), ↑F ⊆ Ψ → ∃ g : ρ → Set Y, ∀ H, surv v H F = g (r H)) :
     ∃ G : ρ → Y → Set (Finset (Set Hist)), ∀ H, D v Ψ H = G (r H) := by
-  let g : Finset (Set Hist) → ρ → Set Y :=
-    fun F => if hF : ↑F ⊆ Ψ then (hr F hF).choose else fun _ => ∅
-  have hg : ∀ F : Finset (Set Hist), ↑F ⊆ Ψ → ∀ H, surv v H F = g F (r H) := by
-    intro F hF H
-    simp only [g, dif_pos hF]
-    exact (hr F hF).choose_spec H
-  exact ⟨fun x y => {F | ↑F ⊆ Ψ ∧ y ∈ g F x}, fun H => D_eq_of_surv_factor v Ψ r g hg H⟩
+  have := (exists_factor_iff (fun _ => True) (D v Ψ) r).2 fun H H' _ _ e =>
+    (D_eq_iff_surv v Ψ H H').2 fun F hF => by obtain ⟨g, hg⟩ := hr F hF; rw [hg, hg, e]
+  simpa using this
 
 /-! ### Grounds that the reading decides
 

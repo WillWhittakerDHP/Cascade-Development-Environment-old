@@ -7,16 +7,17 @@ After test `i` is read, the tests in `D i` are no longer accessible.  The case i
 stands: the access that is left is a state that readings change (`SettleableFrom`).  With `D i = ∅` for every `i` this
 is settleability with undisturbed access (`settleableD_empty_iff`).
 
-If `i` is accessible and each cell of `i` is settleable with the access that its reading leaves, one reading more
-settles the family (`settleableD_succ_of_cells`), and a strategy that first reads `i` gives such cells
-(`cells_of_settles_ask`).  So a strategy that first reads `i` makes the report of `i` sufficient
-(`reportSufficesD_of_settles_ask`), and a sufficient report of an accessible test is worth one reading if that reading
-destroys nothing accessible (`settleableD_succ_of_report_disjoint`).
+If some settling strategy reads `i` first, the report of `i` is sufficient (`reportSuffices_of_settlesFrom_ask`).  A
+sufficient report of an accessible test is worth one reading if that reading destroys nothing accessible
+(`settleableD_succ_of_report_disjoint`).
 
 Disjointness is needed in the last statement: when each bit's reading destroys access to the other, parity is settleable
-at no allowance (`Examples.TwoSwitchParity.not_settleableD`), although the report of either bit is sufficient with one
-reading (`Examples.TwoSwitchParity.report_not_worth_reading`).  The two tests together tell all four cases apart, so
-inseparable cases are not necessary for failure when readings remove access.
+at no allowance (`Examples.TwoSwitchParity.not_settleableD`), although the report of the first bit is sufficient with
+one reading (`Examples.TwoSwitchParity.report_not_worth_reading`).  The two tests together tell all four cases apart, so
+inseparable cases are not necessary for failure when readings remove access.  If reading the first bit destroys access
+to the second and not conversely, a strategy that begins with the second settles parity in two readings
+(`Examples.TwoSwitchParity.oneWay_settles_two`), and none that begins with the first settles it
+(`Examples.TwoSwitchParity.oneWay_x_first_never`).
 -/
 
 namespace Cascade.Settling.Remedies
@@ -43,18 +44,9 @@ def ReportSufficesD {β : Type} (R : X → Y → Prop) (t : ι → X → O) (D :
 
 /-! ## No destruction -/
 
-theorem withinD_empty_iff (A : Set ι) :
-    ∀ (σ : Tree ι O Y) (n : ℕ), Tree.WithinD (fun _ => ∅) A σ n ↔ σ.Within A n
-  | .done _, _ => by simp [Tree.WithinFrom, Tree.Within]
-  | .ask _ _, 0 => by simp [Tree.WithinFrom, Tree.Within]
-  | .ask i k, n + 1 => by
-      simp only [Tree.WithinFrom, Tree.Within, Set.sdiff_empty, id]
-      exact and_congr_right fun _ => forall_congr' fun o => by
-        simpa only [Tree.WithinD, Set.sdiff_empty] using withinD_empty_iff A (k o) n
-
 theorem settleableD_empty_iff (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ)
     (Γ : Set X) : SettleableD R t (fun _ => ∅) A n Γ ↔ Settleable R t A n Γ :=
-  exists_congr fun σ => and_congr_left fun _ => withinD_empty_iff A σ n
+  settleableFrom_iff_settleable (S := {A}) (by simp) (by simp) rfl
 
 /-! ## Basic facts -/
 
@@ -62,11 +54,6 @@ theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.within_of
     (σ : Tree ι O Y) (n : ℕ) (h : Tree.WithinD D A σ n) : σ.Within A n :=
   Tree.WithinFrom.within (acc := id) (S := {B | B ⊆ A}) (fun _ h => h) (fun _ h _ _ => Set.sdiff_subset.trans h)
     (Set.Subset.refl A) h
-
-theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.withinD_mono (D : ι → Set ι) {A B : Set ι}
-    (h : A ⊆ B) (σ : Tree ι O Y) (n : ℕ) (hw : Tree.WithinD D A σ n) : Tree.WithinD D B σ n :=
-  Tree.WithinFrom.mono (acc := id) (next := fun A i _ => A \ D i) monotone_id
-    (fun _ _ _ _ h => Set.sdiff_subset_sdiff_left h) h hw
 
 theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.withinD_one_iff (D : ι → Set ι)
     (A : Set ι) (σ : Tree ι O Y) :
@@ -78,25 +65,7 @@ theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.withinD_o
       refine and_congr_right fun _ => forall_congr' fun o => ?_
       cases k o <;> simp [Tree.WithinFrom, Tree.Within]
 
-/-! ## First readings and reports -/
-
-theorem settleableD_succ_of_cells (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι)
-    {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} (hi : i ∈ A)
-    (h : ∀ o, SettleableD R t D (A \ D i) n (cell t Γ i o)) :
-    SettleableD R t D A (n + 1) Γ :=
-  let ⟨_, h⟩ := settlesFrom_ask_iff.2 ⟨hi, h⟩; ⟨_, h⟩
-
-theorem cells_of_settles_ask (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι)
-    {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} {k : O → Tree ι O Y}
-    (hw : Tree.WithinD D A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) :
-    i ∈ A ∧ ∀ o, SettleableD R t D (A \ D i) n (cell t Γ i o) :=
-  settlesFrom_ask_iff.1 ⟨k, hw, hs⟩
-
-theorem reportSufficesD_of_settles_ask (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι)
-    {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} {k : O → Tree ι O Y}
-    (hw : Tree.WithinD D A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) :
-    ReportSufficesD R t D A n Γ (t i) :=
-  reportSuffices_of_settlesFrom_ask (D := fun i _ => D i) hw hs
+/-! ## Reports -/
 
 theorem settleableD_succ_of_report_disjoint (R : X → Y → Prop) (t : ι → X → O)
     (D : ι → Set ι) {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} (hi : i ∈ A)
@@ -106,7 +75,7 @@ theorem settleableD_succ_of_report_disjoint (R : X → Y → Prop) (t : ι → X
     ext x
     exact ⟨fun hx => hx.1, fun hx => ⟨hx, fun hxD => Set.disjoint_left.mp hD hxD hx⟩⟩
   have : SettleableD R t D A (n + 1) Γ :=
-    settleableD_succ_of_cells R t D hi fun o => by rw [hA]; exact h o
+    let ⟨_, h⟩ := settlesFrom_ask_iff.2 ⟨hi, fun o => by rw [hA]; exact h o⟩; ⟨_, h⟩
   exact ⟨by rw [hA]; exact this, this⟩
 
 /-! ## Parity under mutual destruction -/
@@ -117,9 +86,6 @@ open TwoSwitchParity
 
 /-- Reading either bit destroys access to the other. -/
 def D (i : Bool) : Set Bool := {!i}
-
-theorem D_readX : D readX = {readY} := rfl
-theorem D_readY : D readY = {readX} := rfl
 
 theorem not_settleableD (n : ℕ) :
     ¬ SettleableD R t D Set.univ n (Set.univ : Set Case) := by
@@ -158,24 +124,36 @@ theorem reportX_sufficesD : ReportSufficesD R t D Set.univ 1 (Set.univ : Set Cas
     obtain ⟨σ, hw, hs⟩ := reportX_suffices Set.univ trivial b
     exact ⟨σ, (Tree.withinD_one_iff D _ σ).mpr hw, hs⟩
 
-theorem reportY_sufficesD : ReportSufficesD R t D Set.univ 1 (Set.univ : Set Case) (t readY) :=
-  fun b => by
-    obtain ⟨σ, hw, hs⟩ := reportY_suffices Set.univ trivial b
-    exact ⟨σ, (Tree.withinD_one_iff D _ σ).mpr hw, hs⟩
-
 theorem report_not_worth_reading :
     readX ∈ (Set.univ : Set Bool) ∧
       ReportSufficesD R t D Set.univ 1 (Set.univ : Set Case) (t readX) ∧
       ¬ SettleableD R t D Set.univ (1 + 1) (Set.univ : Set Case) :=
   ⟨trivial, reportX_sufficesD, not_settleableD 2⟩
 
-theorem not_forall_report_worth_reading :
-    ¬ ∀ (Γ : Set Case) (i : Bool) (A : Set Bool) (n : ℕ), i ∈ A →
-      ReportSufficesD R t D A n Γ (t i) → SettleableD R t D A (n + 1) Γ :=
-  fun h => not_settleableD 2 (h Set.univ readX Set.univ 1 trivial reportX_sufficesD)
+/-! ## Destruction in one direction -/
 
-theorem D_not_disjoint (i : Bool) : ¬ Disjoint (D i) Set.univ := by
-  simp [D]
+/-- Reading `x` destroys `y`; reading `y` destroys nothing. -/
+def D1 (i : Bool) : Set Bool := if i then ∅ else {true}
+
+theorem oneWay_settles_two :
+    SettleableD R t D1 Set.univ 2 (Set.univ : Set Case) := by
+  refine ⟨.ask true (fun b => .ask false (fun a => .done (xor a b))), ?_, ?_⟩
+  · refine ⟨trivial, fun _ => ⟨by simp [D1], fun _ => trivial⟩⟩
+  · rintro b a ⟨x, y⟩ ⟨⟨-, hb⟩, ha⟩
+    simp [t] at ha hb
+    simp [R, ha, hb]
+
+theorem oneWay_x_first_never (n : ℕ) (k : Bool → Tree Bool Bool Bool)
+    (hw : Tree.WithinD D1 Set.univ (.ask false k) n) :
+    ¬ settles R t (.ask false k) Set.univ := fun hs => by
+  cases n with
+  | zero => exact hw
+  | succ n =>
+    refine not_settles_of_inseparable_within _ _ (a := (false, false)) (b := (false, true)) ?_ ?_ (k false) n
+      (cell _ Set.univ false false) (Tree.within_of_withinD D1 _ n (hw.2 false))
+      ⟨trivial, rfl⟩ ⟨trivial, rfl⟩ (hs false)
+    · simp [D1, t]
+    · simp [R]
 
 end Examples.TwoSwitchParity
 

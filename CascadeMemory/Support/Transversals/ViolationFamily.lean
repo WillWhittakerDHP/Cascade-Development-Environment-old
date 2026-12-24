@@ -7,7 +7,8 @@ A situation violates the premises of `C` that fail there (`viol`).  A premise se
 violation set of every situation whose answer lies in `X`, with no finiteness (`excludes_iff_meets_viol`), and the
 supports are the inclusion-minimal sets that do (`isSupport_iff_minimal_transversal`).  Dually, removing `D` from the
 catalogue loses the exclusion exactly when `D` contains the violation set of some such situation
-(`not_excludes_diff_iff`).
+(`not_excludes_diff_iff`).  When no situation of the background has an unwanted answer, `∅` is the only support
+(`empty_unique_support`).
 -/
 
 namespace Cascade.Support.Transversals
@@ -59,5 +60,17 @@ theorem not_excludes_diff_iff {C D : Set P} :
     refine ⟨m, hm, hX, ?_⟩
     rintro ⟨p, ⟨-, hpD⟩, hv⟩
     exact hpD (hsub hv)
+
+theorem empty_unique_support (C : Set P) (hno : ∀ m ∈ base, q m ∉ X) (S : Set P) :
+    IsSupport base prem q X C S ↔ S = ∅ := by
+  have hall : ∀ T : Set P, ∀ m ∈ base, q m ∈ X → (T ∩ viol prem C m).Nonempty :=
+    fun T m hm hX => absurd hX (hno m hm)
+  rw [isSupport_iff_minimal_transversal]
+  constructor
+  · rintro ⟨-, -, hmin⟩
+    by_contra hne
+    exact hmin ∅ (Set.empty_ssubset.2 (Set.nonempty_iff_ne_empty.2 hne)) (hall ∅)
+  · rintro rfl
+    exact ⟨Set.empty_subset _, hall ∅, fun T hT => absurd (Set.empty_subset T) hT.2⟩
 
 end Cascade.Support.Transversals

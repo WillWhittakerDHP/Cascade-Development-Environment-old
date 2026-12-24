@@ -2,22 +2,21 @@ import CascadeMemory.Organization.Redescription.MultiSection
 import Organization.Redescription.WithoutSection
 
 /-!
-# Joint conservativity without a section choosing one holder: the bipartite split
+# The bipartite split and the bipartite double cover
 
 Coarse: one open, settled holder `2`, the presentation `Form.Pres.OneHolder.P`.  Fine `Pf`: `2`
 becomes a closed whole of two open parts `5`, `6` (existence unsettled), with the exclusions `(5,5)`
 and `(6,6)`: no connection runs inside a part, and only connections across the parts are licensed at `2`'s
-leaves (`lic_table`).
+leaves.
 
 * `K` is a coarsening.
-* It has no `MultiSection` with one holder for each coarse one (`no_single`), hence no section (`no_section`): such a
-  choice picks one fine holder for `2` and licenses a connection between it and itself.
-* It has one that chooses both `5` and `6` for `2` (`multiSection`), so it is jointly conservative
-  (`jointConservative`).
+* It has a `MultiSection` that chooses both `5` and `6` for `2` (`multiSection`), so it is jointly conservative
+  (`jointConservative`).  It has none with one holder for each coarse one (`Several.no_single` of
+  `SplitIntoTwoParts.lean` with no further referents), and so no section (`MultiSection.ofSection`).
 * The *bipartite double cover* of a structure (`cover`) has the leaves `2a` and `2a+1` for each leaf `a` and the
   connections `(2a, 2c+1)` and `(2a+1, 2c)` for each connection `(a,c)`.  It answers every route question as the
   structure does, for any presentation (`ans_cover`).
-* The lift of the coarse triangle `Gtri` agrees with it on every route question (`triangle_lifts`).
+* `Gtri` is a coarse completion with a triangle inside `2` (`Gtri_completes`).
 -/
 
 namespace Cascade.Organization.Redescription.BipartiteSplit
@@ -33,29 +32,6 @@ def Pf : Pres := ⟨[2, 5, 6], [(5, 2), (6, 2)], [5, 6], [], [5, 6], [], [], [(5
 theorem wd : OneHolder.P.wellDeclared = true ∧ Pf.wellDeclared = «true» := by decide
 
 def K : Coarsening Pf OneHolder.P := Coarsening.ofCheck cmap (by decide)
-
-theorem Pf_holder {o : Nat} (h : Pf.isHolder o = true) : o = 5 ∨ o = 6 := by
-  have hm := Pf.mem_refs_of_isHolder h
-  simp only [Pf, List.mem_cons, List.not_mem_nil, or_false] at hm
-  rcases hm with rfl | rfl | rfl
-  · exact absurd h (by decide)
-  · exact Or.inl rfl
-  · exact Or.inr rfl
-
-theorem lic_table : Pf.lic (some 5) (some 5) = false ∧ Pf.lic (some 6) (some 6) = false ∧
-    Pf.lic (some 5) (some 6) = true ∧ Pf.lic (some 6) (some 5) = true ∧
-    OneHolder.P.lic (some 2) (some 2) = «true» := by decide
-
-/-! ## No section with one holder for each -/
-
-theorem no_single (sec : Nat → Nat) (extras : List Nat) : ¬ MultiSection K (fun o => [sec o]) extras := fun M => by
-  have h := (M.chosen 2 (by decide)).2 (sec 2) (by simp)
-  have l := M.lic (some 2) (by decide) (some 2) (by decide) (by decide) (some (sec 2)) (by simp [over])
-  rcases Pf_holder h.1 with e | e <;>
-    simp only [over, List.map_cons, List.map_nil, List.mem_singleton, exists_eq_left, e] at l <;>
-    exact absurd l (by decide)
-
-theorem no_section : Section K → False := fun S => no_single _ _ (.ofSection S)
 
 /-! ## The bipartite double cover -/
 
@@ -115,10 +91,6 @@ theorem multiSection : MultiSection K (fun _ => [5, 6]) [] := by decide
 
 theorem jointConservative : JointConservative K := multiSection.jointConservative
 
-theorem joint_without_single :
-    JointConservative K ∧ ∀ (sec : Nat → Nat) (extras : List Nat), ¬ MultiSection K (fun o => [sec o]) extras :=
-  ⟨jointConservative, no_single⟩
-
 /-! ## A triangle -/
 
 /-- A coarse triangle inside `2`. -/
@@ -127,9 +99,5 @@ def Gtri : Comp :=
 
 theorem Gtri_completes : OneHolder.P.Completes Gtri :=
   (OneHolder.P.completesB_iff Gtri).1 (by decide)
-
-theorem triangle_lifts :
-    Agree (routeObs OneHolder.P) (K.coarsen (MultiSection.lift Pf (fun _ => [5, 6]) [] Gtri)) Gtri :=
-  multiSection.lift_agree Gtri_completes
 
 end Cascade.Organization.Redescription.BipartiteSplit

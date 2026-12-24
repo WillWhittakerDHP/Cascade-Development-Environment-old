@@ -9,9 +9,8 @@ open Inquiry (separated_of_sepCheck)
   be dropped (`uncovered_relevant`): the background does not keep an unlisted fixed variable Boolean.
 * The example `Examples.UncertifiedRelevance.uncertified_relevant` meets every hypothesis of `fix_not_relevant` but the
   certificate (`covE`, `outE`, `σE_ans`, with `hboolE` and `sepE`).
-* The checks of `Inquiry`'s closure give the hypotheses on the certificate side: separation of the reduced constraints
-  without the trivial ones gives it for all of them (`sep_map_of_reduceG`), and a certificate for every constraint gives
-  one for those whose reduced form is inside (`hm_of_all`).
+* Separation of the reduced constraints without the trivial ones, which `Inquiry`'s closure checks, gives it for all of
+  them (`sep_map_of_reduceG`).
 -/
 
 namespace Cascade.Support.Separation.Counterexamples
@@ -88,7 +87,7 @@ theorem outE : ReducedOutsideSat vsE dom2 [c1, c2] Pans σE :=
   ⟨fun _ => 1, fun u _ _ _ => by simp [dom2], by decide⟩
 theorem σE_ans : σE .ans = none := rfl
 
-/-! ## The closure's checks give the hypotheses on the certificate side -/
+/-! ## Separation from the closure's check -/
 
 theorem sep_map_of_reduceG {P : GV → Bool} {σ : Fixing} {cs : List G}
     (h : Separated P (reduceG σ cs)) : Separated P (cs.map (fixG σ)) := by
@@ -99,10 +98,5 @@ theorem sep_map_of_reduceG {P : GV → Bool} {σ : Fixing} {cs : List G}
     cases c <;> simp [isTT] at ht
     simp [G.vars] at hu
   · exact h c (List.mem_filter.mpr ⟨hc, by simpa using ht⟩)
-
-theorem hm_of_all {P : GV → Bool} {σ : Fixing} {cs : List G}
-    (h : ∀ c ∈ cs, monoOK σ true c = true) :
-    ∀ c ∈ cs, inside P (fixG σ c) = true → monoOK σ true c = «true» :=
-  fun c hc _ => h c hc
 
 end Cascade.Support.Separation.Counterexamples

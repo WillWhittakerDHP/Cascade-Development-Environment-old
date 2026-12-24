@@ -2,7 +2,7 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 import Mathlib
 
 /-!
-# Future connectivity under edge deletion recovers the edge set
+# Connectivity under deletions and additions of edges
 
 Simple graphs on a fixed labelled vertex type `V`; the observation is
 the reachability relation (equivalently the connected-component partition); an operation deletes one
@@ -10,8 +10,8 @@ candidate edge (absent edges allowed); a word is a finite list of deletions appl
 `Withdrawal.Ledgers.EntryLedger.Fut` for these operations.
 
 * `run_adj`: the graph after a word is `G` with the word's edges removed.
-* `future_eq_iff`: with finitely many vertices, two graphs are future equivalent under deletions iff they are equal.
-  With additions allowed as well, this is `NamedEdits.fut_edges_finite_iff`.
+  With finitely many vertices, two graphs are future equivalent under deletions iff they are equal
+  (`NamedEdits.fut_deletions_iff`).
 * `reachable_sup_iff`, `additions_future_eq`: reachability of `G ⊔ K` depends only on reachability of `G` and on `K`,
   so graphs with equal reachability stay so under additions.
 * `Examples.ChainTriangle`: the three-vertex chain and triangle have equal present reachability, and deleting
@@ -25,7 +25,7 @@ set_option linter.unusedSimpArgs false
 namespace Cascade.Dynamics.FutureEquivalence.EdgeDeletion
 
 open SimpleGraph
-open Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons Fut)
+open Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons Fut le_fut)
 
 variable {V : Type}
 
@@ -40,57 +40,6 @@ theorem run_adj (G : SimpleGraph V) (w : List (Sym2 V)) (x y : V) :
     rw [run, runOps_cons, ih, deleteEdges_adj]
     simp only [Set.mem_singleton_iff, List.mem_cons, not_or]
     tauto
-
-theorem reachable_single_edge (H : SimpleGraph V) {u v : V} (huv : u ≠ v)
-    (honly : ∀ x y, H.Adj x y → s(x, y) = s(u, v)) : H.Reachable u v ↔ H.Adj u v := by
-  constructor
-  · rintro ⟨p⟩
-    cases p with
-    | nil => exact absurd rfl huv
-    | cons h _ =>
-      have e := honly _ _ h
-      rw [Sym2.eq_iff] at e
-      rcases e with ⟨-, rfl⟩ | ⟨rfl, -⟩
-      · exact h
-      · exact absurd rfl huv
-  · exact fun h => h.reachable
-
-variable [Fintype V] [DecidableEq V]
-
-/-- The word deleting every possible edge except `{u,v}`. -/
-noncomputable def isolating_word (u v : V) : List (Sym2 V) :=
-  (Finset.univ.filter (fun e : Sym2 V => e ≠ s(u, v))).toList
-
-theorem run_isolating_adj (G : SimpleGraph V) (u v x y : V) :
-    (run G (isolating_word u v)).Adj x y ↔ G.Adj x y ∧ s(x, y) = s(u, v) := by
-  rw [run_adj]
-  simp only [isolating_word, Finset.mem_toList, Finset.mem_filter, Finset.mem_univ, true_and,
-    ne_eq, not_not]
-
-theorem reachable_isolating (G : SimpleGraph V) {u v : V} (huv : u ≠ v) :
-    (run G (isolating_word u v)).Reachable u v ↔ G.Adj u v := by
-  rw [reachable_single_edge _ huv (fun x y h => ((run_isolating_adj G u v x y).1 h).2),
-    run_isolating_adj]
-  simp
-
-theorem future_eq_iff (G H : SimpleGraph V) :
-    Fut (fun G e => G.deleteEdges {e}) SimpleGraph.Reachable Set.univ G H ↔ G = H := by
-  constructor
-  · intro h
-    ext x y
-    by_cases hxy : x = y
-    · subst hxy; simp
-    · rw [← reachable_isolating G hxy, ← reachable_isolating H hxy, run, h _ (by simp)]
-  · rintro rfl _ _; rfl
-
-end Cascade.Dynamics.FutureEquivalence.EdgeDeletion
-
-namespace Cascade.Dynamics.FutureEquivalence.EdgeDeletion
-
-open SimpleGraph
-open Withdrawal.Ledgers.EntryLedger (Fut le_fut)
-
-variable {V : Type}
 
 theorem reachable_sup_iff (G K : SimpleGraph V) (x y : V) :
     (G ⊔ K).Reachable x y ↔ Relation.ReflTransGen (fun a b => G.Reachable a b ∨ K.Adj a b) x y := by

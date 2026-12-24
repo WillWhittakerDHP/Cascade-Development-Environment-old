@@ -32,14 +32,8 @@ theorem cov_rtc_of_chain {U V : Set X} (h : ReflTransGen (Cov R) U V) : Cov (Ref
     obtain ⟨c, hc, h'⟩ := s b hb
     exact ⟨c, hc, h.tail h'⟩
 
-theorem covR_rtc_of_chain {U V : Set X} (h : ReflTransGen (CovR R) U V) : CovR (ReflTransGen R) U V := by
-  induction h with
-  | refl => exact fun a ha => ⟨a, ha, .refl⟩
-  | tail _ s ih =>
-    intro c hc
-    obtain ⟨b, hb, h'⟩ := s c hc
-    obtain ⟨a, ha, h⟩ := ih b hb
-    exact ⟨a, ha, h.tail h'⟩
+theorem covR_rtc_of_chain {U V : Set X} (h : ReflTransGen (CovR R) U V) : CovR (ReflTransGen R) U V :=
+  fun c hc => (cov_rtc_of_chain (R := conv R) h.swap c hc).imp fun _ h => ⟨h.1, h.2.swap⟩
 
 theorem cov_rtc_not_chain :
     let f : Fin 5 → Fin 4 := ![0, 0, 1, 2, 3]

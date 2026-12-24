@@ -53,18 +53,6 @@ theorem universal_iff_singletons (T : Finset I → Prop) :
       T (others.foldr (· ∪ ·) seed) ↔ T seed ∧ ∀ a ∈ others, T a) ↔
       ∀ u, (¬ T u) ↔ (¬ T ∅) ∨ ∃ i ∈ u, ¬ T {i} := by
   rw [← split_iff_singletons]
-  unfold Commuting
-  constructor
-  · intro h seed others
-    change (¬ T _) ↔ (¬ T _) ∨ _
-    rw [h]
-    classical
-    simp [not_and_or]
-    tauto
-  · intro h seed others
-    specialize h seed others
-    classical
-    have hn := not_congr h
-    simpa only [not_or, not_not, not_exists, not_and, Classical.not_not] using hn
+  exact forall₂_congr fun s o => by rw [← not_iff_not (b := _ ∧ _), not_and_or]; simp only [not_forall, exists_prop]
 
 end Cascade.Organization.Redescription.PointSplit.CommutingTests

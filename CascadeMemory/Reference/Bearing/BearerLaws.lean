@@ -1,48 +1,38 @@
 import Cascade.Answer.Field
 
 /-!
-# Laws about possible, included and exact bearers
+# When a law about the bearers of an occurrence holds of given bearers
 
-An account `ω` has a situation `world ω` and a set of subjects `subj ω` for one occurrence.  The theorems say when a
-law about the subjects, assumed for every account of a family, holds of a given set `T` of bearers.
+An account `ω` has a situation `world ω` and a set of subjects `subj ω` for one occurrence.  A law about each subject,
+or about the set of subjects, is assumed for every account of a family `F`; `T` is a given set of bearers.
 
-* `member_law_worldfree`: if the attribute read at a bearer does not depend on the situation, a law about each subject
-  holds of every possible bearer.
+* A law about each subject holds of the members of `T`, for every attribute read in the situation, iff every member of
+  `T` is, in each situation of the family, a subject of some account with that situation (`law_transfer_iff`).  So
+  attributes that do not depend on the situation have the law at every possible bearer, and inclusion of `T` in every
+  account suffices for all attributes.
+* A law about the set of subjects holds of `T`, for every attribute of sets read in the situation, iff in each
+  situation of the family some account has exactly `T` (`collective_transfer_iff`).  Inclusion of `T` in every account
+  is not enough (`Examples.Collective.inclusion_fails`).
 * `Examples.Dependent`: two families with the same possible bearers satisfy one law about each subject, whose
   attribute depends on the situation; for one bearer the law is open in the first (`alternatives_mixed`) and settled
   in the second (`joint_entailed`).
-* `member_transfer_of_subset`: over a nonempty family, a law about each subject transfers to `T` if every account
-  includes `T`.
-* `collective_transfer_of_eq`: over a nonempty family, a law about the set of subjects transfers to `T` if every
-  account has exactly `T`; the law and its conclusion are then equivalent (`collective_law_iff_conclusion`).
-  Inclusion of `T` is not enough (`Examples.Collective.inclusion_fails`).
 -/
 
 namespace Cascade.Reference.Bearing
 open Cascade.Answer
 
-variable {Ω W C A : Type}
+variable {Ω W C : Type*}
 
-theorem member_law_worldfree (F : Set Ω) (subj : Ω → Set C) (q : C → A) (L : A → Prop)
-    (h : ∀ ω ∈ F, ∀ b ∈ subj ω, L (q b)) : ∀ b, (∃ ω ∈ F, b ∈ subj ω) → L (q b) :=
-  fun b ⟨ω, hω, hb⟩ => h ω hω b hb
+theorem law_transfer_iff (F : Set Ω) (world : Ω → W) (subj : Ω → Set C) (T : Set C) :
+    (∀ Q : W → C → Prop, (∀ ω ∈ F, ∀ b ∈ subj ω, Q (world ω) b) → ∀ ω ∈ F, ∀ b ∈ T, Q (world ω) b) ↔
+      ∀ ω ∈ F, ∀ b ∈ T, ∃ ω' ∈ F, world ω' = world ω ∧ b ∈ subj ω' :=
+  ⟨fun h => h (fun w b => ∃ ω' ∈ F, world ω' = w ∧ b ∈ subj ω') fun ω hω _ hb => ⟨ω, hω, rfl, hb⟩,
+    fun h Q hQ ω hω b hb => by obtain ⟨ω', h', e, hb'⟩ := h ω hω b hb; exact e ▸ hQ ω' h' b hb'⟩
 
-theorem member_transfer_of_subset (F : Set Ω) (hne : F.Nonempty) (world : Ω → W) (subj : Ω → Set C)
-    (Q : W → C → A) (L : A → Prop) (T : Set C) (hT : ∀ ω ∈ F, T ⊆ subj ω)
-    (h : ∀ ω ∈ F, ∀ b ∈ subj ω, L (Q (world ω) b)) :
-    Field.Determined F (fun ω => ∀ b ∈ T, L (Q (world ω) b)) True :=
-  ⟨hne, fun ω hω => eq_true fun b hb => h ω hω b (hT ω hω hb)⟩
-
-theorem collective_transfer_of_eq (F : Set Ω) (hne : F.Nonempty) (world : Ω → W) (subj : Ω → Set C)
-    (Qc : W → Set C → A) (L : A → Prop) (T : Set C) (hT : ∀ ω ∈ F, subj ω = T)
-    (h : ∀ ω ∈ F, L (Qc (world ω) (subj ω))) :
-    Field.Determined F (fun ω => L (Qc (world ω) T)) True :=
-  ⟨hne, fun ω hω => eq_true (hT ω hω ▸ h ω hω)⟩
-
-theorem collective_law_iff_conclusion (F : Set Ω) (world : Ω → W) (subj : Ω → Set C)
-    (Qc : W → Set C → A) (L : A → Prop) (T : Set C) (hT : ∀ ω ∈ F, subj ω = T) :
-    (∀ ω ∈ F, L (Qc (world ω) (subj ω))) ↔ ∀ ω ∈ F, L (Qc (world ω) T) :=
-  forall₂_congr fun ω hω => by rw [hT ω hω]
+theorem collective_transfer_iff (F : Set Ω) (world : Ω → W) (subj : Ω → Set C) (T : Set C) :
+    (∀ Q : W → Set C → Prop, (∀ ω ∈ F, Q (world ω) (subj ω)) → ∀ ω ∈ F, Q (world ω) T) ↔
+      ∀ ω ∈ F, ∃ ω' ∈ F, world ω' = world ω ∧ subj ω' = T := by
+  simpa [eq_comm] using law_transfer_iff F world (fun ω => {subj ω}) {T}
 
 /-! ## An attribute that depends on the situation -/
 

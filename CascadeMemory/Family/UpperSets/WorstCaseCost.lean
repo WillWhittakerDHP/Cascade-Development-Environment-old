@@ -31,19 +31,14 @@ namespace Cascade.Family.UpperSets
 open Boundary Settling Settling.BlockSensitivity Finset
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
-theorem settleable_add_card {X Y : Type} {R : Set X → Y → Prop} {m : ℕ} (D : Finset X) : ∀ {Γ : Set (Set X)},
-    (∀ Γ' ⊆ Γ, (∀ K ∈ D, ∀ U ∈ Γ', K ∈ U → ∀ V ∈ Γ', K ∈ V) → Settleable R (fun K U => K ∈ U) Set.univ m Γ') →
-      Settleable R (fun K U => K ∈ U) Set.univ (m + #D) Γ := by
-  classical
-  induction D using Finset.induction_on with
-  | empty => exact fun h => h _ subset_rfl (by simp)
-  | insert K D hK ih =>
-    intro Γ h
-    rw [card_insert_of_notMem hK, ← add_assoc, settleable_succ_iff]
-    refine .inr ⟨K, trivial, fun o => ih fun Γ' hΓ hD => h Γ' (fun U hU => (hΓ hU).1) fun L hL U hU hLU V hV => ?_⟩
-    obtain rfl | hL := mem_insert.1 hL
-    · exact ((hΓ hU).2.trans (hΓ hV).2.symm).mp hLU
-    · exact hD L hL U hU hLU V hV
+theorem settleable_add_card {X Y : Type} {R : Set X → Y → Prop} {m : ℕ} (D : Finset X) {Γ : Set (Set X)}
+    (h : ∀ Γ' ⊆ Γ, (∀ K ∈ D, ∀ U ∈ Γ', K ∈ U → ∀ V ∈ Γ', K ∈ V) → Settleable R (fun K U => K ∈ U) Set.univ m Γ') :
+    Settleable R (fun K U => K ∈ U) Set.univ (m + #D) Γ := by
+  rw [← Finset.length_toList]
+  exact settleable_add (Q := fun U (V : Set X) => ∀ K ∈ D, (K ∈ U) = (K ∈ V))
+    (FreeAccess.settleable_readAll _ _ _ D.toList (by simp) Γ fun U _ =>
+      ⟨U, fun _ _ h K hK => h K (by simpa using hK)⟩) fun V => h _ (Set.sep_subset ..)
+        fun K hK U hU hKU W hW => (hW.2 K hK).mpr ((hU.2 K hK).mp hKU)
 
 variable {α : Type} [Fintype α]
 

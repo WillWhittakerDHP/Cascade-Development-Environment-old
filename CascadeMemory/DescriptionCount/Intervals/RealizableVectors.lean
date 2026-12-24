@@ -14,7 +14,8 @@ import Cascade.DescriptionCount.Examples
   closed under mixing, hence flip-connected; `possibleCount_ordConnected_of_free` is the gap-free part of
   `possibleCount_interval`, without the global guard or acyclicity.
 * `Examples.CoupledDescriptions.realizable_coupled`: for `Icoupled` and `inGas` the realizable set is exactly `{00,
-  11}`; `Examples.CoupledDescriptions.coupled_not_flipConnected`: it is not flip-connected.
+  11}`; `Examples.CoupledDescriptions.coupled_not_flipConnected`: it is not flip-connected, so not closed under mixing
+  (`Examples.CoupledDescriptions.coupled_not_graftClosed`).
 * `Examples.CoupledDescriptions.interval_overstates_one_description`: under a constraint `intervalCounts`, which reads
   the candidate lists, can list a count that is not possible, even for a single description.
 -/
@@ -211,6 +212,9 @@ theorem realizable_coupled :
     · obtain ⟨u, hu, e⟩ := (possibleCount_iff_mem_image _ _ 2).mp possible2
       have := hw2 u e
       rw [← this]; exact hu
+
+theorem coupled_not_graftClosed : ¬ GraftClosed (realizable Icoupled inGas) := fun h =>
+  coupled_not_flipConnected (flipConnected_of_mixClosed _ h)
 
 end Examples.CoupledDescriptions
 

@@ -14,7 +14,7 @@ possible answers are `yes` and `no`.
   outcome (`witness_b`).
 * `obsHum` has outcomes that overlap.  Some outcome leaves two answers, although the selection `humSel` resolves the
   question where the schema predicts an outcome (`witness_c`); so "every selection" cannot be weakened to "some
-  selection" in `Rel.allResolve_iff_selections` (`exists_selection_not_enough`).
+  selection" in `Rel.allResolve_iff_selections`.
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge.Examples.SeparatingWitnesses
@@ -124,11 +124,5 @@ theorem witness_c :
   rw [answer_qE (ref0 hW), answer_qE (ref0 hW')]
   unfold humSel at he
   by_cases h1 : W.val 0 0 = true <;> by_cases h2 : W'.val 0 0 = true <;> simp_all
-
-theorem exists_selection_not_enough :
-    ¬ ((∃ obs, Bridge.Selection Ifan obsHum obs ∧
-          Resolves (Bridge.PredDom Ifan obsHum) obs (answerOf Ifan qE)) →
-        ∀ o a a', Inquiry.Field Ifan qE obsHum a o → Inquiry.Field Ifan qE obsHum a' o → a = a') :=
-  fun h => witness_c.2.1 (h ⟨humSel, witness_c.2.2⟩)
 
 end Cascade.Inquiry.Schema.Bridge.Examples.SeparatingWitnesses

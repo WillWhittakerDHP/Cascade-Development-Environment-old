@@ -9,7 +9,6 @@ import CascadeMemory.Agreement.Rejoining.Reconstruction
 
 open Cascade.Form.Glue.Windows.JoinDependency (res)
 
-
 /-!
 # When views of a subject determine every attribution
 
@@ -24,13 +23,14 @@ condition is one that need not be a restriction.
   of them is to all constituents; `Examples.Flat.factors_not_isolating`: a view that factors through a restriction
   omitting a constituent isolates no condition.
 * `intended_separate`: the questions "is the subject in condition `k`?", one for each `k`, determine every attribution.
-  With three conditions none of them is injective (`Examples.ThreeParts.no_view_injective`).
+  With three conditions or more none of them is injective (`intended_not_injective`).
+* `separates_of_factor`: if views that separate within `S'` factor on `S ⊆ S'` through views `w`, then `w` separate
+  within `S`.
 * `Examples.Coupled.separates`: under a law that makes two constituents agree, the restriction to one of them
   determines every admitted attribution.
 * `separates_card`: finitely many views that separate within a finite `S` have at least `|S|` local values in all.
   Boolean views are at least `|S|` in number once `S` has three elements (`bool_separates_card`), while one is enough
-  for two (`bool_two_points_one_view`).  With three conditions or more no question "is the subject in condition `k`?" is
-  injective (`intended_not_injective`).
+  for two (`bool_two_points_one_view`).
 -/
 
 set_option autoImplicit false
@@ -81,6 +81,14 @@ theorem separates_iff_isolating (S : Set W) (v : ∀ i, W → L i) :
       rwa [hiso y (hG' hy) hyx] at hy
     exact Set.Subset.antisymm (key G G' hG hG' hp) (key G' G hG' hG hp.symm)
 
+theorem separates_of_factor {κ : Type} {M : κ → Type} {S S' : Set W} (hS : S ⊆ S') {v : ∀ i, W → L i}
+    {w : ∀ k, W → M k} (σ : ι → κ) (f : ∀ i, M (σ i) → L i) (hf : ∀ i, ∀ x ∈ S, v i x = f i (w (σ i) x))
+    (h : Separates S' v) : Separates S w := by
+  rw [separates_iff_isolating] at h ⊢
+  intro x hx
+  obtain ⟨i, hi⟩ := h x (hS hx)
+  exact ⟨σ i, fun y hy e => hi y (hS hy) (by rw [hf i y hy, hf i x hx, e])⟩
+
 theorem intended_separate [DecidableEq W] (S : Set W) :
     Separates S (fun (k : W) (w : W) => decide (w = k)) := by
   rw [separates_iff_isolating]
@@ -92,7 +100,6 @@ theorem intended_separate [DecidableEq W] (S : Set W) :
 namespace Examples.Flat
 
 variable {P : Type} {V : P → Type}
-
 
 theorem res_isolates_iff [∀ p, Nontrivial (V p)] (U : Set P) (g : ∀ p, V p) :
     (∀ g' : ∀ p, V p, res U g' = res U g → g' = g) ↔ ∀ p, p ∈ U := by
@@ -129,23 +136,6 @@ theorem factors_not_isolating [∀ p, Nontrivial (V p)] {Lv : Type} (U : Set P) 
   exact hp this
 
 end Examples.Flat
-
-/-! ## Three conditions, three Boolean readings, no injective view -/
-
-namespace Examples.ThreeParts
-
-/-- "Is the subject in condition `k`?" -/
-def intended (k w : Fin 3) : Bool := decide (w = k)
-
-theorem no_view_injective : ∀ k, ¬ Function.Injective (intended k) := by
-  intro k hk
-  fin_cases k <;> [exact absurd (hk (a₁ := 1) (a₂ := 2) (by decide)) (by decide);
-    exact absurd (hk (a₁ := 0) (a₂ := 2) (by decide)) (by decide);
-    exact absurd (hk (a₁ := 0) (a₂ := 1) (by decide)) (by decide)]
-
-theorem separates : Separates Set.univ intended := intended_separate Set.univ
-
-end Examples.ThreeParts
 
 /-! ## A law that makes a proper part sufficient -/
 

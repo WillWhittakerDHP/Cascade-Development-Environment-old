@@ -9,7 +9,8 @@ import Cascade.Answer.Readings
 # Fields at a fixed image, point evidences, hitting families
 
 The fields attained by the subfamilies of `D` with one given view image `S` are the hitting family of the fibre system
-over `S` (`attainable_eq_hitting`).  For `S ⊆ α '' D`, uniqueness at `S` asks that every answer over `S` be pinned on
+over `S` (`attainable_eq_hitting`); so are the possible updated fields, with the fibre system of the update
+(`updated_eq_hitting`).  For `S ⊆ α '' D`, uniqueness at `S` asks that every answer over `S` be pinned on
 *some* fibre over `S` (`uniqueAt_iff_pinned`).  Resolving on the situations over `S` asks that it be pinned on *its
 own* fibre (`resolves_sat_iff_own`), and this is uniqueness at every sub-image of `S` (`resolves_sat_iff_uniqueAt_sub`),
 which uniqueness at `S` does not give (`uniqueAt_not_sub`) unless some subfamily with image `S` has at most one answer
@@ -349,8 +350,16 @@ theorem gFibres_wf (hS : S ⊆ α '' D) :
   · rintro _ ⟨m, ⟨hm, rfl⟩, rfl⟩; exact ⟨m, ⟨hm, hw.1, hw.2 m hm rfl⟩, rfl⟩
   · obtain ⟨m, hm, hmw⟩ := hS hw.1; exact ⟨q m, m, ⟨hm, hmw⟩, rfl⟩
 
-theorem updated_eq_hitting (hS : S ⊆ α '' D) :
+theorem updated_eq_hitting :
     updated D α e q S = hitting (gFibres D α e q S) (gAmb D α e q S) := by
+  by_cases hS : S ⊆ α '' D
+  swap
+  · obtain ⟨w, hw, hn⟩ := Set.not_subset.1 hS
+    refine Set.ext fun F => iff_of_false ?_ ?_
+    · rintro ⟨Γ, hΓ, rfl, -⟩; exact hn (Set.image_mono hΓ hw)
+    · rintro ⟨-, h⟩
+      obtain ⟨_, ⟨m, ⟨hm, rfl⟩, -⟩, -⟩ := h _ ⟨w, ⟨hw, fun m hm h => (hn ⟨m, hm, h⟩).elim⟩, rfl⟩
+      exact hn ⟨m, hm, rfl⟩
   ext F
   show (∃ Γ ⊆ D, α '' Γ = S ∧ Field (restrict Γ e) q = F) ↔ _
   rw [FibreConstancy.Limits.updated_fields_general hS]
@@ -366,12 +375,12 @@ theorem updated_eq_hitting (hS : S ⊆ α '' D) :
 theorem updated_interval_iff (hS : S ⊆ α '' D) :
     (∃ L, updated D α e q S = Set.Icc L (gAmb D α e q S)) ↔
       forced (gFibres D α e q S) ∈ blocker (gFibres D α e q S) := by
-  rw [updated_eq_hitting hS]; exact hitting_interval_iff (gFibres_wf hS)
+  rw [updated_eq_hitting]; exact hitting_interval_iff (gFibres_wf hS)
 
 theorem updated_eq_Icc_forced (hS : S ⊆ α '' D)
     (hf : forced (gFibres D α e q S) ∈ blocker (gFibres D α e q S)) :
     updated D α e q S = Set.Icc (forced (gFibres D α e q S)) (gAmb D α e q S) := by
-  rw [updated_eq_hitting hS]; exact hitting_eq_Icc_forced (gFibres_wf hS) hf
+  rw [updated_eq_hitting]; exact hitting_eq_Icc_forced (gFibres_wf hS) hf
 
 theorem fibreField_of_suff {q' : V → A} (hq : SuffOn D q α q') {w : V} (hw : w ∈ α '' D) :
     fibreField D α q w = {q' w} :=

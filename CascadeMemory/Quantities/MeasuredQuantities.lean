@@ -21,8 +21,7 @@ its value is not a function of the difference (`value_fourth_not_factor`).  With
 
 **Readouts.**  A writer node with source conductance `gs` to a reference `R` and sink `G1` is joined by conductance `g`
 to a reader node with sink `G2`.  If `gs` and `g + G2` are positive and `R ≠ 0`, the balanced solution agrees with the
-readout value at the writer iff `g * G2 = 0` (`readout_exact_iff`).  In `recorded_instance` the writer stands at `75/19`
-in the balanced solution and at `5` when it is solved as if the reader were absent.
+readout value at the writer iff `g * G2 = 0` (`readout_exact_iff`).
 -/
 
 namespace Cascade.Quantities
@@ -69,21 +68,7 @@ section Fourth
 variable {K : Type} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
 theorem sign_fourth_factors {a b : K} (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 < a ^ 4 - b ^ 4 ↔ 0 < a - b := by
-  have hfac : a ^ 4 - b ^ 4 = (a - b) * ((a + b) * (a ^ 2 + b ^ 2)) := by ring
-  constructor
-  · intro h
-    by_contra hle
-    have hle' : a - b ≤ 0 := not_lt.1 hle
-    have hnn : 0 ≤ (a + b) * (a ^ 2 + b ^ 2) := mul_nonneg (add_nonneg ha hb) (by positivity)
-    have : (a - b) * ((a + b) * (a ^ 2 + b ^ 2)) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hle' hnn
-    rw [hfac] at h
-    exact absurd h (not_lt.2 this)
-  · intro h
-    have hapos : 0 < a := by linarith
-    have hpos : 0 < (a + b) * (a ^ 2 + b ^ 2) :=
-      mul_pos (by linarith) (by positivity)
-    rw [hfac]
-    exact mul_pos h hpos
+  rw [sub_pos, sub_pos, pow_lt_pow_iff_left₀ hb ha (by decide)]
 
 theorem value_fourth_not_factor :
     ((2 : K) - 1 = 3 - 2) ∧ ((2 : K) ^ 4 - 1 ^ 4 ≠ 3 ^ 4 - 2 ^ 4) := by
@@ -145,10 +130,6 @@ theorem readout_exact_iff {gs G1 g G2 R T1 T2 : K} (hgs : 0 < gs) (hsum : 0 < g 
       · exact absurd h (ne_of_gt hsum)
       · exact h
     linarith
-
-theorem recorded_instance :
-    Balanced (1 : K) 2 1 4 15 (75 / 19) (15 / 19) ∧ ReadoutWriter (1 : K) 2 15 5 ∧ (75 / 19 : K) ≠ 5 := by
-  refine ⟨⟨by norm_num, by norm_num⟩, by unfold ReadoutWriter; norm_num, by norm_num⟩
 
 end Readout
 

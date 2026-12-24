@@ -6,6 +6,8 @@ import CascadeMemory.Organization.Guarantees.Diagnosis
 * Adding a duty leaves the compliant admissible histories unchanged iff they all meet it already
   (`addConstituent_same_iff`).
 * A failing history can breach a duty while the guarantee fails too (`pump_breached_failure_with_org_failure`).
+* Duties that no admitted history meets together guarantee every success set (`pumpDuty3_infeasible`,
+  `pumpDuty3_vacuous_guarantee`).
 * A choosing set gives a row cover with at most as many rectangles (`rowCover_of_choosing`), the converse of
   `choosing_of_rowCover`.  If some row has no success, `chooseNum` can be `sInf ∅ = 0` (`chooseNum_junk`).
 -/
@@ -26,14 +28,6 @@ theorem addConstituent_same_iff {H ι : Type*} (Γ : Set H) (P : ι → Set H) (
     constructor
     · rintro ⟨h1, h2, -⟩; exact ⟨h1, h2⟩
     · intro hx; exact ⟨hx.1, hx.2, h hx⟩
-
-theorem compliant_redivision {H ι κ : Type*} (Γ : Set H) (P : ι → Set H) (Q : κ → Set H)
-    (hPQ : Γ ∩ (⋂ i, P i) = Γ ∩ (⋂ j, Q j)) {h : H} (hΓ : h ∈ Γ) :
-    breaches P h = ∅ ↔ breaches Q h = ∅ := by
-  rw [breaches_eq_empty_iff, breaches_eq_empty_iff]
-  constructor
-  · intro hp; exact ((hPQ ▸ (⟨hΓ, hp⟩ : h ∈ Γ ∩ ⋂ i, P i)) : h ∈ Γ ∩ ⋂ j, Q j).2
-  · intro hq; exact ((hPQ.symm ▸ (⟨hΓ, hq⟩ : h ∈ Γ ∩ ⋂ j, Q j)) : h ∈ Γ ∩ ⋂ i, P i).2
 
 /-! ## A failure with a breach where the guarantee fails too
 
@@ -57,7 +51,7 @@ theorem pump_breached_failure_with_org_failure :
 /-! ## An unsatisfiable third duty
 
 With the duty that the rates agree added to the inlet and outlet duties, no admitted history is compliant, so the
-guarantee holds vacuously for every success set and every admitted history has a breach. -/
+guarantee holds vacuously for every success set. -/
 
 inductive Station3 | inlet | outlet | link
 
@@ -78,13 +72,6 @@ theorem pumpDuty3_infeasible : pumpΓ ∩ (⋂ i, pumpDuty3 i) = ∅ := by
 theorem pumpDuty3_vacuous_guarantee (W : Set (ℤ × ℤ)) :
     pumpΓ ∩ (⋂ i, pumpDuty3 i) ⊆ W := by
   rw [pumpDuty3_infeasible]; exact empty_subset W
-
-theorem pumpDuty3_every_history_breached :
-    ∀ h ∈ pumpΓ, breaches pumpDuty3 h ≠ ∅ := by
-  intro h hΓ hF
-  have hm : h ∈ pumpΓ ∩ (⋂ i, pumpDuty3 i) := ⟨hΓ, breaches_eq_empty_iff.1 hF⟩
-  rw [pumpDuty3_infeasible] at hm
-  exact hm
 
 /-! ## Row covers
 

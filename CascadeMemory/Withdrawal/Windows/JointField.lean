@@ -10,9 +10,10 @@ import Mathlib.Tactic.DeriveFintype
 # The relation at a cut, and windows that are withdrawn
 
 **A cut.**  Two sides are joined where their interface values agree.  The field of the joined pairs is the composite of
-the two relations between interface values and readings (`field_eq_comp`).  If every interface value is carried by some
-right point, two left sides give the same field against every right side iff these relations are equal
-(`fields_eq_iff_rel_eq`; right sides of one point are enough, `fields_singleton_eq_iff_rel_eq`).  When the right points
+the two relations between interface values and readings (`field_eq_comp`).  Two left sides give the same field against
+every right side iff these relations agree at the interface values that some right point carries
+(`fields_eq_iff_on_range`; right sides of one point are enough, `fields_singleton_eq_iff_on_range`), and so, if every
+interface value is carried, iff they are equal (`fields_eq_iff_rel_eq`).  When the right points
 are all pairs of an interface value and a reading, this needs at least one right reading
 (`fields_eq_iff_rel_eq_canonical`, `fields_eq_without_right_points`).  The feasible interface values and the readings,
 each by themselves, do not determine the field (`coarseness`).
@@ -79,33 +80,30 @@ theorem mem_comp_rel_singleton (RL : Set (T × U)) (σR : R → T) (qR : R → V
   · rintro ⟨h, rfl⟩
     exact ⟨σR r, h, r, rfl, rfl⟩
 
-theorem fields_singleton_eq_iff_rel_eq (σL : L → T) (qL : L → U) (AL : Set L)
-    (σL' : L' → T) (qL' : L' → U) (AL' : Set L')
-    (σR : R → T) (qR : R → V) (hσR : Function.Surjective σR) :
-    (∀ r : R, field σL σR qL qR AL {r} = field σL' σR qL' qR AL' {r}) ↔
-      rel σL qL AL = rel σL' qL' AL' := by
-  constructor
-  · intro h
-    ext ⟨t, u⟩
-    obtain ⟨r, rfl⟩ := hσR t
-    have h1 := h r
-    rw [field_eq_comp, field_eq_comp] at h1
-    have h2 := congrArg (fun S => (u, qR r) ∈ S) h1
-    simp only [mem_comp_rel_singleton, and_true, eq_iff_iff] at h2
-    exact h2
-  · intro h r
-    rw [field_eq_comp, field_eq_comp, h]
+theorem fields_singleton_eq_iff_on_range {σL : L → T} {qL : L → U} {AL : Set L} {σL' : L' → T} {qL' : L' → U}
+    {AL' : Set L'} {σR : R → T} {qR : R → V} :
+    (∀ r, field σL σR qL qR AL {r} = field σL' σR qL' qR AL' {r}) ↔
+      ∀ r u, (σR r, u) ∈ rel σL qL AL ↔ (σR r, u) ∈ rel σL' qL' AL' := by
+  simp only [field_eq_comp, Set.ext_iff, Prod.forall, mem_comp_rel_singleton]
+  exact forall₂_congr fun r u => ⟨fun h => by simpa using h (qR r), fun h v => and_congr_left fun _ => h⟩
+
+theorem fields_eq_iff_on_range {σL : L → T} {qL : L → U} {AL : Set L} {σL' : L' → T} {qL' : L' → U}
+    {AL' : Set L'} {σR : R → T} {qR : R → V} :
+    (∀ AR, field σL σR qL qR AL AR = field σL' σR qL' qR AL' AR) ↔
+      ∀ r u, (σR r, u) ∈ rel σL qL AL ↔ (σR r, u) ∈ rel σL' qL' AL' := by
+  refine ⟨fun h => fields_singleton_eq_iff_on_range.1 fun r => h {r}, fun h AR => ?_⟩
+  rw [field_eq_comp, field_eq_comp]
+  ext ⟨u, v⟩
+  constructor <;> rintro ⟨_, hl, r, hr, e⟩ <;> obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 e
+  · exact ⟨_, (h r u).1 hl, r, hr, rfl⟩
+  · exact ⟨_, (h r u).2 hl, r, hr, rfl⟩
 
 theorem fields_eq_iff_rel_eq (σL : L → T) (qL : L → U) (AL : Set L)
     (σL' : L' → T) (qL' : L' → U) (AL' : Set L')
     (σR : R → T) (qR : R → V) (hσR : Function.Surjective σR) :
     (∀ AR : Set R, field σL σR qL qR AL AR = field σL' σR qL' qR AL' AR) ↔
       rel σL qL AL = rel σL' qL' AL' := by
-  constructor
-  · intro h
-    exact (fields_singleton_eq_iff_rel_eq σL qL AL σL' qL' AL' σR qR hσR).1 (fun r => h {r})
-  · intro h AR
-    rw [field_eq_comp, field_eq_comp, h]
+  rw [fields_eq_iff_on_range, Set.ext_iff, Prod.forall, hσR.forall]
 
 theorem fields_eq_iff_rel_eq_canonical [Nonempty V] (σL : L → T) (qL : L → U) (AL : Set L)
     (σL' : L' → T) (qL' : L' → U) (AL' : Set L') :
@@ -235,6 +233,23 @@ theorem extends_iff_hits (Γ : Set X) (π : ι → X → W) (E : ι → Set W) (
       rwa [excludes_iff_notMem_image_J, compl_compl]
     obtain ⟨i, hD, hDc⟩ := h Dᶜ hC
     exact hDc hD
+
+/-! ### Infinitely many windows -/
+
+theorem Limits.minimal_form_needs_finite :
+    let π : ℕ → ℕ → Bool := fun i x => decide (i ≤ x)
+    () ∉ (fun _ : ℕ => ()) '' J Set.univ π (fun _ => {true}) ∅ ∧
+      ∀ C, Minimal (Excludes Set.univ (fun i x => π i x ∈ ({true} : Set Bool)) (fun _ => ()) {()}) C →
+        ((∅ : Set ℕ) ∩ C).Nonempty := by
+  have e : (fun i x : ℕ => decide (i ≤ x) ∈ ({true} : Set Bool)) = Cascade.Support.Infinite.prem := by
+    funext i x; simp [Cascade.Support.Infinite.prem]
+  have u : ({()} : Set Unit) = Set.univ := by ext; simp
+  refine ⟨?_, fun C hC => ?_⟩
+  · rintro ⟨x, ⟨-, hx⟩, -⟩
+    exact absurd (hx (x + 1) (Set.notMem_empty _)) (by simp)
+  · rw [e, u] at hC
+    exact (Cascade.Support.Infinite.no_support C
+      ⟨Set.subset_univ _, hC.1, fun T hT h => hT.not_subset (hC.2 h hT.subset)⟩).elim
 
 end Withdraw
 

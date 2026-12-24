@@ -4,9 +4,9 @@ import Mathlib.Probability.ProbabilityMassFunction.Basic
 /-!
 # Least self-updating summaries, for exact answers and for laws of reports
 
-`refines_fut` with the summary `σ` itself as the question says that on a collection closed under the updates
-`fut σ U` is the least exact self-updating refinement of `σ`.  Without closure there may be none
-(`Repair.no_least`), even when `σ` answers every future question.
+`Retention.refines_futMap` with the summary `σ` itself as the question says that on a collection closed under the
+updates the map to all future values of `σ` is the least exact self-updating refinement of `σ`.  Without closure there
+may be none (`Repair.no_least`), even when `σ` answers every future question (`Repair.answers_not_self`).
 
 When reports are random, the map to the laws of all future reports is, on a collection closed under updates by
 reports of positive probability, the coarsest summary that gives the law of the next report and updates itself on
@@ -29,9 +29,10 @@ def q : Fin 7 → Bool := ![true, true, false, false, false, false, false]
 /-- The summary: it merges `0` with `1` and `2` with `3`. -/
 def σ : Fin 7 → Fin 5 := ![0, 0, 1, 1, 2, 3, 4]
 
-theorem answers_not_self : Resolves Set.univ σ (fut q U) ∧ ¬ Resolves Set.univ σ (σ ∘ U ()) := by
-  refine ⟨fun m _ m' _ e => refines_fut (𝓕 := Set.univ) (σ := q) (fun _ _ _ => trivial) (fun _ _ _ _ h => h) ?_
-    m trivial m' trivial ?_, fun h => absurd (h 0 trivial 1 trivial rfl) (by decide)⟩
+theorem answers_not_self :
+    Resolves Set.univ σ (Retention.futMap (fun m o => U o m) q Set.univ) ∧ ¬ Resolves Set.univ σ (σ ∘ U ()) := by
+  refine ⟨fun m _ m' _ e => Retention.refines_futMap (Γ := Set.univ) (σ := q) (fun _ _ _ _ => trivial)
+    (fun _ _ _ _ h => h) ?_ m trivial m' trivial ?_, fun h => absurd (h 0 trivial 1 trivial rfl) (by decide)⟩
   · unfold Resolves; decide
   · revert m m'; decide
 

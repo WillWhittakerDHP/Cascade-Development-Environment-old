@@ -11,7 +11,7 @@ unary-conjunctive (conjunctive along the singleton blocking `id`) iff it `Splits
   `Splits id` set iff it is a signed coordinate permutation, `e x i = xor (x (σ⁻¹ i)) (b i)`.
   A preserving `e` sends each facet `{x | x i = c}` onto a facet (`image_facet`), and its inverse also preserves
   (`preserves_symm`).
-* `Examples.Xor.not_preserves`, `Examples.Xor.not_signedPerm`: the recoding `(x₀, x₁) ↦ (x₀ xor x₁, x₁)` sends the
+* `Examples.Xor.not_preserves`: the recoding `(x₀, x₁) ↦ (x₀ xor x₁, x₁)` sends the
   splitting set `{x₀ = false}` to the non-splitting set `{x₀ = x₁}`; it is therefore not a signed
   coordinate permutation.  `Recoding.XorRecoding.φ` is the same recoding on `Bool × Bool`.
 -/
@@ -107,10 +107,6 @@ theorem not_preserves : ¬ Preserves e := by
   simp [e, f, hx] at h0 h1
   rw [h1] at h0
   exact Bool.noConfusion h0
-
-theorem not_signedPerm :
-    ¬ ∃ σ : Equiv.Perm (Fin 2), ∃ b : Fin 2 → Bool, ∀ x i, e x i = xor (x (σ⁻¹ i)) (b i) :=
-  fun h => not_preserves ((preserves_iff_signedPerm e).2 h)
 
 end Examples.Xor
 

@@ -3,9 +3,10 @@ import CascadeMemory.Inquiry.Revision.Justification
 /-!
 # Derivation is neither sound nor complete for the contents, and minimal environments can fail to exist
 
-In an example with three nodes, a justification adds a constraint that its antecedent does not imply, and the content
-of another node holds in every case left although no justification derives that node
-(`derivation_unsound_incomplete`).
+What the justifications derive leaves the family of cases of every environment unchanged exactly when each
+justification is sound at the cases of the base (`derivation_preserves_families_iff`).  In an example with three nodes,
+a justification adds a constraint that its antecedent does not imply, and the content of another node holds in every
+case left although no justification derives that node (`derivation_unsound_incomplete`).
 
 A justification may have infinitely many antecedents, and a node infinitely many justifications.  When a node is
 justified by each tail of the natural numbers, every environment of numbers that derives it is infinite and properly
@@ -15,6 +16,23 @@ contains another that does, so none is minimal (`no_minimal_environment`).
 set_option autoImplicit false
 
 namespace Cascade.Inquiry.Revision.Justification
+
+theorem derivation_preserves_families_iff {M Tok : Type} (J : JInquiry M Tok) :
+    (∀ E, fam J E = Support.fam J.base J.content E) ↔
+      ∀ t A, A ∈ J.just t → ∀ m ∈ J.base, (∀ s ∈ A, J.content s m) → J.content t m := by
+  constructor
+  · intro h t A hA m hm hante
+    have hfamily : m ∈ fam J A := (h A).symm ▸ And.intro hm hante
+    exact hfamily.2 t (.derived hA (fun _ hs => .asserted hs))
+  · intro sound E
+    apply Set.Subset.antisymm
+    · intro m hm
+      exact ⟨hm.1, fun t ht => hm.2 t (.asserted ht)⟩
+    · intro m hm
+      refine ⟨hm.1, fun t ht => ?_⟩
+      induction ht with
+      | asserted hmem => exact hm.2 _ hmem
+      | derived hA _ ih => exact sound _ _ hA m hm.1 ih
 
 theorem derivation_unsound_incomplete :
     let J : JInquiry Bool (Fin 3) := ⟨.univ, fun t m => t ≠ 0 → m = true, fun t => {A | t = 1 ∧ A = {0}}⟩

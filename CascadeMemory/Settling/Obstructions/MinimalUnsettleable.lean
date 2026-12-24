@@ -25,12 +25,7 @@ theorem minimal_not_settleable_iff {X Y ι O : Type} [Nonempty Y] {R : X → Y �
     (hn : A.card ≤ n) (Δ : Set X) :
     Minimal (fun S => ¬ Settleable R t ↑A n S) Δ ↔ Minimal (IsAObstruction R t ↑A) Δ := by
   have h (Γ : Set X) : ¬ Settleable R t ↑A n Γ ↔ ∃ S ⊆ Γ, IsAObstruction R t ↑A S := by
-    refine ⟨fun h => ?_, fun ⟨S, hS, ho⟩ => ho.not_settleable hS n⟩
-    by_contra! hc
-    obtain ⟨m, hm⟩ := (settleable_iff_no_obstruction R t A Γ).2 fun S hS hne hs => by_contra fun hr =>
-        hc S hS ⟨hne, hs, hr⟩
-    exact h (settleable_mono R t subset_rfl hn subset_rfl
-      (FreeAccess.settleable_of_pointSettleable R t A m Γ (settleable_pointSettleable R t _ m Γ hm)))
+    rw [settleable_iff_of_card_le hn]; simp [IsAObstruction]
   constructor
   · rintro ⟨hΔ, hm⟩
     obtain ⟨S, hS, ho⟩ := (h Δ).1 hΔ

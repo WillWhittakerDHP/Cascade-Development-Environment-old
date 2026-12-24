@@ -8,7 +8,8 @@ For operations that cannot always be performed, agreement after every word that 
 fixed point of one step of refinement (`agreeWhereDefined_eq_gfp`).  When some report exists, a summary answers every
 word its state can perform exactly when its kernel lies below that agreement (`partial_summary_iff`).  The step for a
 union of repertoires is the meet of the two steps (`partialStep_union`), and one repertoire suffices when the other
-commutes with it and acts through the report (`agreeWhereDefined_union_of_commute`).
+commutes with it and acts through the report (`agreeWhereDefined_union_of_commute`; for operations that can always be
+performed, `fut_union_of_commute`).
 
 In the example of `agreeWhereDefined_not_trans` two exact summaries, one merging `0` with `1` and the other `1` with
 `2`, update themselves wherever the operation can be performed, and no exact summary is coarser than both
@@ -18,6 +19,8 @@ In the example of `agreeWhereDefined_not_trans` two exact summaries, one merging
 set_option autoImplicit false
 
 namespace Cascade.Observation.Retention
+
+open Withdrawal.Ledgers.EntryLedger (Fut)
 
 variable {S Op O : Type} (act : S → Op → Option S) (obs : S → O)
 
@@ -87,6 +90,13 @@ theorem agreeWhereDefined_union_of_commute {Ω₁ Ω₂ : Set Op}
   obtain ⟨u, hu, hz⟩ := move ho w hw x t ht z hz
   obtain ⟨u', hu', hz'⟩ := move ho w hw y t' ht' z' hz'
   exact hk o ho u u' (hxy w hw u hu u' hu') z hz z' hz'
+
+theorem fut_union_of_commute {act : S → Op → S} {Ω₁ Ω₂ : Set Op}
+    (hc : ∀ a ∈ Ω₁, ∀ b ∈ Ω₂, ∀ x, act (act x a) b = act (act x b) a)
+    (hk : ∀ b ∈ Ω₂, ∀ x y, obs x = obs y → obs (act x b) = obs (act y b))
+    {s s' : S} (h : Fut act obs Ω₁ s s') : Fut act obs (Ω₁ ∪ Ω₂) s s' := by
+  rw [← agreeWhereDefined_some] at h ⊢
+  exact agreeWhereDefined_union_of_commute (by simpa using hc) (by simpa using hk) h
 
 theorem no_coarsest_partial_summary :
     let act := fun (s : Fin 5) (_ : Unit) => (![some 3, none, some 4, none, none] s : Option (Fin 5))

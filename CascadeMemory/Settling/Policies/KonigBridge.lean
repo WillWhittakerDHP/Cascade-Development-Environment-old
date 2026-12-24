@@ -14,8 +14,9 @@ A policy reads the record of outcomes so far and either asks a test `t : ι → 
 * `settleable_of_closed`: hence, with finitely many outcomes and `Y` nonempty, a policy closed on `Γ` that settles
   `Γ` eventually makes `Γ` settleable within some `K`.
 * `closedOn_of_closedLitOn`: the stage-by-stage form `ClosedLitOn` implies `ClosedOn`.
-* For the drawers, `search` is not closed on `W` (`search_not_closed_W`); it is closed on all the cases
-  (`search_closed_univ`), which it does not settle eventually (`search_not_settles_univ`).
+* For the drawers, `search` is not closed on `W` (`search_not_closed_W`), and so has no uniform bound there; it is
+  closed on all the cases (`search_closed_univ`), which it does not settle eventually
+  (`Drawers.no_policy_settles_unwarranted`).
 -/
 
 namespace Cascade.Settling.Policies.Closure
@@ -222,19 +223,6 @@ theorem allMiss_not_realized_W : ¬ ∃ c ∈ W, ∀ k, run Drawers.t search c k
 theorem search_not_closed_W : ¬ ClosedOn Drawers.t search W := fun hcl =>
   allMiss_not_realized_W (hcl _ isBranch_allMiss_W)
 
-/-- `search_not_closed_W` also follows from `settleable_of_closed`, since `search` settles `W` eventually and no
-well-founded strategy settles `W`. -/
-example : ¬ ClosedOn Drawers.t search W := fun hcl => by
-  obtain ⟨K, -, hK⟩ := settleable_of_closed (A := Set.univ) (fun _ _ _ => trivial)
-    Drawers.search_settles_eventually hcl
-  exact Drawers.not_settleable_warranted Set.univ K hK
-
-theorem search_no_uniform_bound_W : ¬ ∃ K, ∀ c ∈ W, Stopped Drawers.t search c K := by
-  rintro ⟨K, hK⟩
-  exact Drawers.not_settleable_warranted Set.univ K
-    (settleable_of_uniform_bound (fun _ _ _ => trivial)
-      Drawers.search_settles_eventually hK)
-
 theorem run_search_none : ∀ k, run Drawers.t search none k = List.replicate k false
   | 0 => rfl
   | k + 1 => by
@@ -274,10 +262,6 @@ theorem search_closed_univ : ClosedOn Drawers.t search Set.univ := by
   intro htrue
   apply hns (decide (Even ((h k).length - 1)))
   rw [← hck]; simp [search, htrue]
-
-theorem search_not_settles_univ :
-    ¬ SettlesEventually Drawers.R Drawers.t search Set.univ := by
-  exact Drawers.no_policy_settles_unwarranted search
 
 end Examples.Drawers
 

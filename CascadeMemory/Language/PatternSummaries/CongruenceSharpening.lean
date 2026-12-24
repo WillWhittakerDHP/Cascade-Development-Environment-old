@@ -8,9 +8,9 @@ import CascadeMemory.Language.PatternSummaries.DeletionQuotients
 * Positive co-occurrence `coDown` is a congruence for selection by `φ` iff `φ` is upward closed
   (`coDown_congr_sel_iff_upClosed`).
 * Agreement of `coDown`, or of `clip r` with `r ≥ 1`, after every deletion word holds iff `M = N`, the count of the
-  empty pattern included (`coDown_delWord_iff`, `clip_delWord_iff`), because `∅ ∈ coDown X ↔ X ≠ 0` and `clip r` sees
-  the support.  At `r = 0`, `clip r` is a congruence for deletion (`clip_zero_congr_del`).  Restricted to nonempty
-  conjunctions, co-occurrence after deletions fixes the counts of the nonempty patterns and no more
+  empty pattern included (`coDown_delWord_iff`, `clip_delWord_iff`), because both tell a single constituent from none
+  (`agree_delWord_iff`).  At `r = 0`, `clip r` is a congruence for deletion (`clip_zero_congr_del`).  Restricted to
+  nonempty conjunctions, co-occurrence after deletions fixes the counts of the nonempty patterns and no more
   (`coDownPos_delWord_iff`).
 * If every property of a nonempty conjunction but one is constant on each portion, the conjunction has a witness after
   coarsening iff it has one before (`coarse_conj_iff_of_homogeneous_but_one`).  For the empty conjunction this fails at
@@ -62,49 +62,15 @@ theorem coDown_congr_sel_iff_upClosed (φ : Finset F → Prop) [DecidablePred φ
     ext S
     rw [key, key, h]
 
-lemma empty_mem_coDown_iff (X : Multiset (Finset F)) : (∅ : Finset F) ∈ coDown X ↔ X ≠ 0 := by
-  rw [mem_coDown]
-  constructor
-  · rintro ⟨U, hU, _⟩ h0; rw [h0] at hU; simp at hU
-  · intro h
-    obtain ⟨U, hU⟩ := Multiset.exists_mem_of_ne_zero h
-    exact ⟨U, hU, Finset.empty_subset _⟩
-
-theorem nonempty_delWord_iff (M N : Multiset (Finset F)) :
-    (∀ w : List (Finset F), (delWord w M = 0 ↔ delWord w N = 0)) ↔ M = N := by
-  constructor
-  · intro h
-    have le_of : ∀ A B : Multiset (Finset F),
-        (∀ w : List (Finset F), (delWord w A = 0 ↔ delWord w B = 0)) → B ≤ A := by
-      intro A B hAB
-      have := (hAB A.toList).1 (by
-        rw [delWord_eq_sub, Multiset.coe_toList]; exact tsub_self A)
-      rw [delWord_eq_sub, Multiset.coe_toList] at this
-      exact tsub_eq_zero_iff_le.1 this
-    exact le_antisymm (le_of N M fun w => (h w).symm) (le_of M N h)
-  · rintro rfl w; rfl
-
 theorem coDown_delWord_iff (M N : Multiset (Finset F)) :
-    (∀ w : List (Finset F), coDown (delWord w M) = coDown (delWord w N)) ↔ M = N := by
-  constructor
-  · intro h
-    refine (nonempty_delWord_iff M N).1 fun w => ?_
-    have := congrArg (fun D => (∅ : Finset F) ∈ D) (h w)
-    simp only [empty_mem_coDown_iff] at this
-    exact not_iff_not.1 (Iff.of_eq this)
-  · rintro rfl w; rfl
+    (∀ w : List (Finset F), coDown (delWord w M) = coDown (delWord w N)) ↔ M = N :=
+  ⟨(agree_delWord_iff coDown).2 (fun T h => by simpa [mem_coDown] using Finset.ext_iff.1 h ∅) M N,
+    fun h _ => h ▸ rfl⟩
 
 theorem clip_delWord_iff (r : ℕ) (hr : 0 < r) (M N : Multiset (Finset F)) :
-    (∀ w : List (Finset F), clip r (delWord w M) = clip r (delWord w N)) ↔ M = N := by
-  constructor
-  · intro h
-    refine (supp_delWord_iff M N).1 fun w => ?_
-    ext T
-    have hT := congrFun (h w) T
-    simp only [clip] at hT
-    rw [Multiset.mem_toFinset, Multiset.mem_toFinset, ← Multiset.count_pos, ← Multiset.count_pos]
-    omega
-  · rintro rfl w; rfl
+    (∀ w : List (Finset F), clip r (delWord w M) = clip r (delWord w N)) ↔ M = N :=
+  ⟨(agree_delWord_iff (clip r)).2 (fun T h => by have := congrFun h T; simp [clip] at this; omega) M N,
+    fun h _ => h ▸ rfl⟩
 
 theorem coDownPos_delWord_iff (M N : Multiset (Finset F)) :
     (∀ (w : List (Finset F)) (S : Finset F), S.Nonempty →

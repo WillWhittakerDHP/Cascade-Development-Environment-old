@@ -327,8 +327,6 @@ def K : Coarsening Pf Pc := Coarsening.ofCheck id (by decide)
 
 theorem multiSection : MultiSection K (fun o => [o]) [9] := by decide
 
-theorem nine_points : Pf.isPoint 9 = true ∧ Pc.isPoint 9 = true := by decide
-
 theorem Pf_holder {o : Nat} (h : Pf.isHolder o = true) : o = 2 ∨ o = 9 := by
   have hm := Pf.mem_refs_of_isHolder h
   simpa [Pf] using hm
@@ -349,17 +347,6 @@ theorem no_section : Section K → False := by
     have := hall 2 (by decide) (by decide)
     rw [hs] at this
     exact absurd this (by decide)
-
-theorem jointConservative : JointConservative K := multiSection.jointConservative
-
-/-- A coarse completion that already uses the leaf `9`. -/
-def G9 : Comp := ⟨[9, 1], fun a => if a = 9 then some 9 else if a = 1 then some 2 else none, [(1, 9)]⟩
-
-theorem G9_completes : Pc.Completes G9 := (Pc.completesB_iff G9).1 (by decide)
-
-theorem G9_lift : Pf.Completes (MultiSection.lift Pf (fun o => [o]) [9] G9) ∧
-    Agree (routeObs Pc) (K.coarsen (MultiSection.lift Pf (fun o => [o]) [9] G9)) G9 :=
-  ⟨multiSection.lift_completes G9_completes, multiSection.lift_agree G9_completes⟩
 
 end SettledPoints
 

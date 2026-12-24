@@ -10,8 +10,6 @@ import Cascade.TreeFamily
 * `node_cut_image`: at a non-root node, the family `{s | T.Fits s}` itself is the join, over the value at the node, of
   the family of the node's subtree and that of the rest of the tree seen from the node.  So it amalgamates there
   (`amalg_own`, and `amalg_own_plain` in terms of assignments of `T`).
-* `sep_fits_peel`: the statement of `Tree.separator_fits`, one subtree at a time, with `iface_of_ins_ident` and
-  `ins_image_cut` and without the feasible values that `Tree.separator` computes (`Examples/RerootChecks.lean`).
 * `edge_cut_iff_node_cut`: an edge cut, with the parent's value on both sides, is a node cut.
 -/
 
@@ -242,58 +240,6 @@ theorem amalg_own_plain (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p
   refine ⟨s'', hs'', ?_, e2⟩
   rw [asgAt_rerootAsg p T u s'' hne hp hs'', asgAt_rerootAsg p T u s hne hp hs]
   exact congrArg some e1
-
-/-! ## The separator, by peeling subtrees through the interface-value form -/
-
-theorem one_edge (vals : List α) (c : α → α → Bool) (tv : List α) (tk : Forest α) (a : α) :
-    (∃ x, (⟨vals, .cons c tv tk .nil⟩ : Tree α).Fits x ∧ x.1 = a) ↔
-      a ∈ vals ∧ ∃ b, (∃ l, (⟨tv, tk⟩ : Tree α).Fits (b, l)) ∧ c a b = «true» := by
-  constructor
-  · rintro ⟨⟨a', L⟩, hx, rfl⟩
-    cases L with
-    | nil => exact hx.2.elim
-    | cons b kb ra =>
-      have := (Tree.fits_edge_join vals c ⟨tv, tk⟩ .nil a' b kb ra).1 hx
-      exact ⟨this.2.1.1, b, ⟨kb, this.1⟩, this.2.2⟩
-  · rintro ⟨ha, b, ⟨kb, hb⟩, hc⟩
-    exact ⟨(a, .cons b kb .nil),
-      (Tree.fits_edge_join vals c ⟨tv, tk⟩ .nil a b kb .nil).2 ⟨hb, ⟨ha, trivial⟩, hc⟩, rfl⟩
-
-theorem peel_step (vals : List α) (c : α → α → Bool) (tv : List α) (tk rest : Forest α) (a : α) :
-    (∃ l, (⟨vals, .cons c tv tk rest⟩ : Tree α).Fits (a, l)) ↔
-      (∃ x, (⟨vals, .cons c tv tk .nil⟩ : Tree α).Fits x ∧ x.1 = a) ∧
-        ∃ y, (⟨vals, rest⟩ : Tree α).Fits y ∧ y.1 = a := by
-  have hcut := iface_of_ins_ident
-    (Tree.cut ⟨vals, (Forest.cons c tv tk .nil).append rest⟩ (Forest.cons c tv tk .nil).len) _ _
-    (ins_image_cut vals (.cons c tv tk .nil) rest)
-  have h := Set.ext_iff.1 hcut a
-  simp only [Set.mem_image, Set.mem_ofPred_eq] at h
-  have e : (Forest.cons c tv tk .nil).append rest = .cons c tv tk rest := rfl
-  rw [e] at h
-  constructor
-  · rintro ⟨l, hl⟩; exact h.1 ⟨_, ⟨(a, l), hl, rfl⟩, rfl⟩
-  · intro hr
-    obtain ⟨_, ⟨⟨a', l⟩, hs, rfl⟩, e⟩ := h.2 hr
-    change a' = a at e
-    subst e; exact ⟨l, hs⟩
-
-theorem sep_fits_peel (vals : List α) : ∀ (F : Forest α) (a : α),
-    (∃ l, (⟨vals, F⟩ : Tree α).Fits (a, l)) ↔
-      a ∈ vals ∧ ∀ e ∈ F.trees, ∃ b, (∃ l, e.2.Fits (b, l)) ∧ e.1 a b = true
-  | .nil, a => by
-    constructor
-    · rintro ⟨l, h, -⟩; exact ⟨h, fun e he => by simp [Forest.trees] at he⟩
-    · rintro ⟨h, -⟩; exact ⟨.nil, h, trivial⟩
-  | .cons c tv tk rest, a => by
-    have hrest : (∃ y, (⟨vals, rest⟩ : Tree α).Fits y ∧ y.1 = a) ↔
-        ∃ l, (⟨vals, rest⟩ : Tree α).Fits (a, l) :=
-      ⟨fun ⟨⟨_, l⟩, h, e⟩ => ⟨l, e ▸ h⟩, fun ⟨l, h⟩ => ⟨(a, l), h, rfl⟩⟩
-    rw [peel_step, one_edge, hrest, sep_fits_peel vals rest a]
-    simp only [Forest.trees, List.forall_mem_cons]
-    constructor
-    · rintro ⟨⟨ha, h1⟩, ⟨-, h2⟩⟩; exact ⟨ha, h1, h2⟩
-    · rintro ⟨ha, h1, h2⟩; exact ⟨⟨ha, h1⟩, ha, h2⟩
-
 
 /-! ## An edge cut, with the parent's value on both sides, is a node cut -/
 

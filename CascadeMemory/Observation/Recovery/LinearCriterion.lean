@@ -9,8 +9,8 @@ the kernel of the target (`resolves_univ_iff_ker_le`), and then a linear recover
 functional observability of Montanari, Duan, Aguirre and Motter (2022), PNAS 119 e2113750119, Eq. 3.  Both are the case
 `P = ⊤` of the criteria on a subspace (`resolves_submodule_iff`, `exists_linear_recovery_on_iff`).
 
-* A target can be recovered from two readings and not from one (`snapshot_fails`, `history_resolves`), while no
-  history recovers the full state (`state_never_resolved`).
+* Two readings can recover a target (`history_resolves`) while no history recovers the full state
+  (`state_never_resolved`).
 * The generalized PBH test can hold while no history recovers the target (`jordan_pbh_holds`,
   `jordan_not_recoverable`): Example 2 of Montanari, Duan and Motter (2025), Automatica 174 112122.
 * On a family that is not a subspace, exact recovery can hold with no affine recovery map
@@ -34,7 +34,7 @@ theorem resolves_univ_iff_ker_le (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
 
 end General
 
-/-! ## 2. A target recoverable from a history but not from a snapshot, while the state is not
+/-! ## 2. A target recoverable from a history, while the state is not
 
 Discrete time `x_{k+1} = A x_k`, reading `y_k = C x_k`, with `histMap A C N` the first `N` readings.  Here
 `x = (x₁, x₂, x₃)`, `A(x₁, x₂, x₃) = (x₂, 0, x₃)`, `C x = x₁`, target `F x = x₂`. -/
@@ -49,12 +49,6 @@ def A1 : Module.End ℚ (ℚ × ℚ × ℚ) where
 
 def C1 : ℚ × ℚ × ℚ →ₗ[ℚ] ℚ := LinearMap.fst ℚ ℚ (ℚ × ℚ)
 def F1 : ℚ × ℚ × ℚ →ₗ[ℚ] ℚ := (LinearMap.fst ℚ ℚ ℚ).comp (LinearMap.snd ℚ ℚ (ℚ × ℚ))
-
-theorem snapshot_fails : ¬ Resolves Set.univ (histMap A1 C1 1) F1 := by
-  intro h
-  have := h (0, 0, 0) trivial (0, 1, 0) trivial (by
-    funext k; fin_cases k; simp [histMap, C1])
-  simp [F1] at this
 
 theorem history_resolves : Resolves Set.univ (histMap A1 C1 2) F1 := by
   intro x _ x' _ h

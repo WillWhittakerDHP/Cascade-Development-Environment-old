@@ -19,10 +19,8 @@ The windows and `Glue` are those of `Form.Glue.Windows.JoinDependency`; extracti
    realization, and the diagonal has both (`Examples.Triangle.univ_jd_not_free`, `Examples.Triangle.diag_jd_and_free`).
 3. `Examples.Uncountable`: on an uncountable `Q` with windows all finite subsets and values `ℕ`, the family
    "injective on the window" is locally attainable and pairwise compatible but has no realization in
-   the full product, so the full product (which satisfies JD) does not glue.
-4. `Examples.CountableChain`: on a countable `Q` with windows all finite subsets, every pairwise compatible
-   family, locally attainable or not, is realized in the full product by its canonical candidate; hence
-   `Glue S W ↔ JD S W` for every `S`.
+   the full product, so the full product (which satisfies JD) does not glue.  On a countable `Q` gluing at these
+   windows is the join dependency (`Form.Glue.Windows.Cofinality.glue_iff_jd_of_cofinal`).
 -/
 
 set_option autoImplicit false
@@ -143,7 +141,7 @@ open Cascade.Answer Cascade.Form.Glue.Windows.JoinDependency
 variable {P ι : Type} {V : P → Type}
 variable {S : Set (∀ p, V p)} {U : ι → Set P} {e : ∀ i, Set (∀ p : U i, V p)}
 
-/-! ## 3–4. All finite windows of a type -/
+/-! ## 3. All finite windows of a type -/
 
 /-- Windows indexed by finite subsets: `W F = ↑F`. -/
 def W {Q : Type} (F : Finset Q) : Set Q := ↑F
@@ -239,100 +237,3 @@ theorem real_univ_not_glue : ¬ Glue (V := fun _ : ℝ => ℕ) Set.univ Factoriz
   (univ_jd_not_glue (Q := ℝ) (not_countable)).2.1
 
 end Cascade.Agreement.Rejoining.Examples.Uncountable
-
-namespace Cascade.Agreement.Rejoining.Examples.CountableChain
-open Cascade.Answer Cascade.Form.Glue.Windows.JoinDependency
-variable {P ι : Type} {V : P → Type}
-variable {S : Set (∀ p, V p)} {U : ι → Set P} {e : ∀ i, Set (∀ p : U i, V p)}
-
-variable {Q : Type} {V : Q → Type}
-
-lemma sub_mem {e : ∀ F : Finset Q, Set (∀ p : Factorization.W F, V p)} (hc : PairwiseCompatible Factorization.W e)
-    {K F : Finset Q} (hKF : K ⊆ F) {x : ∀ p : Factorization.W F, V p} (hx : x ∈ e F) :
-    ∃ w ∈ e K, ∀ p (hp : p ∈ K), w ⟨p, hp⟩ = x ⟨p, hKF hp⟩ := by
-  have hm : resSub (Set.inter_subset_right : Factorization.W K ∩ Factorization.W F ⊆ Factorization.W F) x ∈
-      Field (e K) (resSub (Set.inter_subset_left : Factorization.W K ∩ Factorization.W F ⊆ Factorization.W K)) := by
-    rw [hc K F]; exact ⟨x, hx, rfl⟩
-  obtain ⟨w, hw, hwx⟩ := hm
-  exact ⟨w, hw, fun p hp => congrFun hwx ⟨p, hp, hKF hp⟩⟩
-
-lemma ext_mem {e : ∀ F : Finset Q, Set (∀ p : Factorization.W F, V p)} (hc : PairwiseCompatible Factorization.W e)
-    {F F' : Finset Q} (hFF' : F ⊆ F') {x : ∀ p : Factorization.W F, V p} (hx : x ∈ e F) :
-    ∃ y ∈ e F', ∀ p (hp : p ∈ F), y ⟨p, hFF' hp⟩ = x ⟨p, hp⟩ := by
-  have hm : resSub (Set.inter_subset_left : Factorization.W F ∩ Factorization.W F' ⊆ Factorization.W F) x ∈
-      Field (e F') (resSub (Set.inter_subset_right : Factorization.W F ∩ Factorization.W F' ⊆ Factorization.W F')) := by
-    rw [← hc F F']; exact ⟨x, hx, rfl⟩
-  obtain ⟨y, hy, hyx⟩ := hm
-  exact ⟨y, hy, fun p hp => congrFun hyx ⟨p, hp, hFF' hp⟩⟩
-
-theorem extend [Countable Q] {e : ∀ F : Finset Q, Set (∀ p : Factorization.W F, V p)}
-    (hc : PairwiseCompatible Factorization.W e) (H : Finset Q) (z : ∀ p : Factorization.W H, V p) (hz : z ∈ e H) :
-    ∃ g : ∀ p, V p, (∀ K, res (Factorization.W K) g ∈ e K) ∧ res (Factorization.W H) g = z := by
-  classical
-  obtain ⟨f, hf⟩ := exists_injective_nat Q
-  let F : ℕ → Finset Q := fun n => H ∪ (Finset.range n).preimage f hf.injOn
-  have memF : ∀ n p, p ∈ F n ↔ p ∈ H ∨ f p < n := by
-    intro n p; simp [F]
-  have monoF : ∀ n m, n ≤ m → F n ⊆ F m := by
-    intro n m hnm p hp
-    rcases (memF n p).1 hp with h | h
-    · exact (memF m p).2 (Or.inl h)
-    · exact (memF m p).2 (Or.inr (lt_of_lt_of_le h hnm))
-  have hstep : ∀ n, ∀ x ∈ e (F n), ∃ y ∈ e (F (n + 1)),
-      ∀ p (hp : p ∈ F n), y ⟨p, monoF n (n + 1) (Nat.le_succ n) hp⟩ = x ⟨p, hp⟩ :=
-    fun n x hx => ext_mem hc (monoF n (n + 1) (Nat.le_succ n)) hx
-  choose step hstep_mem hstep_eq using hstep
-  obtain ⟨x0, hx0, hx0z⟩ := ext_mem hc (Finset.subset_union_left : H ⊆ F 0) hz
-  let xs : ∀ n, {x // x ∈ e (F n)} := fun n =>
-    Nat.rec (motive := fun n => {x // x ∈ e (F n)}) ⟨x0, hx0⟩
-      (fun n x => ⟨step n x.1 x.2, hstep_mem n x.1 x.2⟩) n
-  have coh : ∀ n m, n ≤ m → ∀ p (hp : p ∈ F n) (hp' : p ∈ F m),
-      (xs m).1 ⟨p, hp'⟩ = (xs n).1 ⟨p, hp⟩ := by
-    intro n m hnm
-    induction m, hnm using Nat.le_induction with
-    | base => intro p hp hp'; rfl
-    | succ m hnm ih =>
-      intro p hp hp'
-      have hpm : p ∈ F m := monoF n m hnm hp
-      have := hstep_eq m (xs m).1 (xs m).2 p hpm
-      exact this.trans (ih p hp hpm)
-  let g : ∀ p, V p := fun p =>
-    (xs (f p + 1)).1 ⟨p, (memF _ p).2 (Or.inr (Nat.lt_succ_self _))⟩
-  have hgx : ∀ n p (hp : p ∈ F n), g p = (xs n).1 ⟨p, hp⟩ := by
-    intro n p hp
-    have h1 := coh n (max n (f p + 1)) (le_max_left _ _) p hp
-      (monoF n _ (le_max_left _ _) hp)
-    have h2 := coh (f p + 1) (max n (f p + 1)) (le_max_right _ _) p
-      ((memF _ p).2 (Or.inr (Nat.lt_succ_self _))) (monoF n _ (le_max_left _ _) hp)
-    exact h2.symm.trans h1
-  refine ⟨g, fun K => ?_, ?_⟩
-  · have hKF : K ⊆ F (K.sup fun q => f q + 1) := by
-      intro q hq
-      refine (memF _ q).2 (Or.inr ?_)
-      exact Nat.lt_of_succ_le (Finset.le_sup (f := fun q => f q + 1) hq)
-    obtain ⟨w, hw, hwx⟩ := sub_mem hc hKF (xs _).2
-    have : res (Factorization.W K) g = w := by
-      funext ⟨p, hp⟩
-      exact (hgx _ p (hKF hp)).trans (hwx p hp).symm
-    rw [this]; exact hw
-  · funext ⟨p, hp⟩
-    exact (hgx 0 p (Finset.subset_union_left hp)).trans (hx0z p hp)
-
-theorem realized_canon_univ_countable [Countable Q] (e : ∀ F : Finset Q, Set (∀ p : Factorization.W F, V p))
-    (hc : PairwiseCompatible Factorization.W e) :
-    Realized Set.univ Factorization.W e (canon Set.univ Factorization.W e) := by
-  refine ⟨Set.subset_univ _, fun K => Set.Subset.antisymm ?_ ?_⟩
-  · rintro _ ⟨s, hs, rfl⟩; exact hs.2 K
-  · intro z hz
-    obtain ⟨g, hg, hgz⟩ := extend hc K z hz
-    exact ⟨g, ⟨trivial, hg⟩, hgz⟩
-
-theorem free [Countable Q] (S : Set (∀ p, V p)) : Factorization.FreeRealization S (Factorization.W (Q := Q)) :=
-  fun e _ hc => ⟨_, realized_canon_univ_countable e hc⟩
-
-theorem glue_iff_jd [Countable Q] (S : Set (∀ p, V p)) : Glue S (Factorization.W (Q := Q)) ↔ JD S Factorization.W := by
-  classical
-  rw [Factorization.glue_iff_jd_and_free Factorization.W_cover]
-  exact ⟨fun h => h.1, fun h => ⟨h, free S⟩⟩
-
-end Cascade.Agreement.Rejoining.Examples.CountableChain

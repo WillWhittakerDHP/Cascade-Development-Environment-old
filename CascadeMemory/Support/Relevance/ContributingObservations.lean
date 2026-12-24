@@ -1,6 +1,6 @@
 import CascadeMemory.Family.Expansion.Limits
+import CascadeMemory.Support.Relevance.DirectPaths
 import CascadeMemory.Support.Relevance.Instances
-import CascadeMemory.Support.Relevance.WithoutGraftClosure
 
 /-!
 # Contributing progress is weaker than relevance
@@ -31,7 +31,7 @@ theorem Limits.progress_not_relevant :
     G1' DD (fun _ => ()) (fun x => x 1) Examples.CorrelatedFamily.ff ∧
       ¬ PRelevant DD Examples.CorrelatedFamily.ff 1 := by
   refine ⟨⟨(), false, ⟨false, ![false, false], ⟨⟨by simp [DD], rfl⟩, rfl⟩, rfl⟩, ?_, fun h => ?_⟩,
-    fun h => not_flip1 ((essential_iff_relevant 1).2 h)⟩
+    fun h => not_flip1 ((directlyJoined.pRelevant_iff_flip _ 1).1 h)⟩
   · have key : ∀ x, x ∈ Blk DD (fun _ => ()) (fun x : Fin 2 → Bool => x 1) () false → x 0 = false := by
       rintro x ⟨⟨hx, -⟩, h1⟩
       exact Bool.eq_false_iff.2 fun h0 => by simp [hx h0] at h1

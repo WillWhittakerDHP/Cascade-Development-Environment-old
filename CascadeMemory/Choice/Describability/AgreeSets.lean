@@ -42,10 +42,8 @@ theorem Describable.mem_of_breaks {F : Set (Set ι)} (hD : Describable t Γ F) {
 theorem isUpperSet_sufficient_of_refines {P : Type} {I : Issue X} (hI : IsLowerSet I)
     {tJ : Set ι → X → P}
     (h : ∀ J K, J ⊆ K → ∀ x ∈ Γ, ∀ y ∈ Γ, tJ K x = tJ K y → tJ J x = tJ J y) :
-    IsUpperSet {J | Sufficient I tJ {J} Γ} := by
-  refine fun J K hJK hJ x hx => hI (a := jointCell tJ {J} Γ x) (fun y hy => ⟨hy.1, ?_⟩) (hJ x hx)
-  rintro _ rfl
-  exact h _ K hJK y hy.1 x hx (hy.2 K rfl)
+    IsUpperSet {J | Sufficient I tJ {J} Γ} :=
+  fun J K hJK => forall_sufficient_imp_iff.2 (by simpa using h J K hJK) I hI
 
 open Classical in
 /-- Two tests, each constant when read alone, that together name the situation. -/

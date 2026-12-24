@@ -1,15 +1,21 @@
+import CascadeMemory.Form.Glue.Windows.CompatibleWithoutWhole
 import CascadeMemory.Form.Glue.Windows.ExposingFamilies
 
 /-!
 # How many inspections show that a lamp reading lies in no whole
 
 A family of inspections has a common allowed assignment extending a given allowed reading exactly when its segment
-lengths have a common eventual bound on the rows that some member sees in full.  It is countably covered exactly when
-the lengths have a common eventual bound on all rows.  So the least family that is not countably covered, the least
-one without a common assignment and the least one exposing any given allowed reading all have the size of the bounding
-number, and the least cofinal family has the size of the dominating number.  With a master switch, a family exposes a
-reading with the switch on exactly when it exposes the reading of the lamps.  A chain of windows on countably many
-points is countably covered, so no chain of inspections refutes a whole.
+lengths have a common eventual bound on the rows that some member sees in full (`exists_extension_iff`).  When every
+row is seen in full by some member, a common assignment exists iff the lengths have a common eventual bound on all
+rows (`exists_common_iff_bounded`); without that hypothesis this fails, for the inspections with no full rows
+(`Limits.title_criterion_needs_row_cover`).  A sequence of inspections always has a common assignment
+(`countable_passes`), although no countable family of windows is cofinal, even one that covers every lamp
+(`exhausting_not_cofinal`).  A family is countably covered exactly when the lengths have a common eventual bound on all
+rows (`countablyCovered_iff_bounded`).  So the least family that is not countably covered, the least one without a
+common assignment and the least one exposing any given allowed reading all have the size of the bounding number, and
+the least cofinal family has the size of the dominating number.  With a master switch, a family exposes a reading with
+the switch on exactly when it exposes the reading of the lamps.  A chain of windows on countably many points is
+countably covered, so no chain of inspections refutes a whole.
 -/
 
 set_option autoImplicit false
@@ -103,10 +109,36 @@ theorem exists_extension_iff {I₀ : Inspection} {z : ℕ × ℕ → Bool} (hz :
     · obtain rfl : c = q r := hc
       exact Or.inr ⟨r, hv.imp id fun hlt h => ((h hR).trans (le_max_right _ _)).not_gt hlt, rfl⟩
 
+theorem countable_passes (W : ℕ → Inspection) (I₀ : Inspection) (z : ℕ × ℕ → Bool) (hz : Allowed I₀ z) :
+    ∃ g : ℕ × ℕ → Bool, (∀ x ∈ window I₀, g x = z x) ∧ ∀ k, Allowed (W k) g := by
+  obtain ⟨p, hp⟩ := countablyCovered_iff_bounded.1 (⟨W, by rintro _ ⟨n, rfl⟩; exact ⟨n, subset_rfl⟩⟩ :
+    CountablyCovered window (Set.range W))
+  simpa using (exists_extension_iff hz (Set.range W)).2 ⟨p, fun I hI => (hp I hI).mono fun _ h _ => h⟩
+
 theorem exists_common_iff {J : Set Inspection} :
     (∃ g, ∀ I ∈ J, Allowed I g) ↔ ∃ p : ℕ → ℕ, ∀ I ∈ J, ∀ᶠ r in atTop, (∃ K ∈ J, r ∈ K.F) → I.ℓ r ≤ p r := by
   rw [← exists_extension_iff (exists_allowed ⟨∅, 0⟩)]
   simp [window, Visible]
+
+theorem exists_common_iff_bounded (J : Set Inspection) (hJ : ∀ r, ∃ I ∈ J, r ∈ I.F) :
+    (∃ g, ∀ I ∈ J, Allowed I g) ↔ ∃ p : ℕ → ℕ, ∀ I ∈ J, I.ℓ ≤ᶠ[atTop] p := by
+  simp [exists_common_iff, hJ, EventuallyLE]
+
+namespace Limits
+
+theorem rowless_unbounded :
+    ¬ ∃ p : ℕ → ℕ, ∀ I ∈ {I : Inspection | I.F = ∅}, I.ℓ ≤ᶠ[atTop] p := by
+  rintro ⟨p, hp⟩
+  have h := hp ⟨∅, fun r => p r + 1⟩ rfl
+  obtain ⟨r, hr⟩ := h.exists
+  simp at hr
+
+theorem title_criterion_needs_row_cover :
+    ¬ ∀ J : Set Inspection,
+      ((∃ g, ∀ I ∈ J, Allowed I g) ↔ ∃ p : ℕ → ℕ, ∀ I ∈ J, I.ℓ ≤ᶠ[atTop] p) := fun h =>
+  rowless_unbounded <| (h _).1 <| exists_common_iff.2 ⟨0, fun _ _ => .of_forall fun r ⟨K, hK, hr⟩ => by simp_all⟩
+
+end Limits
 
 theorem exists_common_of_chain {J : Set Inspection} (hJ : IsChain (window · ⊆ window ·) J) :
     ∃ g, ∀ I ∈ J, Allowed I g :=
@@ -205,3 +237,17 @@ theorem least_cofinal_size : leastSize (Cofinal window) = dominating := by
       ⟨_, ⟨I, hI.1, rfl⟩, eventuallyLE_of_window_subset hI.2⟩, mk_image_le⟩
 
 end Cascade.Form.Glue.Windows.CompatibleWithoutWhole
+
+namespace Cascade.Form.Glue.Windows.ExposingFamilies
+
+open Cofinality CompatibleWithoutWhole
+
+theorem exhausting_not_cofinal :
+    ∃ c : ℕ → Inspection, Monotone (window ∘ c) ∧ (⋃ n, window (c n)) = Set.univ ∧ ¬ CountablyCofinal window := by
+  refine ⟨fun n => ⟨Finset.range (n + 1), fun _ => n⟩, fun n m h x hx => ?_, Set.eq_univ_of_forall fun x =>
+    Set.mem_iUnion.2 ⟨x.1, Or.inl (by simp)⟩, fun ⟨c, hc⟩ => ?_⟩
+  · exact hx.imp (fun h' => by simp at h' ⊢; omega) fun h' => lt_of_lt_of_le h' h
+  · obtain ⟨g, -, hg⟩ := countable_passes c (c 0) _ (exists_allowed (c 0))
+    exact no_whole ⟨g, fun I => (hc I).elim fun n h => allowed_restrict h (hg n)⟩
+
+end Cascade.Form.Glue.Windows.ExposingFamilies

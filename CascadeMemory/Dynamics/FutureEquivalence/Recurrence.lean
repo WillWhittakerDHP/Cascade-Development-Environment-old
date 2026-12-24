@@ -8,11 +8,13 @@ import Mathlib.Tactic
    coarsest equivalence that refines `h` and is carried along by `f` (`futEq_isCongr`, `isCongr_le_futEq`).  A return
    in *any* such congruence forces the observed future to repeat (`observed_repeat_of_return`); a return in
    `FutEq` is *equivalent* to the observed future repeating (`futEq_return_iff`); a return of the
-   bare observation forces nothing (`Examples.Lamp.obs_return_no_repeat`).
-2. **The lamp.**  A toggle, a four-stage controller showing parity and a counter showing parity give
-   the same lamp history (`Examples.Lamp.same_history`); full states return after 2, after 4 (not 2), never;
-   all three return after 2 in `FutEq` (`Examples.Lamp.futEq_returns_two`).  Under a finer observable the controller
-   returns in `FutEq` after 4 and not after 2 (`Examples.Lamp.finer_observation_separates`).
+   bare observation forces nothing (`Examples.Lamp.obs_return_no_repeat`).  If the observation carries the law to a law
+   on its values, future equivalence is equality of the observation (`futEq_iff_of_semiconj`).
+2. **The lamp.**  A four-stage controller showing parity and a counter showing parity both reduce to a toggle
+   (`Examples.Lamp.reduce_to_toggle`).  The full state of the controller returns after 4 and not after 2, that of the
+   counter never (`Examples.Lamp.ctrl_full_return`, `Examples.Lamp.counter_no_return`); all three return after 2 in
+   `FutEq` (`Examples.Lamp.futEq_returns_two`).  Under a finer observable the controller returns in `FutEq` after 4 and
+   not after 2 (`Examples.Lamp.finer_observation_separates`).
 3. **Laws that change with the occasion.**  `x (n+1) = F n (x n)`: a return repeats for as
    many steps as the laws in force agree, at the corresponding occasions, at the present visited
    (`return_repeats_iff`).  If the law depends on a hidden phase of period `q`, a return after a multiple of `q` steps
@@ -66,6 +68,11 @@ theorem futEq_return_iff (x₀ : X) (i j : ℕ) :
 
 end Observational
 
+theorem futEq_iff_of_semiconj {X O : Type} {f : X → X} {g : O → O} {h : X → O}
+    (hs : Function.Semiconj h f g) {x y : X} :
+    FutEq f h x y ↔ h x = h y :=
+  ⟨fun H => H 0, fun e k => by rw [(hs.iterate_right k).eq, (hs.iterate_right k).eq, e]⟩
+
 /-! ## 2. The lamp -/
 
 namespace Examples.Lamp
@@ -79,16 +86,12 @@ def cObs : Fin 4 → Bool := fun s => decide (s.val % 2 = 1)
 def counter : ℕ → ℕ := Nat.succ
 def nObs : ℕ → Bool := fun n => decide (n % 2 = 1)
 
-theorem toggle_iter (n : ℕ) : toggle^[n] false = decide (n % 2 = 1) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih]
-    rcases Nat.mod_two_eq_zero_or_one n with h | h
-    · have : (n + 1) % 2 = 1 := by omega
-      simp [toggle, h, this]
-    · have : (n + 1) % 2 = 0 := by omega
-      simp [toggle, h, this]
+theorem reduce_to_toggle :
+    (cObs.Surjective ∧ Function.Semiconj cObs ctrl toggle) ∧
+      nObs.Surjective ∧ Function.Semiconj nObs counter toggle := by
+  refine ⟨by unfold Function.Surjective Function.Semiconj; decide, fun b => ⟨b.toNat, by cases b <;> rfl⟩, fun n => ?_⟩
+  simp only [nObs, counter, toggle, Nat.succ_eq_add_one, ← decide_not]
+  congr 1; apply propext; omega
 
 theorem ctrl_iter (n : ℕ) : (ctrl^[n] 0).val = n % 4 := by
   induction n with
@@ -104,17 +107,6 @@ theorem counter_iter (n : ℕ) : counter^[n] 0 = n := by
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply', ih]; rfl
 
-theorem same_history (n : ℕ) :
-    tObs (toggle^[n] false) = cObs (ctrl^[n] 0) ∧ cObs (ctrl^[n] 0) = nObs (counter^[n] 0) := by
-  refine ⟨?_, ?_⟩
-  · simp only [tObs, id, toggle_iter, cObs, ctrl_iter]
-    congr 1; apply propext; omega
-  · simp only [cObs, ctrl_iter, nObs, counter_iter]
-    congr 1; apply propext; omega
-
-theorem toggle_full_return (n : ℕ) : toggle^[n + 2] false = toggle^[n] false := by
-  rw [toggle_iter, toggle_iter]; congr 1; apply propext; omega
-
 theorem ctrl_full_return (n : ℕ) : ctrl^[n + 4] 0 = ctrl^[n] 0 ∧ ctrl^[n + 2] 0 ≠ ctrl^[n] 0 := by
   refine ⟨Fin.ext ?_, fun h => ?_⟩
   · rw [ctrl_iter, ctrl_iter]; omega
@@ -128,18 +120,10 @@ theorem futEq_returns_two (n : ℕ) :
     FutEq toggle tObs (toggle^[n] false) (toggle^[n + 2] false) ∧
     FutEq ctrl cObs (ctrl^[n] 0) (ctrl^[n + 2] 0) ∧
     FutEq counter nObs (counter^[n] 0) (counter^[n + 2] 0) := by
-  refine ⟨fun k => ?_, fun k => ?_, fun k => ?_⟩
-  · show tObs (toggle^[k] (toggle^[n] false)) = tObs (toggle^[k] (toggle^[n + 2] false))
-    rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, toggle_iter, toggle_iter]
-    have : (k + (n + 2)) % 2 = (k + n) % 2 := by omega
-    rw [this]
-  · simp only [← Function.iterate_add_apply, cObs, ctrl_iter]
-    have : (k + (n + 2)) % 4 % 2 = (k + n) % 4 % 2 := by omega
-    rw [this]
-  · show nObs (counter^[k] (counter^[n] 0)) = nObs (counter^[k] (counter^[n + 2] 0))
-    rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, counter_iter, counter_iter]
-    have : (k + (n + 2)) % 2 = (k + n) % 2 := by omega
-    simp only [nObs, this]
+  have two {X : Type} {f : X → X} {h : X → Bool} (hs : Function.Semiconj h f toggle) (x : X) :
+      FutEq f h (f^[n] x) (f^[n + 2] x) := (futEq_iff_of_semiconj hs).2 (by
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', hs.eq, hs.eq]; exact (Bool.not_not _).symm)
+  exact ⟨two (h := tObs) (fun _ => rfl) _, two reduce_to_toggle.1.2 _, two reduce_to_toggle.2.2 _⟩
 
 /-- The parity of the stage, and whether the stage is at least 2. -/
 def cObs2 : Fin 4 → Bool × Bool := fun s => (decide (s.val % 2 = 1), decide (2 ≤ s.val))

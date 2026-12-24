@@ -7,16 +7,14 @@ import Mathlib.Topology.Compactification.StoneCech
 For a downward-closed issue, some finite part of `J` is sufficient exactly when for each ultrafilter on the
 obstructions one test of `J` breaks almost all of them (`exists_finite_sufficient_iff_ultrafilter`).
 
-If the closure of the profile image is compact, in particular if tests have finitely many outcomes, this holds exactly
-when each profile in the closure has a finite certificate, whether or not a case has that profile
+If the closure of the profile image is compact, this is a condition on finite certificates of its points
 (`exists_finite_sufficient_iff_closure`).  For the tests "is it `i`?" on `ℕ` the closure adds one profile,
 false throughout, and it has no certificate (`nat_closure_profile`).  With infinitely many outcomes certificates at all
 limit profiles need not be enough: in `Examples.NamedBit` over an infinite type the profile image is closed
 (`Examples.NamedBit.isClosed_profile`) and two tests certify each case, yet no finite choice is sufficient.
 
 A finite choice of tests with finitely many outcomes settles only questions with finitely many answers on the family
-(`finite_answers_of_sufficient`).  The profile image of all Boolean sequences is closed, and no finite choice of
-coordinates settles which sequence a case is (`boolSeq_closed_not_sufficient`).
+(`finite_answers_of_sufficient`).
 
 If the family is finite, a sufficient choice has a sufficient part with at most one test for each minimal obstruction
 (`exists_sufficient_card_le_obstructions`), and one with fewer tests than there are cases, which even separates the
@@ -27,7 +25,7 @@ set_option autoImplicit false
 
 namespace Cascade.Choice.Transversal.Compactness
 
-open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome BoundaryWitnesses
+open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome
 
 variable {X ι O : Type} {I : Issue X} {t : ι → X → O} {J : Set ι} {Γ : Set X}
 
@@ -47,50 +45,6 @@ theorem exists_finite_sufficient_iff_ultrafilter (hI : IsLowerSet I) :
     refine ⟨T.map (Function.Embedding.subtype _), by simp, (sufficient_iff_hits' hI).2 fun S hS => ?_⟩
     obtain ⟨i, hi, h⟩ := Set.mem_iUnion₂.1 (hT (show pure S ∈ _ from hS))
     exact ⟨i, by simpa using hi, h⟩
-
-section Closure
-
-variable [TopologicalSpace O] [DiscreteTopology O]
-
-theorem mem_closure_profile_iff {p : ι → O} :
-    p ∈ closure ((fun x i => t i x) '' Γ) ↔ ∀ F : Finset ι, ∃ x ∈ Γ, ∀ i ∈ F, t i x = p i := by
-  rw [mem_closure_iff]
-  constructor
-  · intro h F
-    obtain ⟨_, hp, x, hx, rfl⟩ := h ((F : Set ι).pi fun i => {p i})
-      (isOpen_set_pi F.finite_toSet fun _ _ => isOpen_discrete _) fun _ _ => rfl
-    exact ⟨x, hx, hp⟩
-  · intro h U hU hp
-    obtain ⟨F, u, hu, hF⟩ := isOpen_pi_iff.1 hU p hp
-    obtain ⟨x, hx, hxp⟩ := h F
-    exact ⟨_, hF fun i hi => by simpa only [hxp i hi] using (hu i hi).2, x, hx, rfl⟩
-
-theorem certificate_of_mem_closure {K : Finset ι} (hK : ↑K ⊆ J) (h : Sufficient I t K Γ) {p : J → O}
-    (hp : p ∈ closure ((fun x (i : J) => t i x) '' Γ)) : ∃ F : Finset J, {y ∈ Γ | ∀ i ∈ F, t i y = p i} ∈ I := by
-  classical
-  obtain ⟨x, hx, hxp⟩ := mem_closure_profile_iff.1 hp (K.subtype (· ∈ J))
-  refine ⟨K.subtype (· ∈ J), ?_⟩
-  convert h x hx using 1
-  ext y
-  simp only [Finset.mem_subtype, Subtype.forall] at hxp ⊢
-  exact and_congr_right fun _ => ⟨fun hy i hi => (hy i (hK hi) hi).trans (hxp i (hK hi) hi).symm,
-    fun hy i _ hi => (hy i hi).trans (hxp i _ hi)⟩
-
-theorem exists_finite_sufficient_iff_closure (hI : IsLowerSet I)
-    (hc : IsCompact (closure ((fun x (i : J) => t i x) '' Γ))) :
-    (∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t K Γ) ↔ ∀ p ∈ closure ((fun x (i : J) => t i x) '' Γ),
-      ∃ F : Finset J, {y ∈ Γ | ∀ i ∈ F, t i y = p i} ∈ I := by
-  classical
-  refine ⟨fun ⟨K, hK, h⟩ p hp => certificate_of_mem_closure hK h hp, fun h => ?_⟩
-  choose! F hF using h
-  obtain ⟨T, hTc, hT⟩ := hc.elim_nhds_subcover (fun p => (F p : Set J).pi fun i => {p i}) fun p _ =>
-    set_pi_mem_nhds (F p).finite_toSet fun _ _ => mem_nhds_discrete.2 rfl
-  refine ⟨(T.biUnion F).map (Function.Embedding.subtype _), by simp, fun x hx => ?_⟩
-  obtain ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.1 (hT (subset_closure ⟨x, hx, rfl⟩))
-  refine hI (a := {y ∈ Γ | ∀ i ∈ F p, t i y = p i}) (fun y hy => ⟨hy.1, fun i hi => ?_⟩) (hF p (hTc p hp))
-  exact (hy.2 i (by simpa using ⟨p, hp, hi⟩)).trans (hxp i hi)
-
-end Closure
 
 theorem nat_closure_profile :
     closure (Set.range fun x i => Settling.Limits.InfiniteFamily.t i x) =
@@ -147,14 +101,6 @@ theorem finite_answers_of_sufficient [Finite O] {A : Type} {q : X → A} {K : Fi
   refine (Set.finite_range e).subset ?_
   rintro _ ⟨x, hx, rfl⟩
   exact ⟨_, (congrFun he ⟨x, hx⟩).symm⟩
-
-theorem boolSeq_closed_not_sufficient :
-    IsClosed ((fun (x : ℕ → Bool) i => x i) '' Set.univ) ∧
-      ¬ ∃ K : Finset ℕ, Sufficient (partIssue id) (fun i (x : ℕ → Bool) => x i) K Set.univ := by
-  refine ⟨by simp, fun ⟨K, h⟩ => ?_⟩
-  have hf := finite_answers_of_sufficient h
-  rw [Set.image_id] at hf
-  exact Set.infinite_univ hf
 
 theorem exists_sufficient_card_le_obstructions (hI : IsLowerSet I) (hΓ : Γ.Finite) (h : Sufficient I t J Γ) :
     ∃ K : Finset ι, ↑K ⊆ J ∧ K.card ≤ {S | S ⊆ Γ ∧ IsObstruction I S}.ncard ∧ Sufficient I t K Γ := by

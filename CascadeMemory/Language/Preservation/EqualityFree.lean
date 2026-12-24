@@ -4,11 +4,12 @@ import CascadeMemory.Language.Preservation.CorrespondenceTransfer
 # Strict surjections and equality-free formulas
 
 A strict map carries each domain onto the corresponding domain, carries the denotations exactly, and preserves and
-reflects every relation; it may identify elements.  Every formula without equality has the same value on the two sides
-(`Strict.sat_iff`).  Conversely, two finite interpretations of finitely many sorts in which no name denotes, and which
-agree on every equality-free sentence, are both strict images of one finite interpretation (`agree_eqFree_iff`).  If
-every element also lies in a domain, it is equivalent that both map strictly onto one finite interpretation
-(`agree_eqFree_iff_image`), the quotient by interchangeability (`Interp.reduced`).
+reflects every relation; it may identify elements.  Its graph is a correspondence (`Strict.correspondence`), so every
+formula without equality has the same value on the two sides (`Strict.sat_iff`).  Conversely, two finite
+interpretations of finitely many sorts in which no name denotes, and which agree on every equality-free sentence, are
+both strict images of one finite interpretation (`agree_eqFree_iff`).  If every element also lies in a domain, it is
+equivalent that both map strictly onto one finite interpretation (`agree_eqFree_iff_image`), the quotient by
+interchangeability (`Interp.reduced`).
 -/
 
 set_option autoImplicit false
@@ -29,39 +30,25 @@ structure Strict (I : Interp σ E) (J : Interp σ E') where
 
 namespace Strict
 
-theorem evalList_eq (h : Strict I J) (ρ : Assign E) : ∀ ts : List Term,
-    Term.evalList J (mapAssign h.toFun ρ) ts = (Term.evalList I ρ ts).map (List.map h.toFun)
-  | [] => rfl
-  | t :: ts => by
-    have ht : t.eval J (mapAssign h.toFun ρ) = (t.eval I ρ).map h.toFun := by
-      cases t with | var _ => rfl | const c => exact h.const_eq c
-    simp only [Term.evalList, ht, h.evalList_eq ρ ts]
-    cases t.eval I ρ <;> cases Term.evalList I ρ ts <;> rfl
+theorem correspondence (h : Strict I J) :
+    Correspondence Set.univ Set.univ False I J fun e e' => h.toFun e = e' where
+  forth s e he := ⟨_, h.mapsTo s e he, rfl⟩
+  back s e' he' := h.surjOn s e' he'
+  const c := by rw [h.const_eq]; cases I.const c <;> constructor; rfl
+  pos r _ es es' hR hs := by
+    rw [← List.forall₂_map_left_iff (f := h.toFun) (R := Eq), List.forall₂_eq_eq_eq] at hR
+    exact hR ▸ (h.holds_iff r es).2 hs
+  neg r _ es es' hR hs := by
+    rw [← List.forall₂_map_left_iff (f := h.toFun) (R := Eq), List.forall₂_eq_eq_eq] at hR
+    exact (h.holds_iff r es).1 (hR ▸ hs)
+  eq := False.elim
 
-theorem sat_iff (h : Strict I J) : ∀ (φ : Formula σ), φ.EqFree → ∀ ρ : Assign E,
-    (sat J (mapAssign h.toFun ρ) φ ↔ sat I ρ φ)
-  | .tt, _, _ | .ff, _, _ => Iff.rfl
-  | .eq _ _, hφ, _ => hφ.elim
-  | .not φ, hφ, ρ => not_congr (h.sat_iff φ hφ ρ)
-  | .and φ ψ, hφ, ρ => and_congr (h.sat_iff φ hφ.1 ρ) (h.sat_iff ψ hφ.2 ρ)
-  | .or φ ψ, hφ, ρ => or_congr (h.sat_iff φ hφ.1 ρ) (h.sat_iff ψ hφ.2 ρ)
-  | .rel r ts, _, ρ => by
-    simp only [sat, h.evalList_eq ρ ts]
-    cases Term.evalList I ρ ts <;> simp [h.holds_iff]
-  | .ex x s φ, hφ, ρ => by
-    have ih e := h.sat_iff φ hφ (update ρ x (some e))
-    simp only [mapAssign_update] at ih
-    constructor
-    · rintro ⟨e', he', hs⟩
-      obtain ⟨e, he, rfl⟩ := h.surjOn s e' he'
-      exact ⟨e, he, (ih e).1 hs⟩
-    · exact fun ⟨e, he, hs⟩ => ⟨_, h.mapsTo s e he, (ih e).2 hs⟩
-  | .all x s φ, hφ, ρ => by
-    have ih e := h.sat_iff φ hφ (update ρ x (some e))
-    simp only [mapAssign_update] at ih
-    refine ⟨fun hs e he => (ih e).1 (hs _ (h.mapsTo s e he)), fun hs e' he' => ?_⟩
-    obtain ⟨e, he, rfl⟩ := h.surjOn s e' he'
-    exact (ih e).2 (hs e he)
+theorem sat_iff (h : Strict I J) (φ : Formula σ) (hφ : φ.EqFree) (ρ : Assign E) :
+    sat J (mapAssign h.toFun ρ) φ ↔ sat I ρ φ := by
+  have hρ x : Option.Rel (fun e e' => h.toFun e = e') (ρ x) (mapAssign h.toFun ρ x) := by
+    unfold mapAssign; cases ρ x <;> constructor; rfl
+  have hm : φ ∈ PolarizedEq Set.univ Set.univ False := ⟨⟨by simp, by simp⟩, .inr hφ⟩
+  exact ⟨h.correspondence.swap.carries (fun x => optionRel_swap (hρ x)) φ hm, h.correspondence.carries hρ φ hm⟩
 
 end Strict
 

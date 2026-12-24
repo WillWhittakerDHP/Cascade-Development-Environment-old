@@ -48,16 +48,9 @@ theorem window_split_of_pairwise {E T : Type} [LinearOrder T] (adm : E → T) {�
 
 theorem window_split_perm {E T : Type} [LinearOrder T] (adm : E → T) {τ τ' : T} (h : τ ≤ τ') (l : List E) :
     (l.filter (adm · ≤ τ')).Perm (l.filter (adm · ≤ τ) ++ l.filter (fun e => τ < adm e ∧ adm e ≤ τ')) := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    by_cases h1 : adm a ≤ τ
-    · simpa [h1, h1.trans h, h1.not_gt] using ih
-    · by_cases h2 : adm a ≤ τ'
-      · simp only [h1, h2, not_le.1 h1, decide_true, decide_false, List.filter_cons, and_self, if_true,
-          Bool.false_eq_true, if_false]
-        exact (ih.cons a).trans List.perm_middle.symm
-      · simpa [h1, h2] using ih
+  have := (List.filter_append_perm (adm · ≤ τ) (l.filter (adm · ≤ τ'))).symm
+  simp only [List.filter_filter] at this
+  convert this using 3 <;> ext e <;> grind
 
 theorem field_append_of_ne (k : ℕ) (log more : List Entry) (v : Fin 2) (h : ∀ e ∈ more, e.stage ≤ k → e.vt ≠ v) :
     Field (fam k (log ++ more)) (fun g => g v) = Field (fam k log) (fun g => g v) := by

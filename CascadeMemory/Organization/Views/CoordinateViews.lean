@@ -5,8 +5,7 @@ import CascadeMemory.Organization.Views.Separation
 # When two views glue, and the two coordinate views
 
 * Two views glue for every compatible pair of attributions exactly when every two conditions with matching interface
-  values are matched by one (`glue_two_iff`; for a commuting square, a weak pullback).  Through the one-point interface
-  this fails on a three-point carrier (`three_no_glue`).
+  values are matched by one (`glue_two_iff`; for a commuting square, a weak pullback).
 * The two coordinate views on two Boolean constituents glue on an admissible class `S` iff any two members have the
   first coordinate of one and the second of the other in common with a third (`coordGlue_iff`), that is, iff `S` is
   the product of its coordinate projections (`coordGlue_iff_rectangle`).
@@ -22,7 +21,7 @@ set_option autoImplicit false
 
 namespace Cascade.Organization.Views
 
-open Agreement.Rejoining.Reconstruction (Realized realize_iff)
+open Agreement.Rejoining.Reconstruction (Realized)
 
 variable {W : Type}
 
@@ -61,15 +60,6 @@ theorem glue_two_iff {L₁ L₂ L₀ : Type} (S : Set W) (v₁ : W → L₁) (v�
         obtain ⟨x, hx, rfl⟩ := h1 hl
         obtain ⟨z, hz, hzx, hzy⟩ := h x hx y hy hfl
         exact ⟨z, ⟨hz, hzx ▸ hl, hzy ▸ hm⟩, hzy⟩
-
-theorem three_no_glue :
-    ¬ ∀ x ∈ (Set.univ : Set (Fin 3)), ∀ y ∈ (Set.univ : Set (Fin 3)),
-      (fun _ : Bool => ()) (decide (x = 2)) = (fun _ : Bool => ()) (decide (y = 0)) →
-      ∃ z ∈ (Set.univ : Set (Fin 3)), decide (z = 2) = decide (x = 2) ∧
-        decide (z = 0) = decide (y = 0) := by
-  intro h
-  obtain ⟨z, -, h1, h2⟩ := h 2 trivial 0 trivial rfl
-  fin_cases z <;> simp_all
 
 open Form.Glue.JoinInterface Assembly in
 theorem partitions_not_difunctional :
@@ -148,11 +138,6 @@ theorem not_isolates_zero : ¬ Isolates S coord (fun _ => false) := by
   · have := congrFun (hi ![true, false] (by simp [S]) rfl) 0
     simp at this
 
-theorem not_separates : ¬ Separates S coord := by
-  rw [separates_iff_isolating]
-  intro h
-  exact not_isolates_zero (h _ (by simp [S]))
-
 theorem proper_windows_not_separate :
     ¬ Separates S (fun (U : {U : Set (Fin 2) // U ≠ Set.univ}) (g : Fin 2 → Bool) =>
       Form.Glue.Windows.JoinDependency.res (V := fun _ => Bool) U.1 g) := by
@@ -175,46 +160,18 @@ theorem proper_windows_not_separate :
   have := congrFun (hiso _ hS hres) p
   simp at this
 
-/-- The local attributions "constituent 0 is `true`" and "constituent 1 is `true`". -/
-def e : ∀ _ : Fin 2, Set Bool := fun _ => {true}
-
-theorem e_attainable : ∀ i, e i ⊆ coord i '' S := by
-  intro i; fin_cases i
-  · rintro b rfl; exact ⟨![true, false], by simp [S], rfl⟩
-  · rintro b rfl; exact ⟨![false, true], by simp [S], rfl⟩
-
-theorem no_glue : ¬ ∃ G, Realized S coord e G := by
-  rw [realize_iff]
-  rintro ⟨-, hp⟩
-  have hm : true ∈ Agreement.Rejoining.Reconstruction.E coord (Agreement.Rejoining.Reconstruction.R S coord e) 0 := by
-    rw [hp]; exact Set.mem_singleton _
-  obtain ⟨g, ⟨hgS, hge⟩, -⟩ := hm
-  exact hgS ⟨hge 0, hge 1⟩
-
-theorem not_weak_pullback : ¬ ∀ x ∈ S, ∀ y ∈ S, ∃ z ∈ S, z 0 = x 0 ∧ z 1 = y 1 := by
+theorem not_coordGlue : ¬ CoordGlue S := by
+  rw [coordGlue_iff]
   intro h
   obtain ⟨z, hz, h0, h1⟩ := h ![true, false] (by simp [S]) ![false, true] (by simp [S])
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
   exact hz ⟨h0, h1⟩
-
-theorem not_coordGlue : ¬ CoordGlue S := by
-  rw [coordGlue_iff]; exact not_weak_pullback
 
 end Examples.NonProduct
 
 /-! ### The free product, the coupled law and a fixed coordinate -/
 
 namespace Examples.Free
-
-theorem not_separates : ¬ Separates Set.univ coord := by
-  rw [separates_iff_isolating]
-  rintro h
-  obtain ⟨i, hi⟩ := h (fun _ => false) trivial
-  fin_cases i
-  · have := congrFun (hi ![false, true] trivial rfl) 1
-    simp at this
-  · have := congrFun (hi ![true, false] trivial rfl) 0
-    simp at this
 
 theorem coordGlue : CoordGlue Set.univ := by
   rw [coordGlue_iff]
@@ -224,17 +181,6 @@ theorem coordGlue : CoordGlue Set.univ := by
 end Examples.Free
 
 namespace Examples.Coupled
-
-theorem coords_separate : Separates S coord := by
-  rw [separates_iff_isolating]
-  intro g hg
-  refine ⟨0, fun g' hg' he => ?_⟩
-  funext i
-  fin_cases i
-  · exact he
-  · simp only [S, Set.mem_ofPred_eq] at hg hg'
-    show g' 1 = g 1
-    rw [← hg, ← hg']; exact he
 
 theorem not_coordGlue : ¬ CoordGlue S := by
   rw [coordGlue_iff]
@@ -276,9 +222,13 @@ theorem coord_boundaries :
       (¬ Separates Examples.NonProduct.S coord ∧ ¬ CoordGlue Examples.NonProduct.S) ∧
       (Separates Examples.Coupled.S coord ∧ ¬ CoordGlue Examples.Coupled.S) ∧
       (Separates Examples.Pinned.S coord ∧ CoordGlue Examples.Pinned.S) :=
-  ⟨⟨Examples.Free.not_separates, Examples.Free.coordGlue⟩,
-    ⟨Examples.NonProduct.not_separates, Examples.NonProduct.not_coordGlue⟩,
-    ⟨Examples.Coupled.coords_separate, Examples.Coupled.not_coordGlue⟩,
+  have h : ¬ Separates Examples.NonProduct.S coord := fun h =>
+    Examples.NonProduct.not_isolates_zero ((separates_iff_isolating _ _).1 h _ (by simp [Examples.NonProduct.S]))
+  ⟨⟨fun h' => h (separates_of_factor (Set.subset_univ _) id (fun _ => id) (fun _ _ _ => rfl) h'),
+      Examples.Free.coordGlue⟩,
+    ⟨h, Examples.NonProduct.not_coordGlue⟩,
+    ⟨separates_of_factor subset_rfl (fun _ => 0) (fun _ => id) (fun _ _ _ => rfl) Examples.Coupled.separates,
+      Examples.Coupled.not_coordGlue⟩,
     ⟨Examples.Pinned.coords_separate, Examples.Pinned.coordGlue⟩⟩
 
 end Cascade.Organization.Views

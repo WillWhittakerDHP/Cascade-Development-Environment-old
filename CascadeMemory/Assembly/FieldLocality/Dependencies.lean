@@ -1,14 +1,14 @@
 import Cascade.Assembly
 import Cascade.Observation
 import Form.OpenGlue.Excursion
-import CascadeMemory.Assembly.FieldLocality.LocalAmalgamation
 
 /-!
 # Restricted evidence, and functional dependencies on the interface value
 
 * Every question, a constant one included, forces amalgamation if its field equation holds for all evidences
   (`LocalAmalgamation.fieldEqQ_iff_amalg`).  If the inside evidence may only be a condition on the question's own
-  answer, amalgamation is not necessary, as the constant question on the diagonal shows (`diag_answer_evidence`).
+  answer, the equations say only local amalgamation (`LocalAmalgamation.fieldEqQ_answer_iff`), which every constant
+  question has (`LocalAmalgamation.localAmalg_const`).
 * If the outside or the inside part is a function of the interface value on the family, the family amalgamates
   (`Observation.FibreConstancy.amalg_of_fd`, `amalg_of_fdins`): a functional dependency gives the multivalued one, with
   no closure clause.  The converse fails for the product over a one-point interface, which amalgamates with neither
@@ -19,7 +19,6 @@ import CascadeMemory.Assembly.FieldLocality.LocalAmalgamation
   (`Reentry.plain_locality_fails`).
 -/
 
-open Cascade.Assembly.LocalAmalgamation (FieldEqQ)
 open Cascade.Observation (Resolves)
 
 namespace Cascade.Assembly.FieldLocality.Dependencies
@@ -27,24 +26,10 @@ open Cascade.Assembly Cascade.Answer Cascade.Family
 
 variable {M X Y I A : Type} {Γ : Set M}
 
-theorem diag_answer_evidence :
-    (∀ (p : Unit → Prop) (o : Bool → Prop),
-      FieldEqQ diagS (fun _ : Bool => ()) (p ∘ fun _ => ()) o) ∧ ¬ Amalg diagS := by
-  refine ⟨fun p o => ?_, fun h => diag_not_fieldEq ((fieldEq_iff_amalg diagS).2 h _ _)⟩
-  ext u
-  simp only [Field, restrict, Set.mem_image, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop,
-    Function.comp]
-  constructor
-  · rintro ⟨m, ⟨hm, hp, ho⟩, -⟩
-    exact ⟨(), ⟨m, hm, ho, trivial⟩, m, ⟨hm, hp, trivial⟩, trivial⟩
-  · rintro ⟨v, ⟨m', hm', ho, -⟩, m, ⟨hm, hp, -⟩, -⟩
-    exact ⟨m', ⟨hm', hp, ho⟩, trivial⟩
-
 theorem amalg_of_fdins (S : PreSurgery Γ X Y I) (h : Resolves Γ (val S) S.ins) : Amalg S := by
   intro m hm m' hm' he
   have hv : val S m = val S m' := by unfold val; rw [he, S.compat m' hm']
   exact ⟨m', hm', (h m hm m' hm' hv).symm, rfl⟩
-
 
 theorem unsaturated_has_fds :
     Resolves {true} (val Unsaturated.S) Unsaturated.S.out ∧

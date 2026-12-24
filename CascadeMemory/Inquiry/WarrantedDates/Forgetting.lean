@@ -1,4 +1,5 @@
 import CascadeMemory.Inquiry.WarrantedDates.GreatestHorizon
+import CascadeMemory.Inquiry.WarrantedDates.ObservableForgetting
 
 /-!
 # Forgetting a report, expiry of a verdict, interval verdicts
@@ -28,18 +29,6 @@ open WarrantedDates
 variable {Η T : Type*}
 
 /-! ## 1. When a report can be forgotten -/
-
-theorem not_needed_iff (HK HKr L : Set Η) (C : Η → T → Prop) (t : T) :
-    t ∉ needed (HK ∩ L) (HKr ∩ L) C ↔ (∃ h ∈ HK ∩ L, ¬ C h t) ∨ ∀ h ∈ HKr ∩ L, C h t := by
-  simp only [needed, Set.mem_sdiff, warranted, Set.mem_ofPred_eq, not_and, not_not]
-  constructor
-  · intro H
-    by_cases h1 : ∀ h ∈ HK ∩ L, C h t
-    · exact Or.inr (H h1)
-    · push_neg at h1; exact Or.inl h1
-  · rintro (⟨h, hh, hC⟩ | H) hw
-    · exact absurd (hw h hh) hC
-    · exact H
 
 /-- The pair condition: no retained history satisfying `C` at `t` coexists with a history
 admitted only by withdrawing `r` that fails `C` at `t`. -/
@@ -77,37 +66,17 @@ theorem never_needed_iff_pairSafe (HK HKr : Set Η) (C : Η → T → Prop) (T' 
 theorem never_needed_consistent_iff (HK HKr : Set Η) (C : Η → T → Prop) (T' : Set T) :
     (∀ L : Set Η, (HK ∩ L).Nonempty → ∀ t ∈ T', t ∉ needed (HK ∩ L) (HKr ∩ L) C) ↔
       ∀ t ∈ T', (∀ h ∈ HK, ¬ C h t) ∨ ∀ h' ∈ HKr \ HK, C h' t := by
-  have := never_needed_iff_pairSafe HK HKr C T' {L | (HK ∩ L).Nonempty}
-    (fun L hL => hL) (fun h hK h' _ => ⟨h, hK, Or.inl rfl⟩)
-  simp only [Set.mem_setOf_eq] at this
-  rw [this]
-  constructor
-  · intro hP t ht
-    by_cases hex : ∃ h ∈ HK, C h t
-    · obtain ⟨h, hK, hC⟩ := hex
-      exact Or.inr fun h' hh' => hP t ht h hK h' hh' hC
-    · push_neg at hex; exact Or.inl hex
-  · intro H t ht h hK h' hh' hC
-    rcases H t ht with H | H
-    · exact absurd hC (H h hK)
-    · exact H h' hh'
+  have key := fun t => ObservableForgetting.never_needed_iff_of_injOn (S := HK) (HK := HK) (HKr := HKr)
+    Function.injective_id.injOn C t
+  exact ⟨fun H t ht => ((key t).1 fun L hL => H L hL t ht).imp_left fun h x hx => (h x hx).2,
+    fun H L hL t ht => (key t).2 ((H t ht).imp_left fun h x hx => ⟨hx, h x hx⟩) L hL⟩
 
 theorem never_needed_all_iff (HK HKr : Set Η) (C : Η → T → Prop) (T' : Set T) :
     (∀ L : Set Η, ∀ t ∈ T', t ∉ needed (HK ∩ L) (HKr ∩ L) C) ↔
-      ∀ t ∈ T', ∀ h' ∈ HKr \ HK, C h' t := by
-  constructor
-  · intro H t ht h' ⟨h'r, h'K⟩
-    by_contra hC
-    apply H {h'} t ht
-    refine ⟨?_, ?_⟩
-    · rintro x ⟨xK, rfl⟩; exact absurd xK h'K
-    · intro hw; exact hC (hw h' ⟨h'r, rfl⟩)
-  · intro H L t ht ⟨hw, hnw⟩
-    apply hnw
-    intro h' ⟨h'r, h'L⟩
-    by_cases h'K : h' ∈ HK
-    · exact hw h' ⟨h'K, h'L⟩
-    · exact H t ht h' ⟨h'r, h'K⟩
+      ∀ t ∈ T', ∀ h' ∈ HKr \ HK, C h' t :=
+  ⟨fun H t ht => (ObservableForgetting.never_needed_arbitrary_iff subset_rfl C t).1 fun L _ => H L t ht,
+    fun H L t ht hn => (ObservableForgetting.never_needed_arbitrary_iff subset_rfl C t).2 (H t ht) L
+      (Set.nonempty_iff_ne_empty.2 fun e => hn.2 fun h hh => absurd hh (by simp [e])) hn⟩
 
 theorem naive_fails :
     let HK : Set Bool := {true}
@@ -225,30 +194,6 @@ theorem minimal_interval_iff (warr : T → Finset ρ → Prop) (hmono : ∀ t, M
     refine ⟨hU S hS.prop, fun W hW hWS => ?_⟩
     obtain ⟨V, hV, hVW⟩ := hC W hW
     exact (hS.2 hV (hVW.trans hWS)).trans hVW
-
-/-- Date `0` needs report `0`, date `1` needs `0` or `1`: `{0}` is the minimal set warranting both, though `{0, 1}` is
-also a union of per-date minimal sets. -/
-example :
-    let warr : ℕ → Finset ℕ → Prop := fun t S => if t = 0 then 0 ∈ S else (0 ∈ S ∨ 1 ∈ S)
-    Minimal (fun S => ∀ t ∈ ({0, 1} : Finset ℕ), warr t S) {0} ∧
-      ({0, 1} : Finset ℕ) ∈ unionsOfMinimal warr {0, 1} ∧
-      ¬ Minimal (fun S => ∀ t ∈ ({0, 1} : Finset ℕ), warr t S) {0, 1} := by
-  intro warr
-  refine ⟨⟨?_, fun W hW hWS => ?_⟩, ?_, fun h => ?_⟩
-  · intro t ht; simp at ht; rcases ht with rfl | rfl <;> simp [warr]
-  · have := hW 0 (by simp); simp [warr] at this
-    simpa using this
-  · refine ⟨fun t => if t = 0 then {0} else {1}, ?_, by decide⟩
-    intro t ht
-    simp at ht
-    rcases ht with rfl | rfl
-    · refine ⟨by simp [warr], fun W hW _ => ?_⟩; simp [warr] at hW; simpa using hW
-    · refine ⟨by simp [warr], fun W hW hWS => ?_⟩
-      simp at hWS
-      rcases hWS with rfl | rfl <;> simp [warr] at hW ⊢
-  · have := h.2 (y := {0}) (by intro t ht; simp at ht; rcases ht with rfl | rfl <;> simp [warr])
-      (by decide)
-    exact absurd (this (by simp : (1 : ℕ) ∈ ({0, 1} : Finset ℕ))) (by decide)
 
 end Interval
 

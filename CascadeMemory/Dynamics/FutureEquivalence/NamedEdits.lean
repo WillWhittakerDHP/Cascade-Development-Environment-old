@@ -11,7 +11,8 @@ deletions; which additions are allowed does not matter (`fut_edit_iff`).  Every 
 such a case (`fut_closure_iff`).  Links observed through the groups they connect
 are another (`fut_links_iff`).  For graphs with every deletion allowed, the ends of an edge in one graph alone must
 stay joined in the other after any finite set of deletions (`fut_edges_iff`); on finitely many vertices the graphs are
-then equal (`fut_edges_finite_iff`).
+then equal (`fut_edges_finite_iff`), also when single edges are deleted from the graphs themselves
+(`fut_deletions_iff`).
 
 On finitely many items with every deletion allowed, an observation unaffected by the items that it cannot see alone
 recovers each item that it can see alone (`fut_edit_finite_iff`).  If only a present item can be deleted and a refusal
@@ -174,5 +175,22 @@ theorem fut_edges_finite_iff [Finite V] (G H : SimpleGraph V) {Ω : Set (Bool ×
   · exact a.ne (none _ ((h u v).1 a b))
   · exact b.ne (none _ ((h u v).2 b a))
   · exact hne (iff_of_false a b)
+
+theorem runOps_deleteEdges (G : SimpleGraph V) (w : List (Sym2 V)) :
+    (runOps (fun G e => G.deleteEdges {e}) G w).edgeSet = runOps edit G.edgeSet (w.map (false, ·)) := by
+  induction w generalizing G with
+  | nil => rfl
+  | cons e w ih => exact (ih _).trans (by rw [edgeSet_deleteEdges]; rfl)
+
+theorem fut_deletions_iff [Finite V] (G H : SimpleGraph V) :
+    Fut (fun G e => G.deleteEdges {e}) SimpleGraph.Reachable Set.univ G H ↔ G = H := by
+  refine ⟨fun h => (fut_edges_finite_iff G H (Ω := {o | o.1 = false}) fun _ => rfl).1 fun w hw => ?_,
+    fun h _ _ => h ▸ rfl⟩
+  have e : w = (w.map Prod.snd).map (false, ·) := by
+    rw [List.map_map]
+    exact (List.map_id'' (fun _ => rfl) w).symm.trans (List.map_congr_left fun o ho => Prod.ext (hw o ho) rfl)
+  have := h (w.map Prod.snd) (by simp)
+  rw [e]
+  simpa only [← runOps_deleteEdges, fromEdgeSet_edgeSet] using this
 
 end Cascade.Dynamics.FutureEquivalence.NamedEdits

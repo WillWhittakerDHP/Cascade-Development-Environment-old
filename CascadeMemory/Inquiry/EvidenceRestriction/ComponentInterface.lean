@@ -42,9 +42,14 @@ theorem retainsComp_iff_ifaceDet : RetainsComp R I ↔ IfaceDet R I (insideComp 
 
 /-! ## Without compatibility -/
 
+theorem FiberFerrers.commonReading (h : FiberFerrers R I) {x x' : X} {y y' : Y} (hxy : R x y) (hx'y' : R x' y')
+    (hI : I x = I x') : ∃ z, R x z ∧ R x' z :=
+  (h x x' y y' hxy hx'y' hI).elim (⟨y', ·, hx'y'⟩) (⟨y, hxy, ·⟩)
+
 theorem FiberFerrers.retainsComp (h : FiberFerrers R I) : RetainsComp R I :=
-  fun x x' y y' hxy hx'y' hI => (h x x' y y' hxy hx'y' hI).elim
-    (comp_of_common_reading · hx'y') (comp_of_common_reading hxy)
+  fun _ _ _ _ hxy hx'y' hI =>
+    let ⟨_, hz, hz'⟩ := h.commonReading hxy hx'y' hI
+    comp_of_common_reading hz hz'
 
 theorem RetainsComp.fiberFerrers (h : RetainsComp R I) (hF : CompFerrers R) : FiberFerrers R I :=
   fun x x' y y' hxy hx'y' hI => hF x x' y y' hxy hx'y' (h x x' y y' hxy hx'y' hI)

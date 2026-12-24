@@ -8,7 +8,7 @@ Two empty atomic parts of one place can be merged while the five premises of `Di
 organizational atoms are kept (`merge_empty_places`), so these do not exclude merging.  `Refines` does, by its
 injectivity and, for acyclic organizations, already by the backward half of `contain` (`eq_of_contain`).  An empty
 atomic place can receive a partitioned interior: `NoNewOrthogonality` then fails, the other premises hold, and
-membership is kept by `memberCorrespondence_of_occupied` (`orthogonality_at_empty_place`).
+membership is kept by `memberCorrespondence_of` (`orthogonality_at_empty_place`).
 -/
 
 set_option autoImplicit false
@@ -45,10 +45,11 @@ theorem merge_empty_places :
   have h1 : NoNewOrthogonality threeParts mergedParts mergeParts mergeParts_lt := noNewOrth_of_check hc' (by decide)
   have h2 : KeepsChildren threeParts mergedParts mergeParts mergeParts_lt := by unfold KeepsChildren; decide
   have h4 : KeepsLabels threeParts mergedParts mergeParts mergeParts_lt := by unfold KeepsLabels; decide
-  exact ⟨by decide, by decide, rfl, hout, h1, h2, keepsPartitioned_of_keeps h2 h4, h4,
+  exact ⟨by decide, by decide, rfl, hout, h1, h2, keepsPartitioned_of_set (keepsChildrenSet_of h2) h4, h4,
     fun _ _ => ⟨fun h => (List.not_mem_nil h).elim, fun ⟨_, _, h, _⟩ => (List.not_mem_nil h).elim⟩,
     atomCorrespondence_of (cc_of_check (hr := mergeParts_lt) hc hc' hout [0]
-      (fun _ hb => oldBearer_mem hc [0] (by decide) hb) (by decide)) hout h1 h2 h4 fun _ _ =>
+      (fun _ hb => oldBearer_mem hc [0] (by decide) hb) (by decide)) hout (fun X h _ => h1 X h)
+      (keepsChildrenSet_of h2) h4 fun _ _ =>
         ⟨fun h => (List.not_mem_nil h).elim, fun ⟨_, h, _⟩ => (List.not_mem_nil h).elim⟩⟩
 
 /-- `twoPlaces` with two orthogonal parts in its empty place. -/
@@ -73,7 +74,7 @@ theorem orthogonality_at_empty_place :
   have hp : KeepsChildren twoPlaces partitionedEmptyPlace (keepBlobs 2 4) hr ∧ _ :=
       premises_of_atomic (by decide) rfl rfl
   refine ⟨by decide, hcc, fun h => absurd (h ⟨1, by decide⟩ (by decide) _ .refl) (by decide), hp,
-    memberCorrespondence_of_occupied hcc keepBlobs_out ?_ hp.1 hp.2.1⟩
+    memberCorrespondence_of hcc keepBlobs_out ?_ (keepsChildrenSet_of hp.1) hp.2.1⟩
   rintro X - ⟨b, hb, -⟩ y hy
   obtain rfl : X = ⟨0, by decide⟩ := by revert hb; fin_cases X <;> simp [twoPlaces]
   obtain rfl := subStar_atomic (by decide) hy

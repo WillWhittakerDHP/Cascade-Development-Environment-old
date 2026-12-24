@@ -14,14 +14,17 @@ outside part, satisfy the inside evidence and give the same answer to `q`.
   some evidence in `𝓘` (`amalg_of_localAmalg_fibreInj`), and for any question if `𝓘` contains the inside point evidences
   (`localAmalg_iff_amalg_of_points`, `fieldEqQ_iff_amalg`, `amalg_of_point_fieldEqQ`).  `Amalg` always gives
   `LocalAmalg` (`localAmalg_of_amalg`).
-* `LocalAmalg` forces `Amalg` in every family of pairs with given interface readouts iff `𝓘` isolates each inside part
-  among the parts with its interface value and answer, wherever that fibre has a second inside part and two outside
-  parts lie over it (`isolates_iff_forces`).  Without the clause on a second inside part the condition is sufficient
-  but not necessary (`isolates_everywhere_not_necessary`).
-* On the diagonal of `Bool × Bool` a constant question is local and the identity is not (`diag_const_local`,
-  `diag_id_not_local`), although no evidence but the trivial one is allowed inside.
-* For the identity question and a class of outside evidences the condition is `LocalAmalg` of the exchanged pre-surgery
-  `swapS S` at a constant question (`fieldEqQ_dual_iff`, `dual_isolates_iff_forces`).
+* `Isolates` says that `𝓘` isolates each inside part among the parts with its interface value and answer, wherever that
+  fibre has a second inside part and two outside parts lie over it.  This characterizes the classes `𝓘` for which
+  `LocalAmalg` forces `Amalg` (`FieldLocality.EvidencePairs.forces_inside_iff`).  Without the clause on a second inside
+  part the condition is sufficient but not necessary (`isolates_everywhere_not_necessary`).
+* If the inside evidence may only be a condition on the answer to `q`, the field equations say `LocalAmalg` under the
+  trivial inside evidence (`fieldEqQ_answer_iff`).  Under the trivial inside evidence every constant question is local
+  (`localAmalg_const`), while on the diagonal of `Bool × Bool`, which does not amalgamate, the identity is not
+  (`diag_id_not_local`).  Under trivial evidences on both sides the field equation holds for every question
+  (`fieldEqQ_trivial`).
+* For the identity question and a class of outside evidences the field equations say `LocalAmalg` of the exchanged
+  pre-surgery `swapS S` at a constant question (`fieldEqQ_dual_iff`).
 
 Under the trivial inside evidence the question can be absorbed into the pre-surgery: `LocalAmalg` is `Amalg` of the
 pre-surgery `answerS S q` with inside readout `m ↦ (S.ι (S.ins m), q (S.ins m))` (`localAmalg_true_iff_amalg_answerS`).
@@ -90,6 +93,14 @@ theorem fieldEqQ_class_iff_localAmalg (S : PreSurgery Γ X Y I) (q : X → A)
   obtain ⟨m'', hm'', ho', hi'', e⟩ := h m hm m' hm' he i hi him
   exact ⟨m'', hm'', hi'', by rw [ho']; exact ho, e⟩
 
+theorem fieldEqQ_answer_iff (S : PreSurgery Γ X Y I) (q : X → A) :
+    (∀ (p : A → Prop) o, FieldEqQ S q (p ∘ q) o) ↔ LocalAmalg S q {fun _ => True} := by
+  rw [← fieldEqQ_class_iff_localAmalg]
+  refine ⟨by rintro h _ rfl o; exact h (fun _ => True) o, fun h p o => (fieldEqQ_iff ..).2 ?_⟩
+  intro m hm m' hm' hp ho e
+  obtain ⟨n, hn, -, ho', hq⟩ := (fieldEqQ_iff ..).1 (h _ rfl o) m hm m' hm' trivial ho e
+  exact ⟨n, hn, (congrArg p hq).mpr hp, ho', hq⟩
+
 theorem fieldEqQ_points_iff_all (S : PreSurgery Γ X Y I) (q : X → A) (𝓘 : Set (X → Prop)) :
     (∀ i ∈ 𝓘, ∀ m' ∈ Γ, FieldEqQ S q i (· = S.out m')) ↔
       (∀ i ∈ 𝓘, ∀ o, FieldEqQ S q i o) :=
@@ -156,7 +167,7 @@ theorem localAmalg_true_iff_amalg_answerS (S : PreSurgery Γ X Y I) (q : X → A
     obtain ⟨n, hn, hi, ho⟩ := h m hm m' hm' e
     exact ⟨n, hn, ho, trivial, congrArg Prod.snd hi⟩
 
-/-! ## Which inside classes force amalgamation -/
+/-! ## Isolating inside classes -/
 
 /-- The pre-surgery on a family of pairs: `ins = fst`, `out = snd`. -/
 def pairS (Γ : Set (X × Y)) (ι : X → I) (κ : Y → I) (hc : ∀ p ∈ Γ, ι p.1 = κ p.2) :
@@ -189,76 +200,16 @@ theorem isolates_everywhere_iff_of_cover (ι : X → I) (κ : Y → I) (q : X �
     by_contra hne
     exact hx ⟨x', hne, hι⟩
 
-theorem amalg_of_isolates (S : PreSurgery Γ X Y I) (q : X → A) (𝓘 : Set (X → Prop))
-    (hI : Isolates S.ι S.κ q 𝓘) (h : LocalAmalg S q 𝓘) : Amalg S := by
-  intro m hm m' hm' he
-  by_cases hx : ∃ x', x' ≠ S.ins m ∧ S.ι x' = S.ι (S.ins m)
-  · by_cases hy : ∃ y y₂, y ≠ y₂ ∧ S.κ y = S.ι (S.ins m) ∧ S.κ y₂ = S.ι (S.ins m)
-    · obtain ⟨i, hi, hix, hiso⟩ := hI _ hy hx
-      obtain ⟨m'', hm'', ho, hi'', e⟩ := h m hm m' hm' he i hi hix
-      refine ⟨m'', hm'', hiso _ ?_ e hi'', ho⟩
-      rw [S.compat m'' hm'', ho, ← he]
-    · refine ⟨m, hm, rfl, ?_⟩
-      by_contra hne
-      exact hy ⟨S.out m, S.out m', hne, (S.compat m hm).symm, he.symm⟩
-  · refine ⟨m', hm', ?_, rfl⟩
-    by_contra hne
-    exact hx ⟨S.ins m', hne, (S.compat m' hm').trans he.symm⟩
-
-/-- The family that shows necessity in `isolates_iff_forces`: over `ι x`, all pairs with outside part `y` or `y₂`
-except `(x, y)`. -/
-def witnessΓ (ι : X → I) (x : X) (y y₂ : Y) : Set (X × Y) :=
-  {p | ι p.1 = ι x ∧ ((p.1 ≠ x ∧ p.2 = y) ∨ p.2 = y₂)}
-
-theorem isolates_iff_forces (ι : X → I) (κ : Y → I) (q : X → A) (𝓘 : Set (X → Prop)) :
-    Isolates ι κ q 𝓘 ↔
-      ∀ (Γ : Set (X × Y)) (hc : ∀ p ∈ Γ, ι p.1 = κ p.2),
-        LocalAmalg (pairS Γ ι κ hc) q 𝓘 → Amalg (pairS Γ ι κ hc) := by
-  refine ⟨fun hI Γ hc => amalg_of_isolates (pairS Γ ι κ hc) q 𝓘 hI, fun h => ?_⟩
-  rintro x ⟨y, y₂, hne, hy, hy₂⟩ ⟨x₀, hx₀, hx₀ι⟩
-  by_contra hno
-  push Not at hno
-  have hc : ∀ p ∈ witnessΓ ι x y y₂, ι p.1 = κ p.2 := by
-    rintro ⟨a, b⟩ ⟨ha, hb⟩
-    show ι a = κ b
-    rcases hb with ⟨-, hb⟩ | hb
-    · rw [show b = y from hb]; exact ha.trans hy.symm
-    · rw [show b = y₂ from hb]; exact ha.trans hy₂.symm
-  have hL : LocalAmalg (pairS (witnessΓ ι x y y₂) ι κ hc) q 𝓘 := by
-    intro m hm m' hm' _ i hi him
-    obtain ⟨hmι, -⟩ := hm
-    obtain ⟨-, hm'b⟩ := hm'
-    rcases hm'b with ⟨-, hm'y⟩ | hm'y
-    · by_cases hmx : m.1 = x
-      · have hix : i x := by rw [← hmx]; exact him
-        obtain ⟨x', hx'ι, hq, hix', hx'ne⟩ := hno i hi hix
-        refine ⟨(x', y), ⟨hx'ι, Or.inl ⟨hx'ne, rfl⟩⟩, hm'y.symm, hix', ?_⟩
-        show q x' = q m.1
-        rw [hmx]; exact hq
-      · exact ⟨(m.1, y), ⟨hmι, Or.inl ⟨hmx, rfl⟩⟩, hm'y.symm, him, rfl⟩
-    · exact ⟨(m.1, y₂), ⟨hmι, Or.inr rfl⟩, hm'y.symm, him, rfl⟩
-  obtain ⟨m'', hm'', e1, e2⟩ := h _ hc hL (x, y₂) ⟨rfl, Or.inr rfl⟩ (x₀, y)
-    ⟨hx₀ι, Or.inl ⟨hx₀, rfl⟩⟩ (show ι x = κ y from hy.symm)
-  obtain ⟨-, hb⟩ := hm''
-  have e1' : m''.1 = x := e1
-  have e2' : m''.2 = y := e2
-  rcases hb with ⟨h1, -⟩ | h2
-  · exact h1 e1'
-  · exact hne (e2'.symm.trans h2)
-
 theorem isolates_everywhere_not_necessary {𝓘 : Set (Unit → Prop)} (h𝓘 : ∀ i ∈ 𝓘, ¬ i ()) :
     ¬ Isolates (fun _ : Unit => ()) (fun _ : Bool => ()) (id : Unit → Unit) 𝓘 (fun _ => True) ∧
       ∀ (Γ : Set (Unit × Bool)) (hc : ∀ p ∈ Γ, (fun _ : Unit => ()) p.1 = (fun _ : Bool => ()) p.2),
         LocalAmalg (pairS Γ (fun _ : Unit => ()) (fun _ : Bool => ()) hc) (id : Unit → Unit) 𝓘 →
           Amalg (pairS Γ (fun _ : Unit => ()) (fun _ : Bool => ()) hc) := by
-  refine ⟨fun h => ?_, (isolates_iff_forces (fun _ : Unit => ()) (fun _ : Bool => ())
-    (id : Unit → Unit) 𝓘).1 ?_⟩
-  · obtain ⟨i, hi, hix, -⟩ := h () ⟨true, false, by decide, rfl, rfl⟩ trivial
-    exact h𝓘 i hi hix
-  · rintro x - ⟨x', hne, -⟩
-    exact absurd (Subsingleton.elim x' x) hne
+  refine ⟨fun h => ?_, fun _ _ _ _ _ m' hm' _ => ⟨m', hm', rfl, rfl⟩⟩
+  obtain ⟨i, hi, hix, -⟩ := h () ⟨true, false, by decide, rfl, rfl⟩ trivial
+  exact h𝓘 i hi hix
 
-/-! ## Constant questions, and the diagonal -/
+/-! ## Constant questions, trivial evidences, and the diagonal -/
 
 theorem localAmalg_const (S : PreSurgery Γ X Y I) (c : A) :
     LocalAmalg S (fun _ => c) {fun _ => True} := by
@@ -270,11 +221,12 @@ theorem fieldEqQ_const (S : PreSurgery Γ X Y I) (c : A) (o : Y → Prop) :
     FieldEqQ S (fun _ => c) (fun _ => True) o :=
   (fieldEqQ_class_iff_localAmalg S _ _).2 (localAmalg_const S c) _ rfl o
 
+theorem fieldEqQ_trivial (S : PreSurgery Γ X Y I) (q : X → A) :
+    FieldEqQ S q (fun _ => True) (fun _ => True) :=
+  (fieldEqQ_iff ..).2 fun m hm _ _ _ _ _ => ⟨m, hm, trivial, trivial, rfl⟩
+
 theorem diag_not_amalg : ¬ Amalg diagS :=
   fun h => diag_not_fieldEq ((fieldEq_iff_amalg diagS).2 h _ _)
-
-theorem diag_const_local : LocalAmalg diagS (fun _ => ()) {fun _ => True} :=
-  localAmalg_const diagS ()
 
 theorem diag_id_not_local : ¬ LocalAmalg diagS id {fun _ => True} :=
   fun h => diag_not_amalg ((amalg_iff_localAmalg_id diagS).2 h)
@@ -332,30 +284,5 @@ theorem fieldEqQ_dual_iff (S : PreSurgery Γ X Y I) (𝓞 : Set (Y → Prop)) :
     obtain ⟨m'', hm'', e, ho'', -⟩ := h m' hm' m hm he.symm o ho hom'
     have e' : S.ins m'' = S.ins m := e
     exact ⟨m'', hm'', by rw [e']; exact hi, ho'', e'⟩
-
-theorem amalg_of_dual_isolates (S : PreSurgery Γ X Y I) (𝓞 : Set (Y → Prop))
-    (hI : Isolates S.κ S.ι (fun _ => ()) 𝓞) (h : ∀ i, ∀ o ∈ 𝓞, FieldEqQ S id i o) :
-    Amalg S :=
-  (amalg_swapS_iff S).1 (amalg_of_isolates (swapS S) _ 𝓞 hI ((fieldEqQ_dual_iff S 𝓞).1 h))
-
-theorem dual_isolates_iff_forces (ι : X → I) (κ : Y → I) (𝓞 : Set (Y → Prop)) :
-    Isolates κ ι (fun _ => ()) 𝓞 ↔
-      ∀ (Γ : Set (X × Y)) (hc : ∀ p ∈ Γ, ι p.1 = κ p.2),
-        (∀ i, ∀ o ∈ 𝓞, FieldEqQ (pairS Γ ι κ hc) id i o) → Amalg (pairS Γ ι κ hc) := by
-  refine ⟨fun hI Γ hc => amalg_of_dual_isolates (pairS Γ ι κ hc) 𝓞 hI, fun h => ?_⟩
-  apply (isolates_iff_forces _ _ _ _).2
-  intro Γ hc hL
-  let Γ' : Set (X × Y) := {p | (p.2, p.1) ∈ Γ}
-  have hc' : ∀ p ∈ Γ', ι p.1 = κ p.2 := fun p hp => (hc _ hp).symm
-  have hD : LocalAmalg (swapS (pairS Γ' ι κ hc')) (fun _ => ()) 𝓞 := by
-    intro m' hm' m hm he o ho hom'
-    obtain ⟨m'', hm'', e, ho'', -⟩ :=
-      hL (m'.2, m'.1) hm' (m.2, m.1) hm (show κ m'.2 = ι m.1 from he) o ho hom'
-    exact ⟨(m''.2, m''.1), hm'', e, ho'', rfl⟩
-  have hA := h Γ' hc' ((fieldEqQ_dual_iff _ 𝓞).2 hD)
-  intro m hm m' hm' he
-  obtain ⟨c, hcΓ, e1, e2⟩ :=
-    hA (m'.2, m'.1) hm' (m.2, m.1) hm (show ι m'.2 = κ m.1 from he.symm)
-  exact ⟨(c.2, c.1), hcΓ, e2, e1⟩
 
 end Cascade.Assembly.LocalAmalgamation

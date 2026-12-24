@@ -1,5 +1,5 @@
+import CascadeMemory.Language.Preservation.ElementKinds
 import CascadeMemory.Language.Preservation.PolarizedFormulas
-import Mathlib.Data.Set.Card
 
 /-!
 # How many variables and nested quantifiers a finite interpretation needs
@@ -183,26 +183,11 @@ theorem exists_fresh {Y : Set ℕ} {g : Assign F} (h : (valuesOn Y g).encard < E
   rw [show valuesOn Y g = Set.univ from Set.eq_univ_of_forall hn, Set.encard_univ] at h
   exact h.false
 
-theorem encard_valuesOn_le (Y : Set ℕ) (g : Assign F) : (valuesOn Y g).encard ≤ Y.encard := by
-  classical
-  have : some '' valuesOn Y g ⊆ g '' Y := by
-    rintro _ ⟨e, ⟨y, hy, he⟩, rfl⟩
-    exact ⟨y, hy, he⟩
-  rw [← (Option.some_injective F).encard_image]
-  exact (Set.encard_le_encard this).trans (Set.encard_image_le _ _)
-
 theorem survives_of_few_variables (hX : X.Finite) (h : X.encard ≤ ENat.card F) (h' : X.encard ≤ ENat.card F') (n : ℕ) :
-    Survives X W A B (bare F) (bare F') n Assign.empty Assign.empty := by
-  have fresh {G : Type} (hG : X.encard ≤ ENat.card G) (k : Assign G) {x : ℕ} (hx : x ∈ X) :
-      ∃ e, ∀ y ∈ X \ {x}, k y ≠ some e :=
-    exists_fresh (((encard_valuesOn_le _ k).trans_lt
-      (hX.diff.encard_lt_encard (Set.diff_singleton_ssubset.2 hx))).trans_le hG)
-  refine BackForth.survives (Z := SamePattern X) ⟨SamePattern.atomsPass, fun h1 x hx s _ e _ => ?_,
-    fun h1 x hx s _ e _ => ?_⟩ n ⟨fun _ _ => by simp [Assign.empty], fun _ _ _ _ => by simp [Assign.empty]⟩
-  · obtain ⟨e', he'⟩ := h1.exists_partner x (fresh h' _ hx) e
-    exact ⟨e', trivial, he'⟩
-  · obtain ⟨e', he'⟩ := h1.symm.exists_partner x (fresh h _ hx) e
-    exact ⟨e', trivial, he'.symm⟩
+    Survives X W A B (bare F) (bare F') n Assign.empty Assign.empty :=
+  (backForth_sameKinds (c := fun _ : F => ()) (c' := fun _ : F' => ()) (fun _ => rfl) (fun _ => rfl)
+    (fun _ _ _ _ => Iff.rfl) (fun _ _ _ _ => Iff.rfl) hX fun _ => by simp [Set.encard_univ, h, h']).survives n
+    ⟨fun _ _ => rfl, fun _ _ _ _ => by simp [Assign.empty]⟩
 
 theorem survives_of_few_rounds {n : ℕ} (h : n ≤ ENat.card F) (h' : n ≤ ENat.card F') :
     Survives X W A B (bare F) (bare F') n Assign.empty Assign.empty := by

@@ -1,8 +1,13 @@
+import Cascade.Answer.Field
 import Cascade.Assembly
 import Cascade.Reference.Consequences
 
 /-!
 # Joint families of referents and certain co-reference
+
+Without constraints and reports, an interpretation in which every bearer exists is admitted iff each description has one
+of its candidates as referent (`admissible_free`), so the descriptions take their referents freely from their lists
+(`field_ref`).
 
 A nonempty family of pairs closed under recombination whose coordinates always agree is a single common value
 (`rect_agree`).  If the pairs of referents of two descriptions in the admitted interpretations are closed under
@@ -32,6 +37,16 @@ def refPairs (A : Atoms) (I : InputA) (d e : ℕ) : Set (Option ℕ × Option �
 
 variable {A : Atoms} {I : InputA} {d e : ℕ}
 
+theorem admissible_free (hc : I.constraints = []) (hr : I.reports = []) (g : ℕ → Option ℕ) (v : ℕ → ℕ → Bool) :
+    AdmissibleA A I ⟨g, fun _ => true, v⟩ ↔ ∀ d, g d ∈ I.candOf d :=
+  ⟨fun h => h.dom, fun h => ⟨h, fun _ _ _ _ => rfl, by simp [hc], by simp [hr]⟩⟩
+
+theorem field_ref (hc : I.constraints = []) (hr : I.reports = []) :
+    Answer.Field {W | AdmissibleA A I W} World.ref = Set.univ.pi fun d => {o | o ∈ I.candOf d} := by
+  ext g
+  exact ⟨fun ⟨W, hW, h⟩ d _ => h ▸ hW.dom d,
+    fun h => ⟨_, (admissible_free hc hr g fun _ _ => true).2 fun d => h d trivial, rfl⟩⟩
+
 theorem coref_certain_iff (h : Rect (refPairs A I d e)) (hne : ∃ W, AdmissibleA A I W) :
     (∀ W, AdmissibleA A I W → corefA W d e) ↔ ∃ b, refPairs A I d e = {(some b, some b)} := by
   constructor
@@ -52,8 +67,7 @@ theorem coref_certain_iff (h : Rect (refPairs A I d e)) (hne : ∃ W, Admissible
 
 theorem refPairs_rect (hde : d ≠ e) (hc : I.constraints = []) (hr : I.reports = []) : Rect (refPairs A I d e) := by
   rintro _ ⟨W, hW, rfl⟩ _ ⟨V, hV, rfl⟩
-  refine ⟨⟨Function.update W.ref e (V.ref e), fun _ => true, W.val⟩,
-    ⟨fun k => ?_, fun _ _ _ _ => rfl, by simp [hc], by simp [hr]⟩, by simp [hde]⟩
+  refine ⟨_, (admissible_free hc hr (Function.update W.ref e (V.ref e)) W.val).2 fun k => ?_, by simp [hde]⟩
   by_cases hk : k = e
   · subst hk; simpa using hV.dom k
   · simpa [hk] using hW.dom k

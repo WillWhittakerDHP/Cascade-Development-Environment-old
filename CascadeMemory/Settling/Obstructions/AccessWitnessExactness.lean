@@ -5,20 +5,18 @@ open Cascade.Inquiry.Issues.ObstructionBreaking (KWitnessed)
 
 
 /-!
-# The exact form of the access-relative witness bound, and the blocker duality
+# The witness bound under further access, and the blocker duality
 
-* `witness_bound_iff`: with a response, the conclusion of `exists_small_aObstruction` holds (for given `t`, `A`, `k`)
-  **iff** `mentionSome R` is k-witnessed on A-inseparable states only. `KWitnessed k` is sufficient,
-  not necessary: `witness_bound_without_kWitnessed` (AllBut on `Fin 3`, identity test accessible).
+* `witness_bound_without_kWitnessed`: `KWitnessed k` is sufficient and not necessary for the bound of
+  `witness_bound_iff` (AllBut on `Fin 3`, identity test accessible).
 * `KWitnessedOn.anti_access`: a `k` that serves for some accessible tests serves for more.
 * `minimal_aObstruction_needs_response`: `minimal_aObstruction_iff` fails without `Nonempty Y`.
 * `obstruction_not_certificate_under_access`: a minimal non-member of `mentionSome R` need not be an
   impossibility certificate once tests are accessible (AllBut on `Fin 3` is settleable in 1 reading).
-* `blocker_minimals_eq`, `minimals_blocker_minimals`: over a finite carrier the transversals of
-  `Min U` are the transversals of `U`, so the complements of `Max Uᶜ` are exactly the minimal
-  transversals of the obstructions (Edmonds–Fulkerson). `blocker_minimals_infinite`:
-  this fails over `ℕ` (`U` = infinite sets).  `Withdrawal.blocker_minimals_eq_iff` gives the exact condition for the
-  first equality on any carrier.
+* `minimals_blocker_minimals`: over a finite carrier the complements of `Max Uᶜ` are exactly the minimal
+  transversals of the obstructions `Min U` (Edmonds–Fulkerson).  Over `ℕ` a transversal of `Min U` need not be one of
+  `U` (`blocker_minimals_infinite`, `U` = infinite sets); `Withdrawal.blocker_minimals_eq_iff` gives the exact
+  condition on any carrier.
 -/
 
 namespace Cascade.Settling.Obstructions.AccessWitness
@@ -28,33 +26,6 @@ open _root_.Inquiry.Resolution Settling Inquiry.Issues.ObstructionBreaking Inqui
   AccessWitness
 
 variable {X Y ι O : Type}
-
-/-- `I` is k-witnessed on the states satisfying `P`. -/
-def KWitnessedOn (k : ℕ) (I : Set (Set X)) (P : Set X → Prop) : Prop :=
-  ∀ Γ, P Γ → (∀ T ⊆ Γ, T.encard ≤ k → T ∈ I) → Γ ∈ I
-
-theorem witness_bound_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (k : ℕ) :
-    (∀ Δ, IsAObstruction R t A Δ → ∃ T ⊆ Δ, IsAObstruction R t A T ∧ T.encard ≤ k) ↔
-      KWitnessedOn k (mentionSome R : Set (Set X)) (Inseparable t A) := by
-  constructor
-  · intro h Γ hΓ hsmall
-    by_contra hΓI
-    have hne : Γ.Nonempty :=
-      Set.nonempty_iff_ne_empty.2 fun e => hΓI (e ▸ empty_mem_mentionSome R)
-    obtain ⟨T, hTΓ, hT, hTk⟩ := h Γ ⟨hne, hΓ, hΓI⟩
-    exact hT.2.2 (hsmall T hTΓ hTk)
-  · intro h Δ hΔ
-    by_contra hcon
-    apply hΔ.2.2
-    apply h Δ hΔ.2.1
-    intro T hT hTk
-    by_contra hTI
-    have hne : T.Nonempty :=
-      Set.nonempty_iff_ne_empty.2 fun e => hTI (e ▸ empty_mem_mentionSome R)
-    exact hcon ⟨T, hT, ⟨hne, Obstructions.AccessWitness.Inseparable.mono hΔ.2.1 hT, hTI⟩, hTk⟩
-
-theorem KWitnessed.on {k : ℕ} {I : Set (Set X)} (h : KWitnessed k I) (P : Set X → Prop) :
-    KWitnessedOn k I P := fun Γ _ hs => h Γ hs
 
 theorem KWitnessedOn.anti_access {k : ℕ} {I : Set (Set X)} {t : ι → X → O} {A A' : Set ι}
     (h : KWitnessedOn k I (Inseparable t A')) (hA : A' ⊆ A) : KWitnessedOn k I (Inseparable t A) :=
@@ -66,7 +37,7 @@ theorem witness_bound_without_kWitnessed :
         ∃ T ⊆ Δ, IsAObstruction (AllBut (W := Fin 3)) t Set.univ T ∧ T.encard ≤ 1) ∧
       ¬ KWitnessed 1 (mentionSome (AllBut (W := Fin 3))) := by
   intro t
-  refine ⟨(witness_bound_iff _ t _ 1).2 ?_, fun h => ?_⟩
+  refine ⟨(witness_bound_iff (.inl inferInstance) _ t _).2 ?_, fun h => ?_⟩
   · intro Γ hΓ _
     rw [mem_mentionSome_allBut_iff]
     intro hu
@@ -109,13 +80,10 @@ section Blocker
 
 variable {β : Type}
 
-theorem blocker_minimals_eq [Finite β] {U : Set (Set β)} :
-    blocker (minimals U) = blocker U :=
-  Withdrawal.blocker_minimals_eq_iff.2 (Withdrawal.minComplete_of_finite _ (Set.toFinite _))
-
 theorem minimals_blocker_minimals [Finite β] {U : Set (Set β)} (hU : IsUpperSet U) :
     minimals (blocker (minimals U)) = compl '' maximalsCompl U := by
-  rw [blocker_minimals_eq, compl_image_maximalsCompl_eq_minimals_blocker hU]
+  rw [Withdrawal.blocker_minimals_eq_iff.2 (Withdrawal.minComplete_of_finite _ (Set.toFinite _)),
+    compl_image_maximalsCompl_eq_minimals_blocker hU]
 
 theorem blocker_minimals_infinite :
     minimals {S : Set ℕ | S.Infinite} = ∅ ∧

@@ -14,10 +14,10 @@ values on the window matter: `Allowed I z` depends only on `z` restricted to `wi
 For `window I ⊆ window I'` the allowed readings on `I'` restrict to allowed readings on `I`
 (`allowed_restrict`), and every allowed reading on `I` is such a restriction (`allowed_extend`).
 No assignment is allowed on every inspection (`no_whole`), though every sequence of inspections
-has a common one (`countable_passes`). An assignment with exactly one light in each row, at column
-`p r`, is allowed on `(F, ℓ)` iff `ℓ ≤ p` eventually (`allowed_iff_eventuallyLE`). When every row is
-seen in full by some member of a family, the family has a common allowed assignment iff its `ℓ`'s
-have a common eventual bound (`exists_common_iff_bounded`).
+has a common one (`countable_passes`, in `LampFamilies`). An assignment with exactly one light in each row, at column
+`p r`, is allowed on `(F, ℓ)` iff `ℓ ≤ p` eventually (`allowed_iff_eventuallyLE`). So a
+family has a common allowed assignment of this form iff its `ℓ`'s have a common eventual bound
+(`exists_oneLight_common_iff`).
 
 With a master switch that allows all lamps to be dark, a whole exists (`whole_existsS`), and no
 reading with the switch on extends to one (`switchOn_not_restriction`). With at most one light in
@@ -69,12 +69,6 @@ theorem allowed_congr {I : Inspection} {z z' : ℕ × ℕ → Bool}
       obtain ⟨c, hc⟩ := hc r hr
       exact ⟨c, by rw [← h _ (visible_of_mem_F hr)]; exact hc⟩
   exact ⟨key h, key (fun x hx => (h x hx).symm)⟩
-
-theorem allowed_full_row_exactly_one {I : Inspection} {z : ℕ × ℕ → Bool} (hz : Allowed I z)
-    {r : ℕ} (hr : r ∈ I.F) : ∃! c, z (r, c) = true := by
-  obtain ⟨c, hc⟩ := hz.2.2 r hr
-  exact ⟨c, hc, fun c' hc' =>
-    hz.2.1 r c' c (visible_of_mem_F hr) (visible_of_mem_F hr) hc' hc⟩
 
 theorem exists_allowed (I : Inspection) :
     Allowed I (fun x => decide (x.1 ∈ I.F ∧ x.2 = 0)) := by
@@ -245,20 +239,6 @@ theorem exists_oneLight_common_iff (J : Set Inspection) :
     exact ⟨lightAt p, p, oneLightAt_lightAt p,
       fun I hI => (allowed_iff_eventuallyLE (oneLightAt_lightAt p) I).2 (hp I hI)⟩
 
-theorem exists_common_iff_bounded (J : Set Inspection) (hJ : ∀ r, ∃ I ∈ J, r ∈ I.F) :
-    (∃ g, ∀ I ∈ J, Allowed I g) ↔ ∃ p : ℕ → ℕ, ∀ I ∈ J, I.ℓ ≤ᶠ[atTop] p := by
-  constructor
-  · rintro ⟨g, hg⟩
-    have hrow : ∀ r, ∃ c, g (r, c) = true := by
-      intro r
-      obtain ⟨I, hI, hr⟩ := hJ r
-      exact (hg I hI).2.2 r hr
-    choose p hp using hrow
-    exact ⟨p, fun I hI => eventuallyLE_of_allowed hp (hg I hI)⟩
-  · rintro ⟨p, hp⟩
-    exact ⟨lightAt p, fun I hI =>
-      (allowed_iff_eventuallyLE (oneLightAt_lightAt p) I).2 (hp I hI)⟩
-
 /-! ## No whole -/
 
 theorem no_whole : ¬ ∃ g : ℕ × ℕ → Bool, ∀ I, Allowed I g := by
@@ -278,32 +258,6 @@ lemma le_diag (W : ℕ → Inspection) (I₀ : Inspection) {k r : ℕ} (hkr : k 
     Finset.single_le_sum (f := fun j => (W j).ℓ r) (fun _ _ => Nat.zero_le _)
       (Finset.mem_range.2 (by omega))
   omega
-
-theorem countable_passes (W : ℕ → Inspection) (I₀ : Inspection) (z : ℕ × ℕ → Bool)
-    (hz : Allowed I₀ z) :
-    ∃ g : ℕ × ℕ → Bool, (∀ x ∈ window I₀, g x = z x) ∧ ∀ k, Allowed (W k) g := by
-  set q : ℕ → ℕ := fun r => I₀.ℓ r + ∑ j ∈ Finset.range (r + 1), (W j).ℓ r with hqdef
-  have hq : ∀ r, I₀.ℓ r ≤ q r := fun r => Nat.le_add_right _ _
-  refine ⟨fill I₀ z Set.univ q, fun x hx => fill_agree hx, fun k => ⟨?_, ?_, ?_⟩⟩
-  · refine (hz.1.union (((W k).F.finite_toSet.union
-      (Finset.range k).finite_toSet).image (fun r => (r, q r)))).subset ?_
-    rintro x ⟨hv, hx⟩
-    rcases fill_true_iff.1 hx with ⟨hv0, hz0⟩ | ⟨_, _, hc, _⟩
-    · exact Or.inl ⟨hv0, hz0⟩
-    · refine Or.inr ⟨x.1, ?_, Prod.ext rfl hc.symm⟩
-      rcases hv with hv | hv
-      · exact Or.inl hv
-      · right
-        simp only [Finset.coe_range, Set.mem_Iio]
-        by_contra hk
-        have := le_diag W I₀ (k := k) (r := x.1) (by omega)
-        rw [hc] at hv
-        simp only [hqdef] at hv
-        omega
-  · intro r c c' _ _ h1 h2
-    exact fill_atMostOne hz _ _ r c c' h1 h2
-  · intro r _
-    exact fill_row_lit hz hq (Set.mem_univ r)
 
 /-! ## Master switch variant -/
 

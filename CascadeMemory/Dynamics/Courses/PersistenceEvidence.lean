@@ -69,6 +69,9 @@ theorem reachIn_total_iff {M : Type} [AddCommMonoid M] (R : X → X → Prop) (c
     exact ⟨fun k => (s k, ∑ j ∈ Finset.range k, c (s j) (s (j + 1))), by simp [h0], by simp [hn],
       fun k hk => ⟨hp k hk, Finset.sum_range_succ _ _⟩⟩
 
+/-- A mechanism that must change at every tick. -/
+def Examples.AlternatingLaw.R : Bool → Bool → Prop := fun x y => y = !x
+
 open Examples.AlternatingLaw in
 theorem coarse_step_hides :
     (∀ m (s : ℕ → Bool), s 0 = false → PathIn (Relation.Comp R R) m s → ∀ k ≤ m, s k = false) ∧

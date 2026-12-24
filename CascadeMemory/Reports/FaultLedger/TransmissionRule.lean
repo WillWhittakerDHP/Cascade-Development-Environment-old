@@ -11,9 +11,7 @@ first report's source costs.  Label each report by `(run index, source)`
 * `runs_homogeneous`: every report of a run has the source of the run's first report.
 * `transmission_eq_pcost_labelled`: for every `d`, every log and every history,
   `transmission d xs h = pcost (d * changes) (fun p => p.2.cost) (labelled xs) h`.
-* `transmission_eq_of_labelled_perm`: two logs whose labelled lists are permutations of each other
-  have the same transmission cost; `transmission_eq_pcost_of_perm`: reading the labelled reports in
-  any order gives the transmission cost (from `ledger_perm`).
+* `transmission_eq_pcost_of_perm`: reading the labelled reports in any order gives the transmission cost.
 * `transmission_CAB_eq_CBA`: example: swapping `A, B` inside their run.
 -/
 
@@ -120,11 +118,6 @@ theorem transmission_eq_pcost_labelled (d : ℕ) (xs : List Examples.WallWetness
   simp only [transmission, pcost, transPen_eq_penRuns, labelled]
   rw [penRuns_eq_sum (runs xs) 0 (runs_homogeneous xs) h]
 
-theorem transmission_eq_of_labelled_perm (d : ℕ) {xs ys : List Examples.WallWetness.Report}
-    (hp : (labelled xs).Perm (labelled ys)) : transmission d xs = transmission d ys := by
-  rw [transmission_eq_pcost_labelled, transmission_eq_pcost_labelled]
-  exact pcost_eq_of_ledger_eq _ _ (ledger_perm _ _ hp)
-
 theorem transmission_eq_pcost_of_perm (d : ℕ) (xs : List Examples.WallWetness.Report)
     (l : List (LReport H (ℕ × Src))) (hp : l.Perm (labelled xs)) :
     pcost (fun h => d * changes h) (fun p => p.2.cost) l = transmission d xs := by
@@ -134,7 +127,7 @@ theorem transmission_eq_pcost_of_perm (d : ℕ) (xs : List Examples.WallWetness.
 lemma runs_CBA : runs [C, B, A] = [[C], [B, A]] := by decide
 
 theorem transmission_CAB_eq_CBA (d : ℕ) : transmission d [C, A, B] = transmission d [C, B, A] := by
-  apply transmission_eq_of_labelled_perm
+  refine (transmission_eq_pcost_labelled d _).trans (transmission_eq_pcost_of_perm d _ _ ?_)
   unfold labelled
   rw [runs_CAB, runs_CBA]
   simp only [labelRuns, List.map_cons, List.map_nil, List.nil_append, List.cons_append,

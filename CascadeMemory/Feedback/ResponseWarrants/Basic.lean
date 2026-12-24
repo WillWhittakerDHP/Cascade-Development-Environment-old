@@ -12,6 +12,11 @@ A behaviour `R : U → A → Prop` admits, at drive `u`, the response family
 * `Necessarily` / `Possibly` : modal readings of a criterion `P` on answers.
 * `DriveB R D`     : the union of families over a set of drives `D`; robust versions.
 
+Each of these depends only on the set of answers `π '' B R u` (`existence_iff_image`,
+`determines_iff_image_subsingleton`, `settles_iff_image`, `necessarily_iff_image`).  When a response is admitted, a
+question is determined iff some answer is necessary (`determines_iff_exists`), and it is robustly determined over `D`
+iff the responses in `DriveB R D` have a common answer (`commonAnswer_iff_robustDetermines`).
+
 Existence and determinacy are independent (`determines_without_existence`, `existence_without_determines`), and a
 question can be settled at every drive of `D` without being robustly determined over `D` (`settles_each_not_robust`).
 For a map `T` whose fixed points are the admitted responses, convergence of the answers along every orbit to one limit
@@ -77,6 +82,16 @@ theorem determines_iff_image_subsingleton {R : U → A → Prop} {π : A → Ans
   · rintro h _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩; exact h x hx y hy
   · intro h x hx y hy; exact h ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
 
+theorem existence_iff_image {R : U → A → Prop} (π : A → Ans) {u : U} : Existence R u ↔ (π '' B R u).Nonempty :=
+  Set.image_nonempty.symm
+
+theorem settles_iff_image {R : U → A → Prop} {π : A → Ans} {u : U} : Settles R π u ↔ ∃ a, π '' B R u = {a} := by
+  rw [Set.exists_eq_singleton_iff_nonempty_subsingleton, ← determines_iff_image_subsingleton, Set.image_nonempty]; rfl
+
+theorem necessarily_iff_image {R : U → A → Prop} {π : A → Ans} {P : Ans → Prop} {u : U} :
+    Necessarily R π P u ↔ π '' B R u ⊆ {a | P a} :=
+  Set.image_subset_iff.symm
+
 /-! ## 1. Refinement monotonicity -/
 
 theorem Determines.comp {R : U → A → Prop} {ρ : A → C} {u : U}
@@ -118,32 +133,21 @@ theorem determines_of_not_existence {R : U → A → Prop} {u : U} (h : ¬ Exist
 
 /-! ## 3. Settling a criterion -/
 
+theorem determines_iff_exists {R : U → A → Prop} {π : A → Ans} {u : U} (h : Existence R u) :
+    Determines R π u ↔ ∃ a, Necessarily R π (· = a) u :=
+  ⟨fun hd => let ⟨x, hx⟩ := h; ⟨π x, fun y hy => hd y hy x hx⟩,
+    fun ⟨_, ha⟩ x hx y hy => (ha x hx).trans (ha y hy).symm⟩
+
 theorem settles_criterion_iff {R : U → A → Prop} {π : A → Ans} {P : Ans → Prop} {u : U} :
     Settles R (fun x => P (π x)) u ↔
-      Existence R u ∧ (Necessarily R π P u ∨ Necessarily R π (fun a => ¬ P a) u) := by
-  constructor
-  · rintro ⟨⟨x0, hx0⟩, hd⟩
-    refine ⟨⟨x0, hx0⟩, ?_⟩
-    by_cases hp : P (π x0)
-    · left; intro y hy; have h' : P (π x0) = P (π y) := hd x0 hx0 y hy; rw [← h']; exact hp
-    · right; intro y hy; have h' : P (π x0) = P (π y) := hd x0 hx0 y hy; rw [← h']; exact hp
-  · rintro ⟨he, hn | hn⟩
-    · exact ⟨he, fun x hx y hy => propext ⟨fun _ => hn y hy, fun _ => hn x hx⟩⟩
-    · exact ⟨he, fun x hx y hy => propext ⟨fun h => (hn x hx h).elim, fun h => (hn y hy h).elim⟩⟩
+      Existence R u ∧ (Necessarily R π P u ∨ Necessarily R π (fun a => ¬ P a) u) :=
+  and_congr_right fun h => (determines_iff_exists h).trans (by rw [Prop.exists_iff, or_comm]; simp [Necessarily])
 
 theorem settles_bool_criterion_iff {R : U → A → Prop} {π : A → Ans} {p : Ans → Bool} {u : U} :
     Settles R (fun x => p (π x)) u ↔
       Existence R u ∧ (Necessarily R π (fun a => p a = true) u ∨
-        Necessarily R π (fun a => p a = false) u) := by
-  constructor
-  · rintro ⟨⟨x0, hx0⟩, hd⟩
-    refine ⟨⟨x0, hx0⟩, ?_⟩
-    cases hp : p (π x0)
-    · right; intro y hy; have := hd x0 hx0 y hy; simp only at this; rw [← this]; exact hp
-    · left; intro y hy; have := hd x0 hx0 y hy; simp only at this; rw [← this]; exact hp
-  · rintro ⟨he, hn | hn⟩
-    · exact ⟨he, fun x hx y hy => by simp only [hn x hx, hn y hy]⟩
-    · exact ⟨he, fun x hx y hy => by simp only [hn x hx, hn y hy]⟩
+        Necessarily R π (fun a => p a = false) u) :=
+  and_congr_right fun h => (determines_iff_exists h).trans (by rw [Bool.exists_bool, or_comm]; rfl)
 
 theorem possibly_of_necessarily {R : U → A → Prop} {π : A → Ans} {P : Ans → Prop} {u : U}
     (hn : Necessarily R π P u) (he : Existence R u) : Possibly R π P u :=
@@ -162,6 +166,10 @@ theorem settles_of_robustDetermines {R : U → A → Prop} {π : A → Ans} {D :
   have hsub : B R u0 ⊆ DriveB R D := fun x hx => mem_DriveB.2 ⟨u0, hu0, hx⟩
   exact ⟨⟨he, fun x hx y hy => hd x (hsub hx) y (hsub hy)⟩,
     fun x hx y hy => hd x (hsub hx) y hy⟩
+
+theorem commonAnswer_iff_robustDetermines {R : U → A → Prop} {π : A → Ans} {D : Set U}
+    (hne : (DriveB R D).Nonempty) : (∃ c, ∀ x ∈ DriveB R D, π x = c) ↔ RobustDetermines R π D :=
+  (determines_iff_exists (R := fun _ : Unit => (· ∈ DriveB R D)) (u := ()) hne).symm
 
 /-- The identity behaviour on `Bool`: the response is the drive. -/
 def idBehaviour : Bool → Bool → Prop := fun u x => x = u
@@ -231,35 +239,14 @@ section Param
 
 variable {R : U → A → Prop} {W : A → U}
 
-theorem B_eq_preimage (hW : ∀ u x, R u x ↔ W x = u) (u : U) : B R u = W ⁻¹' {u} := by
-  ext x; simp [hW]
-
 theorem existence_all_iff_surjective (hW : ∀ u x, R u x ↔ W x = u) :
     (∀ u, Existence R u) ↔ Surjective W := by
   simp [Existence, Surjective, Set.Nonempty, hW]
-
-theorem determines_id_all_iff_injective (hW : ∀ u x, R u x ↔ W x = u) :
-    (∀ u, Determines R id u) ↔ Injective W := by
-  constructor
-  · intro h x y hxy
-    exact h (W x) x ((hW _ _).2 rfl) y ((hW _ _).2 hxy.symm)
-  · intro h u x hx y hy
-    exact h (((hW _ _).1 hx).trans ((hW _ _).1 hy).symm)
 
 theorem existsUnique_all_iff_bijective (hW : ∀ u x, R u x ↔ W x = u) :
     (∀ u, ∃! x, R u x) ↔ Bijective W := by
   rw [Function.bijective_iff_existsUnique]
   simp only [hW]
-
-theorem settles_id_all_iff_bijective (hW : ∀ u x, R u x ↔ W x = u) :
-    (∀ u, Settles R id u) ↔ Bijective W := by
-  constructor
-  · intro h
-    exact ⟨(determines_id_all_iff_injective hW).1 fun u => (h u).2,
-      (existence_all_iff_surjective hW).1 fun u => (h u).1⟩
-  · intro h u
-    exact ⟨(existence_all_iff_surjective hW).2 h.2 u,
-      (determines_id_all_iff_injective hW).2 h.1 u⟩
 
 theorem determines_all_iff_fibres (hW : ∀ u x, R u x ↔ W x = u) (π : A → Ans) :
     (∀ u, Determines R π u) ↔ ∀ x y, W x = W y → π x = π y := by

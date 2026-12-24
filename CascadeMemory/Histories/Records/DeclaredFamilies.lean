@@ -4,9 +4,8 @@ import CascadeMemory.Histories.Records.StepDetermination
 /-!
 # Criteria on a declared class of families
 
-The reading criterion holds on every class of admissible attributions that contains the admissible singletons
-(`reading_congr_iff_of_singletons`).  On a class that contains the families of one or two histories, step determination
-implies step determination over the finite families (`StepDet.finite_of_pairs`).
+On a class that contains the families of one or two histories, step determination implies step determination over the
+finite families (`StepDet.finite_of_pairs`).
 
 For the class of unions of given blocks, the step criterion is one of blocks: whatever combination a block satisfies
 after the step, it satisfies some combination before it that no block satisfies at the same reading without satisfying
@@ -18,21 +17,6 @@ set_option autoImplicit false
 namespace Cascade.Histories.Records
 
 open Set
-
-section Reading
-variable {X Z Y : Type*}
-
-theorem reading_congr_iff_of_singletons (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (ψ : Set X)
-    {𝒞 : Set (Set (X × Z))} (h𝒞 : ∀ H ∈ 𝒞, Records.Admissible τ A₀ H) (h₁ : ∀ x ∈ A₀, ∀ z, τ x z → {(x, z)} ∈ 𝒞) :
-    (∀ H ∈ 𝒞, ∀ H' ∈ 𝒞, R v H = R v H' → R v (adm ψ H) = R v (adm ψ H')) ↔
-      ∀ y, ∀ x₁ ∈ P τ A₀ v y, ∀ x₂ ∈ P τ A₀ v y, (x₁ ∈ ψ ↔ x₂ ∈ ψ) := by
-  constructor
-  · rintro h y x₁ ⟨hx₁, z₁, ht₁, rfl⟩ x₂ ⟨hx₂, z₂, ht₂, hz⟩
-    rw [← mem_R_adm_singleton v ψ x₁ z₁, ← mem_R_adm_singleton v ψ x₂ z₂, hz,
-      h _ (h₁ x₁ hx₁ z₁ ht₁) _ (h₁ x₂ hx₂ z₂ ht₂) (by simp [R, hz])]
-  · exact fun h H hH H' hH' => (reading_congr_iff τ A₀ v ψ).2 h H H' (h𝒞 H hH) (h𝒞 H' hH')
-
-end Reading
 
 variable {Hist X Y Y' Z Z' : Type*}
 

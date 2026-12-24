@@ -75,10 +75,6 @@ theorem ans_of_hom_src {A B : Comp} (f : Hom (compInterp P A) (compInterp P B))
     (h : P.Ans A S T ℓ) : P.Ans B S T ℓ :=
   ans_of_sat (f.sentence_of_posEx (routeFml_posEx S T ℓ) ((ans_iff_sat_of_edges' hA S T ℓ).1 h))
 
-/-- If there is any completion, the top is one. -/
-example (hG : P.Completes G) : P.Completes P.top := by
-  obtain ⟨h1, h2⟩ := (P.nonempty_iff).1 ⟨G, hG⟩; exact P.top_completes h1 h2
-
 end General
 
 /-! ### The source's connections must run between its leaves -/

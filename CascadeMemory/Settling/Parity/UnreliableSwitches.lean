@@ -15,6 +15,8 @@ set_option autoImplicit false
 
 namespace Cascade.Settling.Parity
 
+open BlockSensitivity
+
 variable {κ : Type} [DecidableEq κ] {S : Finset κ} {n : ℕ}
 
 omit [DecidableEq κ] in
@@ -26,13 +28,6 @@ theorem par_xor (S : Finset κ) (x e : κ → Bool) : par S (fun i => xor (x i) 
   unfold par
   rcases Nat.mod_two_eq_zero_or_one (psum S x) with hx | hx <;>
     rcases Nat.mod_two_eq_zero_or_one (psum S e) with he | he <;> simp [hx, he] <;> omega
-
-omit [DecidableEq κ] in
-theorem par_congr {x x' : κ → Bool} (h : ∀ i ∈ S, x i = x' i) : par S x = par S x' := by
-  rw [par, par, psum, psum, Finset.sum_congr rfl fun i hi => by rw [h i hi]]
-
-theorem not_common_update_not (x : κ → Bool) {i : κ} (hi : i ∈ S) (y : Bool) :
-    ¬ (R S x y ∧ R S (Function.update x i (!x i)) y) := fun ⟨h, h'⟩ => by simp_all [R, par_update_not x hi]
 
 theorem settleable_inverted_iff {A : Set κ} {E : Set (κ → Bool)} (hE : E.Nonempty) :
     Settleable (fun s => R S s.1) (fun i s => xor (s.1 i) (s.2 i)) A n (Set.univ ×ˢ E) ↔

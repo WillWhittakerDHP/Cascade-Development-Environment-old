@@ -2,10 +2,6 @@ import CascadeMemory.Settling.Obstructions.AdversarySystems
 import CascadeMemory.Settling.Strategies.Settleability
 import CascadeMemory.Choice.Transversal.Basic
 
-open Cascade.Settling
-open Examples.PointVersusUniform (R t)
-
-
 /-!
 # Anchored adversary systems
 
@@ -14,12 +10,8 @@ open Examples.PointVersusUniform (R t)
 * `anchored_adversary`, `not_settleable_of_anchored`: an *anchored* adversary always keeps the
   cell of one fixed case `x`, when every agreement cell of `x` on at most
   `n` accessible tests is unwarranted.
-* `blockCert_adversary`, `not_settleable_of_blockCert'`: a block-sensitivity certificate is an
+* `blockCert_adversary`: a block-sensitivity certificate is an
   adversary system, and an anchored one (every part contains `x`).
-* `Examples.AnchoredAdversaryGap.no_anchor_one`: in `Settling.Examples.PointVersusUniform` (cases `Fin 3`, the case
-  itself as answer, tests "is it `i`?") no case anchors an adversary at `n = 1`, though the family is unsettleable
-  within one reading (`Examples.AnchoredAdversaryGap.adversary_one`): its adversary keeps the all-"no" record, which no
-  case realizes.
 -/
 
 namespace Cascade.Settling.Remedies
@@ -105,53 +97,5 @@ theorem blockCert_adversary (R : X → Y → Prop) (t : ι → X → O) (A : Set
     have := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
     show k + 1 ≤ _
     omega
-
-theorem not_settleable_of_blockCert' {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ}
-    {Γ : Set X} {x : X} (hxΓ : x ∈ Γ) (B : Fin (n + 1) → Set ι)
-    (hB : ∀ a b, a ≠ b → Disjoint (B a) (B b))
-    (xs : Fin (n + 1) → X) (hxs : ∀ j, xs j ∈ Γ) (hag : ∀ j, ∀ i ∈ A, i ∉ B j → t i (xs j) = t i x)
-    (hR : ∀ j y, ¬ (R x y ∧ R (xs j) y)) :
-    ¬ Settleable R t A n Γ := by
-  refine not_settleable_of_adversary (blockCert_adversary R t A n x B hB xs hag hR) ⟨hxΓ, ?_⟩
-  have : Finset.univ.filter (fun j => xs j ∈ Γ) = Finset.univ := by
-    ext j; simp [hxs j]
-  rw [this, Finset.card_univ, Fintype.card_fin]
-
-namespace Examples.AnchoredAdversaryGap
-
-theorem no_anchor_one (x : Fin 3) :
-    ¬ ∀ T : Finset (Fin 3), (↑T ⊆ (Set.univ : Set (Fin 3))) → T.card ≤ 1 →
-      ¬ ∃ y, ∀ z ∈ jointCell t ↑T Set.univ x, R z y := by
-  intro h
-  refine h {x} (by simp) (by simp) ⟨x, fun z hz => ?_⟩
-  have := hz.2 x (by simp)
-  simpa [t, R] using this
-
-/-- An adversary system at one reading: any test keeps its answer "no", and level 0 holds the sets with at least two
-cases. -/
-def F : ℕ → Set (Set (Fin 3))
-  | 0 => {S | ∃ a b, a ≠ b ∧ a ∈ S ∧ b ∈ S}
-  | 1 => {Set.univ}
-  | _ + 2 => ∅
-
-theorem adversary_one : Adversary R t Set.univ F := by
-  refine ⟨fun k S hS ⟨y, hy⟩ => ?_, fun k S hS i _ => ?_⟩
-  · match k, hS with
-    | 0, ⟨a, b, hab, ha, hb⟩ => exact hab ((hy a ha).trans (hy b hb).symm)
-    | 1, hS =>
-        rw [hS] at hy
-        have := (hy 0 trivial).trans (hy 1 trivial).symm
-        exact absurd this (by decide)
-  · match k, hS with
-    | 0, hS =>
-        rw [hS]
-        refine ⟨false, ?_⟩
-        show ∃ a b, a ≠ b ∧ _
-        fin_cases i
-        · exact ⟨1, 2, by decide, ⟨trivial, rfl⟩, ⟨trivial, rfl⟩⟩
-        · exact ⟨0, 2, by decide, ⟨trivial, rfl⟩, ⟨trivial, rfl⟩⟩
-        · exact ⟨0, 1, by decide, ⟨trivial, rfl⟩, ⟨trivial, rfl⟩⟩
-
-end Examples.AnchoredAdversaryGap
 
 end Cascade.Settling.Remedies

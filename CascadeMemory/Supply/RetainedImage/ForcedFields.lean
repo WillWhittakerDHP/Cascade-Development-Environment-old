@@ -12,7 +12,6 @@ the (member, reading) pairs within the contract, the view is `Prod.fst`, the ret
 * The field of a reading is the output of its graph (`outputs_graph`).  If `Sig` is nonempty and every relative
   reading whose graph lies in a given subfamily of `D S` with the full image has field `F`, the output of that
   subfamily is `F` (`outputs_eq_of_sections`).
-* An `example` derives `Space.invariant_iff` from `fixed_image_exact_iff` through this translation.
 * `forced_iff_mem_all`: the forced answers are the intersection of the fields of the relative readings, if there is
   any function from members to readings, relative or not.  `lower_unattained`: that intersection need not itself be a
   field.
@@ -130,63 +129,6 @@ theorem outputs_eq_of_sections {S : Space X Sig A} (hne : Nonempty Sig) {G : Set
     rw [← h M0 r0 g0, ← outputs_graph] at ha
     obtain ⟨p, hp, hap⟩ := ha
     exact ⟨p, g0 hp, hap⟩
-
-/-- A second proof of `Cascade.Answer.Readings.Space.invariant_iff`, from
-`Cascade.Supply.RetainedImage.fixed_image_exact_iff`. -/
-example (S : Space X Sig A) :
-    S.Invariant ↔ ∀ a, S.Possible a → S.Forced a := by
-  classical
-  by_cases hne : Nonempty Sig
-  swap
-  · -- No readings at all: nothing is possible, and any two readings have empty fields.
-    constructor
-    · rintro - a ⟨x, -, σ, -⟩
-      exact absurd ⟨σ⟩ hne
-    · intro _ M M' _ _
-      ext a
-      rw [Space.field_mem_iff, Space.field_mem_iff]
-      constructor
-      · rintro ⟨x, -⟩; exact absurd ⟨M x⟩ hne
-      · rintro ⟨x, -⟩; exact absurd ⟨M' x⟩ hne
-  by_cases hfeas : ∀ x, S.base x → ∃ σ, S.within x σ
-  swap
-  · -- Some member has an empty contract: both sides hold vacuously.
-    push Not at hfeas
-    obtain ⟨x0, hb0, hno⟩ := hfeas
-    constructor
-    · intro _ a _
-      exact ⟨x0, hb0, fun σ hw => absurd hw (hno σ)⟩
-    · intro _ M M' hM _
-      exact absurd (hM x0 hb0) (hno (M x0))
-  -- The feasible case.
-  have feas : St S ⊆ Prod.fst '' D S := by
-    intro x hb
-    obtain ⟨σ, hw⟩ := hfeas x hb
-    exact ⟨(x, σ), ⟨hb, hw⟩, rfl⟩
-  have key := RetainedImage.fixed_image_exact_iff (D S) Prod.fst (St S) (R S) feas
-  have rhs : (∀ m ∈ D S, Prod.fst m ∈ St S → ∀ a ∈ R S m,
-      ∃ v ∈ St S, ∀ n ∈ D S, Prod.fst n = v → a ∈ R S n) ↔ ∀ a, S.Possible a → S.Forced a := by
-    constructor
-    · intro h a hp
-      obtain ⟨m, hm, hv, ha⟩ := (possible_iff S a).1 hp
-      exact (ForcedFields.forced_iff S a).2 (h m hm hv a ha)
-    · intro h m hm hv a ha
-      exact (ForcedFields.forced_iff S a).1 (h a ((possible_iff S a).2 ⟨m, hm, hv, ha⟩))
-  rw [← rhs, ← key]
-  constructor
-  · intro hi G hG H hH pG pH
-    let Ms : X → Sig := fun x =>
-      if hb : S.base x then Classical.choose (hfeas x hb) else Classical.choice hne
-    have rs : S.Relative Ms := by
-      intro x hb
-      have e : Ms x = Classical.choose (hfeas x hb) := by simp [Ms, hb]
-      rw [e]
-      exact Classical.choose_spec (hfeas x hb)
-    rw [outputs_eq_of_sections hne hG pG (F := S.field Ms) (fun M hM _ => hi M Ms hM rs),
-      outputs_eq_of_sections hne hH pH (F := S.field Ms) (fun M hM _ => hi M Ms hM rs)]
-  · intro same M M' hM hM'
-    rw [← outputs_graph, ← outputs_graph]
-    exact same _ (graph_sub hM) _ (graph_sub hM') (graph_image S M) (graph_image S M')
 
 /-! ## The lower intersection -/
 

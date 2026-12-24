@@ -1,21 +1,17 @@
 import CascadeMemory.Dynamics.FutureEquivalence.Recurrence
 import CascadeMemory.Dynamics.Courses.Excursions
 
-open Cascade.Dynamics.Courses.Examples.ClassReturn (C)
-
 open Cascade.Dynamics.Bisimulation (LTS)
 open Cascade.Dynamics.Runs (Run Run.cons Run.nil)
 
 /-!
-# Limits of the tests for repetition, persistence and passage
+# Limits of the tests for repetition and passage
 
-* A description whose returns all warrant repetition need not be a congruence, nor finer than `FutEq`
-  (`Kappa.every_return_repeats`, `Kappa.not_congr`, `Kappa.kernel_not_le_futEq`), and a return can repeat though
-  the laws in force differ at the matching occasions (`repeat_without_law_match`).
-* Under the law of `SlowValve`, being closed at two occasions two ticks apart gives persistence, and three ticks apart
-  does not (`SlowValve.two_ticks_persists`, `SlowValve.three_ticks_excursion`).
+* A description whose returns all warrant repetition need not be finer than `FutEq`, so it need not be a congruence
+  (`Kappa.every_return_repeats`, `Kappa.kernel_not_le_futEq`), and a return can repeat though the laws in force differ
+  at the matching occasions (`repeat_without_law_match`).
 * One present can permit every passage another permits without simulating it (`NoSimulation.permits_incl`,
-  `NoSimulation.no_sim`), and a forced passage can still jam (`Jam.forces_yet_may_jam_closed`).
+  `NoSimulation.no_sim`).
 -/
 
 set_option autoImplicit false
@@ -39,11 +35,6 @@ theorem iter_succ (n : ℕ) (x : Fin 4) : f^[n + 1] x = f x := by
   induction n with
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply', ih, f_idem]
-
-theorem not_congr : ¬ IsCongr f κ (fun x y => κ x = κ y) := by
-  rintro ⟨-, h⟩
-  have := h 0 2 rfl
-  exact absurd this (by decide)
 
 theorem every_return_repeats (x₀ : Fin 4) (i j : ℕ) (hret : κ (f^[i] x₀) = κ (f^[j] x₀)) :
     ∀ k, κ (f^[i + k] x₀) = κ (f^[j + k] x₀) := by
@@ -72,37 +63,6 @@ theorem repeat_without_law_match :
   · intro H
     have := congrFun H true
     simp at this
-
-/-! ## Elapsed time warrants persistence through the law
-
-A valve that needs at least three ticks for any excursion (`0` closed, `1`, `2` open): closed (0)
-may stay closed or begin to open (1); 1 goes to 2; 2 closes (0). -/
-
-namespace SlowValve
-
-def R : Fin 3 → Fin 3 → Prop := fun x y =>
-  (x = 0 ∧ (y = 0 ∨ y = 1)) ∨ (x = 1 ∧ y = 2) ∨ (x = 2 ∧ y = 0)
-
-theorem two_ticks_persists :
-    ∀ s : ℕ → Fin 3, s 0 = 0 → s 2 = 0 → Courses.PathIn R 2 s → ∀ k ≤ 2, s k = 0 := by
-  intro s h0 h2 hp k hk
-  have h01 := hp 0 (by omega)
-  have h12 := hp 1 (by omega)
-  simp only [zero_add] at h01
-  rw [h0] at h01
-  rw [show (1 : ℕ) + 1 = 2 from rfl, h2] at h12
-  have h1 : s 1 = 0 := by
-    revert h01 h12
-    generalize s 1 = a
-    fin_cases a <;> simp [R]
-  interval_cases k <;> assumption
-
-theorem three_ticks_excursion :
-    ∃ s : ℕ → Fin 3, s 0 = 0 ∧ s 3 = 0 ∧ Courses.PathIn R 3 s ∧ s 1 = 1 := by
-  refine ⟨fun n => if n = 1 then 1 else if n = 2 then 2 else 0, rfl, rfl, fun k hk => ?_, rfl⟩
-  interval_cases k <;> simp [R]
-
-end SlowValve
 
 /-! ## Permission inclusion without any `C`-respecting simulation
 
@@ -175,47 +135,5 @@ theorem no_sim : ¬ ∃ r, IsSim S NoSimulation.C r ∧ r 0 4 := by
   simp [NoSimulation.C] at this
 
 end NoSimulation
-
-/-! ## `Forces` ignores courses that block before the word is spent
-
-`0` closed, `1` open, `2` closed and jammed (no steps). -/
-
-namespace Jam
-
-open Courses
-
-def S : LTS (Fin 3) Unit := ⟨fun _ x y => (x = 0 ∧ y = 1) ∨ (x = 0 ∧ y = 2) ∨ (x = 1 ∧ y = 0)⟩
-
-theorem dead2 : ∀ a y, ¬ S.step a 2 y := by intro a y; fin_cases y <;> simp [S]
-theorem step0 {a : Unit} {y : Fin 3} (h : S.step a 0 y) : y = 1 ∨ y = 2 := by
-  revert h; fin_cases y <;> simp [S]
-theorem step1 {a : Unit} {y : Fin 3} (h : S.step a 1 y) : y = 0 := by
-  revert h; fin_cases y <;> simp [S]
-
-theorem forces_yet_may_jam_closed :
-    Forces S C 0 [(), ()] ∧ (S.step () 0 2 ∧ C 2 ∧ ∀ a y, ¬ S.step a 2 y) := by
-  refine ⟨⟨⟨0, Run.cons (y := 1) (by simp [S]) (Run.cons (by simp [S]) (Run.nil _))⟩, ?_, ?_⟩,
-    by simp [S], by simp [C], dead2⟩
-  · intro z h
-    cases h with
-    | cons hs hr =>
-      rcases step0 hs with rfl | rfl
-      · cases hr with
-        | cons hs2 hr2 =>
-          obtain rfl := step1 hs2
-          cases hr2 with
-          | nil => simp [C]
-      · cases hr with
-        | cons hs2 _ => exact absurd hs2 (dead2 _ _)
-  · rintro ⟨z, h⟩
-    cases h with
-    | cons hc hs hr =>
-      rcases step0 hs with rfl | rfl
-      · cases hr with
-        | cons hc1 _ _ => exact hc1 rfl
-      · cases hr with
-        | cons _ hs2 _ => exact absurd hs2 (dead2 _ _)
-
-end Jam
 
 end Cascade.Dynamics.FutureEquivalence.Counterexamples

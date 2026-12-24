@@ -11,10 +11,10 @@ open Cascade.Choice.Transversal.ExactConverses (PairCriterion)
   (`Cascade.Settling.settleable_iff_no_obstruction` composed with `sufficient_iff_no_obstruction`); needs
   `[Nonempty Y]` (`nonempty_response_needed`).  For tests added to an access already held see
   `Allowance.settleable_union_iff_hits`.
-* `pairCriterion_empty_issue`, `pairwiseWitnessed_of_pairCriterion`: the converse of the pair
-  criterion fails for the empty issue and holds once `∅ ∈ I`.
-* `cantor_sufficient`, `cantor_no_finite`: finite outcomes and a closed profile image
-  (`Compactness.cantor_profile_image_closed`) do *not* make a sufficient access have a finite sufficient sub-choice.
+* `pairCriterion_empty_issue`: for the empty issue the pair criterion is sufficiency, though the issue is not pairwise
+  witnessed; compare `ExactConverses.pairwiseWitnessed_iff_forall_empty`, where `∅ ∈ I`.
+* `cantor_sufficient`: all coordinates together settle whether a Boolean sequence is false throughout.  No finite
+  part of them does, although outcomes are finite and the profile image is closed (`Compactness.cantor_boundary`).
 * The tests "is it `i`?" on `ℕ` (`Settling.Limits.InfiniteFamily.t`) are together sufficient for naming the number
   (`Compactness.nat_locallyCertified`), yet no allowance settles it (`Settling.Limits.InfiniteFamily.never`).
 -/
@@ -54,12 +54,11 @@ theorem nonempty_response_needed :
 
 end Access
 
-/-! ## The converse of the pair criterion -/
+/-! ## The pair criterion for the empty issue -/
 
 section Pairs
 
 variable {X ι O : Type}
-
 
 theorem pairCriterion_empty_issue :
     IsLowerSet (∅ : Issue X) ∧ ¬ PairwiseWitnessed (∅ : Issue X) ∧
@@ -73,18 +72,9 @@ theorem pairCriterion_empty_issue :
     obtain ⟨i, -, hne⟩ := h x hx x hx (Set.notMem_empty _)
     exact absurd rfl hne
 
-theorem pairwiseWitnessed_of_pairCriterion {I : Issue X} (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I)
-    (t : ι → X → O)
-    (h : ∀ Γ : Set X, Sufficient I t ∅ Γ ↔ PairCriterion I t ∅ Γ) : PairwiseWitnessed I := by
-  intro S hS
-  rcases S.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-  · exact h0
-  · have hsuff : Sufficient I t ∅ S := (h S).2 fun a ha b hb hab => absurd (hS a ha b hb) hab
-    exact hI (a := jointCell t ∅ S x) (fun y hy => ⟨hy, fun i hi => hi.elim⟩) (hsuff x hx)
-
 end Pairs
 
-/-! ## Compactness: finite outcomes and a closed profile image are not enough -/
+/-! ## Naming whether a Boolean sequence is false throughout -/
 
 section Cantor
 
@@ -104,18 +94,6 @@ theorem cantor_sufficient : Sufficient (mentionSome cR) cT Set.univ Set.univ := 
     have : x' = x := funext fun i => hx'.2 i trivial
     subst this
     simpa [cR] using hx
-
-theorem cantor_no_finite (B : Finset ℕ) : ¬ Sufficient (mentionSome cR) cT (↑B : Set ℕ) Set.univ := by
-  intro h
-  obtain ⟨m, hm⟩ := Infinite.exists_notMem_finset B
-  obtain ⟨b, hb⟩ := h (fun _ => false) trivial
-  have h0 := hb (fun _ => false) ⟨trivial, fun _ _ => rfl⟩
-  have h1 := hb (fun n => decide (n = m)) ⟨trivial, fun i hi => by
-    have : i ≠ m := fun e => hm (e ▸ hi)
-    simp [cT, this]⟩
-  have hb' : b = «true» := h0.2 fun _ => rfl
-  have := (h1.1 hb') m
-  simp at this
 
 end Cantor
 

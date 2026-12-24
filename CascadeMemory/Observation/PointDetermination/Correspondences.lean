@@ -2,7 +2,7 @@ import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 import Cascade.Sufficiency
 import Cascade.Observation
 import Cascade.Assembly
-import CascadeMemory.Assembly.Surgery.Examples.ProductOfBits
+import CascadeMemory.Assembly.FieldLocality.Rectangles
 import Cascade.Relational
 import Mathlib.Order.Setoid.Basic
 import Mathlib.Basic.Rel
@@ -95,10 +95,11 @@ variable {M X Y I : Type} {Γ : Set M}
 are `Resolves Γ (val S) S.out` and `Resolves Γ (val S) S.ins`. -/
 
 theorem prod_no_fdins :
-    ¬ Resolves Set.univ (val Surgery.Examples.ProductOfBits.prodS) Surgery.Examples.ProductOfBits.prodS.ins :=
+    ¬ Resolves Set.univ (val (FieldLocality.Rectangles.rectangle Bool Bool))
+      (FieldLocality.Rectangles.rectangle Bool Bool).ins :=
   fun h => by
   have := h (true, true) trivial (false, true) trivial rfl
-  simp [Surgery.Examples.ProductOfBits.prodS] at this
+  simp [FieldLocality.Rectangles.rectangle] at this
 
 theorem amalg_iff_image_eq_join (S : PreSurgery Γ X Y I) :
     Amalg S ↔ (fun m => (S.ins m, S.out m)) '' Γ =

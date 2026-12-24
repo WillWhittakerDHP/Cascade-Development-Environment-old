@@ -1,55 +1,22 @@
 import Cascade.Reference
-import CascadeMemory.Reference.Identity.SameCandidate
 import CascadeMemory.Reference.Identity.AnchorFlags
 
 /-!
-# Limits of the designation account and of the native anchor
+# Limits of the native anchor
 
-1. In a designation case identified handles agree on every subject-level kind (`designation_congruent`).  With
-   congruence required of `present` only (`Coupled planLevel`), flags satisfy a list of claims that no designation
-   case with both kinds read de re satisfies (`selective_anchor_separates`).
-2. With the couplings of `AnchorFlags` for every pair of three handles, the reference language admits an intransitive
+1. With the couplings of `AnchorFlags` for every pair of three handles, the reference language admits an intransitive
    identification of absent subjects (`intransitive_absent_admitted`); for present subjects identity is transitive
    (`transitive_when_present`).
-3. In an admitted world α is present and called for on the anchor, while the attribute of α's referent with the same
+2. In an admitted world α is present and called for on the anchor, while the attribute of α's referent with the same
    address is false (`hybrid_attribute_disconnect`).
 -/
 
 namespace Cascade.Reference.Identity.Counterexamples
 
 open Cascade Cascade.Reference
-open Cascade.Reference.Identity (Case Claim Flags satD satA Kind Coupled planLevel deRe)
 open AnchorFlags (eA sA idF flag imp iff couplings cands hybIn)
 
-/-! ## 1. Congruence on every subject-level kind -/
-
-theorem designation_congruent {H K : Type} (sub : K → Bool) (c : Case H K) (α β : H) (k : K)
-    (b : Bool) (hk : sub k = true) (h : satD sub c (.same α β)) :
-    satD sub c (.attr α k b) ↔ satD sub c (.attr β k b) := by
-  simp only [satD, Case.at, hk, ↓reduceIte] at *; rw [h]
-
-/-- The plan lists α, the plan does not list β, and α is β. -/
-def dedicto : List (Claim Nat Kind) := [.attr 0 .called true, .attr 1 .called false, .same 0 1]
-
-theorem selective_anchor_separates :
-    (∃ F : Flags Nat Kind, Coupled planLevel F ∧ ∀ κ ∈ dedicto, satA F κ) ∧
-    (∀ c : Case Nat Kind, ¬ ∀ κ ∈ dedicto, satD deRe c κ) := by
-  refine ⟨⟨⟨fun h h' => decide ((h ≤ 1 ∧ h' ≤ 1) ∨ h = h'),
-      fun k h => match k with | .called => h == 0 | .present => false⟩, ?_, ?_⟩, ?_⟩
-  · refine ⟨fun h => by simp, fun h h' => ?_, fun h h' h'' => ?_, fun k hk h h' _ => ?_⟩
-    · simp only [decide_eq_true_eq]; omega
-    · simp only [decide_eq_true_eq]; omega
-    · cases k
-      · simp [planLevel] at hk
-      · rfl
-  · intro κ hκ; simp [dedicto] at hκ; rcases hκ with rfl | rfl | rfl <;> simp [satA]
-  · intro c hc
-    have a := hc (.attr 0 .called true) (by simp [dedicto])
-    have b := hc (.attr 1 .called false) (by simp [dedicto])
-    have e := hc (.same 0 1) (by simp [dedicto])
-    simp only [satD, Case.at, deRe, ↓reduceIte] at a b e; rw [e] at a; simp [a] at b
-
-/-! ## 2. Three handles: per-pair couplings admit intransitive identity -/
+/-! ## 1. Three handles: per-pair couplings admit intransitive identity -/
 
 /-- The identity flag of one pair of handles (`AnchorFlags.idF`, indexed by the pair). -/
 def pairIdF (h h' : Nat) : Nat := 300 + 10 * h + h'
@@ -130,7 +97,7 @@ theorem transitive_when_present {A : Atoms} {rs ps} {W : World}
   · exact absurd ⟨x, hx1, hy3⟩ hd
   · simpa using hd
 
-/-! ## 3. Native attributes of the referent are not linked to anchor flags -/
+/-! ## 2. Native attributes of the referent are not linked to anchor flags -/
 
 theorem hybrid_attribute_disconnect (A : Atoms) :
     ∃ W, AdmissibleA A (hybIn [⟨0, 0, sA 1, true⟩] [(0, .strict)]) W ∧

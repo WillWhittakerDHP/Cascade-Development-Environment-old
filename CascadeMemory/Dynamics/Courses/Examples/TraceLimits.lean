@@ -4,13 +4,14 @@ import CascadeMemory.Dynamics.FutureEquivalence.Counterexamples
 /-!
 # Limits: traces of a condition, permission, forcing and simulation
 
-* `Examples.BranchingLaw`: equal traces, no simulation, and only one of the two presents forces the passage when blocked
-  courses count.  So `ForcesMax` is not determined by the traces.
+* `Examples.BranchingLaw`: two presents with equal traces (`condTrace_eq`), so that they permit and force the same
+  words, while no simulation relates the first to the second (`no_plain_sim`).  Both force the passage (`forces_both`),
+  and only the first does when blocked courses count (`forcesMax_separates`).  So `ForcesMax` is not determined by the
+  traces.
 * `Examples.Shortcut`: under a total deterministic law two presents permit the same nonempty set of passages, yet the
   traces of one are not included in those of the other and `FutC` fails.
 * `NoSimulation.plain_sim`: a simulation inside inclusion of permitted words relates two presents that no simulation
   respecting the condition relates (`NoSimulation.no_sim`).
-* `Jam.not_forcesMax`: the word forced in `Jam.forces_yet_may_jam_closed` is not forced when blocked courses count.
 * `Examples.endpoints_not_forces`: a word can fail to force the passage although its every endpoint is in `C` and is
   reached by some run through a present outside `C`.
 -/
@@ -21,7 +22,23 @@ namespace Cascade.Dynamics.Courses
 open Runs
 open Bisimulation (LTS)
 
+/-! `0`: a, then b or c (via `4`); `1`: a to `2` (then only b)
+or to `3` (then only c).  b leads out of the condition to `5`, d leads back to `6`, c to `7`.  The
+condition is `≠ 5`.  Labels: 0 = a, 1 = b, 2 = c, 3 = d. -/
 namespace Examples.BranchingLaw
+
+def edges : List (Fin 8 × Fin 4 × Fin 8) :=
+  [(0, 0, 4), (4, 1, 5), (4, 2, 7), (1, 0, 2), (1, 0, 3), (2, 1, 5), (3, 2, 7), (5, 3, 6)]
+
+def S : LTS (Fin 8) (Fin 4) := ⟨fun l x y => (x, l, y) ∈ edges⟩
+def C : Fin 8 → Prop := fun x => x ≠ 5
+
+instance (x : Fin 8) (l : Fin 4) (y : Fin 8) : Decidable (S.step l x y) :=
+  inferInstanceAs (Decidable ((x, l, y) ∈ edges))
+
+theorem succ_1_a : ∀ z : Fin 8, (1, (0 : Fin 4), z) ∈ edges → z = 2 ∨ z = 3 := by decide
+theorem no_c_from_2 : ∀ y : Fin 8, ((2 : Fin 8), (2 : Fin 4), y) ∉ edges := by decide
+theorem no_b_from_3 : ∀ y : Fin 8, ((3 : Fin 8), (1 : Fin 4), y) ∉ edges := by decide
 
 theorem no_plain_sim : ¬ ∃ r, IsSim S (fun _ => True) r ∧ r 0 1 := by
   rintro ⟨r, hr, h⟩
@@ -75,6 +92,11 @@ theorem forcesMax_separates : ForcesMax S C 0 [0, 1, 3] ∧ ¬ ForcesMax S C 1 [
           cases h; exact ⟨⟨_, by simp, fun h : C 5 => h rfl⟩, by simp [C]⟩
   · intro h
     simpa [Passes, C] using h _ (.cons (y := 3) (by decide) (.block (by decide)))
+
+theorem forces_both : Forces S C 0 [0, 1, 3] ∧ Forces S C 1 [0, 1, 3] := by
+  have h : Forces S C 0 [0, 1, 3] := forcesMax_separates.1.forces (z := 6)
+    (.cons (y := 4) (by decide) (.cons (y := 5) (by decide) (.cons (by decide) (.nil _))))
+  exact ⟨h, by rw [forces_iff, ← condTrace_eq, ← forces_iff]; exact h⟩
 
 end Examples.BranchingLaw
 
@@ -177,8 +199,5 @@ theorem NoSimulation.plain_sim :
       obtain ⟨-, rfl⟩ := run_dead dead3 hu
       obtain ⟨-, rfl⟩ := run_dead dead3 hv
       simp [C] at hz
-
-theorem Jam.not_forcesMax : ¬ ForcesMax S Examples.ClassReturn.C 0 [(), ()] := fun h => by
-  simpa [Passes, Examples.ClassReturn.C] using h _ (.cons (y := 2) (by simp [S]) (.block fun y => dead2 () y))
 
 end Cascade.Dynamics.FutureEquivalence.Counterexamples

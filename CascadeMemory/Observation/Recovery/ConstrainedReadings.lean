@@ -12,8 +12,8 @@ given reading, a linear question about drops is determined there iff its diverge
 unread nodes that no edge with a forced drop leaves (`constrained_iff_div`).
 
 A common unknown reference level changes nothing, for any question about drops under any constraint on drops
-(`determined_iff_modulo_level`).  Separate unknown levels for groups of terminals add one equation a group, where the
-label `g v` is the group of the node `v`, or `none` (`grouped_levels_iff_div`).
+(`determined_iff_modulo_level`).  Separate unknown levels for groups of terminals add one equation a group
+(`levels_iff_div`, at `T = ∅`).
 
 On a series path every vector of drops comes from a potential (`path_drops_surjective`).  With both ends read, a linear
 question about drops is determined iff its coefficients are constant on each block between consecutive read nodes
@@ -141,30 +141,6 @@ theorem determined_iff_modulo_level {G B : Type*} [AddCommGroup G] (head tail : 
   refine ⟨fun h φ ψ hφ hψ ⟨a, ha⟩ => ?_, fun h φ ψ hφ hψ e => h φ ψ hφ hψ ⟨0, by simpa using e⟩⟩
   have e : drop (fun v => ψ v + a) = drop ψ := funext fun e => add_sub_add_right_eq_sub ..
   exact e ▸ h φ _ hφ (e.symm ▸ hψ) ha
-
-theorem grouped_levels_iff_div {J : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq J] (head tail : E → V)
-    (c : E → ℝ) (g : V → Option J) :
-    (∀ (φ ψ : V → ℝ) (a : J → ℝ), (∀ v, ∀ j ∈ g v, φ v = ψ v + a j) → val head tail c φ = val head tail c ψ) ↔
-      (∀ v, g v = none → div head tail c v = 0) ∧ ∀ j, ∑ v with g v = some j, div head tail c v = 0 := by
-  constructor
-  · refine fun h => ⟨fun v hv => ?_, fun j => ?_⟩
-    · have := h (Pi.single v 1) 0 0 fun w j hj => by
-        rw [Pi.single_eq_of_ne (by rintro rfl; simp [hv] at hj)]; simp
-      rw [← sub_eq_zero, val_sub] at this
-      simpa [Pi.single_apply] using this
-    · have := h (fun v => if g v = some j then 1 else 0) 0 (Pi.single j 1) fun w i hi => by
-        simp [Option.mem_def.1 hi, Pi.single_apply]
-      rw [← sub_eq_zero, val_sub] at this
-      simpa [Finset.sum_filter] using this
-  · rintro ⟨h0, hg⟩ φ ψ a h
-    rw [← sub_eq_zero, val_sub, ← Finset.sum_fiberwise_of_maps_to (t := Finset.univ.image g) (g := g)
-      fun v hv => Finset.mem_image_of_mem _ hv]
-    refine Finset.sum_eq_zero fun o _ => ?_
-    cases o with
-    | none => exact Finset.sum_eq_zero fun v hv => by rw [h0 v (Finset.mem_filter.1 hv).2, zero_mul]
-    | some j =>
-      rw [Finset.sum_congr rfl fun v hv => by rw [h v j (Finset.mem_filter.1 hv).2, add_sub_cancel_left],
-        ← Finset.sum_mul, hg, zero_mul]
 
 theorem path_drops_surjective {n : ℕ} (d : Fin (n + 1) → ℝ) :
     ∃ φ : Fin (n + 2) → ℝ, ∀ e : Fin (n + 1), φ e.succ - φ e.castSucc = d e :=

@@ -10,14 +10,14 @@ A description up to bijection is a multiset `M : Multiset (Finset F)` of pattern
 
 A summary `α` is a congruence for an operation `op` when `α M = α N → α (op M) = α (op N)` (`Congr`).
 
-* Positive co-occurrence `coDown` is a congruence for `add` and `forget`, not for selecting the constituents that lack a
-  property (`coDown_not_congr_sel_lacksQ`) nor for `del` (`coDown_not_congr_del`).
+* Positive co-occurrence `coDown` is a congruence for `add` and `forget`, not for `del` (`coDown_not_congr_del`).  `M1`
+  and `N1` agree on it, and once the constituents lacking a property are selected they differ even in a marginal
+  (`coDown_M1_N1`, `marginal_sel_lacksQ`).
 * The support is a congruence for `add`, `sel` and `forget`, not for `del` (`supp_not_congr_del`).
 * The clipped multiplicity `clip r` is a congruence for `add`, `sel` and `forget`; for `0 < r` it is not one for `del`
   (`clip_not_congr_del`), but agreement at `r + k` gives agreement at `r` after `k` deletions (`clip_delWord`).
-* Two descriptions agree on every marginal after every word of deletions iff they have equal multiplicity at every
-  nonempty pattern (`marg_delWord_iff`); the empty pattern is not determined (`marg_delWord_empty_pattern`).  They have
-  equal supports after every word of deletions iff they are equal (`supp_delWord_iff`).
+* If a pattern has a smaller count in `M` than in `N`, some word of deletions empties `M` and leaves of `N` one
+  constituent with that pattern (`isolating_word`).
 * Coarsening keeps every positive co-occurrence, and adds none iff the union of each portion lies in the pattern of one
   fine constituent (`coDown_coarse_eq_fine_iff`).
 -/
@@ -137,23 +137,13 @@ open Examples.Summaries in
 theorem coDown_M1_N1 : coDown M1 = coDown N1 := by decide
 
 open Examples.Summaries in
-theorem coDown_sel_lacksQ_ne : coDown (sel lacksQ M1) ≠ coDown (sel lacksQ N1) := by decide
-
-open Examples.Summaries in
 theorem marginal_sel_lacksQ :
     ¬ (∃ U ∈ sel lacksQ M1, (0 : Fin 2) ∈ U) ∧ (∃ U ∈ sel lacksQ N1, (0 : Fin 2) ∈ U) := by
   decide
 
-open Examples.Summaries in
-theorem coDown_not_congr_sel_lacksQ : ¬ Congr coDown (sel lacksQ) :=
-  fun h => coDown_sel_lacksQ_ne (h _ _ coDown_M1_N1)
-
-open Examples.Summaries in
-theorem coDown_del_ne : coDown (del {0, 1} M1) ≠ coDown (del {0, 1} N1) := by decide
-
-open Examples.Summaries in
-theorem coDown_not_congr_del : ¬ Congr coDown (del ({0, 1} : Finset (Fin 2))) :=
-  fun h => coDown_del_ne (h _ _ coDown_M1_N1)
+theorem coDown_not_congr_del (P : Finset F) : ¬ Congr coDown (del P) := fun h => by
+  have := Finset.ext_iff.1 (h {P} {P, P} (by ext S; simp [mem_coDown])) ∅
+  simp [del, mem_coDown] at this
 
 /-! ## Support -/
 
@@ -174,23 +164,8 @@ theorem supp_congr_forget (G : Finset F) :
   simp only [forget, Multiset.toFinset_map] at *
   rw [h]
 
-namespace Examples.Summaries
-/-- `{P}`. -/
-def M2 : Multiset (Finset (Fin 2)) := {{0}}
-/-- `{P}, {P}`. -/
-def N2 : Multiset (Finset (Fin 2)) := {{0}, {0}}
-end Examples.Summaries
-
-open Examples.Summaries in
-theorem supp_M2_N2 : M2.toFinset = N2.toFinset := by decide
-
-open Examples.Summaries in
-theorem supp_del_ne : (del {0} M2).toFinset ≠ (del {0} N2).toFinset := by decide
-
-open Examples.Summaries in
-theorem supp_not_congr_del :
-    ¬ Congr (fun M : Multiset (Finset (Fin 2)) => M.toFinset) (del {0}) :=
-  fun h => supp_del_ne (h _ _ supp_M2_N2)
+theorem supp_not_congr_del (P : Finset F) : ¬ Congr (fun M : Multiset (Finset F) => M.toFinset) (del P) :=
+  fun h => by simpa [del] using h {P} {P, P} (by simp)
 
 /-! ## Clipped multiplicity -/
 
@@ -289,7 +264,7 @@ theorem clip_del_counterexample (r : ℕ) (hr : 0 < r) (P : Finset F) :
 theorem clip_not_congr_del (r : ℕ) (hr : 0 < r) (P : Finset F) : ¬ Congr (clip r) (del P) :=
   fun h => (clip_del_counterexample r hr P).2 (h _ _ (clip_del_counterexample r hr P).1)
 
-/-! ## Agreement after every word of deletions -/
+/-! ## Words of deletions -/
 
 theorem delWord_eq_sub (w : List (Finset F)) (M : Multiset (Finset F)) :
     delWord w M = M - (w : Multiset (Finset F)) := by
@@ -299,78 +274,17 @@ theorem delWord_eq_sub (w : List (Finset F)) (M : Multiset (Finset F)) :
     show delWord w (M.erase T) = _
     rw [ih, ← Multiset.cons_coe, Multiset.sub_cons]
 
-/-- The marginal question "does some constituent have `f`?". -/
-def marg (M : Multiset (Finset F)) (f : F) : Prop := ∃ U ∈ M, f ∈ U
-
-lemma separating_word {M N : Multiset (Finset F)} {T : Finset F}
-    (hlt : M.count T < N.count T) :
-    ∃ w : List (Finset F), delWord w M = 0 ∧ T ∈ delWord w N := by
-  refine ⟨(M + N.filter (· ≠ T)).toList, ?_, ?_⟩
+theorem isolating_word {M N : Multiset (Finset F)} {T : Finset F} (hlt : M.count T < N.count T) :
+    ∃ w, delWord w M = 0 ∧ delWord w N = {T} := by
+  refine ⟨(M ∪ N.erase T).toList, ?_, ?_⟩
   · rw [delWord_eq_sub, Multiset.coe_toList]
-    exact tsub_eq_zero_of_le (Multiset.le_add_right _ _)
-  · rw [delWord_eq_sub, Multiset.coe_toList, ← Multiset.count_pos, Multiset.count_sub,
-      Multiset.count_add, Multiset.count_filter, if_neg (fun h => h rfl)]
-    omega
-
-theorem marg_delWord_iff (M N : Multiset (Finset F)) :
-    (∀ (w : List (Finset F)) (f : F), marg (delWord w M) f ↔ marg (delWord w N) f) ↔
-      ∀ T : Finset F, T.Nonempty → M.count T = N.count T := by
-  constructor
-  · intro h T hT
-    obtain ⟨f, hf⟩ := hT
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · obtain ⟨w, hM, hN⟩ := separating_word hlt
-      have := (h w f).2 ⟨T, hN, hf⟩
-      rw [hM] at this
-      obtain ⟨U, hU, _⟩ := this
-      simp at hU
-    · obtain ⟨w, hN, hM⟩ := separating_word hlt
-      have := (h w f).1 ⟨T, hM, hf⟩
-      rw [hN] at this
-      obtain ⟨U, hU, _⟩ := this
-      simp at hU
-  · intro h w f
-    rw [delWord_eq_sub, delWord_eq_sub]
-    constructor
-    · rintro ⟨U, hU, hf⟩
-      refine ⟨U, ?_, hf⟩
-      rw [← Multiset.count_pos, Multiset.count_sub] at hU ⊢
-      rw [← h U ⟨f, hf⟩]
-      exact hU
-    · rintro ⟨U, hU, hf⟩
-      refine ⟨U, ?_, hf⟩
-      rw [← Multiset.count_pos, Multiset.count_sub] at hU ⊢
-      rw [h U ⟨f, hf⟩]
-      exact hU
-
-theorem marg_delWord_empty_pattern :
-    (∀ (w : List (Finset F)) (f : F),
-        marg (delWord w {∅}) f ↔ marg (delWord w (0 : Multiset (Finset F))) f) ∧
-      ({∅} : Multiset (Finset F)) ≠ 0 := by
-  refine ⟨(marg_delWord_iff _ _).2 fun T hT => ?_, Multiset.singleton_ne_zero _⟩
-  rw [Multiset.count_singleton, if_neg hT.ne_empty, Multiset.count_zero]
-
-theorem supp_delWord_iff (M N : Multiset (Finset F)) :
-    (∀ w : List (Finset F), (delWord w M).toFinset = (delWord w N).toFinset) ↔ M = N := by
-  constructor
-  · intro h
-    ext T
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · obtain ⟨w, hM, hN⟩ := separating_word hlt
-      have := h w
-      rw [hM] at this
-      have hT : T ∈ (delWord w N).toFinset := Multiset.mem_toFinset.2 hN
-      rw [← this] at hT
-      simp at hT
-    · obtain ⟨w, hN, hM⟩ := separating_word hlt
-      have := h w
-      rw [hN] at this
-      have hT : T ∈ (delWord w M).toFinset := Multiset.mem_toFinset.2 hM
-      rw [this] at hT
-      simp at hT
-  · rintro rfl w; rfl
+    exact tsub_eq_zero_of_le Multiset.le_union_left
+  · rw [delWord_eq_sub, Multiset.coe_toList]
+    ext U
+    rw [Multiset.count_sub, Multiset.count_union, Multiset.count_singleton]
+    split_ifs with h
+    · subst h; rw [Multiset.count_erase_self]; omega
+    · rw [Multiset.count_erase_of_ne h]; omega
 
 /-! ## Coarsening -/
 
@@ -417,16 +331,5 @@ theorem coDown_coarse_eq_fine_iff (P : Multiset (Multiset (Finset F))) :
     obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.1 hC
     obtain ⟨U, hU, hpU⟩ := h p hp
     exact ⟨U, hU, hSC.trans hpU⟩
-
-namespace Examples.Summaries
-/-- One portion containing `{P}` and `{Q}`. -/
-def P5 : Multiset (Multiset (Finset (Fin 2))) := {{{0}, {1}}}
-end Examples.Summaries
-
-open Examples.Summaries in
-theorem coarse_P5_witness :
-    (∃ C ∈ coarse P5, (0 : Fin 2) ∈ C ∧ (1 : Fin 2) ∈ C) ∧
-      ¬ (∃ U ∈ fine P5, (0 : Fin 2) ∈ U ∧ (1 : Fin 2) ∈ U) := by
-  decide
 
 end Cascade.Language.PatternSummaries.Congruence

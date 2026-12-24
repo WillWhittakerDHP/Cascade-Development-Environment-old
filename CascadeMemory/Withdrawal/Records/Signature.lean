@@ -5,13 +5,13 @@ import Mathlib
 
 A *partial input* is `Fin n → Option Bool`, where `none` means that the coordinate is absent (withdrawn).  A full input
 `x : Fin n → Bool` is `some ∘ x`, and withdrawing coordinate `i` sets it to `none`.  The functions `f` are defined on
-partial inputs.  The signature of `x` under `f` is `f x` together with the values of
-`f` after each single withdrawal.
+partial inputs.  The signature of `x` under `f` is `f x` together with the values of `f` after each single withdrawal.
 
 The signatures of the count and of the parity of the `true` coordinates determine the input (`sig_countT_injective`,
-`sig_parity_injective`), so there are `2 ^ n`.  Under "some coordinate is `true`" two inputs have the same signature iff
-they are equal or both have at least two `true` coordinates (`sig_any_eq_iff`), which leaves `n + 2` signatures for
-`n ≥ 2` (`card_classes_anyT`).  For `n = 1` no input has two, and there are 2 (`card_classes_anyT_one`).
+`sig_parity_injective`), so there are `2 ^ n` (`card_classes_countT`, `card_classes_parity`).  Under "some coordinate is
+`true`" two inputs have the same signature iff they are equal or both have at least two `true` coordinates
+(`sig_any_eq_iff`), which leaves `n + 2` signatures for `n ≥ 2` (`card_classes_anyT`).  For `n = 1` no input has two,
+and there are 2 (`card_classes_anyT_one`).
 -/
 
 namespace Cascade.Withdrawal.Signature
@@ -66,21 +66,6 @@ lemma countT_remove (x : Fin n → Bool) (i : Fin n) :
     simp only [↓reduceIte]
     omega
 
-theorem sig_countT_injective : Function.Injective (sig (countT (n := n))) := by
-  intro x y h
-  simp only [sig, Prod.mk.injEq] at h
-  funext i
-  have hx := countT_remove x i
-  have hy := countT_remove y i
-  rw [h.1, congrFun h.2 i] at hx
-  cases hxi : x i <;> cases hyi : y i
-  all_goals first | rfl | (simp only [hxi, hyi] at hx hy; simp at hx hy; omega)
-
-theorem card_classes_countT :
-    (univ.image (sig (countT (n := n)))).card = 2 ^ n := by
-  rw [Finset.card_image_of_injective _ sig_countT_injective]
-  simp
-
 /-! ## parity -/
 
 lemma parity_remove (x : Fin n → Bool) (i : Fin n) :
@@ -108,8 +93,17 @@ theorem sig_parity_injective : Function.Injective (sig (parity (n := n))) := by
 
 theorem card_classes_parity :
     (univ.image (sig (parity (n := n)))).card = 2 ^ n := by
-  rw [Finset.card_image_of_injective _ sig_parity_injective]
-  simp
+  simp [Finset.card_image_of_injective _ sig_parity_injective]
+
+theorem sig_countT_injective : Function.Injective (sig (countT (n := n))) := fun x y h =>
+  sig_parity_injective <| by
+    simp only [sig, Prod.mk.injEq] at h ⊢
+    exact ⟨congrArg (fun c => decide (c % 2 = 1)) h.1,
+      funext fun i => congrArg (fun c => decide (c % 2 = 1)) (congrFun h.2 i)⟩
+
+theorem card_classes_countT :
+    (univ.image (sig (countT (n := n)))).card = 2 ^ n := by
+  simp [Finset.card_image_of_injective _ sig_countT_injective]
 
 /-! ## any -/
 
@@ -231,21 +225,8 @@ theorem card_classes_anyT (hn : 2 ≤ n) :
   simp
 
 theorem card_classes_anyT_one : (univ.image (sig (anyT (n := 1)))).card = 2 := by
-  have himg : univ.image (sig (anyT (n := 1))) = {enc (some none), enc (some (some 0))} := by
-    ext s
-    simp only [mem_image, mem_univ, true_and, mem_insert, mem_singleton]
-    constructor
-    · rintro ⟨x, rfl⟩
-      rcases trichotomy x with hx | ⟨i, hx⟩ | ⟨i, j, hij, -, -⟩
-      · exact Or.inl (sig_any_zero hx)
-      · have : i = 0 := Subsingleton.elim _ _
-        subst this; exact Or.inr (sig_any_single hx)
-      · exact absurd (Subsingleton.elim i j) hij
-    · rintro (rfl | rfl)
-      · exact ⟨fun _ => false, sig_any_zero (fun _ => rfl)⟩
-      · exact ⟨fun _ => true, sig_any_single (fun k => by simp [Subsingleton.elim k 0])⟩
-  rw [himg, Finset.card_pair]
-  intro h
-  exact absurd (enc_injective h) (by simp)
+  rw [Finset.card_image_of_injective _ fun x y h => ((sig_any_eq_iff x y).1 h).resolve_right
+    fun ⟨⟨i, j, hij, _⟩, _⟩ => hij (Subsingleton.elim i j)]
+  simp
 
 end Cascade.Withdrawal.Signature

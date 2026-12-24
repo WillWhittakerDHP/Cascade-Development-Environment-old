@@ -10,13 +10,14 @@ open Cascade.Dynamics.Reactions.Compose (E2 Q par)
 /-!
 # Feedback warrants: loop transfer, scalar bracketing, broadcast multiplicity, residual relaxation
 
-1. `LoopTransfer`: existence, `π`-determinacy, settling and necessity transfer across any equivalence of admitted
-   families that intertwines the questions.  For `loopEquiv`: a question `π` on interconnected pairs is determined iff
+1. `LoopTransfer`: the interconnection and its loop have the same set of answers to every question (`image_interB`), so
+   existence, `π`-determinacy, settling and necessity agree: a question `π` on interconnected pairs is determined iff
    `x2 ↦ π (g1 u x2, x2)` is determined on the loop set.  Determinacy of the `x1`-question does not give that of the
    `x2`-question (`fst_determined_snd_not`).
 2. `Bracket`: a continuous, strictly increasing residual with `r a ≤ 0 ≤ r b` has exactly one zero, and it lies in
-   `[a, b]`; for the scalar loop under the net-slope hypotheses (`c h < m`) this gives `Settles` and
-   a band `Necessarily` (`loop_bracket_warrants`), with the converse (`band_iff_residual_signs`).
+   `[a, b]` (`existsUnique_zero_of_signs`).  For the scalar loop under the net-slope hypotheses (`c h < m`) every
+   question is settled (`settles_loop`), and the balance lies in `[a, b]` iff the residual has these signs
+   (`band_iff_residual_signs`).
 3. `Multiplicity`: two components `a / b` and `b / a`, each total, whose broadcast composite has
    exactly two consistent emission sets (`∅` and `{a, b}`) at the empty stimulus (`whole_two`); with `Compose.P` in
    place of `a / b` it has none (`Compose.whole_none`).  As loops on `Bool`, the identity loop has two balances and the
@@ -36,43 +37,7 @@ open Function Filter Topology ResponseWarrants
 
 section LoopTransfer
 
-variable {U A A' Ans : Type*}
-
-theorem existence_congr_equiv {R : U → A → Prop} {R' : U → A' → Prop} {u v : U}
-    (e : B R u ≃ B R' v) : Existence R u ↔ Existence R' v := by
-  unfold Existence
-  rw [← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort]
-  exact e.nonempty_congr
-
-theorem determines_congr_equiv {R : U → A → Prop} {R' : U → A' → Prop} {u v : U}
-    {π : A → Ans} {π' : A' → Ans} (e : B R u ≃ B R' v) (hπ : ∀ x : B R u, π x = π' (e x)) :
-    Determines R π u ↔ Determines R' π' v := by
-  constructor
-  · intro h x hx y hy
-    have h1 := hπ (e.symm ⟨x, hx⟩)
-    have h2 := hπ (e.symm ⟨y, hy⟩)
-    simp only [Equiv.apply_symm_apply] at h1 h2
-    rw [← h1, ← h2]
-    exact h _ (e.symm ⟨x, hx⟩).2 _ (e.symm ⟨y, hy⟩).2
-  · intro h x hx y hy
-    rw [hπ ⟨x, hx⟩, hπ ⟨y, hy⟩]
-    exact h _ (e ⟨x, hx⟩).2 _ (e ⟨y, hy⟩).2
-
-theorem settles_congr_equiv {R : U → A → Prop} {R' : U → A' → Prop} {u v : U}
-    {π : A → Ans} {π' : A' → Ans} (e : B R u ≃ B R' v) (hπ : ∀ x : B R u, π x = π' (e x)) :
-    Settles R π u ↔ Settles R' π' v :=
-  and_congr (existence_congr_equiv e) (determines_congr_equiv e hπ)
-
-theorem necessarily_congr_equiv {R : U → A → Prop} {R' : U → A' → Prop} {u v : U}
-    {π : A → Ans} {π' : A' → Ans} (e : B R u ≃ B R' v) (hπ : ∀ x : B R u, π x = π' (e x))
-    (P : Ans → Prop) : Necessarily R π P u ↔ Necessarily R' π' P v := by
-  constructor
-  · intro h x hx
-    have h1 := hπ (e.symm ⟨x, hx⟩)
-    simp only [Equiv.apply_symm_apply] at h1
-    rw [← h1]; exact h _ (e.symm ⟨x, hx⟩).2
-  · intro h x hx
-    rw [hπ ⟨x, hx⟩]; exact h _ (e ⟨x, hx⟩).2
+variable {U Ans : Type*}
 
 variable {X1 X2 : Type*}
 
@@ -84,33 +49,32 @@ def interB (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) : U → X1 × 
 def loopB (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) : U → X2 → Prop :=
   fun u x2 => x2 ∈ loopSet g1 R2 u
 
-theorem loopEquiv_intertwines (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (π : X1 × X2 → Ans) (p : B (interB g1 R2) u) :
-    π p = π (g1 u (loopEquiv g1 R2 u p).1, (loopEquiv g1 R2 u p).1) := by
-  obtain ⟨⟨a, b⟩, h1, h2⟩ := p
-  simp only at h1
-  subst h1
-  rfl
+theorem image_interB (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) (π : X1 × X2 → Ans) :
+    π '' B (interB g1 R2) u = (fun x2 => π (g1 u x2, x2)) '' B (loopB g1 R2) u := by
+  ext a
+  constructor
+  · rintro ⟨⟨x, b⟩, ⟨e, h⟩, rfl⟩
+    obtain rfl : x = g1 u b := e
+    exact ⟨b, h, rfl⟩
+  · rintro ⟨b, h, rfl⟩
+    exact ⟨(g1 u b, b), ⟨rfl, h⟩, rfl⟩
 
-theorem determines_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (π : X1 × X2 → Ans) :
-    Determines (interB g1 R2) π u ↔ Determines (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) u :=
-  determines_congr_equiv (loopEquiv g1 R2 u) (loopEquiv_intertwines g1 R2 u π)
+theorem determines_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) (π : X1 × X2 → Ans) :
+    Determines (interB g1 R2) π u ↔ Determines (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) u := by
+  rw [determines_iff_image_subsingleton, image_interB, ← determines_iff_image_subsingleton]
 
 theorem existence_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) :
-    Existence (interB g1 R2) u ↔ Existence (loopB g1 R2) u :=
-  existence_congr_equiv (loopEquiv g1 R2 u)
+    Existence (interB g1 R2) u ↔ Existence (loopB g1 R2) u := by
+  rw [existence_iff_image id, image_interB, ← existence_iff_image]
 
-theorem settles_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (π : X1 × X2 → Ans) :
-    Settles (interB g1 R2) π u ↔ Settles (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) u :=
-  settles_congr_equiv (loopEquiv g1 R2 u) (loopEquiv_intertwines g1 R2 u π)
+theorem settles_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) (π : X1 × X2 → Ans) :
+    Settles (interB g1 R2) π u ↔ Settles (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) u := by
+  rw [settles_iff_image, image_interB, ← settles_iff_image]
 
-theorem necessarily_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U)
-    (π : X1 × X2 → Ans) (P : Ans → Prop) :
-    Necessarily (interB g1 R2) π P u ↔
-      Necessarily (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) P u :=
-  necessarily_congr_equiv (loopEquiv g1 R2 u) (loopEquiv_intertwines g1 R2 u π) P
+theorem necessarily_interB_iff (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) (π : X1 × X2 → Ans)
+    (P : Ans → Prop) :
+    Necessarily (interB g1 R2) π P u ↔ Necessarily (loopB g1 R2) (fun x2 => π (g1 u x2, x2)) P u := by
+  rw [necessarily_iff_image, image_interB, ← necessarily_iff_image]
 
 theorem fst_determined_snd_not :
     Determines (interB (fun (_ : Unit) (_ : Bool) => (0 : ℕ)) (fun _ _ _ => True)) Prod.fst () ∧
@@ -146,10 +110,6 @@ theorem existsUnique_zero_of_signs {r : ℝ → ℝ} {a b : ℝ} (hc : Continuou
   obtain ⟨s, hs, hrs⟩ := intermediate_value_Icc hab hc.continuousOn ⟨ha, hb⟩
   exact ⟨⟨s, hrs, fun s' hs' => hm.injective (hs'.trans hrs.symm)⟩, loc⟩
 
-theorem signs_of_zero_mem {r : ℝ → ℝ} {a b s : ℝ} (hm : Monotone r) (hs : r s = 0)
-    (has : a ≤ s) (hsb : s ≤ b) : r a ≤ 0 ∧ 0 ≤ r b :=
-  ⟨hs ▸ hm has, hs ▸ hm hsb⟩
-
 open Feedback.Balance
 
 variable {pool tgt : ℝ → ℝ} {m c h u : ℝ}
@@ -166,41 +126,19 @@ theorem loopG_strictMono (hS : SlopeAgg pool m) (hd : DownSlope tgt c) (hh : 0 �
   have : 0 < (m - c * h) * (b - a) := mul_pos (by linarith) (by linarith)
   linarith
 
-theorem loopG_continuous (hS : SlopeAgg pool m) (hc : Continuous tgt) (u : ℝ) :
-    Continuous (loopG pool tgt h u) :=
-  hS.cont.sub (hc.comp (continuous_const.sub (continuous_const.mul continuous_id)))
-
-theorem loop_bracket (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
-    (hh : 0 ≤ h) (hgain : c * h < m) {a b : ℝ}
-    (ha : loopG pool tgt h u a ≤ 0) (hb : 0 ≤ loopG pool tgt h u b) :
-    (∃! s, pool s = tgt (u - h * s)) ∧ ∀ s, pool s = tgt (u - h * s) → a ≤ s ∧ s ≤ b := by
-  obtain ⟨⟨s, hs, hu⟩, loc⟩ := existsUnique_zero_of_signs (loopG_continuous (h := h) hS hc u)
-    (loopG_strictMono hS hd hh hgain u) ha hb
-  refine ⟨⟨s, (loopR_iff u s).2 hs, fun s' hs' => hu s' ((loopR_iff u s').1 hs')⟩,
-    fun s' hs' => loc s' ((loopR_iff u s').1 hs')⟩
-
-theorem loop_bracket_warrants (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
-    (hh : 0 ≤ h) (hgain : c * h < m) {a b : ℝ}
-    (ha : loopG pool tgt h u a ≤ 0) (hb : 0 ≤ loopG pool tgt h u b) {Ans : Type*}
-    (π : ℝ → Ans) :
-    Settles (loopR pool tgt h) π u ∧
-      Necessarily (loopR pool tgt h) id (fun v => a ≤ v ∧ v ≤ b) u := by
-  obtain ⟨⟨s, hs, huniq⟩, loc⟩ := loop_bracket (u := u) hS hc hd hh hgain ha hb
-  refine ⟨⟨⟨s, hs⟩, fun x hx y hy => ?_⟩, fun x hx => loc x hx⟩
-  rw [huniq x hx, huniq y hy]
+theorem settles_loop (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c) (hh : 0 ≤ h)
+    (hgain : c * h < m) {Ans : Type*} (π : ℝ → Ans) : Settles (loopR pool tgt h) π u :=
+  let ⟨s, hs, hu⟩ := unified_exists_unique hS hc hd hh hgain u
+  ⟨⟨s, hs⟩, fun x hx y hy => by rw [hu x hx, hu y hy]⟩
 
 theorem band_iff_residual_signs (hS : SlopeAgg pool m) (hc : Continuous tgt)
     (hd : DownSlope tgt c) (hh : 0 ≤ h) (hgain : c * h < m) (a b : ℝ) :
     Necessarily (loopR pool tgt h) id (fun v => a ≤ v ∧ v ≤ b) u ↔
       loopG pool tgt h u a ≤ 0 ∧ 0 ≤ loopG pool tgt h u b := by
-  constructor
-  · intro hN
-    obtain ⟨s, hs, -⟩ := unified_exists_unique hS hc hd hh hgain u
-    have hband := hN s hs
-    exact signs_of_zero_mem (loopG_strictMono hS hd hh hgain u).monotone
-      ((loopR_iff u s).1 hs) hband.1 hband.2
-  · rintro ⟨ha, hb⟩
-    exact (loop_bracket_warrants hS hc hd hh hgain ha hb id).2
+  have hm := loopG_strictMono hS hd hh hgain u
+  obtain ⟨s, hs, hu⟩ := unified_exists_unique hS hc hd hh hgain u
+  rw [← (loopR_iff u s).1 hs, hm.le_iff_le, hm.le_iff_le]
+  exact ⟨fun H => H s hs, fun H x hx => hu x hx ▸ H⟩
 
 end Bracket
 

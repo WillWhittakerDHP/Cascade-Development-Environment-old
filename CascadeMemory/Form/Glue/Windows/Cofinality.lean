@@ -8,6 +8,9 @@ windows are cofinal (`universal_free_iff`).  One family decides this: the labels
 window index, are nonempty and compatible on every cover (`labels_nonempty`, `labels_compatible`), and they have a
 whole iff the windows are countably cofinal (`cofinal_iff_one_test`).  A reading extends over any family of windows
 that countably many windows cover (`extend_over`), and over all windows when these are countably cofinal (`extend`).
+Then every pairwise compatible family, locally attainable or not, is realized in the full product by its canonical
+candidate (`realized_canon_of_cofinal`), and gluing is the join dependency (`glue_iff_jd_of_cofinal`).  The finite
+windows of a countable type are countably cofinal (`cofinal_finite_windows`).
 The corresponding result for general inverse systems is Henkin's.
 -/
 
@@ -164,15 +167,28 @@ theorem extend (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
     ∃ g : ∀ p, V p, (∀ i, res (U i) g ∈ e i) ∧ res (U K) g = z := by
   simpa using extend_over hd hv (J := Set.univ) (h.imp fun _ h i _ => h i) hc K hz
 
-theorem free_of_cofinal (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
-    (h : CountablyCofinal U) (S : Set (∀ p, V p)) : FreeRealization S U := by
-  intro e _ hc
-  refine ⟨canon Set.univ U e, Set.subset_univ _, fun i => Set.Subset.antisymm ?_ ?_⟩
+theorem realized_canon_of_cofinal (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
+    (h : CountablyCofinal U) {e : ∀ i, Set (∀ p : U i, V p)} (hc : PairwiseCompatible U e) :
+    Realized Set.univ U e (canon Set.univ U e) := by
+  refine ⟨Set.subset_univ _, fun i => Set.Subset.antisymm ?_ ?_⟩
   · rintro _ ⟨g, hg, rfl⟩
     exact hg.2 i
   · intro z hz
     obtain ⟨g, hg, hgz⟩ := extend hd hv h hc i hz
     exact ⟨g, ⟨trivial, hg⟩, hgz⟩
+
+theorem free_of_cofinal (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
+    (h : CountablyCofinal U) (S : Set (∀ p, V p)) : FreeRealization S U :=
+  fun _ _ hc => ⟨_, realized_canon_of_cofinal hd hv h hc⟩
+
+theorem glue_iff_jd_of_cofinal [Nonempty ι] (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
+    (h : CountablyCofinal U) (S : Set (∀ p, V p)) : Glue S U ↔ JD S U := by
+  rw [glue_iff_jd_and_free hv]
+  exact and_iff_left (free_of_cofinal hd hv h S)
+
+theorem cofinal_finite_windows {Q : Type} [Countable Q] : CountablyCofinal (W (Q := Q)) :=
+  let ⟨c, hc⟩ := exists_surjective_nat (Finset Q)
+  ⟨c, fun F => let ⟨n, hn⟩ := hc F; ⟨n, (congrArg W hn).ge⟩⟩
 
 theorem cofinal_iff_one_test [Nonempty ι] (hd : Directed (· ⊆ ·) U)
     (hv : ∀ p, ∃ i, p ∈ U i) :

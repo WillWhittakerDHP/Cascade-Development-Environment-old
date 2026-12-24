@@ -1,4 +1,4 @@
-import CascadeMemory.Dynamics.Courses.Simulation
+import CascadeMemory.Dynamics.Courses.Excursions
 
 /-!
 # What a word does to a condition, read off the traces of the condition

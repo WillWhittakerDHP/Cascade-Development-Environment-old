@@ -4,96 +4,21 @@ import CascadeMemory.Inquiry.DisturbingTests.HarmlessTests
 /-!
 # Disturbing tests redescribed so the hitting theorem applies
 
-1. Compound tests. The joint observation `tJ : Set ι → X → P` is itself a test family indexed
-   by choices. Sufficiency of `J` for the joint observation is `Sufficient I tJ {J} Γ` (singleton
-   menu), so the ordinary hitting theorem applies with one compound test
-   (`sufficient_compound_iff_compound_hits`). `MeetAt tJ J Γ` says exactly that the menus
-   `{J}` and `singles J = {{i} | i ∈ J}` have the same joint cells on `Γ` (`meetAt_iff_cells_eq`), and exactly that
-   they are equally sufficient for every downward-closed issue (`meetAt_iff_compound_replaceable`).  Menus of compound
-   tests are not choices of original tests: for `ExactConverses.tEx` the menu `{{a}, {a, b}}` is sufficient and the
-   choice `{a, b}` is not (`compoundMenu_not_original`).
-2. Histories. States `S`, readings `r i : S → O`, effects `e i : S → S`. A history `(τ, i)`
-   is the non-disturbing test `hist r e (τ, i) s = r i (after e τ s)`. Reading a sequence `σ` in order
-   (`readSeq`) has the same cells as reading all histories of its nonempty prefixes (`prefSet σ`),
-   so sequence sufficiency is an instance of `sufficient_iff_hits` over histories (`seqSufficient_iff_hits`), and is
-   monotone under prefix extension (`seqSufficient_mono_prefix`). The `ExactConverses.tEx` example is the order
-   `[b, a]`; the order `[a, b]` is sufficient (`order_lost`). Under non-disturbing effects, history tests depend only on
-   the last test and every joint observation that reads exactly the chosen tests in some order satisfies `MeetAt`; for
-   orders with `ord {i} = [i]`, `meetAt_ordered_iff` is the exact condition.
+States `S`, readings `r i : S → O`, effects `e i : S → S`. A history `(τ, i)`
+is the non-disturbing test `hist r e (τ, i) s = r i (after e τ s)`. Reading a sequence `σ` in order
+(`readSeq`) has the same cells as reading all histories of its nonempty prefixes (`prefSet σ`),
+so sequence sufficiency is an instance of `sufficient_iff_hits` over histories (`seqSufficient_iff_hits`), and is
+monotone under prefix extension (`seqSufficient_mono_prefix`). The `ExactConverses.tEx` example is the order
+`[b, a]`; the order `[a, b]` is sufficient, and so is `[a]` (`order_lost`). Under non-disturbing effects, history tests
+depend only on the last test and every joint observation that reads exactly the chosen tests in some order satisfies
+`MeetAt` (`meetAt_ordered_of_nonDisturbing`).
 -/
 
 namespace Cascade.Choice.Transversal.Redescription
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal ExactConverses
 
-/-! ## 1. Compound tests -/
-
-section Compound
-
-variable {X ι P : Type}
-
-/-- The menu of single tests of `J`, as compound tests: `{{i} | i ∈ J}`. -/
-def singles (J : Set ι) : Set (Set ι) := (fun i => ({i} : Set ι)) '' J
-
-/-! Disturbing sufficiency of `J` is ordinary sufficiency of the one compound test `J`:
-it is written `Sufficient I tJ {J} Γ` throughout (its cells are `jointCell tJ {J} Γ x`). -/
-
-theorem sufficient_compound_iff_compound_hits {I : Issue X} (hI : IsLowerSet I) (tJ : Set ι → X → P)
-    (J : Set ι) (Γ : Set X) :
-    Sufficient I tJ {J} Γ ↔ ∀ S ⊆ Γ, S.Nonempty → S ∉ I → Breaks tJ J S := by
-  rw [sufficient_iff_hits hI]
-  simp
-
-theorem jointCell_singles (tJ : Set ι → X → P) (J : Set ι) (Γ : Set X) (x : X) :
-    jointCell tJ (singles J) Γ x = jointCell (single tJ) J Γ x := by
-  ext y
-  simp [jointCell, singles, single]
-
-theorem meetAt_iff_cells_eq (tJ : Set ι → X → P) (J : Set ι) (Γ : Set X) :
-    MeetAt tJ J Γ ↔ ∀ x ∈ Γ, jointCell tJ {J} Γ x = jointCell tJ (singles J) Γ x := by
-  constructor
-  · intro h x hx
-    rw [jointCell_singles]
-    exact jointCell_compound_eq_single h hx
-  · intro h x hx y hy
-    have hc := h y hy
-    rw [jointCell_singles] at hc
-    constructor
-    · intro hxy
-      have : x ∈ jointCell tJ {J} Γ y := ⟨hx, by simpa using hxy⟩
-      rw [hc] at this
-      exact this.2
-    · intro hall
-      have : x ∈ jointCell (single tJ) J Γ y := ⟨hx, hall⟩
-      rw [← hc] at this
-      simpa using this.2
-
-theorem sufficient_congr_cells {I : Issue X} {t : ι → X → P} {M N : Set ι} {Γ : Set X}
-    (h : ∀ x ∈ Γ, jointCell t M Γ x = jointCell t N Γ x) :
-    Sufficient I t M Γ ↔ Sufficient I t N Γ :=
-  ⟨fun hs x hx => h x hx ▸ hs x hx, fun hs x hx => (h x hx).symm ▸ hs x hx⟩
-
-theorem meetAt_iff_compound_replaceable {tJ : Set ι → X → P} {J : Set ι} {Γ : Set X} :
-    MeetAt tJ J Γ ↔
-      ∀ I : Issue X, IsLowerSet I → (Sufficient I tJ {J} Γ ↔ Sufficient I tJ (singles J) Γ) := by
-  rw [meetAt_iff_forall_iff]
-  refine forall_congr' fun I => forall_congr' fun hI => ?_
-  rw [sufficient_iff_hits hI (t := tJ) (J := singles J)]
-  simp only [HitsD, singles, Set.exists_mem_image]
-  exact Iff.rfl
-
-theorem compoundMenu_not_original :
-    Sufficient (partIssue (id : Bool → Bool)) tEx {({false} : Set Bool), {false, true}} Set.univ ∧
-    ¬ Sufficient (partIssue (id : Bool → Bool)) tEx {{false, true}} Set.univ := by
-  refine ⟨?_, tEx_not_sufficient_ab⟩
-  have hd : IsLowerSet (partIssue (id : Bool → Bool)) :=
-    fun s u hus ⟨a, ha⟩ => ⟨a, fun w hw => ha w (hus hw)⟩
-  exact sufficient_mono hd (Set.singleton_subset_iff.2 (Or.inl rfl))
-    tEx_sufficient_a
-
-end Compound
-
-/-! ## 2. Histories -/
+/-! ## Histories -/
 
 section Histories
 
@@ -203,10 +128,9 @@ theorem readSeq_eq_iff_of_nonDisturbing (hnd : NonDisturbing r e) (σ : List ι)
 
 theorem seqSufficient_iff_of_nonDisturbing {I : Issue S} (hnd : NonDisturbing r e) (σ : List ι)
     (Γ : Set S) : SeqSufficient r e I σ Γ ↔ Sufficient I r {i | i ∈ σ} Γ := by
-  have hc : ∀ x, seqCell r e σ Γ x = jointCell r {i | i ∈ σ} Γ x := fun x => by
-    ext y
-    simp only [seqCell, jointCell, Set.mem_setOf_eq, readSeq_eq_iff_of_nonDisturbing hnd]
-  simp only [SeqSufficient, Sufficient, hc]
+  rw [seqSufficient_iff_sufficient]
+  exact sufficient_congr fun x _ y _ => by
+    rw [← readSeq_eq_iff, readSeq_eq_iff_of_nonDisturbing hnd]; rfl
 
 /-! ### Ordered joint observations and the meet condition -/
 
@@ -222,37 +146,6 @@ theorem meetAt_ordered_of_nonDisturbing (hnd : NonDisturbing r e) (ord : Set ι 
   intro x _ y _
   simp only [ordered, readSeq_eq_iff_of_nonDisturbing hnd, hord, Set.mem_singleton_iff,
     forall_eq]
-
-/-- The first-position histories `([], i)`, `i ∈ J`: the single tests read on the initial state. -/
-def firstSet (J : Set ι) : Set (List ι × ι) := (fun i => (([] : List ι), i)) '' J
-
-theorem meetAt_ordered_iff (ord : Set ι → List ι) (hs : ∀ i, ord {i} = [i]) (J : Set ι)
-    (Γ : Set S) :
-    MeetAt (ordered r e ord) J Γ ↔
-      ∀ x ∈ Γ, jointCell (hist r e) (prefSet (ord J)) Γ x = jointCell (hist r e) (firstSet J) Γ x := by
-  have hsing : ∀ i (x y : S), ordered r e ord {i} x = ordered r e ord {i} y ↔ r i x = r i y := by
-    intro i x y
-    simp [ordered, hs, readSeq_nil, readSeq_cons]
-  have hfirst : ∀ x y : S, (∀ i ∈ J, r i x = r i y) ↔
-      ∀ h ∈ firstSet J, hist r e h x = hist r e h y := by
-    intro x y
-    simp [firstSet, hist]
-  constructor
-  · intro h x hx
-    ext y
-    simp only [jointCell, Set.mem_setOf_eq]
-    refine and_congr_right fun hy => ?_
-    rw [← readSeq_eq_iff, ← hfirst]
-    have := h y hy x hx
-    simp only [hsing] at this
-    exact this
-  · intro h x hx y hy
-    have hc := h y hy
-    simp only [hsing]
-    have e1 : x ∈ jointCell (hist r e) (prefSet (ord J)) Γ y ↔
-        x ∈ jointCell (hist r e) (firstSet J) Γ y := by rw [hc]
-    simp only [jointCell, Set.mem_setOf_eq, hx, true_and] at e1
-    rw [ordered, readSeq_eq_iff, e1, hfirst]
 
 /-! ### The `ExactConverses.tEx` example as two orders -/
 
@@ -300,11 +193,6 @@ theorem order_lost :
   · ext i; simp
   · ext i; simp [or_comm]
   · simp
-
-theorem ex_disturbing : ¬ NonDisturbing rEx eEx := by
-  intro h
-  have := h true false true
-  simp [rEx, eEx] at this
 
 end Histories
 

@@ -17,9 +17,8 @@ justifications is in (`In`).
 * A conclusion justified by each of two sources survives withdrawing either and falls when both go
   (`Examples.Alternatives.alternative_support`).
 * With a copy as a derived node and an independent report as an asserted one, withdrawing the original reopens the
-  question in the first case and not in the second (`Examples.Copy.copy_vs_independent`).  An upheld objection to the
-  original removes its copy too (`Examples.Copy.upheld_objection_removes_copy`).  Admitting the original
-  again after its withdrawal restores the copy (`Examples.Copy.readmit_restores_copy`).
+  question in the first case and not in the second, and admitting it again restores the copy
+  (`Histories.Edits.Examples.Duplicates.copy_vs_independent`).
 -/
 
 set_option autoImplicit false
@@ -147,73 +146,5 @@ theorem alternative_support :
   rw [in_two_iff _ (by simp)]; simp
 
 end Examples.Alternatives
-
-namespace Examples.Copy
-
-/-- Entry `0` says "it leaks"; `1` says the same.  As a copy, `1` is a derived node justified by `0`; as an
-independent report it is asserted. -/
-def copyJ : JInquiry Bool (Fin 2) := ⟨Set.univ, fun _ m => m = true, fun t => if t = 1 then {{0}} else ∅⟩
-def indepJ : JInquiry Bool (Fin 2) := ⟨Set.univ, fun _ m => m = true, fun _ => ∅⟩
-
-theorem in_copy_iff (E : Set (Fin 2)) (t : Fin 2) : In copyJ E t ↔ t ∈ E ∨ (t = 1 ∧ (0 : Fin 2) ∈ E) := by
-  constructor
-  · intro h
-    induction h with
-    | asserted hm => exact Or.inl hm
-    | @derived t A hA _ ih =>
-      by_cases ht : t = 1
-      · subst ht
-        simp only [copyJ, if_true, Set.mem_singleton_iff] at hA
-        subst hA
-        rcases ih 0 rfl with h | ⟨h, -⟩
-        · exact Or.inr ⟨rfl, h⟩
-        · exact absurd h (by decide)
-      · simp [copyJ, ht] at hA
-  · rintro (h | ⟨rfl, h⟩)
-    · exact .asserted h
-    · exact .derived (A := {0}) (by simp [copyJ]) fun s hs => by
-        rw [Set.mem_singleton_iff] at hs; subst hs; exact .asserted h
-
-theorem in_indep_iff (E : Set (Fin 2)) (t : Fin 2) : In indepJ E t ↔ t ∈ E := by
-  constructor
-  · intro h; cases h with
-    | asserted hm => exact hm
-    | derived hA _ => simp [indepJ] at hA
-  · exact .asserted
-
-theorem copy_vs_independent :
-    fam copyJ {0} = {true} ∧ fam indepJ {0, 1} = {true} ∧
-      fam copyJ ({0} \ {0}) = Set.univ ∧ fam indepJ ({0, 1} \ {0}) = {true} := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> ext m <;>
-    simp only [fam, Cascade.Support.fam, copyJ, indepJ, Set.mem_univ, true_and, Set.mem_ofPred_eq,
-      Set.mem_singleton_iff]
-  · constructor
-    · intro h; exact h 0 (.asserted rfl)
-    · rintro rfl _ _; rfl
-  · constructor
-    · intro h; exact h 0 (.asserted (by simp))
-    · rintro rfl _ _; rfl
-  · simp only [iff_true]
-    intro p hp
-    exfalso
-    have := (in_copy_iff ({0} \ {0}) p).1 hp
-    simp at this
-  · constructor
-    · intro h; exact h 1 ((in_indep_iff _ _).2 (by simp))
-    · rintro rfl _ _; rfl
-
-theorem upheld_objection_removes_copy :
-    fam copyJ (envObj {0} (fun t => if t = 0 then .upheld else .none) true) = Set.univ := by
-  rw [objection_is_withdrawal]
-  have : ({0} : Set (Fin 2)) \ {t | ¬ keeps true (if t = 0 then Status.upheld else Status.none)} =
-      {0} \ {0} := by
-    ext t; by_cases h : t = 0 <;> simp [h, keeps]
-  rw [this]
-  exact copy_vs_independent.2.2.1
-
-theorem readmit_restores_copy : fam copyJ (insert 0 ({0} \ {0})) = fam copyJ {0} := by
-  rw [Set.insert_sdiff_self_of_mem (Set.mem_singleton 0)]
-
-end Examples.Copy
 
 end Cascade.Inquiry.Revision.Justification

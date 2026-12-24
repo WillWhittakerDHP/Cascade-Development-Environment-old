@@ -4,10 +4,11 @@ import CascadeMemory.Relational.ExactQuotientReach
 /-!
 # Coherent laws: characterizations, closure, and three classes of them
 
-`Coherent D R` holds exactly when states that agree on what a set of coordinates reads have successors with the same
-values on that set, for every set (`coherent_iff_forall_set`); for the finite sets of at most `k` coordinates this is
-`MatchUpTo D R k` (`matchUpTo_iff_forall_finset`), which on a carrier of `k` coordinates is coherence already
-(`coherent_iff_matchUpTo_card`).  Comparing every successor of one state with every successor of the other is a
+Successors can be matched on one set of coordinates exactly when states that agree on what the set reads have successors
+with the same values on it (`match_on_iff`).  `Coherent D R` is this for every set (`coherent_iff_forall_set`); for the
+finite sets of at most `k` coordinates this is `MatchUpTo D R k` (`matchUpTo_iff_forall_finset`), which on a carrier of
+`k` coordinates is coherence already (`coherent_iff_matchUpTo_card`).
+Comparing every successor of one state with every successor of the other is a
 condition on laws with at most one successor: it holds exactly for the parts of graphs of local maps
 (`forall_successors_iff_exists_isLocal`).
 
@@ -50,35 +51,30 @@ theorem forall_successors_iff_exists_isLocal :
   · rintro ⟨F, hF, h⟩ c c' d d' hd hd' y hy
     rw [h c d hd, h c' d' hd', hF c c' y hy]
 
+theorem match_on_iff (U : Set S) :
+    (∀ c c' d, R c d → U ⊆ Unaffected D c c' → ∃ d', R c' d' ∧ ∀ y ∈ U, d' y = d y) ↔
+      ∀ c c' : S → V, U ⊆ Unaffected D c c' → U.domRestrict '' {d | R c d} = U.domRestrict '' {d | R c' d} := by
+  constructor
+  · intro h
+    have key {c c'} (hU : U ⊆ Unaffected D c c') : U.domRestrict '' {d | R c d} ⊆ U.domRestrict '' {d | R c' d} := by
+      rintro _ ⟨d, hd, rfl⟩
+      exact (h c c' d hd hU).imp fun _ h => ⟨h.1, Set.domRestrict_eq_domRestrict_iff.2 h.2⟩
+    exact fun c c' hU => (key hU).antisymm (key (unaffected_comm D c c' ▸ hU))
+  · intro h c c' d hd hU
+    obtain ⟨d', hd', e⟩ := (h c c' hU).subset ⟨d, hd, rfl⟩
+    exact ⟨d', hd', Set.domRestrict_eq_domRestrict_iff.1 e⟩
+
 theorem coherent_iff_forall_set :
     Coherent D R ↔ ∀ (U : Set S) (c c' : S → V), U ⊆ Unaffected D c c' →
-      U.domRestrict '' {d | R c d} = U.domRestrict '' {d | R c' d} := by
-  constructor
-  · intro h U c c' hU
-    have key {c c'} (hU : U ⊆ Unaffected D c c') :
-        U.domRestrict '' {d | R c d} ⊆ U.domRestrict '' {d | R c' d} := by
-      rintro _ ⟨d, hd, rfl⟩
-      obtain ⟨d', hd', hs⟩ := h c c' d hd
-      exact ⟨d', hd', Set.domRestrict_eq_domRestrict_iff.2 fun y hy => hs y (hU hy)⟩
-    exact (key hU).antisymm (key (unaffected_comm D c c' ▸ hU))
-  · intro h c c' d hd
-    obtain ⟨d', hd', e⟩ := (h _ c c' subset_rfl).subset ⟨d, hd, rfl⟩
-    exact ⟨d', hd', Set.domRestrict_eq_domRestrict_iff.1 e⟩
+      U.domRestrict '' {d | R c d} = U.domRestrict '' {d | R c' d} :=
+  ⟨fun h U => (match_on_iff U).1 fun c c' d hd hU => (h c c' d hd).imp fun _ h => ⟨h.1, fun y hy => h.2 y (hU hy)⟩,
+    fun h c c' d hd => (match_on_iff _).2 (h _) c c' d hd subset_rfl⟩
 
 theorem matchUpTo_iff_forall_finset (k : ℕ) :
     MatchUpTo D R k ↔ ∀ (L : Finset S) (c c' : S → V), L.card ≤ k → ↑L ⊆ Unaffected D c c' →
-      (L : Set S).domRestrict '' {d | R c d} = (L : Set S).domRestrict '' {d | R c' d} := by
-  constructor
-  · intro h L c c' hk hL
-    have key {c c'} (hL : ↑L ⊆ Unaffected D c c') :
-        (L : Set S).domRestrict '' {d | R c d} ⊆ (L : Set S).domRestrict '' {d | R c' d} := by
-      rintro _ ⟨d, hd, rfl⟩
-      obtain ⟨d', hd', hs⟩ := h c c' d hd L hk hL
-      exact ⟨d', hd', Set.domRestrict_eq_domRestrict_iff.2 hs⟩
-    exact (key hL).antisymm (key (unaffected_comm D c c' ▸ hL))
-  · intro h c c' d hd L hk hL
-    obtain ⟨d', hd', e⟩ := (h L c c' hk hL).subset ⟨d, hd, rfl⟩
-    exact ⟨d', hd', Set.domRestrict_eq_domRestrict_iff.1 e⟩
+      (L : Set S).domRestrict '' {d | R c d} = (L : Set S).domRestrict '' {d | R c' d} :=
+  ⟨fun h L c c' hk => (match_on_iff _).1 (fun c c' d hd => h c c' d hd L hk) c c',
+    fun h c c' d hd L hk => (match_on_iff _).2 (fun c c' => h L c c' hk) c c' d hd⟩
 
 theorem coherent_iff_matchUpTo_card [Fintype S] : Coherent D R ↔ MatchUpTo D R (Fintype.card S) := by
   classical

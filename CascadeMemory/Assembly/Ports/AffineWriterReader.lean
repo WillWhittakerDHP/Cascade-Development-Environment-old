@@ -273,20 +273,4 @@ theorem vals_Amal_univ {E R : K} (g : K) (hR : R ≠ 0) : vals (Amal E R g) = Se
   ext v; simp only [Set.mem_univ, iff_true]
   exact mem_vals_Amal.mpr ⟨(E - v) / R, by field_simp; ring⟩
 
-/-! ## Two temperatures: a node with source and sink, and a second node with its own sink
-
-`thermal_readout`: the values `(5, 1)` do not solve the balances of the two nodes, and do solve them with the term
-`T1 - T2` omitted from the first. -/
-
-theorem thermal_unique (T1 T2 : ℚ) :
-    (15 - T1 = 2 * T1 + (T1 - T2) ∧ T1 - T2 = 4 * T2) ↔ (T1 = 75 / 19 ∧ T2 = 15 / 19) := by
-  constructor
-  · rintro ⟨h1, h2⟩; constructor <;> linarith
-  · rintro ⟨rfl, rfl⟩; constructor <;> norm_num
-
-theorem thermal_readout :
-    ¬ ((15 : ℚ) - 5 = 2 * 5 + (5 - 1) ∧ (5 : ℚ) - 1 = 4 * 1) ∧
-      ((15 : ℚ) - 5 = 2 * 5 ∧ (5 : ℚ) - 1 = 4 * 1 ∧ (5 : ℚ) - 1 = 4) := by
-  norm_num
-
 end Cascade.Assembly.Ports.AffineWriterReader

@@ -8,12 +8,11 @@ import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 One cell of a downward-closed issue resolves exactly when every non-resolving part of it has a point off the cell
 (`cell_mem_iff`); no finiteness is needed.
 
-Over a finite state, tests added to `A` make a sufficient choice exactly when they break every obstruction that `A`
-does not separate, for a downward-closed issue that the empty state resolves
-(`sufficient_union_iff_isObstruction`).  These are the minimal obstructions left by `A`
-(`minimal_obstruction_iff`), so this is `sufficient_union_iff_minimal` read with minimality of non-resolution alone.
-With finite access and a response available, `BoundaryWitnesses.exists_settleable_iff_sufficient` turns this into a
-criterion for some allowance to settle with the added tests.
+If `∅ ∈ I`, the obstructions relative to a choice `A` that are minimal are the minimal non-resolving parts that `A` does
+not separate (`minimal_obstruction_iff`), so `sufficient_union_iff_minimal` and `sufficient_union_iff_isObstruction` ask
+for the same sets to be broken.
+With finite access and a response available, `BoundaryWitnesses.exists_settleable_iff_sufficient` turns these into
+criteria for some allowance to settle with the added tests.
 
 Over finitely many situations, "every cell of the joint outcome resolves" is equivalent to "every obstruction is
 broken" exactly when the empty state resolves or some joint outcome exists (`cells_iff_hits_minimal_iff`); each test
@@ -59,18 +58,6 @@ theorem minimal_obstruction_iff {I : Issue X} {A : Set ι} {S : Set X} (h0 : (�
     refine ⟨⟨hS, Set.nonempty_iff_ne_empty.2 fun e => hob.1 (e ▸ h0), hob.1, hA⟩, fun T hT hTS => ?_⟩
     by_contra hST
     exact hT.2.2.1 (hob.2 T (HasSubset.Subset.ssubset_of_not_subset hTS hST))
-
-theorem sufficient_union_iff_isObstruction {I : Issue X} {A B : Set ι} (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I)
-    (hΓ : Γ.Finite) : Sufficient I t (A ∪ B) Γ ↔
-      ∀ S ⊆ Γ, IsObstruction I S → Inseparable t A S → ∃ i ∈ B, Breaks t i S := by
-  rw [sufficient_union_iff hI]
-  constructor
-  · intro h S hS hob hA
-    exact h S ⟨hS, Set.nonempty_iff_ne_empty.2 fun e => hob.1 (e ▸ h0), hob.1, hA⟩
-  · rintro h S ⟨hS, -, hSI, hA⟩
-    obtain ⟨T, hT, hob⟩ := exists_obstruction_of_not_mem (hΓ.subset hS) hSI
-    obtain ⟨i, hi, hb⟩ := h T (hT.trans hS) hob fun i hi x hx y hy => hA i hi x (hT hx) y (hT hy)
-    exact ⟨i, hi, hb.mono hT⟩
 
 theorem cells_iff_hits_minimal_iff {O : ι → Type} [Finite X] {I : Issue X} (hI : IsLowerSet I)
     (o : (i : ι) → X → O i) (Γ : Set X) :

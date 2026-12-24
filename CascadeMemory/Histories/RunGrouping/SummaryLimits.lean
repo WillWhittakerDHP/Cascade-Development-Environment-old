@@ -9,7 +9,6 @@ import CascadeMemory.Histories.RunGrouping.GapSets
   gap sets is that of a history (`wit_realizes`).
 * In slots, observations in adjacent slots are never separated (`adjacent_never_separated`), so not every partition of
   the observations into intervals comes from a history, though each has a gap set that encodes it (`exists_gapSet_iff`).
-* With no observations `1 + |gap set|` is 1 while no run is met (`empty_obs_formula`).
 -/
 
 namespace Cascade.Histories.RunGrouping.SummaryLimits
@@ -18,8 +17,6 @@ open RunGrouping
 
 def fam₁ : Finset (Finset ℕ) := {{0}, {1, 2}}
 def fam₂ : Finset (Finset ℕ) := {{0}, {1, 2}, {0, 2}}
-
-theorem fam_differ : fam₁ ≠ fam₂ := by decide
 
 theorem fam_same_pairwise_tables :
     ∀ i ∈ Finset.range 4, ∀ j ∈ Finset.range 4,
@@ -55,8 +52,5 @@ theorem adjacent_never_separated (h : History) : gapSet h [4, 5] = ∅ := by
   have : i = 0 := by simpa using hi
   subst this
   simp [interrupted]
-
-theorem empty_obs_formula (h : History) : 1 + (gapSet h []).card = 1 := by
-  simp [gapSet]
 
 end Cascade.Histories.RunGrouping.SummaryLimits

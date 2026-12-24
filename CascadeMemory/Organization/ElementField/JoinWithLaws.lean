@@ -192,20 +192,11 @@ theorem amo_idle : Field (famL [amoS, perspLaw, interiorLaw, crossLaw]) Sit.land
     exact h
   · rintro x rfl; exact ⟨sOnly, sOnly_mem, rfl⟩
 
-theorem impLaw_not_separable : ¬ Separable (β := ℕ) impLaw := by
-  classical
-  intro hS
-  let c₁ : Classif ℕ Bool ICl := fun p b k => p = true ∧ (b = 0 ∨ b = 1) ∧ k = Sum.inr ()
-  let c₂ : Classif ℕ Bool ICl := fun _ _ _ => False
-  let c : Classif ℕ Bool ICl := fun p b k => p = true ∧ b = 1 ∧ k = Sum.inr ()
-  have h₁ : impLaw c₁ := fun _ => ⟨rfl, Or.inl rfl, rfl⟩
-  have h₂ : impLaw c₂ := fun h => h
-  have h := (separable_iff_mixing _).1 hS c fun b => by
-    by_cases hb : b = 1
-    · subst hb; exact ⟨c₁, h₁, by funext p; ext k; simp [sigC, sig, c₁, c]⟩
-    · exact ⟨c₂, h₂, by funext p; ext k; simp [sigC, sig, c₂, c, hb]⟩
-  have := h ⟨rfl, rfl, rfl⟩
-  simp [c] at this
+theorem impLaw_not_separable : ¬ Separable (β := ℕ) impLaw := fun h => by
+  obtain ⟨F, G, e⟩ := (separable_classLaw_iff true (Sum.inr ()) {S : Set ℕ | 1 ∈ S → 0 ∈ S}).1 h
+  have h1 : (∅ : Set ℕ) ∈ Set.Icc F G := e.subset (by simp)
+  have h2 : Set.univ ∈ Set.Icc F G := e.subset (by simp)
+  simpa using e.superset (show {1} ∈ Set.Icc F G from ⟨h1.1.trans (by simp), (Set.subset_univ _).trans h2.2⟩) rfl
 
 theorem imp_empties : Field (famL [impLaw, perspLaw, interiorLaw, crossLaw]) Sit.land = ∅ := by
   ext x

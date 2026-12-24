@@ -24,16 +24,7 @@ variable {M Tok : Type} [DecidableEq Tok]
 
 theorem fam_correct (I : Inquiry M Tok) {t : Tok} (ht : t ∈ I.active) (c : M → Prop) :
     (I.correct t c).fam = restrict { I with active := I.active \ {t} }.fam c := by
-  ext m
-  constructor
-  · rintro ⟨hb, h⟩
-    refine ⟨⟨hb, fun p hp => ?_⟩, by simpa [Inquiry.correct] using h t ht⟩
-    simpa [Inquiry.correct, Function.update_of_ne hp.2] using h p hp.1
-  · rintro ⟨⟨hb, h⟩, hc⟩
-    refine ⟨hb, fun p hp => ?_⟩
-    by_cases e : p = t
-    · subst e; simpa [Inquiry.correct] using hc
-    · simpa [Inquiry.correct, Function.update_of_ne e] using h p ⟨hp, e⟩
+  rw [← I.fam_admit]; simp only [Inquiry.fam, Inquiry.admit, Inquiry.correct, Set.insert_eq_of_mem ht]
 
 theorem correct_isLevi_iff (I : Inquiry M Tok) {t : Tok} (ht : t ∈ I.active) (c : M → Prop) :
     let Γ₀ := { I with active := I.active \ {t} }.fam

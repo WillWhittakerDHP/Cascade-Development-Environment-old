@@ -12,9 +12,11 @@ in every case of `Γ` it ends with a response acceptable in that case (`settles_
 
 With no reading, `Γ` is settleable iff some response is acceptable throughout it (`settleable_zero_iff`); with one more
 reading, iff that holds or some accessible test has all its cells settleable with the remaining allowance
-(`settleable_succ_iff`).  Settleability is monotone in the access and the allowance and antitone in the family
-(`settleable_mono`).  It implies that each case has a successful strategy (`settleable_pointSettleable`), and not
-conversely at the same allowance (`Examples.PointVersusUniform.point`, `Examples.PointVersusUniform.not_uniform`).
+(`settleable_succ_iff`).  If `k` readings settle a first question, and `n` further ones settle `R` among the cases
+where any one response to it is acceptable, then `n + k` settle `R` (`settleable_add`).  Settleability is monotone in
+the access and the allowance and antitone in the family (`settleable_mono`).  It implies that each case has a
+successful strategy (`settleable_pointSettleable`), and not conversely at the same allowance
+(`Examples.PointVersusUniform.point`, `Examples.PointVersusUniform.not_uniform`).
 -/
 
 namespace Cascade.Settling
@@ -108,6 +110,19 @@ theorem settleable_succ_iff (R : X → Y → Prop) (t : ι → X → O) (A : Set
     · choose k hk using h
       exact ⟨.ask i k, ⟨hi, fun o => (hk o).1⟩, fun o => (hk o).2⟩
 
+theorem settleable_add {Z : Type} {Q : X → Z → Prop} {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n k : ℕ}
+    {Γ : Set X} (hQ : Settleable Q t A k Γ) (h : ∀ z, Settleable R t A n {x ∈ Γ | Q x z}) :
+    Settleable R t A (n + k) Γ := by
+  induction k generalizing Γ with
+  | zero =>
+    obtain ⟨z, hz⟩ := (settleable_zero_iff ..).1 hQ
+    exact settleable_mono R t subset_rfl le_rfl (by exact fun x hx => ⟨hx, hz x hx⟩) (h z)
+  | succ k ih =>
+    obtain ⟨z, hz⟩ | ⟨i, hi, hc⟩ := (settleable_succ_iff ..).1 hQ
+    · exact settleable_mono R t subset_rfl (Nat.le_add_right ..) (by exact fun x hx => ⟨hx, hz x hx⟩) (h z)
+    · exact (settleable_succ_iff ..).2 (.inr ⟨i, hi, fun o => ih (hc o) fun z =>
+        settleable_mono R t subset_rfl le_rfl (by exact fun _ hx => ⟨hx.1.1, hx.2⟩) (h z)⟩)
+
 theorem settles_iff_forall_settlesAt (R : X → Y → Prop) (t : ι → X → O) :
     ∀ (σ : Tree ι O Y) (Γ : Set X), settles R t σ Γ ↔ ∀ x ∈ Γ, settlesAt R t σ Γ x
   | .done y, Γ => by
@@ -163,19 +178,6 @@ theorem not_uniform : ¬ Settleable R t Set.univ 1 (Set.univ : Set (Fin 3)) := b
             | (have a := hf 1 (by decide); have b := hf 2 (by decide); omega)
             | (have a := hf 0 (by decide); have b := hf 2 (by decide); omega)
             | (have a := hf 0 (by decide); have b := hf 1 (by decide); omega))
-
-theorem uniform_two : Settleable R t Set.univ 2 (Set.univ : Set (Fin 3)) := by
-  refine ⟨.ask 0 (fun b => if b then .done 0 else
-      .ask 1 (fun c => if c then .done 1 else .done 2)), ?_, ?_⟩
-  · refine ⟨trivial, fun b => ?_⟩
-    cases b
-    · exact ⟨trivial, fun c => by cases c <;> trivial⟩
-    · trivial
-  · intro b
-    cases b
-    · intro c
-      cases c <;> simp [settles, cell, t, R] <;> intro x <;> fin_cases x <;> simp
-    · simp [settles, cell, t, R]
 
 end Examples.PointVersusUniform
 

@@ -30,7 +30,7 @@ along `blk` iff it is a conjunction of conditions each reading only one group (`
   gives relative splitting along their common refinement.
 * `Examples.CorrelatedFamily.no_meet`: without that hypothesis this fails.  With `Γ = {x | x₀ = x₁}` and
   `C = {x | x₀ ≠ x₂}`, `C` splits relative to `Γ` along `{0,2}|{1}` and along `{1,2}|{0}`, but not along the discrete
-  grouping.
+  grouping.  `Γ` itself splits along no grouping that separates `0` from `1` (`Γ_not_splits`).
 -/
 
 set_option autoImplicit false
@@ -135,10 +135,6 @@ theorem not_splits_of_separates {κ : Type} (blk : Fin 3 → κ) (hsep : blk 0 �
   · rw [if_neg (Ne.symm hsep)] at h1
     simp [a] at h1
 
-theorem finest_joins_route (r : Setoid (Fin 3)) (hr : SplitsS r isolates) : r.r 0 1 := by
-  by_contra hn
-  exact not_splits_of_separates (Quotient.mk r) (fun e => hn (Quotient.exact e)) hr
-
 theorem plug_separable : ∃ r : Setoid (Fin 3), SplitsS r isolates ∧ ¬ r.r 0 2 := by
   refine ⟨Setoid.ker RouteIsolation.route, ?_, by simp [Setoid.ker, RouteIsolation.route]⟩
   refine splits_of_ker RouteIsolation.route _ ⟨![false, false, false], by simp [isolates]⟩ ?_ splits_route
@@ -241,8 +237,11 @@ theorem not_rel_of_sep {κ : Type} (blk : Fin 3 → κ) (h02 : blk 0 ≠ blk 2) 
       · exact absurd hi.symm hk
   simp [C, c] at hc
 
-theorem not_rel_discrete : ¬ RelSplits (id : Fin 3 → Fin 3) Γ C :=
-  not_rel_of_sep id (by decide) (by decide)
+theorem Γ_not_splits {κ : Type} (blk : Fin 3 → κ) (h : blk 0 ≠ blk 1) : ¬ Splits blk Γ := by
+  classical
+  intro hs
+  have := hs (fun k _ => decide (k = blk 0)) fun k => rfl
+  simp [Γ, glue, h.symm] at this
 
 theorem no_meet : RelSplits g₁ Γ C ∧ RelSplits g₂ Γ C ∧ ¬ RelSplits (fun i => (g₁ i, g₂ i)) Γ C :=
   ⟨rel_g₁, rel_g₂, not_rel_of_sep _ (by decide) (by decide)⟩

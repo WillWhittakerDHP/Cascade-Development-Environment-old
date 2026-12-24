@@ -1,5 +1,4 @@
 import CascadeMemory.Form.Glue.Windows.ExactRealization
-import CascadeMemory.Form.Glue.Windows.CompatibleWithoutWhole
 
 /-!
 # How many windows show that a reading lies in no whole
@@ -162,7 +161,7 @@ theorem labels_least_sizes (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p �
     exact hcard ▸ iInf₂_le J' hJ'
   exact ⟨(h2.trans h3).antisymm h1, h3.antisymm (h1.trans h2)⟩
 
-/-! ## Finite windows, and exhausting without cofinality -/
+/-! ## Finite windows -/
 
 theorem exists_window_of_finite {κ : Type} [Nonempty κ] {c : κ → ι} (hd : Directed (· ⊆ ·) (U ∘ c)) {A : Set P}
     (hA : A.Finite) (h : A ⊆ ⋃ k, U (c k)) : ∃ k, A ⊆ U (c k) := by
@@ -206,14 +205,5 @@ theorem least_sizes_of_finite [Uncountable P] (hd : Directed (· ⊆ ·) U) (hv 
       simpa using (mk_le_mk_of_subset hU).trans (mk_biUnion_le U J)
     have h2 : #P ≤ #J * ℵ₀ := h1.trans (mul_le_mul' le_rfl (ciSup_le' fun j => (hfin j).lt_aleph0.le))
     exact (h2.trans (mul_le_max_of_aleph0_le_right le_rfl)).not_gt (max_lt (not_le.1 h) hP)
-
-open CompatibleWithoutWhole in
-theorem exhausting_not_cofinal :
-    ∃ c : ℕ → Inspection, Monotone (window ∘ c) ∧ (⋃ n, window (c n)) = Set.univ ∧ ¬ CountablyCofinal window := by
-  refine ⟨fun n => ⟨Finset.range (n + 1), fun _ => n⟩, fun n m h x hx => ?_, Set.eq_univ_of_forall fun x =>
-    Set.mem_iUnion.2 ⟨x.1, Or.inl (by simp)⟩, fun ⟨c, hc⟩ => ?_⟩
-  · exact hx.imp (fun h' => by simp at h' ⊢; omega) fun h' => lt_of_lt_of_le h' h
-  · obtain ⟨g, -, hg⟩ := countable_passes c (c 0) _ (exists_allowed (c 0))
-    exact no_whole ⟨g, fun I => (hc I).elim fun n h => allowed_restrict h (hg n)⟩
 
 end Cascade.Form.Glue.Windows.ExposingFamilies

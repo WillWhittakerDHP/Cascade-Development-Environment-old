@@ -16,8 +16,9 @@ then some linear map recovers `F` from `O`.
 **1. Linear model restrictions.**  On a linear subspace `P` recovery is exact iff `P ⊓ ker O ≤ ker F`, and a linear
 recovery then exists on `P` (`resolves_submodule_iff`, `exists_linear_recovery_on_iff`); the case of the whole space is
 `LinearCriterion.exists_linear_recovery_iff`.  Over a ring, `ker O ⊓ P ≤ ker F` iff `F` on `P` is a linear function of
-`O` on the image of `P` (`ker_inf_le_ker_iff_exists`).  Either a linear recovery map or an unobserved direction that
-moves the target exists, never both (`recovery_dichotomy`).
+`O` on the image of `P` (`ker_inf_le_ker_iff_exists`).  A target is the sum of a linear function of
+one reading and a linear function of another iff the common kernel of the two readings lies in its kernel
+(`exists_two_term_recovery_iff`).
 
 **2. Finite horizon.**  In dimension `n` the unobservable subspaces are constant from length `n` on
 (`unobSub_eq_of_ge`), so some finite history resolves a linear target iff the history of length `n` does
@@ -29,11 +30,7 @@ Montanari, Duan and Motter 2025, Corollary 1).  Diagonalizability cannot be drop
 (`LinearCriterion.jordan_not_recoverable`).  The eigenvalues range over `K`: over `ℝ` the test holds vacuously for a
 hidden rotation (`Exactness.rot_pbh_vacuous_not_fo`).
 
-**4. Static readings.**  The reading `c₁x₁ + c₂x₂` with `c ≠ 0` resolves `f₁x₁ + f₂x₂` iff `f₁c₂ = f₂c₁`
-(`static_pair_resolves_iff`), so of two realizations with all coefficients nonzero one can recover the target and the
-other not (`structural_split`).
-
-**5. Conditioning.**  When the reading space is finite-dimensional, exact linear recovery is equivalent to a bound
+**4. Conditioning.**  When the reading space is finite-dimensional, exact linear recovery is equivalent to a bound
 `‖F x‖ ≤ κ‖O x‖` (`exists_stability_iff`).  Such a bound turns bounded reading error into bounded target error
 (`target_error_bound`).  A recovery map `R` with `‖R z‖ ≤ κ‖z‖`, applied to a reading within `ε`, gives the target
 within `κ ε` (`linear_recovery_bound`), so an estimate at least `κ ε` inside a tolerance puts every state whose reading
@@ -96,12 +93,13 @@ theorem LinearCriterion.exists_linear_recovery_iff (O : V →ₗ[K] W) (F : V �
     (∃ R : W →ₗ[K] Z, R.comp O = F) ↔ LinearMap.ker O ≤ LinearMap.ker F := by
   simpa [LinearMap.ext_iff] using exists_linear_recovery_on_iff ⊤ O F
 
-theorem recovery_dichotomy (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
-    ((∃ R : W →ₗ[K] Z, R.comp O = F) ∨ (∃ v, O v = 0 ∧ F v ≠ 0)) ∧
-      ¬ ((∃ R : W →ₗ[K] Z, R.comp O = F) ∧ (∃ v, O v = 0 ∧ F v ≠ 0)) := by
-  rw [LinearCriterion.exists_linear_recovery_iff, SetLike.le_def]
-  simp only [LinearMap.mem_ker, ← not_forall_not, not_and_not_right, ne_eq]
-  tauto
+theorem exists_two_term_recovery_iff {W' : Type*} [AddCommGroup W'] [Module K W'] (G : V →ₗ[K] W) (C : V →ₗ[K] W')
+    (F : V →ₗ[K] Z) : (∃ (N : W →ₗ[K] Z) (J : W' →ₗ[K] Z), F = N ∘ₗ G + J ∘ₗ C) ↔
+      LinearMap.ker G ⊓ LinearMap.ker C ≤ LinearMap.ker F := by
+  rw [← LinearMap.ker_prod, ← LinearCriterion.exists_linear_recovery_iff]
+  refine ⟨fun ⟨N, J, h⟩ => ⟨N.coprod J, by rw [h, LinearMap.coprod_comp_prod]⟩, fun ⟨R, h⟩ =>
+    ⟨R ∘ₗ .inl K W W', R ∘ₗ .inr K W W', ?_⟩⟩
+  rw [← LinearMap.coprod_comp_prod, ← LinearMap.comp_coprod, LinearMap.coprod_inl_inr, LinearMap.comp_id, h]
 
 end Restricted
 
@@ -224,11 +222,6 @@ theorem resolves_some_iff_finrank [FiniteDimensional K V] (A : Module.End K V) (
     · rwa [← unobSub_eq_of_ge A C h]
   · exact fun h => ⟨_, h⟩
 
-theorem unobSub_finrank_invariant [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W)
-    (x : V) (hx : x ∈ unobSub A C (Module.finrank K V)) :
-    A x ∈ unobSub A C (Module.finrank K V) :=
-  ((unobSub_succ_iff A C _ x).1 (unob_stable_at_finrank A C hx)).2
-
 end Horizon
 
 /-! ## 3. The PBH test -/
@@ -279,45 +272,7 @@ theorem pbh_sufficient_of_diagonalizable [FiniteDimensional K V] (A : Module.End
 
 end PBH
 
-/-! ## 4. Static readings of two coordinates -/
-
-section Structural
-
-theorem static_pair_resolves_iff (c₁ c₂ f₁ f₂ : ℚ) (hc : c₁ ≠ 0 ∨ c₂ ≠ 0) :
-    Resolves Set.univ (fun x : ℚ × ℚ => c₁ * x.1 + c₂ * x.2) (fun x => f₁ * x.1 + f₂ * x.2) ↔
-      f₁ * c₂ = f₂ * c₁ := by
-  constructor
-  · intro h
-    have := h (c₂, -c₁) trivial (0, 0) trivial (by ring)
-    linarith
-  · intro h x _ x' _ hxx
-    simp only at hxx ⊢
-    rcases hc with h1 | h2
-    · have e : f₂ = f₁ * c₂ / c₁ := by field_simp; linarith
-      rw [e]
-      have : f₁ * x.1 + f₁ * c₂ / c₁ * x.2 = f₁ / c₁ * (c₁ * x.1 + c₂ * x.2) := by
-        field_simp
-      have h' : f₁ * x'.1 + f₁ * c₂ / c₁ * x'.2 = f₁ / c₁ * (c₁ * x'.1 + c₂ * x'.2) := by
-        field_simp
-      rw [this, h', hxx]
-    · have e : f₁ = f₂ * c₁ / c₂ := by field_simp; linarith
-      rw [e]
-      have : f₂ * c₁ / c₂ * x.1 + f₂ * x.2 = f₂ / c₂ * (c₁ * x.1 + c₂ * x.2) := by
-        field_simp
-      have h' : f₂ * c₁ / c₂ * x'.1 + f₂ * x'.2 = f₂ / c₂ * (c₁ * x'.1 + c₂ * x'.2) := by
-        field_simp
-      rw [this, h', hxx]
-
-theorem structural_split :
-    Resolves Set.univ (fun x : ℚ × ℚ => 1 * x.1 + 1 * x.2) (fun x => 1 * x.1 + 1 * x.2) ∧
-      ¬ Resolves Set.univ (fun x : ℚ × ℚ => 1 * x.1 + 1 * x.2) (fun x => 1 * x.1 + 2 * x.2) := by
-  refine ⟨(static_pair_resolves_iff 1 1 1 1 (Or.inl one_ne_zero)).2 (by norm_num), ?_⟩
-  rw [static_pair_resolves_iff 1 1 1 2 (Or.inl one_ne_zero)]
-  norm_num
-
-end Structural
-
-/-! ## 5. Conditioning -/
+/-! ## 4. Conditioning -/
 
 section Conditioning
 

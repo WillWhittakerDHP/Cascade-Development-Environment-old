@@ -1,14 +1,10 @@
 import Cascade.Reference
 import Cascade.Reference.Locality
-import Cascade.Reference.Supplier
 import Cascade.Support
 import Cascade.Supply
 import Cascade.Assembly
 import CascadeMemory.Reference.Identity.BearerAccounts
 import CascadeMemory.Reference.Placement.EffectivePlacement
-
-open Cascade.Reference.Supplier (noAtoms)
-
 
 /-!
 # Attributions to candidates that need not exist
@@ -34,9 +30,11 @@ of an existing candidate (`nativeRef`).
   what was told are the four possible fields (`belnap_correspondence`).  If intended claims are read against `spec`
   and are jointly satisfiable, the field is the set of values consistent with the observed claims (`separated_field`),
   so a plan and an observation can disagree consistently (`role_separated_discrepancy`).
-* Two claim lists can admit one family and differ after a source is withdrawn (`withdraw_discriminates`).  Withdrawal
-  is no function of the admitted family (`no_withdraw_on_admitted`) or of the contents claimed
-  (`no_withdraw_on_contents`); it is a function of the sources supporting each content (`withdraw_via_support`).
+* One claim of absence can be accepted from source `0` alone or from source `1` alone: one supporting source each, the
+  same contents claimed and the same cases admitted.  Withdrawing source `0` reopens the first and leaves the second
+  (`equal_counts_withdraw_differently`).  So withdrawal is no function of the admitted family
+  (`no_withdraw_on_admitted`) or of the contents claimed (`no_withdraw_on_contents`); it is a function of the sources
+  supporting each content (`withdraw_via_support`).
 * Moving an absence claim from candidate 1 to candidate 2 reopens the first and determines the second
   (`reference_correction`).  Changing only the candidate list in the native encoding leaves a coupling constraint that
   still makes candidate 1 absent (`stale_coupling`).
@@ -465,62 +463,34 @@ theorem role_separated_discrepancy :
 /-- Withdraw every claim of source `s`. -/
 def withdraw (s : Nat) (xs : List ExClaim) : List ExClaim := xs.filter (fun x => x.src != s)
 
-def onlyA : List ExClaim := [obsAbsent 0]
-def bothAB : List ExClaim := [obsAbsent 0, obsAbsent 1]
+/-- Claims identified by content: the set of predicates they impose. -/
+def contents (xs : List ExClaim) : Set (Case → Prop) := {p | ∃ x ∈ xs, p = fun c => x.holds c}
 
-theorem famC_onlyA_eq_bothAB :
-    famC (fixedDesig 1) ExClaim.holds onlyA = famC (fixedDesig 1) ExClaim.holds bothAB := by
-  ext c
-  simp only [famC, onlyA, bothAB, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq]
-  constructor
-  · rintro ⟨hb, h⟩; exact ⟨hb, h, by simpa [ExClaim.holds, obsAbsent] using h⟩
-  · rintro ⟨hb, h, -⟩; exact ⟨hb, h⟩
-
-theorem withdraw_discriminates :
-    famC (fixedDesig 1) ExClaim.holds onlyA = famC (fixedDesig 1) ExClaim.holds bothAB ∧
-    Field (famC (fixedDesig 1) ExClaim.holds (withdraw 0 onlyA)) (fun c => c.ex 1) = Set.univ ∧
-    Field (famC (fixedDesig 1) ExClaim.holds (withdraw 0 bothAB)) (fun c => c.ex 1) = {false} := by
-  refine ⟨famC_onlyA_eq_bothAB, ?_, ?_⟩
-  · rw [separated_field 1 _ ⟨true, by decide⟩]
-    ext v; simp [withdraw, onlyA, obsAbsent]
-  · rw [separated_field 1 _ ⟨true, by decide⟩]
-    ext v; simp [withdraw, bothAB, obsAbsent, eq_comm]
-
-theorem withdraw_results_differ :
-    famC (fixedDesig 1) ExClaim.holds (withdraw 0 onlyA) ≠
-      famC (fixedDesig 1) ExClaim.holds (withdraw 0 bothAB) := by
-  intro h
-  have h2 := withdraw_discriminates.2
-  rw [h, h2.2] at h2
-  have : true ∈ ({false} : Set Bool) := h2.1 ▸ Set.mem_univ true
-  simp at this
+theorem equal_counts_withdraw_differently :
+    ([obsAbsent 0].map ExClaim.src).dedup.length = 1 ∧ ([obsAbsent 1].map ExClaim.src).dedup.length = 1 ∧
+      contents [obsAbsent 0] = contents [obsAbsent 1] ∧
+      famC (fixedDesig 1) ExClaim.holds [obsAbsent 0] = famC (fixedDesig 1) ExClaim.holds [obsAbsent 1] ∧
+      Field (famC (fixedDesig 1) ExClaim.holds (withdraw 0 [obsAbsent 0])) (fun c => c.ex 1) = Set.univ ∧
+      Field (famC (fixedDesig 1) ExClaim.holds (withdraw 0 [obsAbsent 1])) (fun c => c.ex 1) = {false} := by
+  refine ⟨rfl, rfl, by simp [contents, obsAbsent, ExClaim.holds, Case.coord],
+    by simp [famC, obsAbsent, ExClaim.holds, Case.coord], ?_, ?_⟩ <;>
+    rw [separated_field 1 _ ⟨true, by decide⟩] <;> ext v <;> simp [withdraw, obsAbsent, eq_comm]
 
 theorem no_withdraw_on_admitted :
     ¬ ∃ F : Set Case → Set Case, ∀ xs, F (famC (fixedDesig 1) ExClaim.holds xs) =
         famC (fixedDesig 1) ExClaim.holds (withdraw 0 xs) := by
   rintro ⟨F, hF⟩
-  apply withdraw_results_differ
-  rw [← hF, ← hF, famC_onlyA_eq_bothAB]
-
-/-- Claims identified by content: the set of predicates they impose. -/
-def contents (xs : List ExClaim) : Set (Case → Prop) := {p | ∃ x ∈ xs, p = fun c => x.holds c}
+  obtain ⟨-, -, -, h, h1, h2⟩ := equal_counts_withdraw_differently
+  rw [← hF, h, hF, h2] at h1
+  simpa using h1.ge (Set.mem_univ true)
 
 theorem no_withdraw_on_contents :
     ¬ ∃ F : Set (Case → Prop) → Set Case, ∀ xs, F (contents xs) =
         famC (fixedDesig 1) ExClaim.holds (withdraw 0 xs) := by
   rintro ⟨F, hF⟩
-  apply withdraw_results_differ
-  have : contents onlyA = contents bothAB := by
-    ext p
-    simp only [contents, onlyA, bothAB, Set.mem_ofPred_eq, List.mem_cons, List.not_mem_nil,
-      or_false, exists_eq_or_imp, exists_eq_left]
-    constructor
-    · intro h; exact Or.inl h
-    · rintro (h | h)
-      · exact h
-      · rw [h]; rfl
-  rw [← hF, ← hF, this]
+  obtain ⟨-, -, h, -, h1, h2⟩ := equal_counts_withdraw_differently
+  rw [← hF, h, hF, h2] at h1
+  simpa using h1.ge (Set.mem_univ true)
 
 /-- For each content, the sources asserting it. -/
 def support (xs : List ExClaim) (p : Case → Prop) : Set Nat :=
@@ -645,34 +615,6 @@ theorem absent_attribute_invisible {A : Atoms} {I : InputA} {W : World} (h : Adm
       answerOfA A I q (setAttr W a b v) = answerOfA A I q W :=
   unreferred_invisibleA A I q W a b v fun d hd => by
     simp [Placement.EffectivePlacement.ref_ex h.dom h.exist hd] at hb
-
-/-- A case with the organization its candidates were intended to have and the one they have. -/
-structure OrgCase where
-  base : Case
-  intended : Atoms
-  actual : Atoms
-
-/-- The intended reach of the designated candidate, whether or not it exists. -/
-def intendedReach (c : OrgCase) (d Y ℓ : Nat) : Prop :=
-  ∃ k, c.base.desig d = some k ∧ c.intended.reaches k Y ℓ
-
-/-- The actual reach presupposes existence.  `none`: the slot designates nothing; `some none`: it designates an absent
-candidate, so the question is inapplicable. -/
-def actualReach (c : OrgCase) (d Y ℓ : Nat) : Option (Option Prop) :=
-  match c.base.desig d with
-  | some k => some (if c.base.ex k = true then some (c.actual.reaches k Y ℓ) else none)
-  | none => none
-
-def reachAll : Atoms := ⟨fun _ _ => False, fun _ _ => False, fun _ _ _ => False, fun _ _ _ => True⟩
-
-theorem planned_organization :
-    let c₁ : OrgCase := ⟨bothAbsent 1, reachAll, noAtoms⟩
-    let c₂ : OrgCase := ⟨bothAbsent 1, noAtoms, noAtoms⟩
-    intendedReach c₁ 0 5 1 ∧ ¬ intendedReach c₂ 0 5 1 ∧
-    actualReach c₁ 0 5 1 = some none ∧ toWorld c₁.base = toWorld c₂.base ∧ c₁.actual = c₂.actual := by
-  refine ⟨⟨1, by simp [bothAbsent], trivial⟩, ?_, by simp [actualReach, bothAbsent], rfl, rfl⟩
-  rintro ⟨k, -, hk⟩
-  exact hk
 
 /-! ## 8. Simultaneous state: withdrawal and joint constraint -/
 

@@ -12,7 +12,8 @@ The gate `Demanded` depends on the other coordinates of the supplied reading and
 (`demanded_update`), and it is unchanged by renaming the instances and recoding their values (`demanded_recode`).  It is
 sound (`demanded_gate_sound`) and, when finitely many coordinates determine the question, refuses no more than the flip
 gate does (`demanded_gate_of_flip_gate`).  For the disjunction box it is exact (`Limits.OrBox.demanded_gate_exact`), and
-there no least sound set of coordinates exists (`Limits.OrBox.no_least_gate`).  It is not exact in general: on a single
+there the sound sets of coordinates are the nonempty ones (`Limits.OrBox.gateSound_iff`), so no least one exists
+(`Limits.OrBox.no_least_gate`).  It is not exact in general: on a single
 coordinate, a sound gate that ignores the value there must refuse a harmless departure (`Limits.blind_gate_not_exact`).
 -/
 

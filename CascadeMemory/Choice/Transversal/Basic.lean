@@ -1,4 +1,5 @@
 import CascadeMemory.Inquiry.Issues.MentionSome
+import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
 import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 
 /-!
@@ -15,15 +16,23 @@ nonempty non-resolving subset of `Γ` that `J` cannot split.  For `I = mentionSo
 which is minimality of non-resolution, independent of tests; the forms with minimal obstructions below use the latter.
 
 For a downward-closed `I` a choice is sufficient iff it breaks every nonempty non-resolving part of `Γ`
-(`sufficient_iff_hits`), with no finiteness.  Over finitely many situations, and with `∅ ∈ I`, breaking the minimal
-obstructions is enough (`sufficient_iff_hits_minimal`); neither condition can be dropped (`hits_minimal_needs_finite`,
-`hits_minimal_needs_empty_mem`).  If `I` is pairwise witnessed, separating the unresolved pairs is enough
-(`sufficient_iff_separates_pairs`); in general it is not (`pair_separation_not_sufficient`).
+(`sufficient_iff_hits`), with no finiteness.  To extend a choice `A` it is enough to break the members of any class of
+non-resolving parts that contains a part of every obstruction left by `A` (`sufficient_union_iff_of_cofinal`).  If every
+non-resolving part of `Γ` contains a minimal obstruction (`ObsComplete`; always so for finite `Γ`), and `∅ ∈ I`,
+breaking the minimal obstructions is enough (`sufficient_union_iff_isObstruction`, `sufficient_iff_hits_minimal`);
+neither condition can be dropped (`hits_minimal_needs_finite`, `hits_minimal_needs_empty_mem`).  If `I` is pairwise
+witnessed, separating the unresolved pairs is enough (`sufficient_iff_separates_pairs`); in general it is not
+(`pair_separation_not_sufficient`).
+
+One choice suffices whenever another does, possibly of other tests, for every downward-closed issue, exactly when
+agreement on it implies agreement on the other (`forall_sufficient_imp_iff`).  Two choices suffice for the same
+downward-closed issues exactly when they agree on the same pairs (`forall_sufficient_iff_iff`), and then for the same
+issues of any kind (`sufficient_congr`).
 -/
 
 namespace Cascade.Choice.Transversal
 
-open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome
+open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Inquiry.RestrictionFutures
 open Settling (Inseparable)
 
 section General
@@ -154,19 +163,27 @@ theorem sufficient_iff_no_minimal_obstruction_in_cell [Finite X] (hI : IsLowerSe
   rw [sufficient_iff_cells h0]
   exact outcome_cells_resolve_iff (fun _ _ h => hI h) (fun y (i : J) => t i y) Γ
 
-theorem sufficient_iff_hits_minimal [Finite X] (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I) :
+theorem sufficient_union_iff_of_cofinal {A B : Set ι} {C : Set (Set X)} (hI : IsLowerSet I)
+    (hC : ∀ T ∈ C, T ⊆ Γ → T.Nonempty ∧ T ∉ I) (h : ∀ S, Obstruction I t A Γ S → ∃ T ∈ C, T ⊆ S) :
+    Sufficient I t (A ∪ B) Γ ↔ ∀ T ∈ C, T ⊆ Γ → Inseparable t A T → ∃ i ∈ B, Breaks t i T := by
+  rw [sufficient_union_iff hI]
+  refine ⟨fun hs T hT hΓ hA => hs T ⟨hΓ, (hC T hT hΓ).1, (hC T hT hΓ).2, hA⟩, ?_⟩
+  rintro hs S ⟨hS, hne, hSI, hA⟩
+  obtain ⟨T, hT, hTS⟩ := h S ⟨hS, hne, hSI, hA⟩
+  exact (hs T hT (hTS.trans hS) fun i hi x hx y hy => hA i hi x (hTS hx) y (hTS hy)).imp
+    fun i hi => ⟨hi.1, hi.2.mono hTS⟩
+
+theorem sufficient_union_iff_isObstruction {A B : Set ι} (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I)
+    (hc : ObsComplete I Γ) : Sufficient I t (A ∪ B) Γ ↔
+      ∀ S ⊆ Γ, IsObstruction I S → Inseparable t A S → ∃ i ∈ B, Breaks t i S :=
+  (sufficient_union_iff_of_cofinal (C := {S | IsObstruction I S}) hI
+    (fun _ hT _ => ⟨Set.nonempty_iff_ne_empty.2 fun e => hT.1 (e ▸ h0), hT.1⟩)
+    fun S ⟨hS, _, hSI, _⟩ => let ⟨T, h, hT⟩ := hc S hS hSI; ⟨T, hT, h⟩).trans
+    ⟨fun h S hS ho => h S ho hS, fun h S ho hS => h S hS ho⟩
+
+theorem sufficient_iff_hits_minimal (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I) (hc : ObsComplete I Γ) :
     Sufficient I t J Γ ↔ ∀ S ⊆ Γ, IsObstruction I S → ∃ i ∈ J, Breaks t i S := by
-  rw [sufficient_iff_hits hI]
-  constructor
-  · intro h S hSΓ hS
-    refine h S hSΓ ?_ hS.1
-    rcases S.eq_empty_or_nonempty with rfl | hne
-    · exact absurd h0 hS.1
-    · exact hne
-  · intro h S hSΓ _ hSI
-    obtain ⟨S₀, hS₀S, hob⟩ := (not_mem_iff_exists_obstruction (fun _ _ h => hI h) (Set.toFinite S)).1 hSI
-    obtain ⟨i, hi, hb⟩ := h S₀ (hS₀S.trans hSΓ) hob
-    exact ⟨i, hi, hb.mono hS₀S⟩
+  simpa [Settling.Inseparable] using sufficient_union_iff_isObstruction (t := t) (A := ∅) (B := J) hI h0 hc
 
 theorem sufficient_iff_separates_pairs (hI : IsLowerSet I) (hP : PairwiseWitnessed I) :
     Sufficient I t J Γ ↔
@@ -191,12 +208,6 @@ theorem sufficient_iff_separates_pairs (hI : IsLowerSet I) (hP : PairwiseWitness
     obtain ⟨i, hi, hne'⟩ := h x (hSΓ hx) y (hSΓ hy) hxy
     exact ⟨i, hi, x, hx, y, hy, hne'⟩
 
-theorem sufficient_iff_separates_pairs_of_small_obstructions [Finite X] (hI : IsLowerSet I)
-    (h0 : (∅ : Set X) ∈ I) (hS : ∀ S, IsObstruction I S → S.ncard ≤ 2) :
-    Sufficient I t J Γ ↔
-      ∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set X) ∉ I → ∃ i ∈ J, t i x ≠ t i y :=
-  sufficient_iff_separates_pairs hI (Inquiry.Issues.ObstructionBreaking.pairwiseWitnessed_iff.2 ⟨h0, hS⟩)
-
 theorem sufficient_partIssue_iff {A : Type} [Nonempty A] (q : X → A) :
     Sufficient (partIssue q) t J Γ ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, q x ≠ q y → ∃ i ∈ J, t i x ≠ t i y := by
@@ -208,6 +219,35 @@ theorem sufficient_partIssue_iff {A : Type} [Nonempty A] (q : X → A) :
     · rintro ⟨b, h1, h2⟩; exact h1.trans h2.symm
     · intro h; exact ⟨q y, h, rfl⟩
   simp only [hp]
+
+/-! ### Comparing two choices -/
+
+section Compare
+
+variable {κ P : Type} {u : κ → X → P} {K : Set κ}
+
+theorem forall_sufficient_imp_iff :
+    (∀ I : Issue X, IsLowerSet I → Sufficient I t J Γ → Sufficient I u K Γ) ↔
+      ∀ x ∈ Γ, ∀ y ∈ Γ, (∀ k ∈ K, u k x = u k y) → ∀ i ∈ J, t i x = t i y := by
+  refine ⟨fun h x hx y hy hxy => ?_, fun h I hI hs x hx =>
+    hI (a := jointCell t J Γ x) (fun y hy => ⟨hy.1, h y hy.1 x hx hy.2⟩) (hs x hx)⟩
+  exact h {S | ∀ a ∈ S, ∀ b ∈ S, ∀ i ∈ J, t i a = t i b}
+    (fun _ _ hu hs a ha b hb => hs a (hu ha) b (hu hb))
+    (fun z _ a ha b hb i hi => (ha.2 i hi).trans (hb.2 i hi).symm)
+    x hx x (mem_jointCell_self hx) y ⟨hy, fun k hk => (hxy k hk).symm⟩
+
+theorem sufficient_congr (h : ∀ x ∈ Γ, ∀ y ∈ Γ, (∀ i ∈ J, t i x = t i y) ↔ ∀ k ∈ K, u k x = u k y) :
+    Sufficient I t J Γ ↔ Sufficient I u K Γ :=
+  forall₂_congr fun x hx => by
+    rw [show jointCell t J Γ x = jointCell u K Γ x from Set.ext fun y => and_congr_right fun hy => h y hy x hx]
+
+theorem forall_sufficient_iff_iff :
+    (∀ I : Issue X, IsLowerSet I → (Sufficient I t J Γ ↔ Sufficient I u K Γ)) ↔
+      ∀ x ∈ Γ, ∀ y ∈ Γ, (∀ i ∈ J, t i x = t i y) ↔ ∀ k ∈ K, u k x = u k y :=
+  ⟨fun h x hx y hy => ⟨forall_sufficient_imp_iff.1 (fun I hI => (h I hI).2) x hx y hy,
+    forall_sufficient_imp_iff.1 (fun I hI => (h I hI).1) x hx y hy⟩, fun h _ _ => sufficient_congr h⟩
+
+end Compare
 
 end General
 

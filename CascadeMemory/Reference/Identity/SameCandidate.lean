@@ -1,5 +1,6 @@
 import Cascade.Support
 import Cascade.Supply
+import Mathlib.Basic.Countable.Basic
 
 /-!
 # When two attributions concern the same candidate
@@ -16,24 +17,31 @@ handle (`Flags`), and claims are reports on flags.  The couplings (`Coupled sub`
 equivalence relation with which every subject-level value flag is congruent.  `Reference/Identity/AnchorFlags.lean`
 gives an instance with two handles in the reference language.
 
-1. *Bridge.*  For handles numbered by `ℕ`, a flag assignment is the view of some designation case iff it satisfies the
-   couplings (`coupled_iff_view`).  A claim holds of a case iff it holds of its view (`sat_view`).  So for every claim
-   list and every set of accepted sources the anchor family is the image of the designation family, and every
-   handle-level question has the same field in both (`famA_eq_image`, `field_bridge`), also after a source is withdrawn
-   or the claim list is replaced (`withdraw_commutes`).
+1. *Bridge.*  A coupled flag assignment is the view of some designation case iff its identity classes embed in `ℕ`
+   (`realizable_iff_class_embedding`).  So over countably many handles the views are exactly the flag assignments that
+   satisfy the couplings (`coupled_iff_view`); for handles numbered by `ℕ` such a case is computed, the subject of a
+   handle being the least handle identified with it (`realize`, `view_realize`).  A claim holds of a case iff it holds
+   of its view (`sat_view`).  So over countably many handles, for every claim list and every set of accepted sources,
+   the anchor family is the image of the designation family, and every handle-level question has the same field in both
+   (`famA_eq_image`, `field_bridge`).
 2. *A missing coupling changes a field.*  A flag assignment that violates a coupling satisfies a list of at most two
    claims, which some designation case satisfies too, and a further claim that no designation case satisfies together
    with the list (`uncoupled_changes_field`, `uncoupled_detected`).
 3. *Agreement is per kind.*  One claim list is inconsistent when `called` is subject-level and consistent when it is
    handle-level (`agreement_is_per_kind`).
 4. *Identification alone.*  Adding the claim that `α` and `β` are one subject to a claim list that does not mention `β`
-   changes no field of a question that does not read the subject of `β` (`identification_alone_conservative`).
-5. *Merging.*  Rewriting the claims about `β` as claims about `α` (`mergeQ`) preserves the field of a question that
-   cannot tell `α` from `β`, if in every admitted case the two are identified and agree on the handle-level kinds
-   (`merge_conservative`).  Without the agreement merging can empty a nonempty family (`merge_breaks_handle_kind`).  The
-   merged claim list does not determine the family after the identification is withdrawn (`no_split_after_merge`), nor
-   does the accepted family (`no_withdraw_on_identified_families`).  In the merged list the observer alone excludes an
-   answer that in the original only the observer and the identifying source together exclude (`merge_misattributes`).
+   does not change the field of a question whose answer in any case is still its answer once `β` is redirected to the
+   subject of `α`, for some choice of the values at `β` of the handle-level kinds (`acceptance_conservative`).
+5. *Merging.*  The family of the claims about `β` rewritten as claims about `α` (`mergeQ`) is the preimage of the
+   original family under `precomp` (`merged_family_preimage`).  Suppose that in every admitted case the two are
+   identified and agree on the handle-level kinds (`Encodes`).  Then a question that no admitted case answers
+   differently after `precomp` has on the original family the field that its composite with `precomp` has on the merged
+   one (`field_mergeQ`), as every handle-level question does (`field_of_translated_merge`), and a question that cannot
+   tell `α` from `β` keeps its field (`merge_conservative`).  Without the agreement merging can empty a nonempty family
+   (`merge_breaks_handle_kind`).  Two claim lists can have one merged list and one accepted family and differ after the
+   identification is withdrawn (`merged_records_agree`, `accepted_families_agree`, `withdrawals_differ`).  In the merged
+   list the observer alone excludes an answer that in the original only the observer and the identifying source together
+   exclude (`merge_misattributes`).
 6. *An inquiry revised* (section 4).  A plan speaks of `α`, an observer of `β`, and a third source identifies them.
    With all accepted, the common subject is called for and absent (`accepted_discrepancy`).  With the identification
    withdrawn, the presence of `α` is open and the absence of `β` stays determined (`withdrawal_reopens`,
@@ -156,6 +164,61 @@ theorem view_relabel (π : Equiv.Perm Nat) (c : Case H K) :
 theorem sat_view (c : Case H K) (κ : Claim H K) : satA (view sub c) κ ↔ satD sub c κ := by
   cases κ <;> simp [satA, satD, view]
 
+theorem view_eq_of_claims {c d : Case H K} (h : ∀ κ, satD sub d κ → satD sub c κ) : view sub c = view sub d := by
+  simp only [view, Flags.mk.injEq]
+  refine ⟨funext₂ fun x y => decide_eq_decide.2 ⟨fun e => ?_, h (.same x y)⟩, funext₂ fun k x => h (.attr x k _) rfl⟩
+  by_contra hne
+  exact h (.apart x y) hne e
+
+/-- Being identified, as an equivalence relation on the handles. -/
+def flagSetoid (F : Flags H K) (hc : Coupled sub F) : Setoid H where
+  r x y := F.same x y = true
+  iseqv := ⟨hc.refl, fun {x y} => hc.symm x y, fun {x y z} => hc.trans x y z⟩
+
+theorem realizable_iff_class_embedding (F : Flags H K) (hc : Coupled sub F) :
+    (∃ c : Case H K, view sub c = F) ↔ Nonempty (Quotient (flagSetoid F hc) ↪ Nat) := by
+  classical
+  constructor
+  · rintro ⟨c, rfl⟩
+    let qcode : Quotient (flagSetoid (view sub c) hc) → Nat :=
+      Quotient.lift c.σ (by intro a b hab; exact of_decide_eq_true hab)
+    refine ⟨⟨qcode, ?_⟩⟩
+    intro x y
+    induction x using Quotient.inductionOn with
+    | _ a =>
+      induction y using Quotient.inductionOn with
+      | _ b =>
+        intro h
+        apply Quotient.sound
+        exact decide_eq_true h
+  · rintro ⟨j⟩
+    let code : H → Nat := fun h => j (Quotient.mk (flagSetoid F hc) h)
+    have eqc (h h' : H) : code h = code h' ↔ F.same h h' = «true» := by
+      constructor
+      · intro e
+        exact Quotient.exact (j.injective e)
+      · intro e
+        exact congrArg j (Quotient.sound e)
+    let v : K → Nat → Bool := fun k n =>
+      if p : ∃ h : H, code h = n then F.val k (Classical.choose p) else false
+    let c : Case H K := ⟨code, v, F.val⟩
+    refine ⟨c, ?_⟩
+    cases F with
+    | mk same val =>
+      simp only [view, Flags.mk.injEq]
+      constructor
+      · funext h h'
+        change decide (code h = code h') = same h h'
+        cases e : same h h' <;> simp_all
+      · funext k h
+        change (if sub k then v k (code h) else val k h) = val k h
+        cases hk : sub k
+        · rfl
+        · simp only [ite_true]
+          have p : ∃ h' : H, code h' = code h := ⟨h,rfl⟩
+          simp only [v, dite_eq_left p]
+          exact hc.cong k hk _ _ ((eqc _ _).1 (Classical.choose_spec p))
+
 section Realize
 variable {K : Type} {sub : K → Bool} (F : Flags Nat K) (hF : Coupled sub F)
 
@@ -197,30 +260,23 @@ theorem view_realize : view sub (realize F hF) = F := by
 
 end Realize
 
-theorem coupled_iff_view (F : Flags Nat K) : Coupled sub F ↔ ∃ c : Case Nat K, view sub c = F :=
-  ⟨fun hF => ⟨realize F hF, view_realize F hF⟩, fun ⟨c, hc⟩ => hc ▸ view_coupled c⟩
+theorem coupled_iff_view [Countable H] (F : Flags H K) : Coupled sub F ↔ ∃ c : Case H K, view sub c = F :=
+  ⟨fun hF => (realizable_iff_class_embedding F hF).2 (nonempty_embedding_nat _), fun ⟨c, hc⟩ => hc ▸ view_coupled c⟩
 
-theorem famA_eq_image (Q : List (Entry S Nat K)) (acc : Set S) :
+theorem famA_eq_image [Countable H] (Q : List (Entry S H K)) (acc : Set S) :
     famA sub Q acc = view sub '' famD sub Q acc := by
   ext F
-  simp only [famA, famD, Support.fam, premA, premD, Set.mem_ofPred_eq, Set.mem_univ, true_and,
-    Set.mem_image]
+  simp only [famA, famD, Support.fam, premA, premD, Set.mem_ofPred_eq, Set.mem_univ, true_and, Set.mem_image,
+    coupled_iff_view]
   constructor
-  · rintro ⟨hF, hp⟩
-    refine ⟨realize F hF, fun s hs e he hes => ?_, view_realize F hF⟩
-    rw [← sat_view, view_realize]; exact hp s hs e he hes
+  · rintro ⟨⟨c, rfl⟩, hp⟩
+    exact ⟨c, fun s hs e he hes => (sat_view c _).1 (hp s hs e he hes), rfl⟩
   · rintro ⟨c, hc, rfl⟩
-    exact ⟨view_coupled c, fun s hs e he hes => (sat_view c _).2 (hc s hs e he hes)⟩
+    exact ⟨⟨c, rfl⟩, fun s hs e he hes => (sat_view c _).2 (hc s hs e he hes)⟩
 
-theorem field_bridge (Q : List (Entry S Nat K)) (acc : Set S) (q : Flags Nat K → A) :
+theorem field_bridge [Countable H] (Q : List (Entry S H K)) (acc : Set S) (q : Flags H K → A) :
     Field (famD sub Q acc) (q ∘ view sub) = Field (famA sub Q acc) q := by
   simp only [Field, famA_eq_image, Set.image_comp]
-
-theorem withdraw_commutes (Q Q' : List (Entry S Nat K)) (acc : Set S) (s : S)
-    (q : Flags Nat K → A) :
-    Field (famD sub Q (acc \ {s})) (q ∘ view sub) = Field (famA sub Q (acc \ {s})) q ∧
-    Field (famD sub Q' acc) (q ∘ view sub) = Field (famA sub Q' acc) q :=
-  ⟨field_bridge Q _ q, field_bridge Q' acc q⟩
 
 theorem uncoupled_changes_field (F : Flags H K) (hF : ¬ Coupled sub F) :
     ∃ (L : List (Claim H K)) (κ : Claim H K),
@@ -290,28 +346,24 @@ def Claim.mentions (β : H) : Claim H K → Prop
   | .same h h' => h = β ∨ h' = β
   | .apart h h' => h = β ∨ h' = β
 
-theorem satD_off [DecidableEq H] (c : Case H K) (β : H) (n : Nat) (κ : Claim H K)
+theorem satD_off [DecidableEq H] (c : Case H K) {β : H} (n : Nat) (w : K → Bool) {κ : Claim H K}
     (hκ : ¬ κ.mentions β) :
-    satD sub ⟨fun h => if h = β then n else c.σ h, c.v, c.u⟩ κ ↔ satD sub c κ := by
+    satD sub ⟨Function.update c.σ β n, c.v, fun k => Function.update (c.u k) β (w k)⟩ κ ↔ satD sub c κ := by
   cases κ <;> simp_all [Claim.mentions, satD, Case.at]
 
-theorem identification_alone_conservative [DecidableEq H] (Q : List (Entry S H K)) (acc : Set S)
-    {α β : H} (hαβ : α ≠ β) (hQ : ∀ e ∈ Q, ¬ e.claim.mentions β) (s : S)
-    (q : Case H K → A)
-    (hq : ∀ c c' : Case H K, (∀ h, h ≠ β → c.σ h = c'.σ h) → c.v = c'.v → c.u = c'.u →
-      q c = q c') :
+theorem acceptance_conservative [DecidableEq H] {α β : H} (hαβ : α ≠ β) (Q : List (Entry S H K)) (acc : Set S) (s : S)
+    (hQ : ∀ e ∈ Q, ¬ e.claim.mentions β) (q : Case H K → A)
+    (hq : ∀ c : Case H K, ∃ w : K → Bool,
+      q ⟨Function.update c.σ β (c.σ α), c.v, fun k => Function.update (c.u k) β (w k)⟩ = q c) :
     Field (famD sub (Q ++ [⟨s, .same α β⟩]) acc) q = Field (famD sub Q acc) q := by
-  apply Set.Subset.antisymm
-  · rintro _ ⟨c, hc, rfl⟩
-    refine ⟨c, mem_famD.2 fun e he hes => ?_, rfl⟩
-    exact mem_famD.1 hc e (List.mem_append_left _ he) hes
-  · rintro _ ⟨c, hc, rfl⟩
-    let c' : Case H K := ⟨fun h => if h = β then c.σ α else c.σ h, c.v, c.u⟩
-    refine ⟨c', mem_famD.2 fun e he hes => ?_, ?_⟩
-    · rcases List.mem_append.1 he with he | he
-      · exact (satD_off c β _ _ (hQ e he)).2 (mem_famD.1 hc e he hes)
-      · simp at he; subst he; simp [satD, c', hαβ]
-    · exact (hq c c' (fun h hh => by simp [c', hh]) rfl rfl).symm
+  refine Set.Subset.antisymm (Set.image_mono fun c hc => mem_famD.2 fun e he => mem_famD.1 hc e (by simp [he])) ?_
+  rintro _ ⟨c, hc, rfl⟩
+  obtain ⟨w, hw⟩ := hq c
+  refine ⟨_, mem_famD.2 fun e he hes => ?_, hw⟩
+  rcases List.mem_append.1 he with he | he
+  · exact (satD_off c _ w (hQ e he)).2 (mem_famD.1 hc e he hes)
+  · obtain rfl := List.mem_singleton.1 he
+    simp [satD, hαβ]
 
 /-- Rename the handles a claim mentions. -/
 def Claim.rename (ρ : H → H) : Claim H K → Claim H K
@@ -330,11 +382,10 @@ theorem satD_rename (ρ : H → H) (c : Case H K) (κ : Claim H K) :
     satD sub c (κ.rename ρ) ↔ satD sub (precomp ρ c) κ := by
   cases κ <;> rfl
 
-theorem precomp_mem_of_merged {ρ : H → H} {Q : List (Entry S H K)} {acc : Set S} {c : Case H K}
-    (hc : c ∈ famD sub (mergeQ ρ Q) acc) : precomp ρ c ∈ famD sub Q acc := by
-  refine mem_famD.2 fun e he hes => ?_
-  have := mem_famD.1 hc ⟨e.src, e.claim.rename ρ⟩ (List.mem_map.2 ⟨e, he, rfl⟩) hes
-  exact (satD_rename ρ c _).1 this
+theorem merged_family_preimage (ρ : H → H) (Q : List (Entry S H K)) (acc : Set S) :
+    famD sub (mergeQ ρ Q) acc = precomp ρ ⁻¹' famD sub Q acc := by
+  ext c
+  simp [mem_famD, mergeQ, satD_rename]
 
 variable (sub) in
 /-- In the case `c`, each handle and its image under `ρ` have one subject and agree on every handle-level kind. -/
@@ -352,17 +403,27 @@ theorem satD_precomp {ρ : H → H} {c : Case H K} (hc : Encodes sub ρ c) (κ :
   | same h h' => simp [satD, precomp, (hc h).1, (hc h').1]
   | apart h h' => simp [satD, precomp, (hc h).1, (hc h').1]
 
+theorem field_mergeQ (ρ : H → H) (Q : List (Entry S H K)) (acc : Set S)
+    (hid : ∀ c ∈ famD sub Q acc, Encodes sub ρ c) (q : Case H K → A)
+    (hq : ∀ c ∈ famD sub Q acc, q (precomp ρ c) = q c) :
+    Field (famD sub Q acc) q = Field (famD sub (mergeQ ρ Q) acc) (q ∘ precomp ρ) := by
+  rw [merged_family_preimage]
+  refine Set.Subset.antisymm ?_ ?_
+  · rintro _ ⟨c, hc, rfl⟩
+    exact ⟨c, mem_famD.2 fun e he hs => (satD_precomp (hid c hc) _).2 (mem_famD.1 hc e he hs), hq c hc⟩
+  · rintro _ ⟨c, hc, rfl⟩
+    exact ⟨_, hc, rfl⟩
+
 theorem merge_conservative (ρ : H → H) (Q : List (Entry S H K)) (acc : Set S)
     (hid : ∀ c ∈ famD sub Q acc, Encodes sub ρ c)
     (q : Case H K → A) (hq : ∀ c, q (precomp ρ c) = q c) :
-    Field (famD sub Q acc) q = Field (famD sub (mergeQ ρ Q) acc) q := by
-  apply Set.Subset.antisymm
-  · rintro _ ⟨c, hc, rfl⟩
-    refine ⟨c, mem_famD.2 fun e he hes => ?_, rfl⟩
-    obtain ⟨e₀, he₀, rfl⟩ := List.mem_map.1 he
-    rw [satD_rename, satD_precomp (hid c hc)]; exact mem_famD.1 hc e₀ he₀ hes
-  · rintro _ ⟨c, hc, rfl⟩
-    exact ⟨precomp ρ c, precomp_mem_of_merged hc, hq c⟩
+    Field (famD sub Q acc) q = Field (famD sub (mergeQ ρ Q) acc) q :=
+  (field_mergeQ ρ Q acc hid q fun c _ => hq c).trans (congrArg _ (funext hq))
+
+theorem field_of_translated_merge (ρ : H → H) (Q : List (Entry S H K)) (acc : Set S)
+    (hid : ∀ c ∈ famD sub Q acc, Encodes sub ρ c) (q : Flags H K → A) :
+    Field (famD sub Q acc) (q ∘ view sub) = Field (famD sub (mergeQ ρ Q) acc) ((q ∘ view sub) ∘ precomp ρ) :=
+  field_mergeQ ρ Q acc hid _ fun c hc => congrArg q (view_eq_of_claims fun κ => (satD_precomp (hid c hc) κ).2)
 
 /-! ## 4. An inquiry with a plan, an observer and an identification
 
@@ -493,16 +554,6 @@ theorem withdrawals_differ : famD deRe inquiry noId ≠ famD deRe inquiry' noId 
   intro h
   have : twoApart ∈ famD deRe inquiry' noId := h ▸ (mem_inquiry_noId _).2 (by simp [twoApart, mk])
   simp [mem_inquiry'_noId, twoApart, mk] at this
-
-theorem no_split_after_merge :
-    ¬ ∃ W : List E → Set C, ∀ Q, W (mergeQ βtoα Q) = famD deRe Q noId := by
-  rintro ⟨W, hW⟩
-  exact withdrawals_differ ((hW inquiry).symm.trans (merged_records_agree ▸ hW inquiry'))
-
-theorem no_withdraw_on_identified_families :
-    ¬ ∃ W : Set C → Set C, ∀ Q, W (famD deRe Q Set.univ) = famD deRe Q noId := by
-  rintro ⟨W, hW⟩
-  exact withdrawals_differ ((hW inquiry).symm.trans (accepted_families_agree ▸ hW inquiry'))
 
 theorem merge_keeps_present (q : C → Bool) (hq : ∀ c, q (precomp βtoα c) = q c) :
     Field (famD deRe inquiry Set.univ) q = Field (famD deRe (mergeQ βtoα inquiry) Set.univ) q := by

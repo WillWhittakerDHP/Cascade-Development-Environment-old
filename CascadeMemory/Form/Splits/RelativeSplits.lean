@@ -18,8 +18,7 @@ Results:
    predicates.
 2. `three_values_of_and_or`: if the verdict is both an AND and an OR of two views, and changes with either view fixed,
    the first view takes three values.  So AND and OR splits along `{1}`, a flip in coordinate 1 and one in coordinate 2
-   or 3 force three values of `X1` (`three_values_of_and1_or1`), and `X1 = Bool` excludes them
-   (`bool_not_flip1_and_flip23`).
+   or 3 force three values of `X1` (`three_values_of_and1_or1`), and `X1 = Bool` excludes them.
 3. `Ternary.separating`: with `X1 = Fin 3` both splits along `{1}` and all three flips coexist.
 4. `Bool3.classification`: on three bits, a proper AND split, a proper OR split and flips in all coordinates exist
    together iff the criterion has a role form (`Bool3.RoleForm`); its verdict is then the majority of the three
@@ -202,12 +201,6 @@ theorem three_values_of_and1_or1 (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) (h1 
   refine three_values_of_and_or (π₁ := Prod.fst) (π₂ := Prod.snd) ⟨L, fun y => g y.1 y.2, hA⟩
     ⟨P, fun y => q y.1 y.2, hO⟩ ⟨_, h1, _, h2, rfl, hne⟩ ?_
   rcases h23 with ⟨a, b, b', c, h1, h2, hne⟩ | ⟨a, b, c, c', h1, h2, hne⟩ <;> exact ⟨_, h1, _, h2, rfl, hne⟩
-
-theorem bool_not_flip1_and_flip23 {Γ : Set (Bool × X2 × X3)} {Q : Bool × X2 × X3 → Bool}
-    (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) : ¬ (Flip1 Γ Q ∧ (Flip2 Γ Q ∨ Flip3 Γ Q)) := by
-  rintro ⟨h1, h23⟩
-  obtain ⟨u, v, w, huv, huw, hvw⟩ := three_values_of_and1_or1 hA hO h1 h23
-  cases u <;> cases v <;> cases w <;> simp_all
 
 end General
 

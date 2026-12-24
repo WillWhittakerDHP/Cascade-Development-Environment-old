@@ -6,9 +6,10 @@ import CascadeMemory.Withdrawal.Core
 
 Fix the local sets `e` and let the family of windows shrink.  In a finite family the deletions that restore a
 realization are those that meet every minimal conflict, the inclusion-minimal subfamilies without one
-(`realizable_sdiff_iff`).  The Boolean triangle has one minimal conflict, all three windows
-(`Examples.CyclicTriangle.grounds_unrealizable`), and three minimal deletions, the single windows
-(`Examples.CyclicTriangle.minimal_deletion_iff`).
+(`realizable_sdiff_iff`).  A family without a realization that has one after dropping any single window is its own
+only minimal conflict (`grounds_eq_singleton`), and if it is finite its minimal deletions are the single windows
+(`minimal_deletion_iff`).  The three windows of the Boolean triangle are such a family
+(`Examples.CyclicTriangle.not_realizable`, `Examples.CyclicTriangle.withdraw_restores`).
 -/
 
 set_option autoImplicit false
@@ -27,27 +28,19 @@ theorem realizable_sdiff_iff {C : Set (Set P)} (hC : C.Finite) (D : Set (Set P))
     (∃ G, Realized (C \ D) e G) ↔ ∀ S ∈ Grounds {C | ¬ ∃ G, Realized C e G} C, (S ∩ D).Nonempty := by
   rw [← dies_iff isUpperSet_unrealizable (minComplete_of_finite _ hC), Set.mem_setOf_eq, not_not]
 
-end
+theorem grounds_eq_singleton {C : Set (Set P)} (hC : ¬ ∃ G, Realized C e G)
+    (h : ∀ U ∈ C, ∃ G, Realized (C \ {U}) e G) : Grounds {C | ¬ ∃ G, Realized C e G} C = {C} := by
+  have key {S : Set (Set P)} (hS : S ⊆ C) (hn : ¬ ∃ G, Realized S e G) : S = C :=
+    hS.antisymm fun U hc => by_contra fun hU =>
+      isUpperSet_unrealizable (show S ⊆ C \ {U} from fun W hW => ⟨hS hW, fun h => hU (h ▸ hW)⟩) hn (h U hc)
+  refine Set.ext fun S => ⟨fun ⟨hS, hU, _⟩ => key hS hU, ?_⟩
+  rintro rfl
+  exact ⟨subset_rfl, hC, fun T hT hU => hT.ne (key hT.subset hU)⟩
 
-namespace Examples.CyclicTriangle
-
-theorem grounds_unrealizable : Grounds {C | ¬ ∃ G, Realized C e G} cover = {cover} := by
-  ext S
-  constructor
-  · rintro ⟨hS, hU, -⟩
-    refine hS.antisymm fun U hc => by_contra fun hn => hU ?_
-    obtain ⟨G, hG⟩ := withdraw_restores U hc
-    exact ⟨G, realized_iff.2 fun W hW => realized_iff.1 hG W ⟨hS hW, fun h => hn (h ▸ hW)⟩⟩
-  · rintro rfl
-    refine ⟨subset_rfl, not_realizable, fun T hT hU => hU ?_⟩
-    obtain ⟨U, hc, hn⟩ := Set.exists_of_ssubset hT
-    obtain ⟨G, hG⟩ := withdraw_restores U hc
-    exact ⟨G, realized_iff.2 fun W hW => realized_iff.1 hG W ⟨hT.subset hW, fun h => hn (h ▸ hW)⟩⟩
-
-theorem minimal_deletion_iff (D : Set (Set Q)) :
-    Minimal (fun D => ∃ G, Realized (cover \ D) e G) D ↔ ∃ U ∈ cover, D = {U} := by
-  have hf : cover.Finite := by simp [cover]
-  simp only [realizable_sdiff_iff hf, grounds_unrealizable, Set.mem_singleton_iff, forall_eq]
+theorem minimal_deletion_iff {C : Set (Set P)} (hf : C.Finite) (hC : ¬ ∃ G, Realized C e G)
+    (h : ∀ U ∈ C, ∃ G, Realized (C \ {U}) e G) (D : Set (Set P)) :
+    Minimal (fun D => ∃ G, Realized (C \ D) e G) D ↔ ∃ U ∈ C, D = {U} := by
+  simp only [realizable_sdiff_iff hf, grounds_eq_singleton hC h, Set.mem_singleton_iff, forall_eq]
   constructor
   · rintro ⟨⟨U, hc, hU⟩, h⟩
     exact ⟨U, hc, (h ⟨U, hc, rfl⟩ (Set.singleton_subset_iff.2 hU)).antisymm (Set.singleton_subset_iff.2 hU)⟩
@@ -56,6 +49,6 @@ theorem minimal_deletion_iff (D : Set (Set Q)) :
     rintro T ⟨W, -, hW⟩ hle
     exact Set.singleton_subset_iff.2 (hle hW ▸ hW)
 
-end Examples.CyclicTriangle
+end
 
 end Cascade.Form.Glue.Attachment

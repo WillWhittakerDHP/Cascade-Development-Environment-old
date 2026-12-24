@@ -8,8 +8,7 @@ open Cascade.Feedback.Balance (SlopeAgg)
 
 The loop balance at drive `u` is `p s = t (u - h s)`.
 
-* `Fibre.*`: the fibres of the drive map `U e = e + h k e` are the balances, so balances
-  exist, are at most one, or are unique at every drive iff `U` is surjective, injective or bijective.
+* `Fibre.*`: the fibres of the drive map `U e = e + h k e` are the balances (`fibreEquiv`).
 * `Contraction.*`: with `p` of lower slope `m > 0`, `t` `Λ`-Lipschitz, `h ≥ 0`, `Λ h < m`,
   `Φ s = p⁻¹ (t (u - h s))` is a `Λ h / m`-contraction whose fixed points are exactly the balances,
   and `|Φ^[n] s₀ - s*| ≤ (Λ h / m)^n |s₀ - s*|` at a balance `s*`.
@@ -81,47 +80,6 @@ def fibreEquiv (u : ℝ) : {e // U p t h e = u} ≃ {s // Balance p t h u s} whe
     have hs : p s.1 = t (u - h * s.1) := s.2
     show k p t (u - h * s.1) = s.1
     rw [k, ← hs]; simp
-
-theorem exists_iff_surjective :
-    (∀ u, ∃ s, Balance p t h u s) ↔ Function.Surjective (U p t h) := by
-  constructor
-  · intro hb u
-    obtain ⟨s, hs⟩ := hb u
-    obtain ⟨e, he⟩ := (fibreEquiv p t h u).symm ⟨s, hs⟩
-    exact ⟨e, he⟩
-  · intro hs u
-    obtain ⟨e, he⟩ := hs u
-    obtain ⟨s, hs'⟩ := fibreEquiv p t h u ⟨e, he⟩
-    exact ⟨s, hs'⟩
-
-theorem atMostOne_iff_injective :
-    (∀ u s s', Balance p t h u s → Balance p t h u s' → s = s') ↔ Function.Injective (U p t h) := by
-  constructor
-  · intro hb e e' hee
-    have h1 := (fibreEquiv p t h (U p t h e')).symm.injective
-      (a₁ := ⟨_, (fibreEquiv p t h (U p t h e') ⟨e, hee⟩).2⟩)
-      (a₂ := ⟨_, (fibreEquiv p t h (U p t h e') ⟨e', rfl⟩).2⟩)
-    have hs := hb _ _ _ (fibreEquiv p t h (U p t h e') ⟨e, hee⟩).2
-      (fibreEquiv p t h (U p t h e') ⟨e', rfl⟩).2
-    have := congrArg Subtype.val (congrArg (fibreEquiv p t h (U p t h e')).symm
-      (Subtype.ext hs : (fibreEquiv p t h (U p t h e') ⟨e, hee⟩) = fibreEquiv p t h (U p t h e') ⟨e', rfl⟩))
-    simpa using this
-  · intro hU u s s' hs hs'
-    have e1 := ((fibreEquiv p t h u).symm ⟨s, hs⟩).2
-    have e2 := ((fibreEquiv p t h u).symm ⟨s', hs'⟩).2
-    have : ((fibreEquiv p t h u).symm ⟨s, hs⟩) = (fibreEquiv p t h u).symm ⟨s', hs'⟩ :=
-      Subtype.ext (hU (e1.trans e2.symm))
-    exact congrArg Subtype.val ((fibreEquiv p t h u).symm.injective this)
-
-theorem existsUnique_iff_bijective :
-    (∀ u, ∃! s, Balance p t h u s) ↔ Function.Bijective (U p t h) := by
-  rw [Function.Bijective, ← exists_iff_surjective, ← atMostOne_iff_injective]
-  constructor
-  · intro hb
-    exact ⟨fun u s s' hs hs' => (hb u).unique hs hs', fun u => (hb u).exists⟩
-  · rintro ⟨hi, hs⟩ u
-    obtain ⟨s, hs⟩ := hs u
-    exact ⟨s, hs, fun s' hs' => hi u s' s hs' hs⟩
 
 end
 end Cascade.Feedback.Balance.Scalar.Fibre

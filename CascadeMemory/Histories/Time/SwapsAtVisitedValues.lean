@@ -1,4 +1,4 @@
-import CascadeMemory.Histories.Time.EditAndSupplyOrders
+import CascadeMemory.Histories.Time.EditAndSupply
 import CascadeMemory.Histories.Time.SimultaneousSteps
 
 /-!
@@ -8,9 +8,9 @@ Two consecutive steps of one date may change places in a history if the second o
 the value before the two steps to the value after them (`Hist.exists_swap_steps`).  Here this is applied to an edit and
 a change of supply.
 
-An edit that comes just before a change of supply at the same date can be moved after it if the guard holds and the
-constitution before the edit has a formed value, both at the new level (`Hist.exists_supply_edit`).  A change of supply
-that comes just before an edit can be moved after it if the guard holds and the edited constitution has a formed value,
+An edit that comes just before a change of supply at the same date can be moved after it if the edit is allowed and the
+constitution before it has a formed value, both at the new level (`Hist.exists_supply_edit`).  A change of supply that
+comes just before an edit can be moved after it if the edit is allowed and the edited constitution has a formed value,
 both at the old level (`Hist.exists_edit_supply`).  In `Examples.SwapAtOneValue` the two can change places from one
 value and not from another, so `Exchange` fails.
 -/
@@ -24,29 +24,31 @@ open Relation
 section
 open EditAndSupply
 variable {T U V B R O : Type*} [PartialOrder T] {D : SegmentLaw T (U × V)} {Ev : O → U × V → U × V → Prop} {a c : T}
-  {x y : U × V} {Ψ : U → Prop} {Φ : V → Prop} {β : V → B} {ρ : V → R} {sup : U → R} {G : B → R → Prop} {upd : B → B}
+  {x y : U × V} {Ψ : U → Prop} {Φ : V → Prop} {β : V → B} {ρ : V → R} {sup : U → R} {W : B → R → B → Prop}
   {Op : U → U → Prop} {k l : List (Step T O (U × V))} {s₁ s₂ : Step T O (U × V)}
 
 theorem Hist.exists_supply_edit (h : Hist D Ev a c x y) (hl : h.stepList = k ++ s₁ :: s₂ :: l)
-    (ht : s₂.time = s₁.time) (h₁ : Ev s₁.op = edit Ψ Φ β ρ sup G upd) (h₂ : Ev s₂.op = supply Ψ Φ β ρ sup Op)
-    (hG : G (β s₁.pre.2) (sup s₂.post.1)) (hc : Completes Φ β ρ (β s₁.pre.2) (sup s₂.post.1)) :
+    (ht : s₂.time = s₁.time) (h₁ : Ev s₁.op = edit Ψ Φ β ρ sup W) (h₂ : Ev s₂.op = supply Ψ Φ β ρ sup Op)
+    (hW : W (β s₁.pre.2) (sup s₁.pre.1) (β s₂.post.2) →
+      W (β s₁.pre.2) (sup s₂.post.1) (β s₂.post.2) ∧ Completes Φ β ρ (β s₁.pre.2) (sup s₂.post.1)) :
     ∃ (m : U × V) (h' : Hist D Ev a c x y),
       h'.stepList = k ++ ⟨s₁.time, s₂.op, s₁.pre, m⟩ :: ⟨s₁.time, s₁.op, m, s₂.post⟩ :: l ∧
       ∀ u v, u ≠ s₁.time → (h'.Visits u v ↔ h.Visits u v) := by
   have H := h.comp_of_steps hl ht
   rw [h₁, h₂] at H
-  obtain ⟨m, h3, h4⟩ := supply_edit_iff.2 ⟨(edit_supply_iff.1 H).1, hG, hc⟩
+  obtain ⟨m, h3, h4⟩ := supply_edit_iff.2 ((edit_supply_iff.1 H).imp_right fun h => hW h.1)
   exact ⟨m, h.exists_swap_steps hl ht (h₂ ▸ h3) (h₁ ▸ h4)⟩
 
 theorem Hist.exists_edit_supply (h : Hist D Ev a c x y) (hl : h.stepList = k ++ s₁ :: s₂ :: l)
-    (ht : s₂.time = s₁.time) (h₁ : Ev s₁.op = supply Ψ Φ β ρ sup Op) (h₂ : Ev s₂.op = edit Ψ Φ β ρ sup G upd)
-    (hG : G (β s₁.pre.2) (sup s₁.pre.1)) (hc : Completes Φ β ρ (upd (β s₁.pre.2)) (sup s₁.pre.1)) :
+    (ht : s₂.time = s₁.time) (h₁ : Ev s₁.op = supply Ψ Φ β ρ sup Op) (h₂ : Ev s₂.op = edit Ψ Φ β ρ sup W)
+    (hW : W (β s₁.pre.2) (sup s₂.post.1) (β s₂.post.2) →
+      W (β s₁.pre.2) (sup s₁.pre.1) (β s₂.post.2) ∧ Completes Φ β ρ (β s₂.post.2) (sup s₁.pre.1)) :
     ∃ (m : U × V) (h' : Hist D Ev a c x y),
       h'.stepList = k ++ ⟨s₁.time, s₂.op, s₁.pre, m⟩ :: ⟨s₁.time, s₁.op, m, s₂.post⟩ :: l ∧
       ∀ u v, u ≠ s₁.time → (h'.Visits u v ↔ h.Visits u v) := by
   have H := h.comp_of_steps hl ht
   rw [h₁, h₂] at H
-  obtain ⟨m, h3, h4⟩ := edit_supply_iff.2 ⟨(supply_edit_iff.1 H).1, hG, hc⟩
+  obtain ⟨m, h3, h4⟩ := edit_supply_iff.2 ((supply_edit_iff.1 H).imp_right fun h => hW h.1)
   exact ⟨m, h.exists_swap_steps hl ht (h₂ ▸ h3) (h₁ ▸ h4)⟩
 
 end
@@ -61,7 +63,7 @@ def step (o : Bool) : Fin 3 × (Bool × Fin 3) → Fin 3 × (Bool × Fin 3) → 
   if o then supply (fun _ => True) (fun v => v.2 = 2 → v.1 = true) Prod.fst Prod.snd id
     fun u u' => u.val + 1 = u'.val
   else edit (fun _ => True) (fun v => v.2 = 2 → v.1 = true) Prod.fst Prod.snd id
-    (fun _ _ => True) fun _ => true
+    fun _ _ b' => b' = true
 
 theorem swap_from_zero_not_one :
     (∀ z, Comp (step false) (step true) (0, false, 0) z → Comp (step true) (step false) (0, false, 0) z) ∧

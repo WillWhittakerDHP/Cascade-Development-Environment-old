@@ -1,9 +1,8 @@
 import Mathlib
 import Cascade.Assembly
 import CascadeMemory.Agreement.Rejoining.Reconstruction
-import CascadeMemory.Agreement.Rejoining.Factorization
+import CascadeMemory.Agreement.Rejoining.RealizationCriteria
 import CascadeMemory.Form.Splits.Hull.LocalHull
-import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 
 /-!
 # Local hulls and join dependencies as extraction and reconstruction
@@ -11,9 +10,9 @@ import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 * `Cascade.Form.Splits.LocalHull.inter_hull_eq_R`: `Γ ∩ H u D = R Γ proj (E proj D)` (any carrier, any windows);
   `relLocal_iff_recovery`: window-local presentability of `C` on `Γ` is recovery of `C ∩ Γ`.
 * `Compact.glue_iff_jd_finite`: with finite value types, on all finite windows of an arbitrary type `Q` (no
-  countability), every pairwise compatible family is realized in the full product by its canonical candidate
-  (`Cascade.Form.Glue.Windows.FiniteLocalSets.realized_canon_univ_of_finite`, which needs only finite local sets),
-  so gluing is the join dependency.  With values in `ℕ` this fails on `ℝ` (`Uncountable.real_univ_not_glue`).
+  countability), every pairwise compatible family is realized in the full product
+  (`Cascade.Agreement.Rejoining.Factorization.free_of_finite_windows_values`), so gluing is the join dependency.
+  With values in `ℕ` this fails on `ℝ` (`Uncountable.real_univ_not_glue`).
 -/
 
 set_option autoImplicit false
@@ -47,7 +46,7 @@ end Cascade.Form.Splits.LocalHull
 
 namespace Cascade.Form.Splits.Reconstruction.Compact
 
-open Glue.Windows.JoinDependency Agreement.Rejoining.Factorization Agreement.Rejoining.Examples.CountableChain
+open Glue.Windows.JoinDependency Agreement.Rejoining.Factorization
 
 variable {Q : Type} {V : Q → Type}
 
@@ -55,7 +54,7 @@ theorem glue_iff_jd_finite [∀ p, Finite (V p)] (S : Set (∀ p, V p)) :
     Glue S (W (Q := Q)) ↔ JD S W := by
   classical
   rw [glue_iff_jd_and_free W_cover]
-  exact ⟨fun h => h.1, fun h => ⟨h, Glue.Windows.FiniteLocalSets.free_of_finite_windows_values
+  exact ⟨fun h => h.1, fun h => ⟨h, free_of_finite_windows_values
     Glue.Windows.FiniteLocalSets.W_directed W_cover S⟩⟩
 
 theorem real_bool_univ_glue : Glue (V := fun _ : ℝ => Bool) Set.univ W :=

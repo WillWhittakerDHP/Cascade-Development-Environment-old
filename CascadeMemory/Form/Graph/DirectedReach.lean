@@ -12,7 +12,8 @@ A network is a binary relation on a type of labels; reachability allows paths of
   Two networks agree on strong connectedness under every overlay exactly when they have the same reachability
   (`oneBitFutures`).
 * An additional arc `x → y` leaves reachability as it is exactly when `y` was reachable from `x` (`reach_add_eq_iff`),
-  and exactly then it changes the answer of `oneBit` under no overlay (`redundant_iff_reach`).
+  and exactly then it changes the answer of `oneBit` under no overlay (`redundant_iff_reach`).  In
+  particular a loop never does, and no deletion mask followed by an overlay detects one (`loops_invisible`).
 * Deleting all arcs but one pair of distinct points and then overlaying `probe` tests whether that pair is an arc
   (`mixedTest`).
 
@@ -166,5 +167,29 @@ theorem mixedTest (G : Graph V) (x y : V) (ne : x ≠ y) :
     allConnected (overlay (keep G (only x y)) (probe x y)) ↔ G x y := by
   rw [oneBit]
   exact ⟨fun h => (onlyBound G x y y h).resolve_left ne, fun h => .single ⟨h,rfl,rfl⟩⟩
+
+theorem loops_invisible (G D K : Graph V) :
+    allConnected (overlay (keep G D) K) ↔
+      allConnected (overlay (keep (fun i j => G i j ∧ i ≠ j) D) K) := by
+  have key : ∀ i j, reach (overlay (keep G D) K) i j →
+      reach (overlay (keep (fun i j => G i j ∧ i ≠ j) D) K) i j := by
+    intro i j h
+    induction h with
+    | refl => exact .refl
+    | tail _ e ih =>
+      rename_i b c _
+      by_cases hbc : b = c
+      · subst hbc; exact ih
+      · rcases e with ⟨g, d⟩ | k
+        · exact ih.tail (Or.inl ⟨⟨g, hbc⟩, d⟩)
+        · exact ih.tail (Or.inr k)
+  have back : ∀ i j, reach (overlay (keep (fun i j => G i j ∧ i ≠ j) D) K) i j →
+      reach (overlay (keep G D) K) i j := by
+    intro i j h
+    refine Relation.ReflTransGen.mono ?_ i j h
+    rintro a b (⟨⟨g, -⟩, d⟩ | k)
+    · exact Or.inl ⟨g, d⟩
+    · exact Or.inr k
+  exact ⟨fun h u v => key u v (h u v), fun h u v => back u v (h u v)⟩
 
 end Cascade.Form.Graph.DirectedReach

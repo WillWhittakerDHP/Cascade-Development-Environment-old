@@ -1,6 +1,6 @@
 import Cascade.Correspondence.Harel
 import Cascade.Relations
-import CascadeMemory.Reorganization.Refinement.Witnesses
+import CascadeMemory.Reorganization.Refinement.Directional
 
 /-!
 # When component atoms are kept

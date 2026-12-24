@@ -4,8 +4,9 @@ import Mathlib
 # Pressure readings on finite series paths, and zero flow in parallel
 
 Readings at the block ends of a path fix exactly the block totals (`readings_iff_block_totals`).  In a block of two or
-more nonnegative drops with total `T` one drop takes exactly the values in `[0, T]` (`share_iff`).  Two passive laws
-that admit `(0, 0)` pass zero total flow in parallel at `v` iff each admits zero flow there (`passive_parallel_hold`).
+more nonnegative drops with total `T`, over any partially ordered commutative group, one drop takes exactly the values
+in `[0, T]` (`share_iff`).  Two passive laws that admit `(0, 0)` pass zero total flow in parallel at `v` iff each admits
+zero flow there (`passive_parallel_hold`).
 -/
 namespace Cascade.Assembly.Ports.SeriesParallel
 
@@ -53,22 +54,17 @@ theorem readings_iff_block_totals (p : ℝ) (blocks : List (List ℝ)) (qs : Lis
         rw [hq]
         exact (ih q qs).mpr tail
 
-theorem share_iff {ι : Type*} [Fintype ι] [DecidableEq ι] (a b : ι)
-    (hab : a ≠ b) (T t : ℝ) :
-    (∃ d : ι → ℝ, (∀ i, 0 ≤ d i) ∧ (∑ i, d i) = T ∧ d a = t) ↔
-      0 ≤ t ∧ t ≤ T := by
+theorem share_iff {G ι : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G] [Fintype ι] [DecidableEq ι]
+    (a b : ι) (hab : a ≠ b) (T t : G) :
+    (∃ d : ι → G, (∀ i, 0 ≤ d i) ∧ (∑ i, d i) = T ∧ d a = t) ↔ 0 ≤ t ∧ t ≤ T := by
   constructor
-  · rintro ⟨d, hn, hs, ha⟩
-    rw [← ha, ← hs]
-    exact ⟨hn a, Finset.single_le_sum (fun i _ => hn i) (Finset.mem_univ a)⟩
-  · rintro ⟨ht, hT⟩
-    let d := fun i : ι => (if i = a then t else 0) + (if i = b then T - t else 0)
-    refine ⟨d, ?_, ?_, ?_⟩
-    · intro i
-      dsimp [d]
-      exact add_nonneg (by split <;> linarith) (by split <;> linarith)
-    · simp [d, Finset.sum_add_distrib] <;> ring
-    · simp [d, hab]
+  · rintro ⟨d, h, rfl, rfl⟩
+    exact ⟨h a, Finset.single_le_sum (fun i _ => h i) (Finset.mem_univ a)⟩
+  · rintro ⟨h0, h1⟩
+    exact ⟨Pi.single a t + Pi.single b (T - t),
+      fun i => add_nonneg ((Pi.single_nonneg.2 h0 : 0 ≤ (Pi.single a t : ι → G)) i)
+        ((Pi.single_nonneg.2 (sub_nonneg.2 h1) : 0 ≤ (Pi.single b (T - t) : ι → G)) i),
+      by simp [Finset.sum_add_distrib], by simp [hab]⟩
 
 abbrev Law := ℝ → ℝ → Prop
 

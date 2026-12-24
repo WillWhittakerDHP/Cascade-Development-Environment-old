@@ -22,7 +22,7 @@ theorem merged_base_iff (ρ : H → H) (Γ Γ' : Set (Case H K)) :
       precomp ρ ⁻¹' Support.fam Γ (premD sub Q) acc) ↔ Γ' = precomp ρ ⁻¹' Γ := by
   have hf : ∀ Δ (Q : List (Entry S H K)) acc, Support.fam Δ (premD sub Q) acc = Δ ∩ famD sub Q acc := fun Δ Q acc => by
     ext; simp [famD, Support.fam]
-  simp only [hf, TokenBudget.merged_family_preimage]
+  simp only [hf, merged_family_preimage]
   refine ⟨fun h => ?_, fun h Q acc => by rw [h, Set.preimage_inter]⟩
   simpa [famD, Support.fam] using h [] ∅
 

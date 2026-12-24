@@ -207,7 +207,8 @@ theorem joint_atomCorrespondence (hw : (O p).wellFormed = true) :
       funext fun x => Fin.ext (by simp [gF, jointMap])
   have hout : ∀ X, (O p).n ≤ X → (joint O).n ≤ jointMap O p X := fun X hX => by simp [jointMap, not_lt.2 hX]
   refine atomCorrespondence_of (hr := hr) (fun X b _ => ?_) hout
-      (fun x hx i hi => ?_) (fun x hx => ?_) (fun x _ y _ => ?_)
+      (fun x hx _ i hi => ?_)
+      (keepsChildrenSet_of fun x hx => ?_) (fun x _ y _ => ?_)
     fun i y => ?_
   · by_cases hX : X < (O p).n
     · have h := joint_constituent hw ⟨X, hX⟩ b

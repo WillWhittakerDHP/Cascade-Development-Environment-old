@@ -1,5 +1,4 @@
 import Mathlib
-import CascadeMemory.Feedback.ResponseWarrants.Basic
 import CascadeMemory.Feedback.ResponseWarrants.RelationalLoops
 import CascadeMemory.Feedback.Balance.Scalar
 
@@ -12,10 +11,8 @@ open Cascade.Feedback.Balance.Scalar.Fibre (Balance U k)
 * On the states `(e, s)` with `p s = t e` (`State`) the drive is read by `driveMap`, `(e, s) ↦ e + h s`, and the states
   at drive `u` are the balances at `u` (`balanceEquiv`).  The coordinate `e` identifies the state space with `ℝ`
   (`stateEquiv`) and turns the drive map into `U` (`W_eq`).
-* When some drive in `D` admits a response, the responses in `DriveB R D` have a common answer iff the question is
-  robustly determined over `D` (`commonAnswer_iff_robustDetermines`).
-* Given one admitted response, `Determines` gives `Settles` (`settles_of_realized`), and determinacy passes to any
-  sub-family (`determines_mono`).
+* So balances exist, are at most one, or are unique at every drive iff `U` is surjective, injective or bijective
+  (`balance_all_iff_U`).
 -/
 
 namespace Cascade.Feedback.ResponseWarrants.ScalarInstance
@@ -58,35 +55,13 @@ theorem W_eq : driveMap (State p t) (h * ·) = U p t h ∘ stateEquiv p t := by
   show e + h * s = e + h * p.symm (t e)
   rw [← hx', Equiv.symm_apply_apply]
 
+theorem balance_all_iff_U : ((∀ u, ∃ s, Balance p t h u s) ↔ Surjective (U p t h)) ∧
+    ((∀ u, {s | Balance p t h u s}.Subsingleton) ↔ Injective (U p t h)) ∧
+    ((∀ u, ∃! s, Balance p t h u s) ↔ Bijective (U p t h)) := by
+  have := balance_all_iff (State p t) (h * ·)
+  rwa [W_eq, (stateEquiv p t).surjective_comp, (stateEquiv p t).injective_comp,
+    (stateEquiv p t).bijective_comp] at this
+
 end
-
-/-! ## 3. Drive uncertainty -/
-
-theorem commonAnswer_iff_robustDetermines {U' A Ans : Type*} {R : U' → A → Prop} {π : A → Ans}
-    {D : Set U'} (hne : (DriveB R D).Nonempty) :
-    (∃ c, ∀ x ∈ DriveB R D, π x = c) ↔ RobustDetermines R π D := by
-  constructor
-  · rintro ⟨c, hc⟩ x hx y hy; rw [hc x hx, hc y hy]
-  · intro hd
-    obtain ⟨x0, hx0⟩ := hne
-    exact ⟨π x0, fun x hx => hd x hx x0 hx0⟩
-
-theorem not_robust_witness {U' A Ans : Type*} {R : U' → A → Prop} {π : A → Ans} {D : Set U'}
-    (h : ¬ RobustDetermines R π D) :
-    ∃ u1 ∈ D, ∃ u2 ∈ D, ∃ x1 ∈ B R u1, ∃ x2 ∈ B R u2, π x1 ≠ π x2 := by
-  simp only [RobustDetermines, mem_DriveB, not_forall] at h
-  obtain ⟨x1, ⟨u1, hu1, hx1⟩, x2, ⟨u2, hu2, hx2⟩, hne⟩ := h
-  exact ⟨u1, hu1, u2, hu2, x1, hx1, x2, hx2, hne⟩
-
-/-! ## 4. Realized versus admitted response -/
-
-theorem settles_of_realized {U' A Ans : Type*} {R : U' → A → Prop} {π : A → Ans} {u : U'}
-    {x0 : A} (hsound : x0 ∈ B R u) (hd : Determines R π u) :
-    Settles R π u ∧ ∀ x ∈ B R u, π x = π x0 :=
-  ⟨⟨⟨x0, hsound⟩, hd⟩, fun x hx => hd x hx x0 hsound⟩
-
-theorem determines_mono {U' A Ans : Type*} {R R' : U' → A → Prop} {π : A → Ans} {u : U'}
-    (hsub : B R' u ⊆ B R u) (hd : Determines R π u) : Determines R' π u :=
-  fun x hx y hy => hd x (hsub hx) y (hsub hy)
 
 end Cascade.Feedback.ResponseWarrants.ScalarInstance

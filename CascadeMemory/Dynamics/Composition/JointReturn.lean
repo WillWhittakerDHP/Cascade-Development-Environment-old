@@ -21,11 +21,9 @@ Untimed synchronous composition (Hoare CSP) of two labelled transition systems `
    `(proj B p)^m = (proj A q)^n`.  If the shared projections are powers `t^a` and `t^b` of one word, the loops
    join after `b` turns of `p` and `a` turns of `q` (`joint_loop_of_common_root`).  Examples:
    `Examples.CommonRootPowers.once_no_twice_yes`,
-   `Examples.CommonRootPowers.no_powers_distinct_letters`,
    `Examples.CommonRootPowers.no_powers_swapped`.
 3. `pow_eq_pow_iff_comm`: for nonempty words, `(∃ m n ≥ 1, x^m = y^n) ↔ x ++ y = y ++ x`;
    `exists_joint_loop_iff_comm` combines it with 2.
-4. `joint_loop_repeat`: a joint loop can be repeated any number of times.
 -/
 
 set_option autoImplicit false
@@ -335,15 +333,6 @@ theorem once_no_twice_yes :
   · rw [joint_loop_iff U U A B hp hq (run_U _) (run_U _)]; decide
   · rw [joint_loop_iff U U A B hp hq (run_U _) (run_U _)]; decide
 
-theorem no_powers_distinct_letters (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
-    ¬ ∃ w, Run (sync U U (fun _ => True) (fun _ => True)) ((), ()) w ((), ()) ∧
-        proj (fun _ => True) w = lpow [0] m ∧ proj (fun _ => True) w = lpow [1] n := by
-  rw [joint_loop_iff U U _ _ (fun _ _ => trivial) (fun _ _ => trivial) (run_U _) (run_U _)]
-  obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  rw [proj_of_all _ (fun _ _ => trivial), proj_of_all _ (fun _ _ => trivial), lpow_succ, lpow_succ]
-  simp
-
 theorem no_powers_swapped :
     ¬ ∃ m n, 1 ≤ m ∧ 1 ≤ n ∧
       ∃ w, Run (sync U U (fun _ => True) (fun _ => True)) ((), ()) w ((), ()) ∧
@@ -353,17 +342,5 @@ theorem no_powers_swapped :
   decide
 
 end Examples.CommonRootPowers
-
-/-! ### 4. Repetition of a joint loop -/
-
-theorem joint_loop_repeat (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
-    [DecidablePred B] {x : X} {y : Y} {w p q : List L} {m n : ℕ}
-    (hw : Run (sync S T A B) (x, y) w (x, y)) (hA : proj A w = lpow p m)
-    (hB : proj B w = lpow q n) (k : ℕ) :
-    Run (sync S T A B) (x, y) (lpow w k) (x, y) ∧
-      proj A (lpow w k) = lpow p (m * k) ∧ proj B (lpow w k) = lpow q (n * k) := by
-  refine ⟨hw.lpow k, ?_, ?_⟩
-  · rw [proj_lpow, hA, lpow_mul]
-  · rw [proj_lpow, hB, lpow_mul]
 
 end Cascade.Dynamics.Composition

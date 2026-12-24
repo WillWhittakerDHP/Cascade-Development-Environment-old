@@ -7,7 +7,7 @@ Let `q` be a real quantity of the values of a history that no step raises and th
 the mode `P`.  If `q` is higher at the end than at the start, some value in the mode was visited
 (`Hist.exists_visit_of_rise`).  Let moreover `q` rise at most at the rate `ρ` over every segment, and let the inside of
 each segment lie in the mode or outside it.  Then the rise is at most `ρ` times the time spent in the mode
-(`Hist.rise_le_mul_timeIn`), so for `0 < ρ` a rise bounds that time from below (`Hist.rise_div_le_timeIn`).
+(`Hist.rise_le_mul_timeIn`).
 -/
 
 set_option autoImplicit false
@@ -54,12 +54,5 @@ theorem rise_le_mul_timeIn
     have hr := ih hc
     rw [scan]
     linarith [hE o _ _ h]
-
-theorem rise_div_le_timeIn (hρ : 0 < ρ)
-    (hon : ∀ {a b : ℝ} {p : ℝ → V}, a ≤ b → D.L.Adm a b p → q (p b) - q (p a) ≤ ρ * (b - a))
-    (hoff : ∀ {a b : ℝ} {p : ℝ → V}, a ≤ b → D.L.Adm a b p → (∀ t, a < t → t < b → ¬ P (p t)) → q (p b) ≤ q (p a))
-    (hE : ∀ o x z, Ev o x z → q z ≤ q x) (h : Hist D Ev a c x y) (hc : h.SegConst P) (hd : h.TimeIn P a c d) :
-    (q y - q x) / ρ ≤ d :=
-  (div_le_iff₀' hρ).2 (h.rise_le_mul_timeIn hon hoff hE hc hd)
 
 end Cascade.Histories.Time.Hist

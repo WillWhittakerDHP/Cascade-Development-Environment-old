@@ -14,17 +14,17 @@ import Cascade.Support
   (`established_iff_transversal`).  Entailment is the exclusion of the complement of `C` (`entails_iff_excludes`).
 * Establishing that a unit is faulty is withdrawing its grounds and spending one unit of the bound
   (`establishedGiven_succ_iff`).  Of two copies with distinct producers, at `k = 1`, withdrawing one loses establishment
-  (`copies_withdraw_reopens`), while establishing that its producer is faulty keeps it (`copies_fault_keeps`).  With one
-  producer for both copies the conclusion is not established (`copies_same_not_established`).
+  (`copies_withdraw_reopens`).  With one producer for both copies the conclusion is not established
+  (`copies_same_not_established`).
 * A ground can be needed now, raise fault resistance, or be a reserve: each implies the next
   (`PresentAdditive.faultAdditive`, `FaultAdditive.reserve`) and neither converse holds
   (`triple_faultAdditive_not_present`, `shared_support_reserve_not_fault`).  A ground that says no more than another
   present ground of its unit never changes establishment (`established_erase_copy`); one that says something else can
   (`shared_identification_additive`).
-* Inconsistent units: at a bound `k ≥ 1`, an inconsistent unit is withdrawn and costs one unit of the bound
-  (`established_iff_withdraw_of_unitInconsistent`); of two jointly inconsistent units at least one is faulty
-  (`established_succ_iff_of_pairInconsistent`), and withdrawing either alone at the same bound can lose the conclusion
-  (`conflict_witness`).
+* Inconsistent units: if the present grounds of the units in `W` are jointly inconsistent, some unit of `W` is faulty
+  (`Admitted.exists_mem_of_inconsistent`), and establishment at the bound `k + 1` is establishment at the bound `k`
+  after withdrawing the grounds of `v`, for every `v ∈ W` (`established_succ_iff_forall_withdraw`).  Withdrawing one of
+  two such units at the same bound can lose the conclusion (`conflict_witness`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -228,18 +228,23 @@ def Admitted (k : ℕ) (T : Finset G) (m : M) (F : Finset U) : Prop :=
 /-- `C` is established by the present grounds `T` under fault bound `k`: `C` holds in every admitted state `(m, F)`
 satisfying `cond`, by default no condition.  Given that unit `v` is faulty, `cond` is `fun _ F => v ∈ F`; given that it
 is sound, `fun _ F => v ∉ F`.  When no state satisfying `cond` is admitted, every `C` is established
-(`established_zero_of_unitInconsistent`, `establishedGiven_zero`). -/
+(`establishedGiven_zero`). -/
 def Established (k : ℕ) (T : Finset G) (cond : M → Finset U → Prop := fun _ _ => True) : Prop :=
   ∀ m F, cond m F → Admitted c u k T m F → m ∈ C
+
+theorem established_iff_survives_of_cond (P : Finset U → Prop) (k : ℕ) (T : Finset G) :
+    Established c u C k T (fun _ F => P F) ↔
+      ∀ F : Finset U, F.card ≤ k → P F → Entails c C (T.filter (fun g => u g ∉ F)) := by
+  constructor
+  · intro h F hF hP m hm
+    exact h m F hP ⟨hF, fun g hg hu => hm g (mem_filter.2 ⟨hg, hu⟩)⟩
+  · rintro h m F hP ⟨hF, hm⟩
+    exact h F hF hP m fun g hg => hm g (mem_filter.1 hg).1 (mem_filter.1 hg).2
 
 theorem established_iff_survives (k : ℕ) (T : Finset G) :
     Established c u C k T ↔
       ∀ F : Finset U, F.card ≤ k → Entails c C (T.filter (fun g => u g ∉ F)) := by
-  constructor
-  · intro h F hF m hm
-    exact h m F trivial ⟨hF, fun g hg hu => hm g (mem_filter.2 ⟨hg, hu⟩)⟩
-  · rintro h m F - ⟨hF, hm⟩
-    exact h F hF m fun g hg => hm g (mem_filter.1 hg).1 (mem_filter.1 hg).2
+  simpa using established_iff_survives_of_cond c u C (fun _ => True) k T
 
 theorem established_imp_withdrawals [DecidableEq G] {k : ℕ} {T : Finset G}
     (h : Established c u C k T) (W : Finset G) (hW : W.card ≤ k) : Entails c C (T \ W) := by
@@ -363,12 +368,6 @@ theorem copies_withdraw_reopens : ¬ Established cc id Cc 1 {1} := by
   have := h false {1} trivial ⟨by decide, fun g hg hu => by
     rw [mem_singleton] at hg; subst hg; exact absurd (mem_singleton_self _) hu⟩
   simp [Cc] at this
-
-theorem copies_fault_keeps : Established cc id Cc 1 univ (fun _ F => 0 ∈ F) := by
-  rw [establishedGiven_succ_iff, established_iff_survives]
-  intro F hF
-  rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hF), cc_entails_iff]
-  decide
 
 end FaultWitness
 
@@ -565,80 +564,27 @@ section UnitEvidence
 variable {G M U : Type*} [DecidableEq U]
 variable (c : G → Set M) (u : G → U) (C : Set M)
 
-/-- The present grounds of unit `v` are jointly inconsistent. -/
-def UnitInconsistent (v : U) (T : Finset G) : Prop :=
-  ∀ m, ¬ ∀ g ∈ T, u g = v → m ∈ c g
+theorem Admitted.exists_mem_of_inconsistent {W : Finset U} {k : ℕ} {T : Finset G} {m : M} {F : Finset U}
+    (h : ∀ m, ¬ ∀ g ∈ T, u g ∈ W → m ∈ c g) (hA : Admitted c u k T m F) : ∃ v ∈ W, v ∈ F := by
+  by_contra! hn
+  exact h m fun g hg hW => hA.2 g hg (hn _ hW)
 
-/-- The present grounds of units `v` and `w` are jointly inconsistent. -/
-def PairInconsistent (v w : U) (T : Finset G) : Prop :=
-  ∀ m, ¬ ∀ g ∈ T, (u g = v ∨ u g = w) → m ∈ c g
+theorem established_iff_forall_given {W : Finset U} {k : ℕ} {T : Finset G}
+    (h : ∀ m, ¬ ∀ g ∈ T, u g ∈ W → m ∈ c g) :
+    Established c u C k T ↔ ∀ v ∈ W, Established c u C k T (fun _ F => v ∈ F) := by
+  refine ⟨fun h' v _ m F _ hA => h' m F trivial hA, fun h' m F _ hA => ?_⟩
+  obtain ⟨v, hv, hF⟩ := hA.exists_mem_of_inconsistent c u h
+  exact h' v hv m F hF hA
 
-theorem mem_of_unitInconsistent {v : U} {k : ℕ} {T : Finset G} {m : M} {F : Finset U}
-    (hv : UnitInconsistent c u v T) (hA : Admitted c u k T m F) : v ∈ F := by
-  by_contra hvF
-  exact hv m fun g hg hgv => hA.2 g hg (by rw [hgv]; exact hvF)
-
-theorem established_iff_given_of_unitInconsistent {v : U} {k : ℕ} {T : Finset G}
-    (hv : UnitInconsistent c u v T) :
-    Established c u C k T ↔ Established c u C k T (fun _ F => v ∈ F) :=
-  ⟨fun h m F _ hA => h m F trivial hA,
-    fun h m F _ hA => h m F (mem_of_unitInconsistent c u hv hA) hA⟩
-
-theorem established_iff_withdraw_of_unitInconsistent {v : U} {k : ℕ} {T : Finset G}
-    (hv : UnitInconsistent c u v T) (hk : 1 ≤ k) :
-    Established c u C k T ↔ Established c u C (k - 1) (T.filter (fun g => u g ≠ v)) := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  rw [established_iff_given_of_unitInconsistent c u C hv, establishedGiven_succ_iff, Nat.add_sub_cancel]
-
-theorem not_admitted_zero_of_unitInconsistent {v : U} {T : Finset G}
-    (hv : UnitInconsistent c u v T) (m : M) (F : Finset U) : ¬ Admitted c u 0 T m F := by
-  intro hA
-  have h1 := card_pos.2 ⟨v, mem_of_unitInconsistent c u hv hA⟩
-  have h2 := hA.1
-  omega
-
-theorem established_zero_of_unitInconsistent {v : U} {T : Finset G}
-    (hv : UnitInconsistent c u v T) : Established c u C 0 T :=
-  fun m F _ hA => absurd hA (not_admitted_zero_of_unitInconsistent c u hv m F)
-
-theorem mem_or_mem_of_pairInconsistent {v w : U} {k : ℕ} {T : Finset G} {m : M}
-    {F : Finset U} (h : PairInconsistent c u v w T) (hA : Admitted c u k T m F) :
-    v ∈ F ∨ w ∈ F := by
-  by_contra hc
-  rw [not_or] at hc
-  refine h m fun g hg hgvw => hA.2 g hg ?_
-  rcases hgvw with e | e
-  · rw [e]; exact hc.1
-  · rw [e]; exact hc.2
-
-theorem established_iff_both_given {v w : U} {k : ℕ} {T : Finset G}
-    (h : PairInconsistent c u v w T) :
-    Established c u C k T ↔
-      Established c u C k T (fun _ F => v ∈ F) ∧ Established c u C k T (fun _ F => w ∈ F) :=
-  ⟨fun h' => ⟨fun m F _ hA => h' m F trivial hA, fun m F _ hA => h' m F trivial hA⟩,
-    fun ⟨h1, h2⟩ m F _ hA => (mem_or_mem_of_pairInconsistent c u h hA).elim
-      (fun hv => h1 m F hv hA) (fun hw => h2 m F hw hA)⟩
-
-theorem established_succ_iff_of_pairInconsistent {v w : U} {k : ℕ} {T : Finset G}
-    (h : PairInconsistent c u v w T) :
-    Established c u C (k + 1) T ↔
-      Established c u C k (T.filter (fun g => u g ≠ v)) ∧
-        Established c u C k (T.filter (fun g => u g ≠ w)) := by
-  rw [established_iff_both_given c u C h, establishedGiven_succ_iff, establishedGiven_succ_iff]
-
-theorem establishedSound_iff (v : U) (k : ℕ) (T : Finset G) :
-    Established c u C k T (fun _ F => v ∉ F) ↔
-      ∀ F : Finset U, F.card ≤ k → v ∉ F → Entails c C (T.filter (fun g => u g ∉ F)) := by
-  constructor
-  · intro h F hF hv m hm
-    exact h m F hv ⟨hF, fun g hg hu => hm g (mem_filter.2 ⟨hg, hu⟩)⟩
-  · rintro h m F hv ⟨hF, hm⟩
-    exact h F hF hv m fun g hg => hm g (mem_filter.1 hg).1 (mem_filter.1 hg).2
+theorem established_succ_iff_forall_withdraw {W : Finset U} {k : ℕ} {T : Finset G}
+    (h : ∀ m, ¬ ∀ g ∈ T, u g ∈ W → m ∈ c g) :
+    Established c u C (k + 1) T ↔ ∀ v ∈ W, Established c u C k (T.filter (fun g => u g ≠ v)) := by
+  simp only [established_iff_forall_given c u C h, establishedGiven_succ_iff]
 
 theorem establishedSound_iff_erase (v : U) (k : ℕ) (T : Finset G) :
     Established c u C k T (fun _ F => v ∉ F) ↔
       ∀ F : Finset U, F.card ≤ k → Entails c C (T.filter (fun g => u g ∉ F.erase v)) := by
-  rw [establishedSound_iff]
+  rw [established_iff_survives_of_cond]
   constructor
   · intro h F hF
     exact h (F.erase v) ((card_erase_le).trans hF) (fun h' => (mem_erase.1 h').1 rfl)
@@ -695,10 +641,10 @@ theorem cX_entails_iff (T : Finset (Fin 3)) :
   unfold Entails cX CX
   decide
 
-theorem cX_pairInconsistent : PairInconsistent cX id 0 1 univ := by
+theorem cX_pairInconsistent : ∀ m, ¬ ∀ g ∈ univ, id g ∈ ({0, 1} : Finset (Fin 3)) → m ∈ cX g := by
   intro m h
-  have h0 := h 0 (mem_univ _) (Or.inl rfl)
-  have h1 := h 1 (mem_univ _) (Or.inr rfl)
+  have h0 := h 0 (mem_univ _) (by decide)
+  have h1 := h 1 (mem_univ _) (by decide)
   simp [cX] at h0 h1
   simp [h0] at h1
 
@@ -706,10 +652,9 @@ theorem conflict_witness :
     Established cX id CX 1 univ ∧
       ¬ Established cX id CX 1 (univ.filter (fun g => id g ≠ 0)) ∧
       ¬ Established cX id CX 1 (univ.filter (fun g => id g ≠ 1)) := by
-  refine ⟨(established_succ_iff_of_pairInconsistent cX id CX (k := 0) cX_pairInconsistent).2
-    ⟨(established_zero_iff cX id CX _).2 ?_, (established_zero_iff cX id CX _).2 ?_⟩, ?_, ?_⟩
-  · rw [cX_entails_iff]; decide
-  · rw [cX_entails_iff]; decide
+  refine ⟨(established_succ_iff_forall_withdraw cX id CX (k := 0) cX_pairInconsistent).2 fun v hv =>
+    (established_zero_iff cX id CX _).2 ((cX_entails_iff _).2 ?_), ?_, ?_⟩
+  · revert v; decide
   · rw [established_iff_survives]
     intro h
     have := h {2} (by decide)

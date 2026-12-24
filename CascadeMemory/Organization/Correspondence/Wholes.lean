@@ -18,8 +18,10 @@ import Organization.Incidence
 3. **Recovery after adjoining a whole**: a retraction fixing old participants and wholes and preserving positive
    incidence exists iff an old fibre contains the new contents (`presRetraction_iff`); if it must also reflect
    incidence, iff an old fibre equals them (`reflRetraction_iff`).  Every such retraction is non-injective on wholes
-   (`retraction_not_injective`).  If one exists and the new contents have two members, the pair law fails after
-   adjoining (`presRetraction_breaks_pairLaw`); the converse fails (`Limits.pairLaw_fails_without_retraction`).
+   (`retraction_not_injective`).  If the pair law holds, adjoining breaks it exactly when some old whole contains two
+   distinct members of the new contents (`adjoin_pairLaw_iff`).  If a retraction exists and the new contents have two
+   members, the pair law fails after adjoining (`presRetraction_breaks_pairLaw`); the converse fails
+   (`Limits.pairLaw_fails_without_retraction`).
 4. **Pooling a family of correspondences**: a unary answer is preserved by the pooled relation iff it is preserved by
    each correspondence (`pres1_pooled_iff`); a binary answer iff it is preserved by every *mixed* pair
    (`pres2_pooled_iff`), which is strictly more than preservation by each correspondence (`swap_pooled_loses_equality`).
@@ -162,6 +164,23 @@ theorem reflRetraction_iff (I : M → W → Prop) (S : Set M) :
 theorem retraction_not_injective (r : Option W → W)
     (hfix : ∀ w, r (some w) = w) : r none = r (some (r none)) ∧ (none : Option W) ≠ some (r none) :=
   ⟨(hfix _).symm, by simp⟩
+
+theorem adjoin_pairLaw_iff (I : M → W → Prop) (S : Set M) (hI : PairLaw I) :
+    PairLaw (adjoin I S) ↔
+      ∀ a b w, a ≠ b → a ∈ S → b ∈ S → I a w → I b w → False := by
+  constructor
+  · intro h a b w hab ha hb hawI hbwI
+    exact absurd (h a b none (some w) hab ha hb hawI hbwI) (by simp)
+  · intro h a b u v hab hau hbu hav hbv
+    cases u with
+    | none =>
+      cases v with
+      | none => rfl
+      | some w => exact (h a b w hab hau hbu hav hbv).elim
+    | some u =>
+      cases v with
+      | none => exact (h a b u hab hav hbv hau hbu).elim
+      | some v => exact congrArg some (hI a b u v hab hau hbu hav hbv)
 
 theorem adjoin_pairLaw_fails (I : M → W → Prop) (S : Set M) {a b : M} (hab : a ≠ b)
     (ha : a ∈ S) (hb : b ∈ S) (w : W) (hw : S ⊆ fib I w) : ¬ PairLaw (adjoin I S) := by

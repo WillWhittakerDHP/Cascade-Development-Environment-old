@@ -1,21 +1,16 @@
 import CascadeMemory.Settling.Obstructions.Inseparability
-import CascadeMemory.Settling.Strategies.FreeAccess
-
 
 /-!
-# Where the obstruction certificate is complete, and where it is not
+# Where the obstruction certificate is not complete
 
 1. `InfiniteFamily`: an infinite live family where every case is point-settleable with one reading
    (`InfiniteFamily.point`), no obstruction exists (`InfiniteFamily.no_obstruction`: every nonempty
    inseparable part has a common response), and yet nothing is settleable at any allowance
    (`InfiniteFamily.never`).  So with infinite access the certificate `not_settleable_of_obstruction`
    is sound but not complete.
-2. `complete_of_finite_access`: for a finite access set, given by a list `l`, and a nonempty
-   response type, absence of an obstruction suffices for settlement within `l.length` readings.
-3. `EmptyCases`: with an empty response type the empty family has no obstruction, having no nonempty
-   part, yet it is not settleable without a reading (`EmptyCases.empty_Y_zero`).  So 2 needs a
-   nonempty response type, already for `l = []`.  With an empty outcome type too, one reading settles it
-   (`EmptyCases.empty_Y_one`).
+2. `EmptyCases`: with an empty response type the empty family has no obstruction, having no nonempty
+   part, yet it is not settleable without a reading (`EmptyCases.empty_Y_zero`).  With an empty outcome
+   type too, one reading settles it (`EmptyCases.empty_Y_one`).
 -/
 
 namespace Cascade.Settling.Limits
@@ -63,20 +58,7 @@ theorem never (n : ℕ) : ¬ Settleable R t Set.univ n (Set.univ : Set ℕ) := b
 
 end InfiniteFamily
 
-/-! ## 2. Finite access: the obstruction certificate is complete -/
-
-variable {X Y ι O : Type}
-
-theorem complete_of_finite_access (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) [Nonempty Y]
-    (l : List ι) (hl : ∀ i, i ∈ A ↔ i ∈ l) (Γ : Set X)
-    (hno : ∀ Δ ⊆ Γ, Δ.Nonempty → Inseparable t A Δ → Δ ∈ mentionSome R) :
-    Settleable R t A l.length Γ := by
-  refine FreeAccess.settleable_readAll R t A l (fun i hi => (hl i).2 hi) Γ fun x hx => ?_
-  obtain ⟨y, hy⟩ := hno {x' | x' ∈ Γ ∧ ∀ i ∈ l, t i x' = t i x} (fun _ hx' => hx'.1) ⟨x, hx, fun _ _ => rfl⟩
-    fun i hi a ha b hb => (ha.2 i ((hl i).1 hi)).trans (hb.2 i ((hl i).1 hi)).symm
-  exact ⟨y, fun x' hx' h => hy x' ⟨hx', h⟩⟩
-
-/-! ## 3. Boundary: empty response type, empty outcome type -/
+/-! ## 2. Boundary: empty response type, empty outcome type -/
 
 namespace EmptyCases
 

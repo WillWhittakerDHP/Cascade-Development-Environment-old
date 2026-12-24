@@ -10,8 +10,7 @@ success `W : Set H`, breach set `breaches P h = {i | h ∉ P i}`.
 
 * The duties guarantee success if `Γ ∩ ⋂ i, P i ⊆ W`: every failure in `Γ` then lies outside some duty
   (`guarantee_iff_failures_covered`).  The guarantee fails iff some admissible history fails with no breach
-  (`not_guarantee_iff`; `Drain.sound_iff_compliantFailures_empty`).  It depends on the duties only through
-  `Γ ∩ ⋂ i, P i`, so dividing the same joint duty differently changes neither the guarantee nor the compliant failures.
+  (`not_guarantee_iff`; `Drain.sound_iff_compliantFailures_empty`).
 * A set `S` of constituents diagnoses the evidence `E`, `LocatedTo E P S`, iff it meets the breach set of every history
   in it (`diagnoses_iff_hitting`).  A finer observation keeps what a coarser one reveals (`reveals_refine`), and a
   larger `Γ` can only destroy revelations (`reveals_antitone`).  Bare failure reveals a breach iff the guarantee holds
@@ -23,10 +22,11 @@ success `W : Set H`, breach set `breaches P h = {i | h ∉ P i}`.
 * The pump: at horizons 2, 4 and 5 every pair of admissible rates succeeds, those at most 1 apart, and the equal ones
   (`pump_T2`, `pump_T4`, `pump_T5`).
 * On a finite table in which every row has a success, choosing a column needs no more messages than a smallest exact
-  rectangle cover has rectangles, and in every table that number is at most the number of distinct rows
-  (`chooseNum_le_coverNum`, `coverNum_le_rowsNum`).  For choosing, a row cover is enough (`choosing_of_rowCover`), and
-  an exact cover is one if every row has a success (`rowCover_of_exact`).  On `gapTable n`, for `n ≥ 2`, the first is 2
-  and the last is `n` (`gapTable_gap`).
+  rectangle cover has rectangles (`chooseNum_le_coverNum`).  In every table that number is at most the number of
+  distinct rows with a success (`coverNum_le_nonempty_rows`), and so at most the number of distinct rows
+  (`coverNum_le_rowsNum`).  For choosing, a row cover is enough (`choosing_of_rowCover`), and an exact cover is one if
+  every row has a success (`rowCover_of_exact`).  On `gapTable n`, for `n ≥ 2`, two messages are enough for choosing,
+  and there are `n` distinct rows (`gapTable_gap`).
 -/
 
 namespace Cascade.Organization.Guarantees
@@ -76,16 +76,6 @@ theorem not_guarantee_iff (Γ W : Set H) (P : ι → Set H) :
   constructor
   · rintro ⟨h, ⟨hΓ, hP⟩, hW⟩; exact ⟨h, hΓ, hW, hP⟩
   · rintro ⟨h, hΓ, hW, hP⟩; exact ⟨h, ⟨hΓ, hP⟩, hW⟩
-
-theorem compliantFailures_redivision (Γ W : Set H) (P : ι → Set H) (Q : κ → Set H)
-    (hPQ : Γ ∩ (⋂ i, P i) = Γ ∩ (⋂ j, Q j)) :
-    (Γ ∩ (⋂ i, P i)) \ W = (Γ ∩ (⋂ j, Q j)) \ W := by
-  rw [hPQ]
-
-theorem guarantee_redivision (Γ W : Set H) (P : ι → Set H) (Q : κ → Set H)
-    (hPQ : Γ ∩ (⋂ i, P i) = Γ ∩ (⋂ j, Q j)) :
-    Γ ∩ (⋂ i, P i) ⊆ W ↔ Γ ∩ (⋂ j, Q j) ⊆ W := by
-  rw [hPQ]
 
 end Guarantee
 
@@ -337,9 +327,6 @@ theorem reveals_final22 : Reveals pumpDuty pumpΓ final4 22 := by
 /-- Evidence set for an observed final volume. -/
 def evidence4 (v : ℤ) : Set (ℤ × ℤ) := {h | h ∈ pumpΓ ∧ final4 h = v}
 
-theorem diagnoses_final22_univ : LocatedTo (evidence4 22) pumpDuty univ :=
-  (reveals_iff_diagnoses _ _ _ _).1 reveals_final22
-
 theorem not_diagnoses_final22_inlet : ¬ LocatedTo (evidence4 22) pumpDuty {Station.inlet} := by
   intro hd
   obtain ⟨i, hi, hb⟩ := hd (11, 8) ⟨by simp [pumpΓ], by simp [final4]⟩
@@ -366,11 +353,6 @@ theorem final18_no_diagnosis (S : Set Station) : ¬ LocatedTo (evidence4 18) pum
 
 /-- Refined observation: inlet reading, by an exact sensor, together with final volume. -/
 def inletFinal (h : ℤ × ℤ) : ℤ × ℤ := (h.1, final4 h)
-
-theorem final4_factor : final4 = Prod.snd ∘ inletFinal := rfl
-
-theorem reveals_inlet11_final22 : Reveals pumpDuty pumpΓ inletFinal (11, 22) :=
-  reveals_refine pumpDuty pumpΓ inletFinal Prod.snd final4_factor reveals_final22 rfl
 
 theorem inlet11_final22_outlet :
     LocatedTo {h | h ∈ pumpΓ ∧ inletFinal h = (11, 22)} pumpDuty {Station.outlet} := by
@@ -506,46 +488,25 @@ theorem rowCover_of_exact (M : Fin m → Fin n → Bool) (hM : ∀ r, ∃ c, M r
   obtain ⟨k, hk, hr, hck⟩ := (hK r c).1 hc
   exact ⟨k, hk, hr, c, hck⟩
 
-theorem choosing_of_exactCover (M : Fin m → Fin n → Bool) (hM : ∀ r, ∃ c, M r c = true)
-    {K : Finset (Finset (Fin m) × Finset (Fin n))} (hK : IsExactCover M K) :
-    ∃ C : Finset (Fin n), C.card ≤ K.card ∧ IsChoosing M C :=
-  choosing_of_rowCover M (rowCover_of_exact M hM hK)
-
-/-- The cover by distinct-row classes. -/
-def rowClassCover (M : Fin m → Fin n → Bool) : Finset (Finset (Fin m) × Finset (Fin n)) :=
-  (Finset.univ.image M).image
-    (fun v => (Finset.univ.filter (fun r => M r = v), Finset.univ.filter (fun c => v c = true)))
-
-theorem rowClassCover_exact (M : Fin m → Fin n → Bool) : IsExactCover M (rowClassCover M) := by
-  intro r c
-  constructor
-  · intro h
-    refine ⟨(Finset.univ.filter (fun r' => M r' = M r),
-      Finset.univ.filter (fun c => M r c = true)), ?_, ?_, ?_⟩
-    · exact Finset.mem_image.2 ⟨M r, Finset.mem_image_of_mem _ (Finset.mem_univ r), rfl⟩
-    · simp
-    · simpa using h
-  · rintro ⟨k, hk, hr, hc⟩
-    obtain ⟨v, -, rfl⟩ := Finset.mem_image.1 hk
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr hc
-    rw [hr]; exact hc
-
-theorem rowClassCover_card (M : Fin m → Fin n → Bool) : (rowClassCover M).card ≤ rowsNum M :=
-  Finset.card_image_le
+theorem rowClasses_exact (M : Fin m → Fin n → Bool) :
+    IsExactCover M (((Finset.univ.image M).erase fun _ => false).image fun v =>
+      (Finset.univ.filter (M · = v), Finset.univ.filter (v · = true))) := fun r c => by
+  rw [Finset.exists_mem_image]
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, Finset.mem_image]
+  exact ⟨fun h => ⟨M r, ⟨fun h0 => by simp [h0] at h, r, rfl⟩, rfl, h⟩, fun ⟨_, _, hr, h⟩ => hr ▸ h⟩
 
 theorem chooseNum_le_coverNum (M : Fin m → Fin n → Bool) (hM : ∀ r, ∃ c, M r c = true) :
     chooseNum M ≤ coverNum M := by
   obtain ⟨K, hKc, hK⟩ := coverNum_spec M
-  obtain ⟨C, hCc, hC⟩ := choosing_of_exactCover M hM hK
+  obtain ⟨C, hCc, hC⟩ := choosing_of_rowCover M (rowCover_of_exact M hM hK)
   exact (chooseNum_le M hC).trans (hKc ▸ hCc)
 
-theorem coverNum_le_rowsNum (M : Fin m → Fin n → Bool) : coverNum M ≤ rowsNum M :=
-  (coverNum_le M (rowClassCover_exact M)).trans (rowClassCover_card M)
+theorem coverNum_le_nonempty_rows (M : Fin m → Fin n → Bool) :
+    coverNum M ≤ ((Finset.univ.image M).erase fun _ => false).card :=
+  (coverNum_le M (rowClasses_exact M)).trans Finset.card_image_le
 
-theorem chooseNum_le_coverNum_le_rowsNum (M : Fin m → Fin n → Bool)
-    (hM : ∀ r, ∃ c, M r c = true) :
-    chooseNum M ≤ coverNum M ∧ coverNum M ≤ rowsNum M :=
-  ⟨chooseNum_le_coverNum M hM, coverNum_le_rowsNum M⟩
+theorem coverNum_le_rowsNum (M : Fin m → Fin n → Bool) : coverNum M ≤ rowsNum M :=
+  (coverNum_le_nonempty_rows M).trans Finset.card_erase_le
 
 /-! ### The 3×3 pump table at `T = 4` (rows: inlet 9,10,11; columns: outlet 9,10,11) -/
 
@@ -570,9 +531,6 @@ theorem pumpTable4_no_single (A : Finset (Fin 3)) (B : Finset (Fin 3)) :
   simp only [Finset.mem_singleton, exists_eq_left] at h00 h22
   have h02 := (hK 0 2).2 ⟨(A, B), Finset.mem_singleton_self _, h00.1, h22.2⟩
   exact absurd h02 (by decide)
-
-theorem pumpTable4_distinct_rows :
-    ∀ i j : Fin 3, i ≠ j → ∃ c, pumpTable4 i c ≠ pumpTable4 j c := by decide
 
 theorem pumpTable4_chooseNum : chooseNum pumpTable4 = 1 := by
   apply le_antisymm

@@ -14,9 +14,9 @@ attribute values and structural facts.  `merge f` redirects referents along a ma
   They agree on a formula if they agree on the tests of existence, `refIs` and `coref` in it and, when it calls laws,
   in the bodies of the laws (`fsemA_congr`).
 * If `f` keeps profiles, every formula without `refIs`, `coref` and law calls keeps its truth value
-  (`merge_invariant`), and so does the answer to a question built from such formulas (`merge_answer`).
+  (`merge_invariant`).
 * Two bearers with one profile are told apart by co-reference: it fails in one admitted interpretation and holds in
-  the other, and after the merge it holds in both (`coref_separates`, `count_separates`).  On the input `twinInput`
+  the other, and after the merge it holds in both (`coref_separates`).  On the input `twinInput`
   the question of co-reference is open (`coref_open`).
 * An encoding that gives a position and its occupant one token at each occasion identifies the occupants of different
   occasions (`collapse_forces_merge`).
@@ -93,13 +93,6 @@ theorem merge_invariant {A : Atoms} {W : World} {f : Nat → Nat} (hf : ProfileP
   fsemA_congr (profile_merge hf) (fun _ _ => rfl) (fun _ _ h => h.elim) (fun _ _ h => h.elim) L env φ
     (fun _ _ h => h.elim) h
 
-theorem merge_answer {A : Atoms} {I : InputA} {W : World} {f : Nat → Nat}
-    (hf : ProfilePreserving A W f) (hL : I.laws = []) (q : Question)
-    (hp : RefEqFree q.presup) (hb : RefEqFree q.body) :
-    answerOfA A I q (merge f W) = answerOfA A I q W := by
-  unfold answerOfA
-  rw [hL, merge_invariant hf _ _ _ _ hp, merge_invariant hf _ _ _ _ hb]
-
 /-! ## Two separately identified bearers with one profile -/
 
 /-- Description 0 refers to bearer 0 and description 1 to bearer `second`.  Bearers 0 and 1 exist, and every attribute
@@ -127,11 +120,6 @@ theorem coref_separates :
   rintro ⟨b, h0, h1⟩
   simp [twin] at h0 h1
   omega
-
-theorem count_separates :
-    (twin 1).ref 0 ≠ (twin 1).ref 1 ∧ (merge toFirst (twin 1)).ref 0 = (merge toFirst (twin 1)).ref 1 := by
-  refine ⟨by simp [twin], ?_⟩
-  simp [merge, twin, toFirst]
 
 /-- Description 0 has the candidate 0 and description 1 the candidates 0 and 1. -/
 def twinInput : InputA := ⟨2, [[some 0], [some 0, some 1]], [], [], [], []⟩

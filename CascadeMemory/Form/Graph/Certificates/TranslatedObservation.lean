@@ -66,10 +66,6 @@ def TP (f : L → L') (X : Inst → Set L) (o : Inst → O) (𝓖 : Set Inst) : 
 def Expressible (f : L → L') (X : Inst → Set L) (o : Inst → O) (φ : Inst → Prop) : Prop :=
   ∀ G G', f '' X G = f '' X G' → o G = o G' → (φ G ↔ φ G')
 
-theorem Expressible.not {f : L → L'} {X : Inst → Set L} {o : Inst → O} {φ : Inst → Prop}
-    (h : Expressible f X o φ) : Expressible f X o (fun G => ¬ φ G) :=
-  fun G G' h1 h2 => not_congr (h G G' h1 h2)
-
 theorem TP_inter_of_expressible {f : L → L'} {X : Inst → Set L} {o : Inst → O}
     {φ : Inst → Prop} (hφ : Expressible f X o φ) (𝓖 : Set Inst) :
     TP f X o (𝓖 ∩ {G | φ G}) = TP f X o 𝓖 ∩ TP f X o {G | φ G} := by
@@ -82,21 +78,6 @@ theorem TP_accept_eq {f : L → L'} {X : Inst → Set L} {o : Inst → O} {φ : 
     (hφ : Expressible f X o φ) {𝓖 𝓖' : Set Inst} (h : TP f X o 𝓖 = TP f X o 𝓖') :
     TP f X o (𝓖 ∩ {G | φ G}) = TP f X o (𝓖' ∩ {G | φ G}) := by
   rw [TP_inter_of_expressible hφ, TP_inter_of_expressible hφ, h]
-
-/-- Accept a finite sequence of claims, in order. -/
-def acceptAll (𝓖 : Set Inst) (φs : List (Inst → Prop)) : Set Inst :=
-  φs.foldl (fun 𝓗 φ => 𝓗 ∩ {G | φ G}) 𝓖
-
-theorem TP_acceptAll_eq {f : L → L'} {X : Inst → Set L} {o : Inst → O}
-    (φs : List (Inst → Prop)) (hφs : ∀ φ ∈ φs, Expressible f X o φ)
-    {𝓖 𝓖' : Set Inst} (h : TP f X o 𝓖 = TP f X o 𝓖') :
-    TP f X o (acceptAll 𝓖 φs) = TP f X o (acceptAll 𝓖' φs) := by
-  induction φs generalizing 𝓖 𝓖' with
-  | nil => exact h
-  | cons φ φs ih =>
-    simp only [acceptAll, List.foldl_cons]
-    exact ih (fun ψ hψ => hφs ψ (List.mem_cons_of_mem _ hψ))
-      (TP_accept_eq (hφs φ (List.mem_cons_self ..)) h)
 
 theorem expressible_of_singleton_preserves {f : L → L'} {X : Inst → Set L} {o : Inst → O}
     {φ : Inst → Prop}
@@ -173,11 +154,6 @@ theorem separation4 :
       Prod.mk.injEq, true_and]
     decide
 
-theorem claimA_not_expressible : ¬ Expressible merge X4 o4 claimA := by
-  intro h
-  have := (h G1 G4 (by rw [merge_X4, merge_X4]) rfl).mp (by simp [claimA, X4])
-  simp [claimA, X4] at this
-
 end D2
 
 /-! ## Three readings of a first exit
@@ -225,18 +201,18 @@ theorem not_exR_not_imp_not_coarse :
 
 /-! ### Counterexample installations for the negations -/
 
-inductive InstH | H1 | H2 | H3 | H4
+inductive InstH | H1 | H2 | H3
   deriving DecidableEq
 
 open InstH
 
 /-- `H1`: two exits, the other one designated; `H2`: exit `a` only, no designation;
-`H3`: two exits, `a` designated; `H4`: no exit. (`a = true`.) -/
+`H3`: two exits, `a` designated. (`a = true`.) -/
 def XH : InstH → Set Bool
-  | H1 => {true, false} | H2 => {true} | H3 => {true, false} | H4 => ∅
+  | H1 => {true, false} | H2 => {true} | H3 => {true, false}
 
 def dH : InstH → Option Bool
-  | H1 => some false | H2 => none | H3 => some true | H4 => none
+  | H1 => some false | H2 => none | H3 => some true
 
 theorem dH_consistent : DesConsistent XH dH := by
   intro G x h
@@ -264,12 +240,6 @@ theorem desR_not_imp_allR : DesR dH true H3 ∧ ¬ AllR XH true H3 := by
   rintro ⟨_, hs⟩
   have : (false : Bool) ∈ ({true} : Set Bool) := hs (by simp [XH])
   simp at this
-
-theorem empty_all_negations :
-    ¬ ExR XH true H4 ∧ ¬ AllR XH true H4 ∧ ¬ DesR dH true H4 := by
-  refine ⟨by simp [ExR, XH], ?_, by simp [DesR, dH]⟩
-  rintro ⟨⟨x, hx⟩, _⟩
-  simp [XH] at hx
 
 end D3
 

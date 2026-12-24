@@ -1,5 +1,4 @@
 import CascadeMemory.Choice.Describability.Basic
-import CascadeMemory.Choice.Transversal.BoundedAllowance
 import CascadeMemory.Form.Splits.RelativeSplits
 
 open Cascade.Form.Splits.RelativeSplit.Bool3 (fin3_cases)
@@ -17,9 +16,6 @@ included. `ObsDescribable I t Γ F` asks the edges to be breaker sets of nonempt
 * `Examples.DuplicatedCase`: a one-reading example (identify `x` up to merging `2` and `3`; tests "is it 0?",
   "is it 1?", "report x") whose settleable menus `{J | 2 ∈ J}` are describable by breaker sets of
   parts of Γ (the edge `{2,3}`, which resolves) but not by breaker sets of obstructions.
-* `PointVersusUniform`: no menu settles three cases in one reading. This empty family is described by the
-  resolving edge `{0}` (`Transversal.BoundaryWitnesses.gap_depth1_breaker`) but by no obstructions, since the full
-  menu separates the cases and so has no unresolved cell.
 -/
 
 namespace Cascade.Choice.Describability
@@ -42,49 +38,19 @@ def ObsWitnessed (I : Issue X) (t : ι → X → O) (Γ : Set X) (M : Set ι) : 
 
 variable {I : Issue X} {t : ι → X → O} {Γ : Set X} {F : Set (Set ι)}
 
+theorem obsWitnessed_iff (hI : IsLowerSet I) {M : Set ι} :
+    (∃ S ∈ {S | S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I}, ∀ i, Breaks t i S ↔ i ∉ M) ↔ ObsWitnessed I t Γ M :=
+  ⟨fun ⟨_, ⟨h1, h2, h3⟩, h⟩ => let ⟨x, hx, hs, h'⟩ := exists_cell_of_breaks_iff h1 h2 h
+    ⟨x, hx, fun hc => h3 (hI hs hc), h'⟩,
+  fun ⟨x, hx, h1, h⟩ => ⟨_, ⟨jointCell_subset x, ⟨x, mem_jointCell_self hx⟩, h1⟩, h⟩⟩
+
 theorem obsWitnessed_of_obsDescribable (hI : IsLowerSet I) (hD : ObsDescribable I t Γ F)
-    {M : Set ι} (hM : Maximal (· ∉ F) M) : ObsWitnessed I t Γ M := by
-  obtain ⟨E, hEΓ, hE⟩ := hD
-  have hMF : M ∉ F := hM.1
-  rw [hE] at hMF
-  push_neg at hMF
-  obtain ⟨S, hSE, hS⟩ := hMF
-  obtain ⟨hSΓ, ⟨x, hx⟩, hSI⟩ := hEΓ S hSE
-  have hins : Inseparable t M S := inseparable_iff_not_breaks.2 fun i hi hb => hS i hi hb
-  have hsub := subset_jointCell_of_inseparable hSΓ hx hins
-  refine ⟨x, hSΓ hx, fun hc => hSI (hI hsub hc), fun i => ⟨fun hb hi => ?_, fun hi => ?_⟩⟩
-  · exact inseparable_iff_not_breaks.1 (jointCell_inseparable x) i hi hb
-  · have hins' : insert i M ∈ F := by
-      by_contra hno
-      exact hi (hM.2 hno (Set.subset_insert i M) (Set.mem_insert i M))
-    obtain ⟨j, hj, hb⟩ := (hE _).1 hins' S hSE
-    rcases hj with rfl | hj
-    · exact hb.mono hsub
-    · exact absurd hb (hS j hj)
+    {M : Set ι} (hM : Maximal (· ∉ F) M) : ObsWitnessed I t Γ M :=
+  (obsWitnessed_iff hI).1 (DescribableIn.exists_breaks_iff (C := {S | S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I}) hD hM)
 
 theorem obsDescribable_iff [Finite ι] (hI : IsLowerSet I) (hF : IsUpperSet F) :
-    ObsDescribable I t Γ F ↔ ∀ M, Maximal (· ∉ F) M → ObsWitnessed I t Γ M := by
-  refine ⟨fun hD _ hM => obsWitnessed_of_obsDescribable hI hD hM, fun hW => ?_⟩
-  refine ⟨{S | S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I ∧ {i | ¬ Breaks t i S} ∉ F},
-    fun S hS => ⟨hS.1, hS.2.1, hS.2.2.1⟩, fun J => ⟨?_, ?_⟩⟩
-  · rintro hJ S ⟨-, -, -, hS⟩
-    by_contra hc
-    push_neg at hc
-    exact hS (hF (fun i hi => hc i hi) hJ)
-  · intro h
-    by_contra hJ
-    obtain ⟨M, hJM, hM⟩ := Finite.exists_le_maximal (p := (· ∉ F)) hJ
-    obtain ⟨x, hx, hxI, hS⟩ := hW M hM
-    have hSE : jointCell t M Γ x ∈
-        {S | S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I ∧ {i | ¬ Breaks t i S} ∉ F} := by
-      refine ⟨jointCell_subset x, ⟨x, mem_jointCell_self hx⟩, hxI, ?_⟩
-      have : {i | ¬ Breaks t i (jointCell t M Γ x)} = M := by
-        ext i
-        simp only [Set.mem_setOf_eq, hS, not_not]
-      rw [this]
-      exact hM.1
-    obtain ⟨i, hi, hb⟩ := h _ hSE
-    exact (hS i).1 hb (hJM hi)
+    ObsDescribable I t Γ F ↔ ∀ M, Maximal (· ∉ F) M → ObsWitnessed I t Γ M :=
+  (describableIn_iff (C := {S | S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I}) hF).trans (forall₂_congr fun _ _ => obsWitnessed_iff hI)
 
 theorem describable_of_obsDescribable (h : ObsDescribable I t Γ F) : Describable t Γ F :=
   let ⟨E, hE, hF⟩ := h
@@ -171,19 +137,5 @@ theorem not_obsDescribable :
     · by_contra hne; exact hS 1 (by simp) ⟨x, hx, z, hz, hne⟩
 
 end Examples.DuplicatedCase
-
-namespace Examples.PointVersusUniform
-
-open Settling.Examples.PointVersusUniform (R t)
-
-theorem not_obsDescribable :
-    ¬ ObsDescribable (mentionSome R) t Set.univ {J : Set (Fin 3) | Settling.Settleable R t J 1 Set.univ} := by
-  intro h
-  obtain ⟨x, -, hx, -⟩ := obsWitnessed_of_obsDescribable
-    (Cascade.Inquiry.Issues.MentionSome.mentionSome_down R) h (M := Set.univ)
-    ⟨BoundaryWitnesses.gap_not_depth1 _, fun _ _ _ => Set.subset_univ _⟩
-  exact hx ⟨x, fun y hy => by simpa [t, R] using hy.2 x trivial⟩
-
-end Examples.PointVersusUniform
 
 end Cascade.Choice.Describability

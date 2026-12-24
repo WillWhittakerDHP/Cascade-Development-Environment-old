@@ -1,7 +1,7 @@
 import Cascade.Sufficiency
 import Cascade.Observation
 import CascadeMemory.Answer.Readings.Pooling
-import CascadeMemory.Withdrawal.Records.Correction
+import CascadeMemory.Family.Expansion.ConsequentialRefinement
 
 open Cascade.Sufficiency.PointDetermination (ext)
 open Cascade.Family.Expansion.Refinement (resolves_pair_iff_kernel)

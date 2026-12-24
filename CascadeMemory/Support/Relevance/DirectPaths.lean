@@ -1,6 +1,5 @@
 import CascadeMemory.Support.Relevance.DeterminingSets
 import CascadeMemory.Support.Relevance.GraftMixing
-import CascadeMemory.Support.Relevance.WithoutGraftClosure
 import CascadeMemory.DescriptionCount.Intervals.FlipConnectedSets
 
 /-!
@@ -10,7 +9,9 @@ If any two members of a family are joined inside it by steps that each change on
 members differ, then the single flips of every question determine it. They lie in every determining set
 (`flip_mem_of_determines`), and over finitely many coordinates they are the relevant coordinates. A graft-closed
 family over finitely many coordinates is of this kind, and `{00, 01, 11}` is too without being graft-closed
-(`Limits.not_graftClosed`). For Boolean vectors both this and flip-connection by any path give gap-free counts
+(`Limits.directlyJoined`, `Limits.not_graftClosed`). With the first bit as the question its only flip is the first
+coordinate (`Limits.flip0`, `Limits.not_flip1`). For Boolean vectors both this and flip-connection by any path give
+gap-free counts
 (`count_image_ordConnected_of_flipConnected`), but flip-connection alone does not make the relevant coordinates flips
 (`Limits.path_relevant_not_flip`).
 -/
@@ -68,6 +69,23 @@ theorem DirectlyJoined.flipConnected {D : Set (ι → Bool)} (hD : DirectlyJoine
     (fun _ _ ⟨hu, hv, i, _, h⟩ => ⟨hu, hv, i, h⟩) _ _ (hD x hx y hy)
 
 namespace Limits
+open Examples.CorrelatedFamily (ff)
+
+/-- The family `{00, 01, 11}`. -/
+def DD : Set (Fin 2 → Bool) := {x | x 0 = true → x 1 = true}
+
+theorem not_graftClosed : ¬ GraftClosed DD := by
+  intro h
+  have := h ![false, false] (by simp [DD]) ![true, true] (by simp [DD]) 0
+  simp [DD, Function.update] at this
+
+theorem flip0 : Flip DD ff 0 :=
+  ⟨![false, true], by simp [DD], ![true, true], by simp [DD],
+    fun j hj => by fin_cases j <;> simp_all, by decide⟩
+
+theorem not_flip1 : ¬ Flip DD ff 1 := by
+  rintro ⟨x, -, y, -, hag, hne⟩
+  exact hne (hag 0 (by decide))
 
 theorem directlyJoined : DirectlyJoined DD := by
   have h : ∀ x y : Fin 2 → Bool, (x 0 = true → x 1 = true) → (y 0 = true → y 1 = true) →

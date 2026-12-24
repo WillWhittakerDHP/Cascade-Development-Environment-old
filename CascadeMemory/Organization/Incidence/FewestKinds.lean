@@ -1,5 +1,4 @@
 import CascadeMemory.Organization.Incidence.ExistentialSignatures
-import Mathlib.Order.Setoid.Basic
 
 /-!
 # The fewest kinds realizing a signature
@@ -44,10 +43,5 @@ theorem realizes_all_positive_iff (hF : F ≠ []) : Realizes ev F K true (fun _ 
   obtain ⟨i, hi⟩ := List.exists_mem_of_ne_nil F hF
   simp only [Realizes, iff_true, true_iff]
   exact and_congr_right fun _ => ⟨fun h => h.2, fun h => ⟨let ⟨_, ht, _⟩ := h i hi; List.ne_nil_of_mem ht, h⟩⟩
-
-theorem determines_tests_iff_ker_le {X : Type*} (V : List κ → X) :
-    (∀ i ∈ F, ∀ T T', V T = V T' → hsig ev T i = hsig ev T' i) ↔
-      Setoid.ker V ≤ Setoid.ker fun T (i : {i // i ∈ F}) => hsig ev T i :=
-  ⟨fun h T T' e => funext fun i => h i i.2 T T' e, fun h i hi _ _ e => congrFun (h e) ⟨i, hi⟩⟩
 
 end Cascade.Organization.Incidence.ExistentialSignatures

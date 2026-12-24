@@ -56,7 +56,6 @@ theorem settleableOn_of_recurs {W m : ℕ} (hT : ∀ d, (T d).Nonempty) (hU : �
     exact hk.imp' _ fun _ => id
 
 theorem settleable_of_settleableOn (hT : ∀ d, T d ⊆ U) : SettleableOn R t T n Γ → Settleable R t U n Γ :=
-  fun ⟨σ, hw, hs⟩ => ⟨σ, hw.within (S := {T : ℕ → Set ι | ∀ d, T d ⊆ U}) (fun _ h => h 0)
-    (fun _ h _ _ d => h (d + 1)) hT, hs⟩
+  settleable_of_settleableFrom_of_closed (S := {T | ∀ d, T d ⊆ U}) (fun _ h => h 0) (fun _ h _ _ d => h (d + 1)) hT
 
 end Cascade.Settling.Remedies

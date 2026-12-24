@@ -1,6 +1,7 @@
 import Cascade.Answer.Field
 import Cascade.Observation
 import Cascade.Reference.Supplier
+import CascadeMemory.Reference.Identity.JointReference
 
 /-!
 # Referents outside the list
@@ -41,14 +42,9 @@ variable {A : Atoms} {I : InputA}
 
 theorem ref_field (hc : I.constraints = []) (hr : I.reports = []) (hne : ∀ d, I.candOf d ≠ []) (d : ℕ) :
     Field {W | AdmissibleA A I W} (·.ref d) = {o | o ∈ I.candOf d} := by
-  ext o
-  refine ⟨fun ⟨W, hW, h⟩ => h ▸ hW.dom d, fun ho => ?_⟩
-  choose r hr' using fun e => List.exists_mem_of_ne_nil _ (hne e)
-  refine ⟨⟨Function.update r d o, fun _ => true, fun _ _ => true⟩,
-    ⟨fun e => ?_, fun _ _ _ _ => rfl, by simp [hc], by simp [hr]⟩, by simp⟩
-  by_cases h : e = d
-  · subst h; simpa using ho
-  · simpa [h] using hr' e
+  rw [show (fun W : World => W.ref d) = Function.eval d ∘ World.ref from rfl, Field.comp]
+  exact (congrArg _ (JointReference.field_ref hc hr)).trans
+    (Set.eval_image_univ_pi (Set.univ_pi_nonempty_iff.2 fun e => List.exists_mem_of_ne_nil _ (hne e)))
 
 theorem denotes_possible (hc : I.constraints = []) (hr : I.reports = []) (hne : ∀ d, I.candOf d ≠ []) (d : ℕ) :
     (PossibleAnsA A I ⟨.tt, .denotes (.d d)⟩ .yes ↔ ∃ b, some b ∈ I.candOf d) ∧

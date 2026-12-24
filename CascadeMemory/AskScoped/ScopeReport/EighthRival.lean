@@ -6,8 +6,7 @@ import CascadeMemory.AskScoped.ScopeReport.Collisions
 
 The sets `K ⊆ {0,1,2}` of kept premises are coded by bit masks `m < 8`, with premise `j` kept iff `m.testBit j`, as in
 `yesOn`.  An upward-closed family that omits `∅` and contains the three pairs is given by the set of single premises
-that suffice, coded by `s < 8`: it is `inR8 s`, and there are no others (`r8_eq`, where `n < 256` codes the family of
-the masks `m` with `n.testBit m`).
+that suffice, coded by `s < 8`: it is `inR8 s`.  There are no others (`bijOn_yesFamily` in `SufficientFamilies`).
 
 The question `witness s` has the tables, target and constant sorts of `one`; its premise `j` is `atom 0` when
 `s.testBit j`, and `atom 0 ∨ atom (j+1)` otherwise.  So `witness 7` is `one` and `witness 0` is `two`.  All eight
@@ -33,12 +32,6 @@ def inR8 (s m : Nat) : Bool :=
   | 4 => s.testBit 2
   | _ => true
 
-theorem r8_eq : ∀ n < 256,
-    ((∀ m < 8, ∀ m' < 8, m &&& m' = m → n.testBit m = true → n.testBit m' = true) ∧
-      n.testBit 0 = false ∧ n.testBit 3 = true ∧ n.testBit 5 = true ∧ n.testBit 6 = true) ↔
-      ∃ s < 8, ∀ m < 8, n.testBit m = inR8 s m := by
-  decide
-
 theorem inR8_extremes :
     (∀ m < 8, inR8 7 m = decide (m ≠ 0)) ∧
     (∀ m < 8, inR8 0 m = decide (2 ≤ (m.testBit 0).toNat + (m.testBit 1).toNat
@@ -62,16 +55,6 @@ theorem witness_report : ∀ s < 8,
   decide
 
 theorem witness_family : ∀ s < 8, ∀ m < 8, yesOn (witness s) m = inR8 s m := by
-  decide
-
-/-- A mixed witness spelled out: only the first singleton suffices. -/
-def onlyFirst : RelationalAsk := mk [atom 0, .or (atom 0) (atom 2), .or (atom 0) (atom 3)]
-
-theorem onlyFirst_eq : onlyFirst = witness 1 := rfl
-
-theorem onlyFirst_profile :
-    askRelationalScoped onlyFirst allAdded = askRelationalScoped two allAdded ∧
-    (List.range 8).map (yesOn onlyFirst) = [false, true, false, true, false, true, true, true] := by
   decide
 
 end Cascade.AskScoped.ScopeReport.Collisions

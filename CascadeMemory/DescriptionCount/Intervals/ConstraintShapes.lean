@@ -1,4 +1,4 @@
-import CascadeMemory.DescriptionCount.Intervals.GraftClosure
+import CascadeMemory.DescriptionCount.Intervals.FlipConnectedSets
 
 /-!
 # Constraint shapes that keep a set of vectors flip-connected

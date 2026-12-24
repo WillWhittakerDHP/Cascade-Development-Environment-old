@@ -19,7 +19,8 @@ import CascadeMemory.Support.Relevance.GraftMixing
   flip-connected.
 * Flip-connectedness is not necessary: `converse_witness` (`{01, 10}` has count image `{1}` and is not flip-connected);
   there is no such set in dimension 1 (`fin_one_flipConnected`).  For `{00, 11}` the count image is not gap-free
-  (`coupled_shape_not_interval`).
+  (`coupled_shape_not_interval`).  A flip-connected set of vectors of one weight has at most one member
+  (`subsingleton_of_flipConnected_of_wt_const`).
 -/
 
 namespace Cascade.DescriptionCount.Intervals
@@ -218,5 +219,42 @@ theorem coupled_shape_not_interval :
   obtain ⟨v, hv, e⟩ := h.out h0 h2 (show (1 : ℕ) ∈ Set.Icc 0 2 from ⟨by norm_num, by norm_num⟩)
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
   rcases hv with rfl | rfl <;> revert e <;> decide
+
+/-! ## Sets of one weight -/
+
+section OneWeight
+variable {α : Type*} [DecidableEq α] [Fintype α]
+
+theorem wt_split (v : α → Bool) (i : α) :
+    wt v = (if v i = true then 1 else 0) + ∑ j ∈ Finset.univ.erase i, (if v j = true then 1 else 0) := by
+  unfold wt
+  rw [Finset.card_filter]
+  exact (Finset.add_sum_erase _ (fun j => if v j = true then 1 else 0) (Finset.mem_univ i)).symm
+
+theorem eq_of_agree_off_of_wt_eq {v w : α → Bool} (i : α) (h : ∀ j, j ≠ i → v j = w j)
+    (hw : wt v = wt w) : v = w := by
+  have hrest : ∑ j ∈ Finset.univ.erase i, (if v j = true then 1 else 0) =
+      ∑ j ∈ Finset.univ.erase i, (if w j = true then 1 else 0) :=
+    Finset.sum_congr rfl fun j hj => by rw [h j (Finset.ne_of_mem_erase hj)]
+  rw [wt_split v i, wt_split w i, hrest] at hw
+  have hi : (if v i = true then 1 else 0) = (if w i = true then 1 else 0) := by omega
+  funext j
+  by_cases hj : j = i
+  · subst hj
+    revert hi; cases v j <;> cases w j <;> simp
+  · exact h j hj
+
+theorem subsingleton_of_flipConnected_of_wt_const (S : Set (α → Bool)) (k : ℕ)
+    (hk : ∀ v ∈ S, wt v = k) (hS : FlipConnected S) : ∀ v ∈ S, ∀ w ∈ S, v = w := by
+  intro v hv w hw
+  have h := hS v hv w hw
+  clear hw
+  induction h with
+  | refl => rfl
+  | tail _ hbc ih =>
+    obtain ⟨hb, hc, i, hi⟩ := hbc
+    exact ih.trans (eq_of_agree_off_of_wt_eq i hi ((hk _ hb).trans (hk _ hc).symm))
+
+end OneWeight
 
 end Cascade.DescriptionCount.Intervals

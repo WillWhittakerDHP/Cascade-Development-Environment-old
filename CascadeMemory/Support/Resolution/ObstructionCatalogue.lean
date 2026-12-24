@@ -133,9 +133,6 @@ theorem obsExcludes_iff_meets_viol {C S : Set P} (hS : S ⊆ C) :
 
 /-! ### Response by response -/
 
-theorem resolves_iff_exists_warrants (S : Set P) :
-    fam base prem S ∈ mentionSome R ↔ ∃ a, Warrants R base prem a S := Iff.rfl
-
 theorem warrants_iff_hits {C S : Set P} (hS : S ⊆ C) (a : A) :
     Warrants R base prem a S ↔
       ∀ m ∈ base, ¬ R m a → (S ∩ Transversals.viol prem C m).Nonempty := by
@@ -160,12 +157,6 @@ theorem obstruction_has_counterexample {O : Set M} (hO : IsObstruction (mentionS
   by_contra hn
   push_neg at hn
   exact hO.1 ⟨a, hn⟩
-
-theorem viol_counterexample_subset {O : Set M} (hO : IsObstruction (mentionSome R) O) (a : A)
-    (C : Set P) :
-    ∃ m ∈ O, ¬ R m a ∧ Transversals.viol prem C m ⊆ ⋃ m ∈ O, Transversals.viol prem C m := by
-  obtain ⟨m, hm, hma⟩ := obstruction_has_counterexample R hO a
-  exact ⟨m, hm, hma, Set.subset_biUnion_of_mem hm⟩
 
 end General
 

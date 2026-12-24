@@ -2,10 +2,9 @@ import CascadeMemory.Inquiry.WarrantedDates.Warranted
 import CascadeMemory.Inquiry.WarrantedDates.Examples.MoistureIndex
 
 /-!
-# The moisture ledger: single courses, unobserved exposure, and what each reading resolves
+# The moisture ledger: unobserved exposure, and what each reading resolves
 
-One fully known course can lose and regain acceptability (`single_course_alternates`).  With the initial value and
-the drying amount known and the exposure not, the value is determined at every date but `1`
+With the initial value and the drying amount known and the exposure not, the value is determined at every date but `1`
 (`value_determined_iff_ne_one`).  For the question whether the values stayed acceptable through date `2`, over the
 histories the report allows, the exposure bit and the date-1 reading resolve every history and the exact date-2 reading
 none (`through2_resolvedBy`).  With `d` known to be
@@ -18,9 +17,6 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.WarrantedDates.Examples.MoistureIndex
 
 open Cascade.Inquiry.WarrantedDates
-
-theorem single_course_alternates :
-    (List.range 5).filter (fun t => decide (course 0 1 1 t ≤ 1)) = [0, 2, 3, 4] := by decide
 
 theorem value_determined_iff_ne_one (x d t : ℕ) :
     (∀ e ∈ ({0, 1} : Set ℕ), ∀ e' ∈ ({0, 1} : Set ℕ), course x e d t = course x e' d t) ↔
@@ -88,7 +84,5 @@ theorem drying_reading_resolves_only_grounds (e : ℕ) :
       have hq1 := hq.1
       rw [hQ, hQ]
       omega
-
-theorem needR_d2 : W true [2] = [0, 2, 3, 4] ∧ W false [2] = [3, 4] ∧ needR [2] = [0, 2] := by decide
 
 end Cascade.Inquiry.WarrantedDates.Examples.MoistureIndex

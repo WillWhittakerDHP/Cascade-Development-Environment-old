@@ -12,9 +12,6 @@ member of `𝒮'` is a union of cells of the partition of `T` by membership in t
 (`sat_of_mem_unionClosure`), and strictly so (`functional_needs_less`).  Total left sides always agree on `univ`
 (`total_univ_free`); their criterion is in `Withdrawal/Partners/TotalSides.lean`.
 
-Among functional sides, equivalence for one partner class can survive embedding although the criterion of
-`sufficient_after_embedding_iff` fails (`functional_embedding_survives`).
-
 `Saturated` differs from the saturation of an interface triple (`Cascade.Relational.RightSat`,
 `Cascade.Relational.LeftSat`), which asks that a relation be closed under equality of interface values.
 -/
@@ -74,39 +71,6 @@ theorem functional_needs_less :
       rintro u S rfl
       simp [FutureTests.Calculus.Hit]) () {false} rfl
     simp [FutureTests.Calculus.Hit] at this
-
-/-- The partner isolating `t = true`; its tests are `{true}` and `∅`. -/
-def Rt : Bool → Bool → Prop := fun t v => t = true ∧ v = true
-
-theorem functional_embedding_survives :
-    (∀ f f' : Unit → Bool, ProfileEq (Tests {Rt}) (graph f) (graph f') →
-        PEquiv {R0} (Relation.Comp (graph f) (fun t t' : Bool => t = t'))
-          (Relation.Comp (graph f') (fun t t' : Bool => t = t'))) ∧
-      ¬ (∀ S' ∈ Tests ({R0} : Set (Bool → Bool → Prop)),
-          Pre (fun t t' : Bool => t = t') S' ∈ UnionClosure (Tests {Rt})) := by
-  constructor
-  · intro f f' hp
-    rw [pequiv_embed_iff, pequiv_iff_profileEq]
-    intro u S hS
-    have ht := (hits_graph f u _).symm.trans
-      ((hp u {t | Rt t true} ⟨Rt, rfl, true, rfl⟩).trans (hits_graph f' u _))
-    refine (hits_graph f u S).trans (Iff.trans ?_ (hits_graph f' u S).symm)
-    simp only [Rt, mem_setOf_eq, and_true] at ht
-    obtain ⟨_, ⟨R', hR', rfl⟩, v, rfl⟩ := hS
-    rw [mem_singleton_iff] at hR'
-    subst hR'
-    simp only [mem_setOf_eq, Relation.Comp, R0]
-    cases hf : f u <;> cases hf' : f' u <;> simp_all
-  · intro h
-    have hm := h {t | R0 t true} ⟨R0, rfl, true, rfl⟩
-    rw [pre_eq] at hm
-    obtain ⟨F, hF, hU⟩ := hm
-    have : false ∈ ⋃₀ F := hU ▸ (show R0 false true from ⟨rfl, rfl⟩)
-    obtain ⟨A, hA, hfA⟩ := this
-    obtain ⟨R, hR, v, rfl⟩ := hF hA
-    rw [mem_singleton_iff] at hR
-    subst hR
-    simp [Rt] at hfA
 
 theorem total_univ_free (𝒮 : Set (Set T)) (L L' : U → T → Prop)
     (hL : ∀ u, ∃ t, L u t) (hL' : ∀ u, ∃ t, L' u t) (hp : ProfileEq 𝒮 L L') :

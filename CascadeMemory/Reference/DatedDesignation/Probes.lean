@@ -4,17 +4,14 @@ import CascadeMemory.Organization.Occupancy.DatedResolution
 # Dated designation over admitted histories
 
 * For designations constant over worlds one fixed separating evaluation determines the designatum
-  (`Designation.ContentPreservation.fixed_evaluation`); for designations that vary with the world it does not
+  (`Designation.ContentPreservation.separates_iff`); for designations that vary with the world it does not
   (`fixedEval_not_lift`), so `core_separation` needs its quantifier over all world-indexed evaluations.
 * With two installs into one role, correcting the date of the first from 3 to 7, past the second at 6, falsifies
-  constituent-resolved records at dates 3 and 7 but not at 6 (`twoInstalls_correction_not_interval`).  The falsified
-  dates below 10 are 3, 4, 5, 7, 8 and 9 (`falsified_dates`).
+  constituent-resolved records at dates 3 and 7 but not at 6 (`twoInstalls_correction_not_interval`).
 * A designation that runs through an interpretation in force at each time (`meaningHist`) is an occupancy history in
   the sense of `Organization.Occupancy.DatedResolution`.  Changes of meaning after `t₀` leave as-made content up to
   `t₀` unchanged (`meaning_later_change`), and a correction preserves every content dated `t₀` exactly when the
-  designatum at `t₀` is the recorded one in every world then admitted (`meaning_correction_iff`).  In
-  `Examples.MeaningHistory.frozen_vs_reread` the meaning changes at time 1: content dated 0 is unchanged and content
-  dated 1 changes.
+  designatum at `t₀` is the recorded one in every world then admitted (`meaning_correction_iff`).
 -/
 
 set_option autoImplicit false
@@ -65,11 +62,6 @@ theorem twoInstalls_correction_not_interval (v : Bool) :
   rw [survives_iff, survives_iff, survives_iff]
   decide
 
-theorem falsified_dates :
-    (List.range 10).filter (fun t => insHist corrected t () ≠ insHist recorded t ()) =
-      [3, 4, 5, 7, 8, 9] := by
-  decide
-
 /-! ## Meaning as history -/
 
 section Meaning
@@ -98,28 +90,5 @@ theorem meaning_correction_iff [Nontrivial V] (A' : Set W) (μ : W → T → I)
   constituent_preserves_iff A' _ r t₀ k v
 
 end Meaning
-
-namespace Examples.MeaningHistory
-
-/-- The interpretation `i` designates `i`, whatever the occupancy. -/
-def den : Bool → (Unit → Bool) → Unit → Bool := fun i _ _ => i
-def μOld : Unit → ℕ → Bool := fun _ _ => false
-def μNew : Unit → ℕ → Bool := fun _ t => decide (1 ≤ t)
-
-theorem frozen_vs_reread :
-    asMade (meaningHist μOld Examples.Witnesses.hOld den) Examples.Witnesses.cId () 0 false =
-        asMade (meaningHist μNew Examples.Witnesses.hOld den) Examples.Witnesses.cId () 0 false ∧
-      asMade (meaningHist μOld Examples.Witnesses.hOld den) Examples.Witnesses.cId () 1 false () ∧
-      ¬ asMade (meaningHist μNew Examples.Witnesses.hOld den) Examples.Witnesses.cId () 1 false () := by
-  refine ⟨?_, rfl, by simp [asMade, meaningHist, μNew, den, Examples.Witnesses.cId]⟩
-  refine meaning_later_change μOld μNew Examples.Witnesses.hOld Examples.Witnesses.hOld den
-    Examples.Witnesses.cId Examples.Witnesses.cId 0 ?_ (fun _ _ _ => rfl)
-    (fun _ _ _ => rfl) 0 le_rfl () false
-  intro w t ht
-  have : t = 0 := Nat.le_zero.mp ht
-  subst this
-  rfl
-
-end Examples.MeaningHistory
 
 end Cascade.Reference.DatedDesignation

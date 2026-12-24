@@ -40,11 +40,6 @@ def Adequate (Γ W : Set (∀ i, X i)) (circ : (∀ i, X i) → Cir) (Owed : Set
 
 def HullClosed (Γ S : Set (∀ i, X i)) : Prop := S ⊆ Γ ∧ Γ ∩ H u S ⊆ S
 
-theorem hull_mono {S T : Set (∀ i, X i)} (h : S ⊆ T) : H u S ⊆ H u T := by
-  intro x hx j
-  obtain ⟨d, hd, hxd⟩ := hx j
-  exact ⟨d, h hd, hxd⟩
-
 theorem mem_iInter_of_agree {D : J → Set (∀ i, X i)} (hD : WindowLocal u D) {x : ∀ i, X i}
     (hx : ∀ j, ∃ c ∈ ⋂ j, D j, AgreeOn (u j) x c) : x ∈ ⋂ j, D j :=
   Set.mem_iInter.2 fun j => by

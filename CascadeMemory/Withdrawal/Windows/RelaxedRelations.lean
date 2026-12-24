@@ -5,7 +5,8 @@ import Mathlib.Data.Set.Finite.Lattice
 # What a withdrawn node is relaxed to
 
 A list of relations that covers every schema exists iff there are finitely many values or no coordinates
-(`exists_covers_iff`).
+(`exists_covers_iff`).  For a tree of one node, withdrawn, some relation in its place gives `J D T` iff there are
+finitely many values or its schema is empty (`exists_fullJoin_relax_one_iff`).
 
 On a carrier `Γ` a withdrawn node can be given the restrictions of the members of `Γ` instead of all tuples.  The full
 join then contains `Γ ∩ J D T`, and equals it iff `Γ` contains every member of `J D T` that agrees on each withdrawn
@@ -62,14 +63,32 @@ theorem carrier_not_exact :
   subst ht
   rcases hd with rfl | rfl <;> simp_all
 
+theorem exists_fullJoin_relax_one_iff (S : List K) (R : List (K → V)) :
+    (∃ full : List K → List (K → V),
+      (relax full (fun _ => true) ⟨S, R, .nil⟩).FullJoin = Relaxation.J (fun _ => true) ⟨S, R, .nil⟩) ↔
+        Finite V ∨ S = [] := by
+  classical
+  simp only [fullJoin_relax_one_iff]
+  constructor
+  · rintro ⟨full, h⟩
+    refine or_iff_not_imp_right.2 fun hS => ?_
+    obtain ⟨k, hk⟩ := List.exists_mem_of_ne_nil S hS
+    refine Set.finite_univ_iff.1 (((full S).finite_toSet.image (· k)).subset fun v _ => ?_)
+    obtain ⟨t, ht, e⟩ := h fun _ => v
+    exact ⟨t, ht, e k hk⟩
+  · obtain _ | ⟨⟨d⟩⟩ := isEmpty_or_nonempty (K → V)
+    · exact fun _ => ⟨fun _ => [], fun u => isEmptyElim u⟩
+    rintro (_ | rfl)
+    · have := Fintype.ofFinite V
+      exact ⟨_, covers_allTuples Finset.univ.toList (by simp) d S⟩
+    · exact ⟨fun _ => [d], fun _ => ⟨d, by simp⟩⟩
+
 theorem exists_covers_iff : (∃ full : List K → List (K → V), Covers full) ↔ Finite V ∨ IsEmpty K := by
   classical
   constructor
   · rintro ⟨full, h⟩
     refine (isEmpty_or_nonempty K).symm.imp_left fun ⟨k⟩ => ?_
-    refine Set.finite_univ_iff.1 (((full [k]).finite_toSet.image (· k)).subset fun v _ => ?_)
-    obtain ⟨t, ht, e⟩ := h [k] fun _ => v
-    exact ⟨t, ht, e k (by simp)⟩
+    exact ((exists_fullJoin_relax_one_iff [k] []).1 ⟨full, fullJoin_relax full h _ _⟩).resolve_right (by simp)
   · rintro (_ | _)
     · have := Fintype.ofFinite V
       obtain _ | ⟨⟨d⟩⟩ := isEmpty_or_nonempty (K → V)

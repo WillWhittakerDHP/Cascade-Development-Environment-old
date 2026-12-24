@@ -3,15 +3,13 @@ import CascadeMemory.Observation.Retention.DeclaredQuestions
 /-!
 # What sufficiency for separate repertoires leaves open
 
-In the five-state example of `Examples.MixedOperationClasses` the summary `κ` fails already for the words over `false`,
-and the operation `false` does not act through the present report (`summary_not_false_only`).  The summary `lam`
-suffices for either pure repertoire, not for the mixture, and does not determine its own value after `true`
-(`lam_separate_not_joint`).
+With two classes of operation on five states, the summary `lam` suffices for either pure repertoire, not for the
+mixture, and does not determine its own value after `true` (`MixedOperationClasses.lam_separate_not_joint`).
 
 Separate sufficiency fails to be joint also when the two repertoires commute and act on different coordinates of a
-product (`Examples.ProductCarrier.separate_not_joint`).  Exchange of two operations up to the future for a
+product (`ProductCarrier.separate_not_joint`).  Exchange of two operations up to the future for a
 repertoire can be lost when the repertoire grows, even by an operation that commutes with them
-(`Examples.NewReport.exchange_not_preserved`).
+(`NewReport.exchange_not_preserved`).
 -/
 
 set_option autoImplicit false
@@ -23,13 +21,12 @@ open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut)
 
 namespace MixedOperationClasses
 
-theorem summary_not_false_only :
-    κ 2 = κ 3 ∧ obs 2 = obs 3 ∧ obs (act 2 false) ≠ obs (act 3 false) ∧
-      ¬ ∃ r : Fin 3 → List Bool → Bool, ∀ s w, (∀ o ∈ w, o ∈ ({false} : Set Bool)) →
-        obs (runOps act s w) = r (κ s) w := by
-  refine ⟨rfl, rfl, by decide, ?_⟩
-  rw [summary_suffices_iff]
-  exact fun h => absurd (h 2 3 rfl [false] (by simp)) (by decide)
+/-- Two classes of operation, `true` and `false`, on one carrier. -/
+def act : Fin 5 → Bool → Fin 5
+  | 0, true => 2 | 1, true => 3 | 2, true => 2 | 3, true => 3 | 4, true => 4
+  | 0, false => 0 | 1, false => 1 | 2, false => 4 | 3, false => 3 | 4, false => 4
+
+def obs : Fin 5 → Bool := fun s => decide (s = 4)
 
 /-- The summary that keeps the states `2` and `4` and merges the others. -/
 def lam : Fin 5 → Fin 3 := ![0, 0, 1, 0, 2]
@@ -41,7 +38,7 @@ theorem lam_separate_not_joint :
         obs (runOps act s w) = r (lam s) w) ∧
       lam 0 = lam 1 ∧ lam (act 0 true) ≠ lam (act 1 true) := by
   simp only [summary_suffices_iff]
-  refine ⟨?_, fun h => not_fut_ab (h 0 1 rfl), rfl, by decide⟩
+  refine ⟨?_, fun h => absurd (h 0 1 rfl [true, false] (by simp)) (by decide), rfl, by decide⟩
   rintro (_ | _) s s' h
   · refine le_fut (fun s s' => lam s = lam s') (by decide) ?_ h
     rintro s s' o rfl; revert s s'; decide

@@ -7,17 +7,17 @@ A family of organizations is disclosed under several distinctions: candidates ar
 membership tables, and a kind names the distinction under which a group is disclosed (floor, plumbing, room, assembly).
 Automorphisms may relabel candidates and groups and hold the kinds fixed; a reading is label-free when they preserve it.
 Co-participation under a kind, or under some kind in a set, is label-free (`labelFree_coIn`, `labelFree_coInSome`).
-An automorphism of the whole family that fixes `a` and sends `b` to `c` rules out the row `a ~ b`, `b ~ c`, `¬ a ~ c`
+A label-free reading holds of `a, b` iff it holds of their images under an automorphism (`LabelFree.iff_of_auto`).  So
+an automorphism of the whole family that fixes `a` and sends `b` to `c` rules out the row `a ~ b`, `b ~ c`, `¬ a ~ c`
 for every label-free reading (`no_row_of_auto`).
 
-* Example 1: with only the floor organization no label-free reading satisfies the row (`floorOnly_no_row`,
-  `floorOnly_no_row_wsx`); with the room and plumbing organizations co-participation under a non-floor kind does
-  (`full_row`).  No automorphism then sends `w` to `x` (`full_no_swap`), although a swap that also relabels the kinds
-  keeps every membership (`full_swap_if_kinds_free`).
+* Example 1: with only the floor organization no label-free reading satisfies the row `w`, `s`, `x`
+  (`floorOnly_no_row_wsx`); with the room and plumbing organizations co-participation under some non-floor kind does
+  (`full_row`), though under the room kind or the plumbing kind alone it does not (`full_row_kinds`).  No automorphism
+  then sends `w` to `x` (`full_no_swap`), although a swap that also relabels the kinds keeps every membership
+  (`full_swap_if_kinds_free`).
 * Example 2: a table that gives two walls the same memberships selects neither (`bath_cannot_select`); a further
-  membership of `w1` selects it (`bathWet_selects`, `surr_selects`).  No single reading agrees with two different
-  adjacency tables (`adj_not_determined`).
-* Example 3: memberships that are possible separately need not be possible together (`individually_not_jointly`).
+  membership of `w1` selects it (`bathWet_selects`).
 -/
 
 namespace Cascade.Organization.Symmetry
@@ -42,13 +42,14 @@ def LabelFree {K M G : Type} (R : MultiOrg K M G → M → M → Prop) : Prop :=
 
 def Row {M : Type} (R : M → M → Prop) (a b c : M) : Prop := R a b ∧ R b c ∧ ¬ R a c
 
+theorem LabelFree.iff_of_auto {K M G : Type} {R : MultiOrg K M G → M → M → Prop} (hR : LabelFree R)
+    {X : MultiOrg K M G} (φ : Auto X) {a b a' b' : M} (ha : φ.e a = a') (hb : φ.e b = b') : R X a b ↔ R X a' b' :=
+  ha ▸ hb ▸ (hR X φ a b).symm
+
 theorem no_row_of_auto {K M G : Type} (R : MultiOrg K M G → M → M → Prop) (hR : LabelFree R)
     (X : MultiOrg K M G) (φ : Auto X) {a b c : M} (ha : φ.e a = a) (hb : φ.e b = c) :
-    ¬ Row (R X) a b c := by
-  intro ⟨hab, _, hac⟩
-  have h := (hR X φ a b).mpr hab
-  rw [ha, hb] at h
-  exact hac h
+    ¬ Row (R X) a b c :=
+  fun h => h.2.2 ((hR.iff_of_auto φ ha hb).1 h.1)
 
 /-- Co-participation under a distinction kind `k`: both candidates are members of one
 group disclosed under `k`. -/
@@ -104,16 +105,6 @@ def full : MultiOrg K3 C3 G3 where
 
 def swapWX : C3 → C3 | .w => .x | .x => .w | .s => .s
 
-def floorAuto : Auto floorOnly where
-  e := ⟨swapWX, swapWX, by intro a; cases a <;> rfl, by intro a; cases a <;> rfl⟩
-  f := .refl _
-  kind_pres := fun _ => rfl
-  mem_pres := by intro a g; cases a <;> cases g <;> rfl
-
-theorem floorOnly_no_row (R : MultiOrg K3 C3 G3 → C3 → C3 → Prop) (hR : LabelFree R) :
-    ¬ Row (R floorOnly) .s .w .x :=
-  no_row_of_auto R hR floorOnly floorAuto rfl rfl
-
 def swapSX : C3 → C3 | .s => .x | .x => .s | .w => .w
 
 def floorAuto' : Auto floorOnly where
@@ -139,8 +130,6 @@ def swapG : G3 → G3 | .Pl => .Bath | .Bath => .Pl | .F2 => .F2
 
 theorem full_swap_if_kinds_free : ∀ a g, full.mem (swapWX a) (swapG g) = full.mem a g := by
   intro a g; cases a <;> cases g <;> rfl
-
-theorem full_swap_changes_kind : full.kind (swapG .Bath) ≠ full.kind .Bath := by decide
 
 def nonFloor : K3 → Bool | .floor => false | _ => true
 
@@ -186,10 +175,7 @@ def bathAuto : Auto bath where
 
 theorem bath_cannot_select (R : MultiOrg K3 C4 G4 → C4 → C4 → Prop) (hR : LabelFree R) :
     R bath .w1 .s ↔ R bath .w2 .s :=
-  (hR bath bathAuto .w1 .s).symm
-
-theorem bath_room_both : CoIn bath .room .w1 .s ∧ CoIn bath .room .w2 .s :=
-  ⟨⟨.Bath, rfl, rfl, rfl⟩, ⟨.Bath, rfl, rfl, rfl⟩⟩
+  hR.iff_of_auto bathAuto rfl rfl
 
 /-- The table `bath` with `w1` also in the plumbing organization. -/
 def bathWet : MultiOrg K3 C4 G4 where
@@ -203,54 +189,5 @@ def bathWet : MultiOrg K3 C4 G4 where
 theorem bathWet_selects : CoIn bathWet .plumbing .w1 .s ∧ ¬ CoIn bathWet .plumbing .w2 .s := by
   refine ⟨⟨.Pl, rfl, rfl, rfl⟩, ?_⟩
   rintro ⟨g, hg, h1, h2⟩; cases g <;> simp_all [bathWet, kind4]
-
-theorem adj_not_determined (X : MultiOrg K3 C4 G4) (Φ : MultiOrg K3 C4 G4 → C4 → C4 → Prop) :
-    ¬ ((∀ a b, Φ X a b ↔ (a = .w1 ∧ b = .s)) ∧ (∀ a b, Φ X a b ↔ (a = .w2 ∧ b = .s))) := by
-  rintro ⟨h1, h2⟩
-  have := (h2 .w1 .s).mp ((h1 .w1 .s).mpr ⟨rfl, rfl⟩)
-  cases this.1
-
-/-- The table `bath` with a further organization of kind `assembly`, whose members are `w1` and `s`. -/
-def bathSurr : MultiOrg K3 C4 G4 where
-  kind := kind4
-  mem := fun a g => match a, g with
-    | _, .F2 => true
-    | .s, .Pl => true
-    | _, .Bath => true
-    | .w1, .Surr => true | .s, .Surr => true
-    | _, _ => false
-
-theorem surr_selects : CoIn bathSurr .assembly .w1 .s ∧ ¬ CoIn bathSurr .assembly .w2 .s := by
-  refine ⟨⟨.Surr, rfl, rfl, rfl⟩, ?_⟩
-  rintro ⟨g, hg, h1, h2⟩; cases g <;> simp_all [bathSurr, kind4]
-
-theorem bathSurr_no_swap (φ : Auto bathSurr) (hs : φ.e .s = .s) : φ.e .w1 ≠ .w2 := by
-  intro hw
-  have h := (labelFree_coIn (M := C4) (G := G4) K3.assembly bathSurr φ .w1 .s).mpr surr_selects.1
-  rw [hw, hs] at h
-  exact surr_selects.2 h
-
-/-! ## Example 3: separately possible memberships need not coexist
-
-An account family assigns to one candidate `w` a room group and a floor group. -/
-
-inductive Room | bath | kitchen deriving DecidableEq, Repr
-inductive Floor | one | two deriving DecidableEq, Repr
-
-/-- Admitted accounts (joint): bathroom on floor two, kitchen on floor one. -/
-def joint : Room → Floor → Bool
-  | .bath, .two => true
-  | .kitchen, .one => true
-  | _, _ => false
-
-def roomPossible (r : Room) : Bool := joint r .one || joint r .two
-def floorPossible (f : Floor) : Bool := joint .bath f || joint .kitchen f
-
-theorem joint_bath_two : ∀ r f, joint r f = true → r = .bath → f = .two := by
-  intro r f h hr; subst hr; cases f <;> simp_all [joint]
-
-theorem individually_not_jointly :
-    roomPossible .bath = true ∧ floorPossible .one = true ∧ joint .bath .one = false ∧
-    joint .bath .two = «true» := by decide
 
 end Cascade.Organization.Symmetry

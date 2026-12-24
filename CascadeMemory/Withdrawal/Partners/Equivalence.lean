@@ -101,10 +101,6 @@ theorem profileEq_unionClosure_iff (𝒮 : Set (Set T)) (L L' : U → T → Prop
   ⟨fun h u S hS => h u S (subset_unionClosure 𝒮 hS),
     profileEq_of_subset_unionClosure (fun _ h => h)⟩
 
-theorem pequiv_iff_profileEq_unionClosure (P : Set (T → V → Prop)) (L L' : U → T → Prop) :
-    PEquiv P L L' ↔ ProfileEq (UnionClosure (Tests P)) L L' :=
-  (pequiv_iff_profileEq P L L').trans (profileEq_unionClosure_iff _ L L').symm
-
 theorem mem_unionClosure_of_forall [Nonempty U] {𝒮 : Set (Set T)} {S : Set T}
     (h : ∀ L L' : U → T → Prop, ProfileEq 𝒮 L L' → ∀ u, (Hits L u S ↔ Hits L' u S)) :
     S ∈ UnionClosure 𝒮 :=
@@ -217,13 +213,6 @@ theorem R0_separates : Relation.Comp L1 R0 false true ∧ ¬ Relation.Comp L2 R0
   rintro ⟨t, h1, h2, -⟩
   subst h2
   simp [L2] at h1
-
-theorem not_pequiv_R0 : ¬ PEquiv ({R0} : Set (Bool → Bool → Prop)) L1 L2 := by
-  intro h
-  have := congrFun (congrFun (h R0 rfl) false) true
-  have hs := R0_separates
-  rw [this] at hs
-  exact hs.2 hs.1
 
 end BoolExample
 

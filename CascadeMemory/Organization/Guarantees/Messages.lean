@@ -91,7 +91,8 @@ theorem nums_of_injective {M : Fin m → Fin n → Bool} {f : Fin m → Fin n} (
   obtain ⟨g, hg, hc⟩ := exists_message_card_eq_chooseNum M hM
   obtain rfl : g = f := funext fun r => (h r _).1 (hg r)
   rw [Finset.card_image_of_injective _ hf, Finset.card_univ, Fintype.card_fin] at hc
-  have h1 := chooseNum_le_coverNum_le_rowsNum M hM
+  have h1 := chooseNum_le_coverNum M hM
+  have h3 := coverNum_le_rowsNum M
   have h2 : rowsNum M ≤ m := Finset.card_image_le.trans (by simp)
   omega
 
@@ -172,18 +173,5 @@ theorem represents_passSets {V : Bool → Type} (Cr : Set (∀ p, V p)) :
   · rintro ⟨S, hS⟩
     obtain ⟨h, hh, h0, h1⟩ : g true ∈ pass (g false) := (hS false).symm ▸ hS true
     exact (funext (Bool.forall_bool.2 ⟨h0, h1⟩) : h = g) ▸ hh
-
-/-! Rows that pass nowhere need no rectangle. -/
-
-theorem coverNum_le_nonempty_rows (M : Fin m → Fin n → Bool) :
-    coverNum M ≤ ((Finset.univ.image M).erase fun _ => false).card := by
-  refine (coverNum_le M (K := ((Finset.univ.image M).erase fun _ => false).image fun v =>
-    (Finset.univ.filter (M · = v), Finset.univ.filter (v · = true))) fun r c => ?_).trans
-    Finset.card_image_le
-  rw [Finset.exists_mem_image]
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-    Finset.mem_erase, Finset.mem_image]
-  exact ⟨fun h => ⟨M r, ⟨fun h0 => by simp [h0] at h, r, rfl⟩, rfl, h⟩,
-    fun ⟨_, _, hr, h⟩ => hr ▸ h⟩
 
 end Cascade.Organization.Guarantees

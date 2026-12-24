@@ -11,18 +11,17 @@ open Cascade.Inquiry.Issues.ObstructionBreaking (KWitnessed)
 `IsAObstruction R t A Δ` bundles the hypotheses of `not_settleable_of_obstruction` (`Δ.Nonempty`, `Inseparable t A Δ`,
 `Δ ∉ mentionSome R`).
 
-* `Inseparable.mono`, `isLowerSet_inseparable`: subsets of A-inseparable sets are A-inseparable.
-* `isLowerSet_mentionSome` (from `Cascade.Inquiry.Issues.MentionSome.mentionSome_down`),
-  `isUpperSet_compl_mentionSome`.
-* `exists_small_aObstruction` (**witness bound**): `KWitnessed k (mentionSome R)` and
-  `Nonempty Y ∨ 1 ≤ k` ⇒ every A-obstruction contains an A-obstruction of
-  `encard ≤ k`.  The counterexample without the hypothesis is
-  `witness_bound_needs_response` (`Y = Empty`, `k = 0`).
+* `Inseparable.mono`: subsets of A-inseparable sets are A-inseparable.
+* `isLowerSet_mentionSome` (from `Cascade.Inquiry.Issues.MentionSome.mentionSome_down`).
+* `witness_bound_iff` (**witness bound**): with a response, or `1 ≤ k`, every A-obstruction contains an
+  A-obstruction of `encard ≤ k` **iff** `mentionSome R` is k-witnessed on A-inseparable states.  The hypothesis is
+  needed (`witness_bound_needs_response`: `Y = Empty`, `k = 0`).  In particular `KWitnessed k (mentionSome R)` suffices
+  (`exists_small_aObstruction`).
 * `minimal_aObstruction_iff`: with a response, the inclusion-minimal A-obstructions are exactly the A-inseparable
   obstructions (`IsObstruction`) of `mentionSome R`; `isObstruction_iff_mem_minimals_compl`: the
   obstructions of any issue are the minimal elements of its complement, so the minimal
   A-obstructions are `minimals (mentionSome R)ᶜ ∩ {inseparable}` (`setOf_minimal_aObstruction`).
-* `determines_lowerIssue_iff` / `determines_mentionSome_iff`: over finite
+* `determines_lowerIssue_iff`: over finite
   `X`, a set `D` of states determines a downward-closed issue among downward-closed issues iff `D`
   contains all its obstructions and all its maximal resolving states.
 * `allBut_tight`: for `AllBut` on `Fin n` (`n ≥ 1`) and no accessible tests, the only A-obstruction
@@ -42,10 +41,6 @@ theorem Inseparable.mono {t : ι → X → O} {A : Set ι} {Δ Δ' : Set X}
     (h : Inseparable t A Δ) (hsub : Δ' ⊆ Δ) : Inseparable t A Δ' :=
   fun i hi x hx x' hx' => h i hi x (hsub hx) x' (hsub hx')
 
-theorem isLowerSet_inseparable (t : ι → X → O) (A : Set ι) :
-    IsLowerSet {Δ : Set X | Inseparable t A Δ} :=
-  fun _ _ hba ha => Inseparable.mono ha hba
-
 theorem Inseparable.anti_access {t : ι → X → O} {A A' : Set ι} {Δ : Set X}
     (h : Inseparable t A Δ) (hA : A' ⊆ A) : Inseparable t A' Δ :=
   fun i hi => h i (hA hi)
@@ -53,10 +48,6 @@ theorem Inseparable.anti_access {t : ι → X → O} {A A' : Set ι} {Δ : Set X
 theorem isLowerSet_mentionSome (R : X → Y → Prop) :
     IsLowerSet (mentionSome R : Set (Set X)) :=
   fun _ _ hba ha => mentionSome_down R _ _ hba ha
-
-theorem isUpperSet_compl_mentionSome (R : X → Y → Prop) :
-    IsUpperSet (mentionSome R : Set (Set X))ᶜ :=
-  (isLowerSet_mentionSome R).compl
 
 theorem empty_mem_mentionSome [Nonempty Y] (R : X → Y → Prop) :
     (∅ : Set X) ∈ mentionSome R :=
@@ -75,32 +66,35 @@ theorem IsAObstruction.not_settleable {R : X → Y → Prop} {t : ι → X → O
     ¬ Settleable R t A n Γ :=
   not_settleable_of_obstruction R t A hΔ h.1 h.2.1 h.2.2 n
 
+/-- `I` is k-witnessed on the states satisfying `P`. -/
+def KWitnessedOn (k : ℕ) (I : Set (Set X)) (P : Set X → Prop) : Prop :=
+  ∀ Γ, P Γ → (∀ T ⊆ Γ, T.encard ≤ k → T ∈ I) → Γ ∈ I
+
+theorem witness_bound_iff {k : ℕ} (hY : Nonempty Y ∨ 1 ≤ k) (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) :
+    (∀ Δ, IsAObstruction R t A Δ → ∃ T ⊆ Δ, IsAObstruction R t A T ∧ T.encard ≤ k) ↔
+      KWitnessedOn k (mentionSome R : Set (Set X)) (Inseparable t A) := by
+  obtain h | h := isEmpty_or_nonempty Y
+  · have hk := hY.resolve_left (not_nonempty_iff.2 h)
+    have h0 (S : Set X) : S ∉ mentionSome R := fun ⟨y, _⟩ => h.elim y
+    refine ⟨fun _ Γ _ hs => (h0 _ (hs ∅ (Set.empty_subset _) (by simp))).elim, fun _ Δ ⟨⟨x, hx⟩, hs, _⟩ => ?_⟩
+    exact ⟨{x}, Set.singleton_subset_iff.2 hx, ⟨Set.singleton_nonempty x,
+      Inseparable.mono hs (Set.singleton_subset_iff.2 hx), h0 _⟩, by simpa using hk⟩
+  · have hne {S : Set X} (hS : S ∉ mentionSome R) : S.Nonempty :=
+      Set.nonempty_iff_ne_empty.2 fun e => hS (e ▸ empty_mem_mentionSome R)
+    refine ⟨fun h Γ hΓ hs => by_contra fun hno => ?_, fun h Δ hΔ => by_contra fun hno =>
+      hΔ.2.2 (h Δ hΔ.2.1 fun T hT hk => by_contra fun hTI =>
+        hno ⟨T, hT, ⟨hne hTI, Inseparable.mono hΔ.2.1 hT, hTI⟩, hk⟩)⟩
+    obtain ⟨T, hTΓ, hT, hk⟩ := h Γ ⟨hne hno, hΓ, hno⟩
+    exact hT.2.2 (hs T hTΓ hk)
+
+theorem KWitnessed.on {k : ℕ} {I : Set (Set X)} (h : KWitnessed k I) (P : Set X → Prop) :
+    KWitnessedOn k I P := fun Γ _ hs => h Γ hs
+
 theorem exists_small_aObstruction {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
     {k : ℕ} (hYk : Nonempty Y ∨ 1 ≤ k) (hk : KWitnessed k (mentionSome R)) {Δ : Set X}
     (hΔ : IsAObstruction R t A Δ) :
-    ∃ T ⊆ Δ, IsAObstruction R t A T ∧ T.encard ≤ k := by
-  by_cases hY : Nonempty Y
-  · by_contra hcon
-    apply hΔ.2.2
-    apply hk Δ
-    intro T hT hTk
-    by_contra hTI
-    have hne : T.Nonempty :=
-      Set.nonempty_iff_ne_empty.2 fun h => hTI (h ▸ empty_mem_mentionSome R)
-    exact hcon ⟨T, hT, ⟨hne, Inseparable.mono hΔ.2.1 hT, hTI⟩, hTk⟩
-  · have hk1 : 1 ≤ k := hYk.resolve_left hY
-    obtain ⟨x, hx⟩ := hΔ.1
-    refine ⟨{x}, Set.singleton_subset_iff.2 hx,
-      ⟨Set.singleton_nonempty x, Inseparable.mono hΔ.2.1 (Set.singleton_subset_iff.2 hx), ?_⟩, ?_⟩
-    · rintro ⟨y, -⟩; exact hY ⟨y⟩
-    · rw [Set.encard_singleton]; exact_mod_cast hk1
-
-theorem exists_small_certificate [Nonempty Y] {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
-    {k : ℕ} (hk : KWitnessed k (mentionSome R)) {Γ Δ : Set X} (hΔΓ : Δ ⊆ Γ)
-    (hΔ : IsAObstruction R t A Δ) :
-    ∃ T ⊆ Γ, IsAObstruction R t A T ∧ T.encard ≤ k ∧ ∀ n, ¬ Settleable R t A n Γ := by
-  obtain ⟨T, hTΔ, hT, hTk⟩ := exists_small_aObstruction (Or.inl inferInstance) hk hΔ
-  exact ⟨T, hTΔ.trans hΔΓ, hT, hTk, fun n => hT.not_settleable (hTΔ.trans hΔΓ) n⟩
+    ∃ T ⊆ Δ, IsAObstruction R t A T ∧ T.encard ≤ k :=
+  (witness_bound_iff hYk R t A).2 (KWitnessed.on hk _) Δ hΔ
 
 theorem witness_bound_needs_response :
     let R : Unit → Empty → Prop := fun _ _ => True
@@ -156,12 +150,6 @@ theorem setOf_minimal_aObstruction [Nonempty Y] (R : X → Y → Prop) (t : ι �
     ← isObstruction_iff_mem_minimals_compl, and_comm]
   rfl
 
-theorem minimal_aObstruction_empty_access_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O)
-    (Δ : Set X) :
-    Minimal (IsAObstruction R t ∅) Δ ↔ IsObstruction (mentionSome R) Δ := by
-  rw [minimal_aObstruction_iff]
-  exact ⟨fun h => h.2, fun h => ⟨fun i hi => hi.elim, h⟩⟩
-
 /-! ## Verdicts that determine a downward-closed issue -/
 
 theorem inter_compl_iff {W : Type} (V I D : Set W) :
@@ -204,12 +192,6 @@ theorem determines_lowerIssue_iff [Finite X] {I : Issue X} (hI : IsLowerSet (I :
     have := h Jᶜ hJ.compl ((inter_compl_iff Jᶜ I D).2 (by rwa [compl_compl]))
     rw [← compl_compl J, this, compl_compl]
 
-theorem determines_mentionSome_iff [Finite X] (R : X → Y → Prop) (D : Set (Set X)) :
-    (∀ J : Issue X, IsLowerSet (J : Set (Set X)) → J ∩ D = mentionSome R ∩ D →
-        J = mentionSome R) ↔
-      {S | IsObstruction (mentionSome R) S} ∪ {S | Maximal (· ∈ mentionSome R) S} ⊆ D :=
-  determines_lowerIssue_iff (isLowerSet_mentionSome R) D
-
 /-! ## Tightness: `AllBut` with no accessible tests -/
 
 theorem allBut_aObstruction_iff {n : ℕ} (hn : 1 ≤ n) (t : ι → Fin n → O) (Δ : Set (Fin n)) :
@@ -231,11 +213,5 @@ theorem allBut_tight {n : ℕ} (hn : 1 ≤ n) (t : ι → Fin n → O) :
   refine ⟨(allBut_kWitnessed_iff n n).2 le_rfl, fun k hk => (allBut_kWitnessed_iff n k).1 hk,
     allBut_aObstruction_iff hn t, by simp [Set.encard_univ], fun m => ?_⟩
   exact ((allBut_aObstruction_iff hn t Set.univ).2 rfl).not_settleable subset_rfl m
-
-/-- For `AllBut` on `Fin 3` with no accessible tests, every A-obstruction has exactly 3 elements. -/
-example (t : ι → Fin 3 → O) (Δ : Set (Fin 3)) (h : IsAObstruction (AllBut (W := Fin 3)) t ∅ Δ) :
-    Δ.encard = 3 := by
-  rw [(allBut_aObstruction_iff (by norm_num) t Δ).1 h]
-  simp [Set.encard_univ]
 
 end Cascade.Settling.Obstructions.AccessWitness

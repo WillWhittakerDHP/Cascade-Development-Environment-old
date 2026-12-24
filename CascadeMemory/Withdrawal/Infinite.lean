@@ -6,8 +6,10 @@ import CascadeMemory.Withdrawal.Core
 
 The family of infinite sets of naturals is upward closed and has no ground, so the survival criterion fails for the
 empty withdrawal: the stock is a member, and no ground avoids the withdrawal (`survives_fails_infinite`).  The sets that
-contain every natural from `n` on form a family that is complete and not compact (`not_compact_tails`).  Completeness of
-a union and completeness of its parts are independent (`parts_complete_union_not`, `union_complete_part_not`).
+contain every natural from `n` on form a family that is complete and not compact (`not_compact_tails`).  Two
+upward-closed families, one of them complete, can have the same grounds and different members
+(`grounds_eq_needs_minComplete`), so `future_iff_grounds_eq` needs completeness of both.  Completeness of a union and
+completeness of its parts are independent (`parts_complete_union_not`, `union_complete_part_not`).
 -/
 
 namespace Cascade.Withdrawal
@@ -34,6 +36,13 @@ theorem survives_fails_infinite :
 
 theorem not_minComplete_infSets : ¬ MinComplete infSets Set.univ := fun hc =>
   survives_fails_infinite.2.2 ((survives_iff isUpperSet_infSets hc ∅).1 survives_fails_infinite.2.1)
+
+theorem grounds_eq_needs_minComplete :
+    IsUpperSet infSets ∧ IsUpperSet (∅ : Set (Set ℕ)) ∧ Grounds infSets Set.univ = Grounds ∅ Set.univ ∧
+      MinComplete (∅ : Set (Set ℕ)) Set.univ ∧ Set.univ ∈ infSets ∧ Set.univ ∉ (∅ : Set (Set ℕ)) :=
+  ⟨isUpperSet_infSets, fun _ _ _ h => h, (grounds_infSets _).trans
+    (Set.eq_empty_of_forall_notMem fun S (hS : S ∈ Grounds ∅ Set.univ) => hS.2.1).symm,
+    fun _ _ h => h.elim, Set.infinite_univ, id⟩
 
 /-! ## Completeness of a union and of its parts are independent -/
 

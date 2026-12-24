@@ -9,7 +9,7 @@ import CascadeMemory.Support.Additivity.ClassesOfGrounds
 * When one fault already defeats the conclusion, a ground raises fault resistance iff it is needed now
   (`faultAdditive_iff_presentAdditive`).
 * The present grounds of a set of units are jointly inconsistent iff every placement of the faults outside that set is
-  refuted (`inconsistent_iff_placements_refuted`); one and two units are `UnitInconsistent` and `PairInconsistent`.
+  refuted (`inconsistent_iff_placements_refuted`).
   When instruments report one yes/no value and exactly the faulty ones report it wrongly, the reports for one value and
   a placement of faults are those for the other value and the complementary placement (`mirrored_placement`).
 -/

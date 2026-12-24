@@ -1,5 +1,5 @@
 /-!
-# Compatible assembly, derived coordinates, hiding and replacement
+# Compatible assembly, hiding and replacement
 
 Fix types of *formed presents* `X₁ X₂ Wh` (an element is an already-formed present), boundary maps into a type `K` of
 boundary descriptions, and readings `π₁ : Wh → X₁`, `π₂ : Wh → X₂` of a larger account's presents.  No time or
@@ -13,9 +13,6 @@ dynamics is assumed.
   `b₁ ∘ π₁`.  From reconstruction to closure the readings need not be onto (`mixingClosed_of_reconstructs`).  A key that
   determines the larger present is mixing closed (`mixingClosed_of_injective`), and pairs that carry a common key
   reconstruct (`reconstructs_sigmaPair`).
-* `Ext`: extension by a derived coordinate.  Through the graph of a function each formed present has exactly one
-  completion (`ext_graph_conservative`); through an implicit relation it may have none (`ext_implicit_no_completion`) or
-  several (`ext_implicit_two_completions`).
 * Hiding and replacement: an outer context sees an inner account only through its *boundary image* `Img`; replacement is
   exact iff the images are equal, over the class of all outer contexts that read the inner account through the boundary
   (`replace_exact_iff_image_eq`).
@@ -117,46 +114,7 @@ theorem fine_reconstructs :
 
 end Adverse
 
-/-! ## 2. Derived-condition extension -/
-
-section Extension
-
-variable {P : Type u} {E : Type v}
-
-/-- Adjoin a derived coordinate `e : E` to the presents of `Φ` by a relation `Δ`. -/
-def Ext (Φ : P → Prop) (Δ : P → E → Prop) : P × E → Prop := fun q => Φ q.1 ∧ Δ q.1 q.2
-
-theorem ext_realizable_iff (Φ : P → Prop) (Δ : P → E → Prop) :
-    (∃ q, Ext Φ Δ q) ↔ ∃ p, Φ p ∧ ∃ e, Δ p e := by
-  constructor
-  · rintro ⟨⟨p, e⟩, h1, h2⟩
-    exact ⟨p, h1, e, h2⟩
-  · rintro ⟨p, h1, e, h2⟩
-    exact ⟨(p, e), h1, h2⟩
-
-theorem ext_graph_conservative (Φ : P → Prop) (g : P → E) :
-    (∀ p, Φ p → Ext Φ (fun p e => e = g p) (p, g p)) ∧
-    (∀ q, Ext Φ (fun p e => e = g p) q → Φ q.1 ∧ q = (q.1, g q.1)) := by
-  refine ⟨fun p hp => ⟨hp, rfl⟩, ?_⟩
-  rintro ⟨p, e⟩ ⟨h1, h2⟩
-  exact ⟨h1, by show (p, e) = (p, g p); rw [show e = g p from h2]⟩
-
-theorem ext_implicit_no_completion :
-    (∃ p : Unit, (fun _ : Unit => True) p) ∧
-      ¬ ∃ q, Ext (fun _ : Unit => True) (fun (_ : Unit) (_ : Bool) => False) q := by
-  refine ⟨⟨(), trivial⟩, ?_⟩
-  rintro ⟨q, _, h⟩
-  exact h
-
-theorem ext_implicit_two_completions :
-    Ext (fun _ : Unit => True) (fun (_ : Unit) (_ : Bool) => True) ((), true) ∧
-    Ext (fun _ : Unit => True) (fun (_ : Unit) (_ : Bool) => True) ((), false) ∧
-    (((), true) : Unit × Bool) ≠ ((), false) :=
-  ⟨⟨trivial, trivial⟩, ⟨trivial, trivial⟩, by simp⟩
-
-end Extension
-
-/-! ## 3. Hiding and replacement: an inner account read through its boundary -/
+/-! ## 2. Hiding and replacement: an inner account read through its boundary -/
 
 section Replacement
 

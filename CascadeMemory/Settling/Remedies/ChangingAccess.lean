@@ -6,16 +6,24 @@ import CascadeMemory.Settling.Remedies.ReportSufficiency
 What may be read next depends on a state that each reading changes, according to the test and its outcome; the case
 stays as it is.  The state may be the set of tests still accessible, from which a reading removes some.
 
-Access that never changes is the case of one state (`settleable_iff_settleableFrom`).
+If a set of states is closed under readings and offers exactly the tests of `U` in each of them, settleability from one
+of these states is settleability with access `U` (`settleableFrom_iff_settleable`); one state is the case of access that
+never changes (`settleable_iff_settleableFrom`).
 
 A strategy that first reads a test settles iff the test is accessible and each outcome's cell is settleable from the
 state that the outcome leaves (`settlesFrom_ask_iff`).  When readings remove tests according to their outcomes, the
 report of a test that some settling strategy reads first is sufficient (`reportSuffices_of_settlesFrom_ask`).
 
-If a set of states is closed under readings and offers only tests of `U`, a strategy that is within an allowance from
-one of these states is within it with access `U` (`Tree.WithinFrom.within`).  So if no reading adds an accessible test,
-a family settleable from a state within an allowance is settleable within it by the tests accessible there
-(`settleable_of_settleableFrom`).
+If the states of a closed set offer only tests of `U`, a strategy that is within an allowance from one of them is within
+it with access `U` (`Tree.WithinFrom.within`), so what is settleable from one of them is settleable with access `U`
+(`settleable_of_settleableFrom_of_closed`).  In particular, if no reading adds an accessible test, a family settleable
+from a state within an allowance is settleable within it by the tests accessible there (`settleable_of_settleableFrom`).
+
+A wait is a visit that reads a test whose outcome is the same at every live case, and it counts against the allowance.
+If a strategy that waits first settles the family, so does one that first reads a test offered at once, provided each
+outcome of the reading leaves at least the state that the wait leaves, and access and the next state are monotone in the
+state (`settles_ask_of_wait`).  The proviso holds for a timetable of visits, where the next state does not depend on the
+test or its outcome.
 
 A family is not settleable from a state within an allowance exactly when some sequence of sets of states with families
 defeats every reading (`not_settleableFrom_iff`).
@@ -72,14 +80,43 @@ theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.WithinFro
     | zero => exact hw
     | succ n => exact ⟨hS q hq hw.1, fun o => ih o (hn q hq i o) (hw.2 o)⟩
 
+theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.Within.withinFrom {S : Set Q} {U : Set ι}
+    (hS : ∀ q ∈ S, U ⊆ acc q) (hn : ∀ q ∈ S, ∀ i o, next q i o ∈ S) (hq : q ∈ S) {σ : Tree ι O Y}
+    (hw : σ.Within U n) : σ.WithinFrom acc next q n := by
+  induction σ generalizing q n with
+  | done y => trivial
+  | ask i k ih =>
+    cases n with
+    | zero => exact hw
+    | succ n => exact ⟨hS q hq hw.1, fun o => ih o (hn q hq i o) (hw.2 o)⟩
+
+theorem settleable_of_settleableFrom_of_closed {S : Set Q} {U : Set ι} (hS : ∀ q ∈ S, acc q ⊆ U)
+    (hn : ∀ q ∈ S, ∀ i o, next q i o ∈ S) (hq : q ∈ S) :
+    SettleableFrom R t acc next q n Γ → Settleable R t U n Γ :=
+  fun ⟨σ, hw, hs⟩ => ⟨σ, hw.within hS hn hq, hs⟩
+
+theorem settleableFrom_iff_settleable {S : Set Q} {U : Set ι} (hS : ∀ q ∈ S, acc q = U)
+    (hn : ∀ q ∈ S, ∀ i o, next q i o ∈ S) (hq : q ∈ S) :
+    SettleableFrom R t acc next q n Γ ↔ Settleable R t U n Γ :=
+  ⟨settleable_of_settleableFrom_of_closed (fun q hq => (hS q hq).le) hn hq,
+    fun ⟨σ, hw, hs⟩ => ⟨σ, hw.withinFrom (fun q hq => (hS q hq).ge) hn hq, hs⟩⟩
+
 theorem settleableFrom_mono [Preorder Q] (ha : Monotone acc) (hn : ∀ i o, Monotone (next · i o))
     {q' : Q} (hq : q ≤ q') : SettleableFrom R t acc next q n Γ → SettleableFrom R t acc next q' n Γ :=
   fun ⟨σ, hw, hs⟩ => ⟨σ, hw.mono ha hn hq, hs⟩
 
 theorem settleable_of_settleableFrom (h : ∀ q i o, acc (next q i o) ⊆ acc q) :
     SettleableFrom R t acc next q n Γ → Settleable R t (acc q) n Γ :=
-  fun ⟨σ, hw, hs⟩ => ⟨σ, hw.within (S := {q' | acc q' ⊆ acc q}) (fun _ h => h)
-    (fun q' hq i o => (h q' i o).trans hq) (Set.Subset.refl _), hs⟩
+  settleable_of_settleableFrom_of_closed (S := {q' | acc q' ⊆ acc q}) (fun _ h => h)
+    (fun q' hq i o => (h q' i o).trans hq) (Set.Subset.refl _)
+
+theorem settles_ask_of_wait [Preorder Q] (ha : Monotone acc) (hn : ∀ i o, Monotone (next · i o)) {i j : ι} {c : O}
+    (hi : i ∈ acc q) (hj : ∀ x ∈ Γ, t j x = c) (hq : ∀ o, next q j c ≤ next q i o)
+    (h : ∃ k, Tree.WithinFrom acc next q (.ask j k) (n + 1) ∧ settles R t (.ask j k) Γ) :
+    ∃ k, Tree.WithinFrom acc next q (.ask i k) (n + 1) ∧ settles R t (.ask i k) Γ := by
+  refine settlesFrom_ask_iff.2 ⟨hi, fun o => settleableFrom_mono ha hn (hq o) ?_⟩
+  obtain ⟨σ, hw, hs⟩ := (settlesFrom_ask_iff.1 h).2 c
+  exact ⟨σ, hw, settles_mono R t σ (show cell t Γ i o ⊆ cell t Γ j c from fun x hx => ⟨hx.1, hj x hx.1⟩) hs⟩
 
 theorem reportSuffices_of_settlesFrom_ask {D : ι → O → Set ι} {A : Set ι} {i : ι} {k : O → Tree ι O Y}
     (hw : Tree.WithinFrom id (fun A i o => A \ D i o) A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) (o : O) :
@@ -107,11 +144,7 @@ theorem not_settleableFrom_iff :
         exact ih o ho (hw.2 o) (hs o)
 
 theorem settleable_iff_settleableFrom {A : Set ι} :
-    Settleable R t A n Γ ↔ SettleableFrom R t (fun _ : Unit => A) (fun _ _ _ => ()) () n Γ := by
-  have (σ : Tree ι O Y) : ∀ n, σ.Within A n ↔ σ.WithinFrom (fun _ : Unit => A) (fun _ _ _ => ()) () n := by
-    induction σ with
-    | done => simp [Tree.Within, Tree.WithinFrom]
-    | ask i k ih => rintro (_ | n) <;> simp [Tree.Within, Tree.WithinFrom, ih]
-  simp only [Settleable, SettleableFrom, this]
+    Settleable R t A n Γ ↔ SettleableFrom R t (fun _ : Unit => A) (fun _ _ _ => ()) () n Γ :=
+  (settleableFrom_iff_settleable (S := Set.univ) (by simp) (by simp) trivial).symm
 
 end Cascade.Settling.Remedies

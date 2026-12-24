@@ -7,7 +7,8 @@ A family of tests that contains `(· = T)` for each pattern `T` in `A`, and whos
 decided exactly by the support in `A` (`exists_iff_supp_on`) and, for counting up to `r`, by the multiplicities on `A`
 clipped at `r` (`count_iff_clipped_on`).  All predicates are the case `A = Set.univ`; with `A = {T | T.Nonempty}`
 constituents with the empty pattern are left out.  With `n` properties, an invariant that determines the multiplicities
-clipped at `r` and has a finite codomain has one of at least `(r + 1) ^ 2 ^ n` elements (`clipped_invariant_card`).
+clipped at `r` takes at least `(r + 1) ^ 2 ^ n` values (`clipped_invariant_range`), and one that determines the answers
+to all Boolean existential tests at least `2 ^ 2 ^ n` (`RungInclusions.complete_C_invariant_range`).
 -/
 
 set_option autoImplicit false
@@ -46,15 +47,23 @@ theorem iso_iff_mult_on (A : Set (Finset F)) [DecidablePred (· ∈ A)] (t : X �
   simp only [Congruence.sel, Multiset.count_filter, Congruence.mult_eq_count]
   exact forall_congr' fun T => by split <;> simp [*]
 
-theorem clipped_invariant_card (r : ℕ) {β : Type} [Fintype β] (ι : ∀ (X : Type) [Fintype X], (X → Finset F) → β)
+theorem clipped_invariant_range (r : ℕ) {β : Type} (ι : ∀ (X : Type) [Fintype X], (X → Finset F) → β)
     (hι : ∀ (X Y : Type) [Fintype X] [Fintype Y] (t : X → Finset F) (u : Y → Finset F),
       ι X t = ι Y u → ∀ T, min (mult t T) r = min (mult u T) r) :
-    (r + 1) ^ 2 ^ Fintype.card F ≤ Fintype.card β := by
+    (r + 1) ^ 2 ^ Fintype.card F ≤
+      Nat.card (Set.range fun c : Finset F → Fin (r + 1) => ι (Σ T, Fin (c T)) Sigma.fst) := by
   have key (c : Finset F → Fin (r + 1)) (T : Finset F) : mult (fun x : Σ T, Fin (c T) => x.1) T = c T := by
     rw [mult, ← Fintype.card_subtype, Fintype.card_congr (Equiv.sigmaSubtype T)]
     simp
-  have hinj : Function.Injective fun c : Finset F → Fin (r + 1) => ι (Σ T, Fin (c T)) Sigma.fst := fun c d h =>
-    funext fun T => Fin.ext (by have := hι _ _ _ _ h T; rw [key, key] at this; omega)
-  simpa using Fintype.card_le_of_injective _ hinj
+  rw [Nat.card_range_of_injective fun c d h =>
+    funext fun T => Fin.ext (by have := hι _ _ _ _ h T; rw [key, key] at this; omega)]
+  simp
+
+theorem RungInclusions.complete_C_invariant_range {β : Type} (ι : ∀ (X : Type) [Fintype X], (X → Finset F) → β)
+    (hι : ∀ (X Y : Type) [Fintype X] [Fintype Y] (t : X → Finset F) (u : Y → Finset F),
+      ι X t = ι Y u → ∀ φ : Finset F → Prop, (∃ x, φ (t x)) ↔ ∃ y, φ (u y)) :
+    2 ^ 2 ^ Fintype.card F ≤ Nat.card (Set.range fun S : Finset (Finset F) => ι S Subtype.val) := by
+  rw [Nat.card_range_of_injective fun S S' h => by simpa [supp] using (bool_iff_supp _ _).1 (hι _ _ _ _ h)]
+  simp
 
 end Cascade.Language.PatternSummaries

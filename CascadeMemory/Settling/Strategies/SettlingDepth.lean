@@ -44,12 +44,8 @@ theorem depth_lt_depth_iff {A' : Set ι} :
   exact ⟨n, hn.ge, hn ▸ h⟩
 
 theorem settleable_of_mentionSome_subset (h : mentionSome R ⊆ mentionSome R') {n : ℕ} {Γ : Set X} :
-    Settleable R t A n Γ → Settleable R' t A n Γ := by
-  induction n generalizing Γ with
-  | zero => simpa only [settleable_zero_iff] using @h Γ
-  | succ n ih =>
-    simp only [settleable_succ_iff]
-    exact Or.imp (@h Γ) fun ⟨i, hi, hc⟩ => ⟨i, hi, fun o => ih (hc o)⟩
+    Settleable R t A n Γ → Settleable R' t A n Γ := fun hs => by
+  simpa using settleable_add (n := 0) hs fun y => (settleable_zero_iff ..).2 (h ⟨y, fun _ hx => hx.2⟩)
 
 theorem settleable_congr (h : mentionSome R = mentionSome R') (n : ℕ) (Γ : Set X) :
     Settleable R t A n Γ ↔ Settleable R' t A n Γ :=

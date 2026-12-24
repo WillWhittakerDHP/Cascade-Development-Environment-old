@@ -1,27 +1,22 @@
 import Organization.Redescription.Joint
 import CascadeMemory.Organization.Redescription.BipartiteSplit
 
-open Cascade.Organization.Redescription.BipartiteSplit (Gtri Gtri_completes K Pf Pf_holder)
-
+open Cascade.Organization.Redescription.BipartiteSplit (Gtri Gtri_completes K Pf)
 
 /-!
 # The bipartite split: a lift that is not a cover, and the four extreme profiles
 
 `Pf`, `K` and `Gtri` are the fine presentation, the coarsening and the triangle of
-`Organization/Redescription/BipartiteSplit.lean`; the coarse presentation is `Form.Pres.OneHolder.P`.  In `Pf` the whole
-`2` is not declared closed; it is a whole that is not open (`two_not_closed`).  A fine completion that answers every
-route question as the triangle does need not be a cover of it (`H1_profile`, `H1_agrees`).  The four extreme profiles,
-of the greatest and least completions at both grains, do not decide joint conservativity (`same_extremes`,
-`extremes_blind`).
+`Organization/Redescription/BipartiteSplit.lean`; the coarse presentation is `Form.Pres.OneHolder.P`.  A fine completion
+that answers every route question as the triangle does need not be a cover of it (`H1_profile`, `H1_agrees`).  The four
+extreme profiles, of the greatest and least completions at both grains, do not decide joint conservativity
+(`same_extremes`, `extremes_blind`).
 -/
 
 namespace Cascade.Organization.Redescription.Counterexamples.BipartiteSplit
 open _root_.Form _root_.Form.Pres Organization.Redescription.Gen Organization.Redescription.Joint Cascade.Agreement
 
-theorem two_not_closed : Pf.closedB = [] ∧ Pf.isHolder 2 = false ∧ Pf.isPoint 2 = «false» := by decide
-
 theorem structs : OneHolder.P.struct = true ∧ Pf.struct = «true» := by decide
-
 
 /-- A two-leaf, one-connection fine completion: not a cover of the triangle. -/
 def H1 : Comp := ⟨[0, 1], fun a => if a = 0 then some 5 else if a = 1 then some 6 else none, [(0, 1)]⟩

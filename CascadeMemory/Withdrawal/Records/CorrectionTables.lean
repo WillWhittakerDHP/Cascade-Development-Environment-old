@@ -6,7 +6,7 @@ import CascadeMemory.Inquiry.Wanted
 
 `correctionTable` lists the answers after replacing each step of a history in turn; it is the coarsest record that
 answers every correction (`Cascade.Observation.Retention.view_coarsest`).  If the step to be corrected is known in
-advance, a bounded record suffices (`fixedRecord_suffices`).
+advance, the state before it and the composite of the later steps suffice (`run_set`).
 
 Wanted: `correctionTables_unbounded_iff`, a criterion for the number of tables to be unbounded in the length, for any
 finite set of states.

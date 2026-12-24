@@ -7,8 +7,8 @@ Two consecutive steps of one date may change places in a history if the second o
 the value before the two steps to the value after them: the history keeps its ends, its other steps and its visits at
 all other instants (`Hist.exists_swap_steps`).  If only the log is given, it is enough that the operations can change
 places between any two values that the history has at the date (`Hist.exists_swap_at`), and so if they can between any
-two values at all (`Exchange`, `Hist.exists_swap`).  If this holds for any two operations of the log that share a date,
-every sorted rearrangement of the log is the log of a history with the same ends and the same visits away from the dates
+two values at all (`Exchange`).  If this holds for any two operations of the log that share a date, every sorted
+rearrangement of the log is the log of a history with the same ends and the same visits away from the dates
 (`Hist.exists_of_perm`).
 
 If operations start at formed values, a history with a dated operation can be cut around the first one
@@ -124,11 +124,6 @@ theorem exists_swap_at {o₁ o₂ : O} {k l : List (T × O)} (h : Hist D Ev a c 
     (h.comp_of_steps hs ht)
   obtain ⟨h', h3, h4⟩ := h.exists_swap_steps hs ht h₂ h₁
   exact ⟨h', by simp [← stepList_stamp, h3, Step.stamp], h4⟩
-
-theorem exists_swap {o₁ o₂ : O} (h : Hist D Ev a c x y) (hl : h.ops = (t, o₁) :: (t, o₂) :: l)
-    (hx : Exchange Ev o₁ o₂) :
-    ∃ h' : Hist D Ev a c x y, h'.ops = (t, o₂) :: (t, o₁) :: l ∧ ∀ s v, s ≠ t → (h'.Visits s v ↔ h.Visits s v) :=
-  h.exists_swap_at (k := []) hl fun w z _ _ => hx w z
 
 theorem exists_move_front {e : T × O} {k r : List (T × O)} (s : List (T × O))
     (hs : ∀ d ∈ s, d.1 = e.1 ∧ Exchange Ev d.2 e.2) (h : Hist D Ev a c x y) (hl : h.ops = k ++ (s ++ e :: r)) :

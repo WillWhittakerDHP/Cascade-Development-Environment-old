@@ -43,12 +43,6 @@ theorem leftSat_iff_fd (S : PreSurgery Γ X Y I) :
     have hm' := hc m m' he hm
     exact ⟨hm', (hf m hm m' hm' he).symm⟩
 
-theorem rightSat_univ_iff (S : PreSurgery (Set.univ : Set M) X Y I) :
-    RightSat (val S) (outRel S) ↔ ∀ m m', val S m = val S m' → S.out m = S.out m' := by
-  rw [rightSat_iff_fd]
-  exact ⟨fun h m m' he => h.2 m trivial m' trivial he,
-    fun h => ⟨fun _ _ _ _ => trivial, fun m _ m' _ he => h m m' he⟩⟩
-
 theorem fieldEq_all_iff_points (S : PreSurgery Γ X Y I) :
     (∀ i o, FieldEq S i o) ↔
       ∀ m ∈ Γ, ∀ m' ∈ Γ, FieldEq S (fun x => x = S.ins m) (fun y => y = S.out m') :=

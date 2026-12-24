@@ -15,10 +15,13 @@ import CascadeMemory.Excursion.Pooling.PooledReach
   `constant_cert_statement_needs_nonempty`).
 * Forbidden bundles.  An installation is an edge set `Set (V × V)`.  Over a down-closed family of allowed ones,
   possible reach is the existence of a walk (`Walk`, a vertex sequence with edge set `Walk.edges`) whose edge set is
-  allowed (`exists_reach_iff_exists_walk`).
+  allowed, and the walk can be taken simple (`exists_reach_iff_exists_simple`).  With one forbidden bundle, a monotone
+  property is possible iff it holds after deleting some edge of the bundle from the pool (`single_bundle_monotone`),
+  so `t` cannot be reached from `s` iff each edge of the bundle, deleted alone, cuts it off (`unrealized_iff_bridges`).
 * Profiles.  Equal profiles give equal verdicts on claims about endpoints after any claims are accepted
   (`verdicts_after_acceptAll`).  Equal verdicts on each pair do not (`C2_after_accept`), and presentations with equal
-  profiles can differ once a source is withdrawn (`C3_models_eq_of_mem`, `C3_profile_separates`).
+  profiles can differ once a source is withdrawn (`C3_models_eq_of_mem`,
+  `C3_pairs_defeated_after_withdraw_accept`).
 -/
 
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
@@ -202,70 +205,21 @@ theorem Reach.exists_walk {F : Set (V × V)} {x y : V} (h : Reach F x y) :
     obtain ⟨p, hp⟩ := ih
     exact ⟨.cons _ p, by simp only [Walk.edges]; exact Set.insert_subset hab hp⟩
 
-theorem exists_reach_iff_exists_walk {A : Set (Set (V × V))} (hA : IsLowerSet A) (s t : V) :
-    (∃ F ∈ A, Reach F s t) ↔ ∃ p : Walk s t, p.edges ∈ A := by
-  constructor
-  · rintro ⟨F, hF, h⟩
-    obtain ⟨p, hp⟩ := h.exists_walk
-    exact ⟨p, hA hp hF⟩
-  · rintro ⟨p, hp⟩
-    exact ⟨p.edges, hp, p.reach⟩
-
 /-- Edge sets containing no forbidden bundle. -/
 def AllowedBy (Bs : Set (Set (V × V))) : Set (Set (V × V)) := {F | ∀ B ∈ Bs, ¬ B ⊆ F}
-
-theorem downClosed_allowedBy (U : Set (V × V)) (Bs : Set (Set (V × V))) :
-    IsLowerSet {F | F ⊆ U ∧ F ∈ AllowedBy Bs} := by
-  rintro F G hGF ⟨hFU, hF⟩
-  exact ⟨hGF.trans hFU, fun B hB hBG => hF B hB (hBG.trans hGF)⟩
-
-theorem exists_allowedBy_reach_iff_walk (U : Set (V × V)) (Bs : Set (Set (V × V)))
-    (s t : V) :
-    (∃ F, F ⊆ U ∧ F ∈ AllowedBy Bs ∧ Reach F s t) ↔
-      ∃ p : Walk s t, p.edges ⊆ U ∧ ∀ B ∈ Bs, ¬ B ⊆ p.edges := by
-  have h := exists_reach_iff_exists_walk (downClosed_allowedBy U Bs) s t
-  constructor
-  · rintro ⟨F, hFU, hF, hr⟩
-    exact h.1 ⟨F, ⟨hFU, hF⟩, hr⟩
-  · rintro ⟨p, hpU, hp⟩
-    obtain ⟨F, ⟨hFU, hF⟩, hr⟩ := h.2 ⟨p, hpU, hp⟩
-    exact ⟨F, hFU, hF, hr⟩
 
 theorem allowedBy_singleton (B F : Set (V × V)) : F ∈ AllowedBy {B} ↔ ∃ e ∈ B, e ∉ F := by
   simp [AllowedBy, Set.not_subset]
 
 theorem single_bundle_monotone (U B : Set (V × V)) (q : Set (V × V) → Prop)
     (hq : ∀ F F', F ⊆ F' → q F → q F') :
-    (∃ F ⊆ U, (∃ e ∈ B, e ∉ F) ∧ q F) ↔ ∃ e ∈ B, q (U \ {e}) := by
-  constructor
-  · rintro ⟨F, hFU, ⟨e, heB, heF⟩, hqF⟩
-    refine ⟨e, heB, hq F _ ?_ hqF⟩
-    intro x hx
-    refine ⟨hFU hx, fun hxe => heF ?_⟩
-    rw [← Set.mem_singleton_iff.1 hxe]
-    exact hx
-  · rintro ⟨e, heB, hqe⟩
-    exact ⟨U \ {e}, Set.sdiff_subset, ⟨e, heB, fun h => h.2 (Set.mem_singleton e)⟩, hqe⟩
+    (∃ F ⊆ U, (∃ e ∈ B, e ∉ F) ∧ q F) ↔ ∃ e ∈ B, q (U \ {e}) :=
+  ⟨fun ⟨F, hFU, ⟨e, he, heF⟩, h⟩ => ⟨e, he, hq F _ (Set.subset_sdiff_singleton hFU heF) h⟩,
+    fun ⟨e, he, h⟩ => ⟨U \ {e}, Set.sdiff_subset, ⟨e, he, fun h => h.2 rfl⟩, h⟩⟩
 
 theorem unrealized_iff_bridges (U B : Set (V × V)) (s t : V) :
     (¬ ∃ F ⊆ U, (∃ e ∈ B, e ∉ F) ∧ Reach F s t) ↔ ∀ e ∈ B, ¬ Reach (U \ {e}) s t := by
-  have h := single_bundle_monotone U B (fun F => Reach F s t)
-    (fun F F' hFF' hr => Reach.mono hFF' hr)
-  constructor
-  · intro hn e he hr
-    exact hn (h.2 ⟨e, he, hr⟩)
-  · rintro hb ⟨F, hFU, hom, hr⟩
-    obtain ⟨e, he, hre⟩ := h.1 ⟨F, hFU, hom, hr⟩
-    exact hb e he hre
-
-/-- `e` is an `s`–`t` bridge of `U`. -/
-def IsBridge (U : Set (V × V)) (s t : V) (e : V × V) : Prop :=
-  Reach U s t ∧ ¬ Reach (U \ {e}) s t
-
-theorem pooled_unrealized_iff_all_bridges (U B : Set (V × V)) (s t : V) (hU : Reach U s t) :
-    (¬ ∃ F ⊆ U, (∃ e ∈ B, e ∉ F) ∧ Reach F s t) ↔ ∀ e ∈ B, IsBridge U s t e := by
-  rw [unrealized_iff_bridges]
-  exact ⟨fun h e he => ⟨hU, h e he⟩, fun h e he => (h e he).2⟩
+  simpa using not_congr (single_bundle_monotone U B (Reach · s t) fun _ _ h hr => hr.mono h)
 
 end B
 
@@ -605,28 +559,5 @@ theorem reach_sub_U3_12 {F : Set (Fin 3 × Fin 3)} (hF : F ⊆ U3) (h : Reach F 
     · exact absurd ha (show ¬ ((0 : Fin 3) = 1) by decide)
     · exact absurd hab hn
     · exact absurd ha (show ¬ ((0 : Fin 3) = 1) by decide)
-
-theorem C3_profile_separates :
-    Reach U3 ∈ Profile (Models U3 P1 withdrawn) ∧
-      Reach U3 ∉ Profile (Models U3 P2 withdrawn) := by
-  refine ⟨⟨U3, ⟨subset_rfl, ?_⟩, rfl⟩, ?_⟩
-  · rw [active_P1_withdrawn]
-    intro B hB
-    simp at hB
-  · rintro ⟨F, ⟨hFU, hA⟩, hFR⟩
-    have h01 : Reach F 0 1 := by
-      have := congrFun (congrFun hFR 0) 1
-      rw [this]
-      exact ReflTransGen.single (by simp [U3])
-    have h12 : Reach F 1 2 := by
-      have := congrFun (congrFun hFR 1) 2
-      rw [this]
-      exact ReflTransGen.single (by simp [U3])
-    refine hA B3 B3_active_P2_withdrawn ?_
-    intro e he
-    simp only [B3, Set.mem_insert_iff, Set.mem_singleton_iff] at he
-    rcases he with rfl | rfl
-    · exact reach_sub_U3_01 hFU h01
-    · exact reach_sub_U3_12 hFU h12
 
 end Cascade.Form.Graph.Certificates.CutsAndBundles

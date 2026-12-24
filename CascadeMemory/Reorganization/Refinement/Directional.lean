@@ -7,18 +7,18 @@ import CascadeMemory.Reference.Locality.AtomMaps
 
 `Refines O O' g` says that `O'` keeps the blobs of `O`, containment among them and constituency of the old bearers, all
 along `g`, and that every new blob lies beneath an old atomic place.  It says nothing about orthogonality, component
-labels or edges (`sameParts_premises`, `refines_both_ways`, `refines_edge_removed`), and it need not keep membership
-(`refines_not_member`).
+labels or edges: changing these alone gives a refinement for any organization, hence in both directions
+(`sameParts_premises`).  It need not keep membership (`refines_not_member`).
 
 Five further premises on the map `g` keep the other organizational atoms: no new orthogonality beneath old atomic places
 (`NoNewOrthogonality`), and old compound places keep their immediate parts (`KeepsChildren`, or as sets
 `KeepsChildrenSet`), their orthogonality status (`KeepsPartitioned`) and their component labels (`KeepsLabels`), and no
 edge is added or removed (`NoNewEdges`).  In the names of the examples `furnace_only_E1_fails`, `E2_does_work`,
-`E3_does_work`, `E4_does_work` and `E5_does_work` they are numbered in this order.
+`E3_does_work`, `E4_does_work` and `E5_does_work` they are numbered in this order.  `KeepsChildrenSet` gives the forward
+half of `Refines.contain` (`keepsChildren_contain_forth`).
 
-* Membership: `memberCorrespondence_of`.  Components: `inComponentCorrespondence_of`.  Reachability:
-  `reachCorrespondence_of`.
-* Formulas: `fsem_org`, with the refinement cases `Refines.fsem_member` and `Refines.fsem_all`.
+If no law reads the organization, a formula keeps its meaning when the correspondence holds for constituency and for
+each further kind of organizational atom that occurs in the formula (`fsem_org`).
 -/
 
 namespace Cascade.Reorganization.Refinement
@@ -85,23 +85,19 @@ theorem furnace_constituency_pi :
     rw [hg]
     exact ⟨fun ⟨h, _⟩ => absurd h (by simp [O2π]), fun ⟨h, _⟩ => absurd h (by simp [O1]; omega)⟩
 
-theorem keepBlobs_range : ∀ X, X < O1.n → keepBlobs 2 6 X < O2π.n := by
-  intro X hX
-  have : X < 2 := hX
-  simp [keepBlobs, this, O2π]; omega
+theorem keepBlobs_lt {n n' : ℕ} (h : n ≤ n') : ∀ X, X < n → keepBlobs n n' X < n' :=
+  fun X hX => by simp [keepBlobs, hX]; omega
+
+theorem keepBlobs_out {n n' : ℕ} : ∀ X, n ≤ X → n' ≤ keepBlobs n n' X := fun X hX => by simp [keepBlobs, not_lt.2 hX]
+
+theorem keepBlobs_injective {n n' : ℕ} (h : n ≤ n') : Function.Injective (keepBlobs n n') := fun X Y e => by
+  unfold keepBlobs at e; split_ifs at e <;> omega
 
 theorem furnace_refines : Refines O1 O2π (keepBlobs 2 6) := by
   have hc1 := O1.acyclic_of_wellFormed furnace_checks.1
   have hc2 := O2π.acyclic_of_wellFormed furnace_checks.2.2.1
-  refine ⟨keepBlobs_range, ?_, ?_, ?_, furnace_constituency_pi, ?_⟩
-  · intro X hX
-    have : 2 ≤ X := hX
-    show 6 ≤ keepBlobs 2 6 X
-    simp only [keepBlobs, show ¬ X < 2 by omega, ite_false]; omega
-  · intro X Y hX hY h
-    have hX' : X < 2 := hX
-    have hY' : Y < 2 := hY
-    simpa [keepBlobs, hX', hY'] using h
+  refine ⟨keepBlobs_lt (by decide), keepBlobs_out, fun _ _ _ _ h => keepBlobs_injective (by decide) h, ?_,
+    furnace_constituency_pi, ?_⟩
   · intro X Y
     rw [O1.H.subStar_iff_mem_desc hc1, O2π.H.subStar_iff_mem_desc hc2]
     fin_cases X <;> fin_cases Y <;> decide
@@ -165,19 +161,12 @@ theorem keepsChildrenSet_of {O O' : Org} {g : Nat → Nat} {hr : ∀ X, X < O.n 
   rw [h2 X hX, List.mem_map]
   exact ⟨fun ⟨Y, hY, e⟩ => ⟨Y, hY, e.symm⟩, fun ⟨Y, hY, e⟩ => ⟨Y, hY, e.symm⟩⟩
 
-theorem labels_eq_of_keeps {O O' : Org} {g : Nat → Nat} {hr : ∀ X, X < O.n → g X < O'.n}
-    (h2 : KeepsChildren O O' g hr) (h4 : KeepsLabels O O' g hr) (X : Fin O.n) (hX : O.H.sub X ≠ []) :
-    O'.H.labels (gF g hr X) = O.H.labels X := by
-  unfold FinHigraph.labels
-  rw [h2 X hX, List.map_map]
-  congr 1
-  exact List.map_congr_left fun Y hY => h4 X hX Y hY
-
-theorem keepsPartitioned_of_keeps {O O' : Org} {g : Nat → Nat} {hr : ∀ X, X < O.n → g X < O'.n}
-    (h2 : KeepsChildren O O' g hr) (h4 : KeepsLabels O O' g hr) : KeepsPartitioned O O' g hr := by
-  intro X hX
-  unfold FinHigraph.partitioned
-  rw [labels_eq_of_keeps h2 h4 X hX]
+theorem keepsChildren_contain_forth {O O' : Org} {g : Nat → Nat} {hr : ∀ X, X < O.n → g X < O'.n}
+    (h2 : KeepsChildrenSet O O' g hr) {X Y : Fin O.n} (h : O.H.SubStar X Y) :
+    O'.H.SubStar (gF g hr X) (gF g hr Y) := by
+  induction h with
+  | refl => exact .refl
+  | @tail y z _ hz ih => exact .tail ih ((h2 y (List.ne_nil_of_mem hz) _).2 ⟨z, hz, rfl⟩)
 
 section member
 variable {O O' : Org} {g : Nat → Nat} {hr : ∀ X, X < O.n → g X < O'.n} {bs : Nat → Prop}
@@ -193,27 +182,6 @@ theorem member_back_atomic (hcc : ConstituencyCorrespondence O O' g bs) {X : Fin
     OrdMeans O.H O.μ X (.atom b) :=
   OrdMeans.atom hX (mem_of_constituent_atomic O.H O.μ hX
     ((cc_fin hcc X hb).mp (constituent_of_means_atom O'.H O'.μ h)))
-
-theorem member_forth (hcc : ConstituencyCorrespondence O O' g bs) (h1 : NoNewOrthogonality O O' g hr)
-    (h2 : KeepsChildrenSet O O' g hr) (h3 : KeepsPartitioned O O' g hr) (X : Fin O.n) {b : Nat}
-    (hb : bs b) (h : OrdMeans O.H O.μ X (.atom b)) : OrdMeans O'.H O'.μ (gF g hr X) (.atom b) := by
-  suffices key : ∀ X (v : Value Nat), OrdMeans O.H O.μ X v → ∀ b, v = .atom b → bs b →
-      OrdMeans O'.H O'.μ (gF g hr X) (.atom b) from key X _ h b rfl hb
-  intro X v hv
-  induction hv using OrdMeans.rec (motive_2 := fun _ _ _ _ => True) with
-  | @atom x d hs hd =>
-    intro b e hb
-    cases e
-    have hc : ConstituentOf O.H O.μ x d := ⟨x, Relation.ReflTransGen.refl, hs, hd⟩
-    exact (means_atom_iff_constituent_of_unpartitioned O'.H O'.μ (h1 x hs)).mpr
-      ((cc_fin hcc x hb).mpr hc)
-  | @union x y v hne hpf hy _ ih =>
-    intro b e hb
-    have hy' : gF g hr y ∈ O'.H.sub (gF g hr x) := (h2 x hne _).mpr ⟨y, hy, rfl⟩
-    exact OrdMeans.union (List.ne_nil_of_mem hy') (by rw [h3 x hne]; exact hpf) hy' (ih b e hb)
-  | prod _ _ _ => intro b e; cases e
-  | nil => trivial
-  | cons _ _ _ _ _ => trivial
 
 theorem member_back (hcc : ConstituencyCorrespondence O O' g bs)
     (h2 : KeepsChildrenSet O O' g hr) (h3 : KeepsPartitioned O O' g hr) (X : Fin O.n) {b : Nat}
@@ -242,23 +210,7 @@ theorem member_back (hcc : ConstituencyCorrespondence O O' g bs)
   | nil => trivial
   | cons _ _ _ _ _ => trivial
 
-theorem memberCorrespondence_of (hcc : ConstituencyCorrespondence O O' g bs)
-    (hout : ∀ X, O.n ≤ X → O'.n ≤ g X) (h1 : NoNewOrthogonality O O' g hr)
-    (h2 : KeepsChildrenSet O O' g hr) (h3 : KeepsPartitioned O O' g hr) :
-    MemberCorrespondence O O' g bs := by
-  intro X b hb
-  by_cases hX : X < O.n
-  · exact ⟨fun ⟨_, h⟩ => ⟨hX, member_back hcc h2 h3 ⟨X, hX⟩ hb h⟩,
-      fun ⟨_, h⟩ => ⟨hr X hX, member_forth hcc h1 h2 h3 ⟨X, hX⟩ hb h⟩⟩
-  · have := hout X (by omega)
-    exact ⟨fun ⟨h, _⟩ => absurd h (by omega), fun ⟨h, _⟩ => absurd h hX⟩
-
 end member
-
-theorem Refines.memberCorrespondence {O O' : Org} {g : Nat → Nat} (hR : Refines O O' g)
-    (h1 : NoNewOrthogonality O O' g hR.range) (h2 : KeepsChildren O O' g hR.range)
-    (h3 : KeepsPartitioned O O' g hR.range) : MemberCorrespondence O O' g (OldBearer O) :=
-  memberCorrespondence_of hR.const hR.out h1 (keepsChildrenSet_of h2) h3
 
 /-! ## Components and reachability -/
 
@@ -283,89 +235,6 @@ between two old atomic places or one among new blobs. -/
 def NoNewEdges (O O' : Org) (g : Nat → Nat) (hr : ∀ X, X < O.n → g X < O'.n) : Prop :=
   ∀ u v : Fin O'.n, (u, v) ∈ O'.H.edge ↔
     ∃ x y : Fin O.n, (x, y) ∈ O.H.edge ∧ u = gF g hr x ∧ v = gF g hr y
-
-section compreach
-variable {O O' : Org} {g : Nat → Nat} {hr : ∀ X, X < O.n → g X < O'.n} {bs : Nat → Prop}
-
-theorem component_map (h2 : KeepsChildren O O' g hr) (h4 : KeepsLabels O O' g hr) (X : Fin O.n)
-    (hX : O.H.sub X ≠ []) (c : Nat) :
-    O'.H.component (gF g hr X) c = (O.H.component X c).map (gF g hr) := by
-  unfold FinHigraph.component
-  rw [h2 X hX, List.filter_map]
-  congr 1
-  apply List.filter_congr
-  intro Y hY
-  simp [h4 X hX Y hY]
-
-theorem inComponentCorrespondence_of (hcc : ConstituencyCorrespondence O O' g bs)
-    (hout : ∀ X, O.n ≤ X → O'.n ≤ g X) (h1 : NoNewOrthogonality O O' g hr)
-    (h2 : KeepsChildren O O' g hr) (h4 : KeepsLabels O O' g hr) :
-    InComponentCorrespondence O O' g bs := by
-  intro X c b hb
-  by_cases hX : X < O.n
-  · let XF : Fin O.n := ⟨X, hX⟩
-    by_cases hs : O.H.sub XF = []
-    · have hp' : O'.H.partitioned (gF g hr XF) = false := h1 XF hs _ Relation.ReflTransGen.refl
-      have hp : O.H.partitioned XF = false := O.H.partitioned_false_of_sub_nil hs
-      constructor
-      · rintro ⟨_, hpt, _⟩
-        exact absurd (hp'.symm.trans hpt) (by decide)
-      · rintro ⟨_, hpt, _⟩
-        exact absurd (hp.symm.trans hpt) (by decide)
-    · have hpe : O'.H.partitioned (gF g hr XF) = O.H.partitioned XF :=
-        keepsPartitioned_of_keeps h2 h4 XF hs
-      have hce := component_map h2 h4 XF hs c
-      constructor
-      · rintro ⟨_, hpt, y, hy, hcy⟩
-        change y ∈ O'.H.component (gF g hr XF) c at hy
-        rw [hce] at hy
-        obtain ⟨Z, hZ, rfl⟩ := List.mem_map.mp hy
-        exact ⟨hX, hpe ▸ hpt, Z, hZ, (cc_fin hcc Z hb).mp hcy⟩
-      · rintro ⟨_, hpt, Z, hZ, hcZ⟩
-        refine ⟨hr X hX, hpe.symm ▸ hpt, gF g hr Z, ?_, (cc_fin hcc Z hb).mpr hcZ⟩
-        change gF g hr Z ∈ O'.H.component (gF g hr XF) c
-        rw [hce]; exact List.mem_map_of_mem hZ
-  · have := hout X (by omega)
-    exact ⟨fun ⟨h, _⟩ => absurd h (by omega), fun ⟨h, _⟩ => absurd h hX⟩
-
-theorem walk_forth (hE : NoNewEdges O O' g hr) {k : Nat} {x y : Fin O.n} (h : O.H.Walk k x y) :
-    O'.H.Walk k (gF g hr x) (gF g hr y) := by
-  induction h with
-  | nil x => exact FinHigraph.Walk.nil _
-  | snoc _ he ih => exact FinHigraph.Walk.snoc ih ((hE _ _).mpr ⟨_, _, he, rfl, rfl⟩)
-
-theorem walk_back (hE : NoNewEdges O O' g hr) (hinj : ∀ X Y : Fin O.n, gF g hr X = gF g hr Y → X = Y)
-    {k : Nat} {a z : Fin O'.n} (h : O'.H.Walk k a z) :
-    ∀ Y : Fin O.n, z = gF g hr Y → ∃ A : Fin O.n, a = gF g hr A ∧ O.H.Walk k A Y := by
-  induction h with
-  | nil x => intro Y hY; exact ⟨Y, hY, FinHigraph.Walk.nil _⟩
-  | snoc _ he ih =>
-    intro Y hY
-    obtain ⟨x0, y0, he0, hx0, hy0⟩ := (hE _ _).mp he
-    have hyY : y0 = Y := hinj _ _ (hy0.symm.trans hY)
-    subst hyY
-    obtain ⟨A, hA, hwA⟩ := ih x0 hx0
-    exact ⟨A, hA, FinHigraph.Walk.snoc hwA he0⟩
-
-theorem reachCorrespondence_of (hcc : ConstituencyCorrespondence O O' g bs)
-    (hout : ∀ X, O.n ≤ X → O'.n ≤ g X)
-    (hinj : ∀ X Y : Fin O.n, gF g hr X = gF g hr Y → X = Y) (hE : NoNewEdges O O' g hr) :
-    ReachCorrespondence O O' g bs := by
-  intro Y ℓ b hb
-  by_cases hY : Y < O.n
-  · let YF : Fin O.n := ⟨Y, hY⟩
-    constructor
-    · rintro ⟨_, y, a, hs, hb', hss, k, hk, hw⟩
-      obtain ⟨A, rfl, hwA⟩ := walk_back hE hinj hw YF rfl
-      obtain ⟨y0, hss0, hs0, hb0⟩ := (cc_fin hcc A hb).mp ⟨y, hss, hs, hb'⟩
-      exact ⟨hY, y0, A, hs0, hb0, hss0, k, hk, hwA⟩
-    · rintro ⟨_, y, A, hs, hb', hss, k, hk, hw⟩
-      obtain ⟨y0, hss0, hs0, hb0⟩ := (cc_fin (hr := hr) hcc A hb).mpr ⟨y, hss, hs, hb'⟩
-      exact ⟨hr Y hY, y0, gF g hr A, hs0, hb0, hss0, k, hk, walk_forth hE (y := YF) hw⟩
-  · have := hout Y (by omega)
-    exact ⟨fun ⟨h, _⟩ => absurd h (by omega), fun ⟨h, _⟩ => absurd h hY⟩
-
-end compreach
 
 /-! ## Formulas, by the atoms allowed -/
 
@@ -431,28 +300,6 @@ theorem fsem_org (I I' : Input) (hn : I'.nDesc = I.nDesc) (g : Nat → Nat) (bs 
   case member X t => exact exists_congr fun b => and_congr_right fun hb => hm hP X b (hW _ b hb)
   case inComponent X c t => exact exists_congr fun b => and_congr_right fun hb => hic hP X c b (hW _ b hb)
   case reaches t Y l => exact exists_congr fun b => and_congr_right fun hb => hrc hP Y l b (hW _ b hb)
-
-theorem Refines.fsem_member (I I' : Input) (hn : I'.nDesc = I.nDesc) (g : Nat → Nat)
-    (hR : Refines I.org I'.org g) (h1 : NoNewOrthogonality I.org I'.org g hR.range)
-    (h2 : KeepsChildren I.org I'.org g hR.range) (h3 : KeepsPartitioned I.org I'.org g hR.range)
-    (W : World) (hW : ∀ d b, W.ref d = some b → OldBearer I.org b) (L : List Law) (env : List Nat)
-    (φ : Fml) (hL : LawsOrgFree L) (hφ : φ.orgOK true false false = true) :
-    fsem I' W L env (φ.mapOrg g) ↔ fsem I W L env φ :=
-  fsem_org I I' hn g _ true false false hR.const (fun _ => hR.memberCorrespondence h1 h2 h3)
-    (fun h => by cases h) (fun h => by cases h) W hW L env φ hL hφ
-
-theorem Refines.fsem_all (I I' : Input) (hn : I'.nDesc = I.nDesc) (g : Nat → Nat)
-    (hR : Refines I.org I'.org g) (h1 : NoNewOrthogonality I.org I'.org g hR.range)
-    (h2 : KeepsChildren I.org I'.org g hR.range) (h4 : KeepsLabels I.org I'.org g hR.range)
-    (h5 : NoNewEdges I.org I'.org g hR.range)
-    (W : World) (hW : ∀ d b, W.ref d = some b → OldBearer I.org b) (L : List Law) (env : List Nat)
-    (φ : Fml) (hL : LawsOrgFree L) (hφ : φ.orgOK true true true = true) :
-    fsem I' W L env (φ.mapOrg g) ↔ fsem I W L env φ :=
-  fsem_org I I' hn g _ true true true hR.const
-    (fun _ => hR.memberCorrespondence h1 h2 (keepsPartitioned_of_keeps h2 h4))
-    (fun _ => inComponentCorrespondence_of hR.const hR.out h1 h2 h4)
-    (fun _ => reachCorrespondence_of hR.const hR.out
-      (fun X Y h => Fin.ext (hR.inj X Y X.2 Y.2 (congrArg Fin.val h))) h5) W hW L env φ hL hφ
 
 /-! ## Checking the premises on finite examples -/
 
@@ -525,11 +372,11 @@ theorem sameParts_premises (O : Org) (H' : FinHigraph O.n) (hs : H'.sub = O.H.su
 /-! ## An example without `NoNewOrthogonality` -/
 
 theorem furnace_only_E1_fails :
-    KeepsChildren O1 O2π (keepBlobs 2 6) keepBlobs_range ∧
-    KeepsPartitioned O1 O2π (keepBlobs 2 6) keepBlobs_range ∧
-    KeepsLabels O1 O2π (keepBlobs 2 6) keepBlobs_range ∧
-    NoNewEdges O1 O2π (keepBlobs 2 6) keepBlobs_range ∧
-    ¬ NoNewOrthogonality O1 O2π (keepBlobs 2 6) keepBlobs_range ∧
+    KeepsChildren O1 O2π (keepBlobs 2 6) (keepBlobs_lt (by decide)) ∧
+    KeepsPartitioned O1 O2π (keepBlobs 2 6) (keepBlobs_lt (by decide)) ∧
+    KeepsLabels O1 O2π (keepBlobs 2 6) (keepBlobs_lt (by decide)) ∧
+    NoNewEdges O1 O2π (keepBlobs 2 6) (keepBlobs_lt (by decide)) ∧
+    ¬ NoNewOrthogonality O1 O2π (keepBlobs 2 6) (keepBlobs_lt (by decide)) ∧
     ¬ MemberCorrespondence O1 O2π (keepBlobs 2 6) (OldBearer O1) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, fun h => ?_⟩
   · intro X hX; fin_cases X

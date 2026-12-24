@@ -14,8 +14,10 @@ the documents in which each content is accepted (`fut_withdraw_iff_index`), whic
 (`recorded_separates`).
 
 When acceptance is per document, clauses of one document with equal status keep equal status (`pooled_ties`); accepting
-one clause at a time separates them (`split_unties`).  Giving each entry its own label turns the withdrawal of a
-document into a block of label deletions (`τ_runOps`).
+one clause at a time separates them (`split_unties`), so with both clauses in one document it reaches records that
+acceptance per document does not (`scenario_reachability`).  Two contents that also stand apart in some document can
+come apart under acceptance per document too (`scenario_pooled_via_E`).  Giving each entry its own label turns the
+withdrawal of a document into a block of label deletions (`τ_runOps`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -317,11 +319,6 @@ theorem fut_dup_example (p : P) (d : D) :
     rw [not_and_or] at h
     rcases h with h | h <;> simp [h]
 
-theorem dup_example_triples_differ (p : P) (d : D) :
-    (⟨p, d, false⟩ : Entry P D) ∈ ([⟨p, d, true⟩, ⟨p, d, false⟩] : State P D) ∧
-    (⟨p, d, false⟩ : Entry P D) ∉ ([⟨p, d, true⟩] : State P D) := by
-  simp
-
 /-! ## Withdrawal only -/
 
 def withdrawals : Set (Op P D) := Set.range Op.withdraw
@@ -552,10 +549,6 @@ theorem fut_fam_of_fut {X : Type*} (ext : P → Set X) {Ω : Set (Op P D)} {S S'
     (h : Fut act inForce Ω S S') : Fut act (fam ext) Ω S S' :=
   fut_comp (fun A : Set P => ⋂ p ∈ A, ext p) h
 
-theorem fut_fam_of_status_eq {X : Type*} (ext : P → Set X) {S S' : State P D}
-    (h : status S = status S') : Fut act (fam ext) Set.univ S S' :=
-  fut_fam_of_fut ext ((fut_iff S S').2 h)
-
 end Ledger
 
 /-! ## A document with two clauses, one accepted -/
@@ -568,32 +561,6 @@ deriving DecidableEq
 
 /-- Document `D` contains `p` and `q`, document `E` contains `p`, and nothing is accepted. -/
 def scen : State Cl Doc := [⟨.p, .D, false⟩, ⟨.q, .D, false⟩, ⟨.p, .E, false⟩]
-
-def scenWord : List (Op Cl Doc) := [.accept .p .D, .accept .p .E, .withdraw .D]
-
-theorem scenario_split :
-    Cl.p ∈ inForce (runOps act scen scenWord) ∧ Cl.q ∉ inForce (runOps act scen scenWord) ∧
-    ∀ k, Cl.q ∉ inForce (runOps act scen (scenWord.take k)) := by
-  have hq0 : Cl.q ∉ inForce scen := by
-    rw [mem_inForce_iff]; rintro ⟨d, hd⟩; cases d <;> revert hd <;> decide
-  have hwf : ∀ o ∈ scenWord, ∀ d0, o ≠ Op.accept Cl.q d0 := by
-    intro o ho d0 h
-    subst h
-    simp [scenWord] at ho
-  have hw : ∀ k, ∀ o ∈ scenWord.take k, ∀ d0, o ≠ Op.accept Cl.q d0 :=
-    fun k o ho => hwf o (List.mem_of_mem_take ho)
-  refine ⟨?_, not_inForce_of_never_accepted hq0 _ hwf,
-    fun k => not_inForce_of_never_accepted hq0 _ (hw k)⟩
-  rw [mem_inForce_iff]; exact ⟨.E, by decide⟩
-
-theorem scenario_split_unties :
-    status (runOps act scen [.accept .p .D]) .p .D = .accepted ∧
-    status (runOps act scen [.accept .p .D]) .q .D = .recorded := by
-  decide
-
-theorem scenario_pooled_ties (w : List (PoolOp Doc)) :
-    status (runOps actPool scen w) .p .D = status (runOps actPool scen w) .q .D :=
-  pooled_ties (by decide) w
 
 /-- The entries of `scen` from document `D`. -/
 def scenD : State Cl Doc := [⟨.p, .D, false⟩, ⟨.q, .D, false⟩]
@@ -614,32 +581,5 @@ theorem scenario_pooled_via_E :
   constructor
   · rw [mem_inForce_iff]; exact ⟨.E, by decide⟩
   · rw [mem_inForce_iff]; rintro ⟨d, hd⟩; cases d <;> revert hd <;> decide
-
-/-! ## Ledgers with one admitted family and different records -/
-
-/-- Two ledgers: content `false` accepted in the one document, versus content `true` accepted there. -/
-def famS1 : State Bool Unit := [⟨false, (), true⟩]
-def famS2 : State Bool Unit := [⟨true, (), true⟩]
-
-theorem fam_forgets {X : Type*} (ext : Bool → Set X) (hext : ext false = ext true) :
-    Fut act (fam ext) Set.univ famS1 famS2 ∧ status famS1 ≠ status famS2 := by
-  constructor
-  · refine le_fut (fun T T' => (T = famS1 ∧ T' = famS2) ∨ (T = [] ∧ T' = [])) ?_ ?_ (Or.inl ⟨rfl, rfl⟩)
-    · rintro T T' (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-      · have h1 : inForce famS1 = {false} := by
-          ext b; rw [mem_inForce_iff]; cases b <;> simp [famS1]
-        have h2 : inForce famS2 = {true} := by
-          ext b; rw [mem_inForce_iff]; cases b <;> simp [famS2]
-        simp only [fam, h1, h2, Set.mem_singleton_iff, Set.iInter_iInter_eq_left, hext]
-      · rfl
-    · rintro T T' o - (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-      · cases o with
-        | withdraw d => right; cases d; exact ⟨by decide, by decide⟩
-        | accept b d => left; cases b <;> cases d <;> exact ⟨by decide, by decide⟩
-      · right
-        cases o <;> exact ⟨rfl, rfl⟩
-  · intro h
-    have := congrFun (congrFun h false) ()
-    revert this; decide
 
 end Cascade.Withdrawal.Ledgers.EntryLedger

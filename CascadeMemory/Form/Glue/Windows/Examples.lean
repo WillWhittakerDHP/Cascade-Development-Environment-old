@@ -15,10 +15,10 @@ to the overlap have the same image).
 
 On the full product of three binary coordinates with windows `xy`, `yz`, `xz`, the family "the two
 values differ" agrees on overlaps and is join-consistent, and has no realization
-(`eTri_joinConsistent`, `eTri_not_realized`); with "the two values agree" at `xz` it is realized
-(`eTriStated_realized`). On the diagonal every attainable family that agrees on overlaps is realized
-(`diag_overlap_glues`). On two points of six binary coordinates join-consistency suffices and
-overlap agreement does not (`hex_join_glues`, `eHex_not_realized`).
+(`eTri_joinConsistent`, `eTri_not_realized`). When the overlap of any two windows, or of a window with itself,
+determines the point, every attainable family that agrees on overlaps is realized (`realized_of_overlap_determines`).
+On two points of six binary coordinates join-consistency suffices and overlap agreement does not (`hex_join_glues`,
+`eHex_not_realized`).
 -/
 
 namespace Cascade.Form.Glue.Windows.Examples
@@ -101,29 +101,6 @@ theorem ptFull_bijective : Function.Bijective ptFull := by
   · intro a b h; revert a b h; decide
   · unfold Function.Surjective; decide
 
-/-- Points with `x ≠ y`, `y ≠ z`, `x = z` respectively. -/
-def GtriStated (i : Fin 3) : Set (Fin 8) :=
-  {s | ![decide (ptFull s 0 ≠ ptFull s 1), decide (ptFull s 1 ≠ ptFull s 2),
-        decide (ptFull s 0 = ptFull s 2)] i = true}
-
-/-- The family of `GtriStated`: `xy = {01,10}`, `yz = {01,10}`, `xz = {00,11}`. -/
-def eTriStated (i : Fin 3) : Set (Utri i → Fin 2) := wr Utri ptFull i '' GtriStated i
-
-theorem eTriStated_attainable : Attainable (wr Utri ptFull) Set.univ eTriStated := by
-  rintro k - _ ⟨s, -, rfl⟩; exact ⟨s, rfl⟩
-
-theorem eTriStated_realized : RealizedOn (wr Utri ptFull) Set.univ eTriStated := by
-  rw [realizedOn_iff eTriStated_attainable]
-  rintro k - s hs
-  rw [show eTriStated = (fun i => wr Utri ptFull i '' GtriStated i) from rfl] at hs ⊢
-  rw [mem_image_wr_iff] at hs
-  simp only [mem_CR_image_iff, wr_eq_iff]
-  revert hs
-  revert s
-  revert k
-  unfold GtriStated Utri
-  decide
-
 /-- Points with `x ≠ y`, `y ≠ z`, `x ≠ z` respectively. -/
 def Gtri (i : Fin 3) : Set (Fin 8) :=
   {s | ![decide (ptFull s 0 ≠ ptFull s 1), decide (ptFull s 1 ≠ ptFull s 2),
@@ -187,36 +164,6 @@ theorem eTri_joinConsistent : JoinConsistent (wr Utri ptFull) Set.univ eTri := b
     refine ⟨s, (mem_image_wr_iff ptFull _ k s).mpr ⟨u, hu, hus⟩, ?_⟩
     rw [sharedTri_symm] at hts
     exact (tri_join_iff k l hkl s t).mpr hts.symm
-
-/-- The diagonal `{000, 111}`. -/
-def ptDiag : Fin 2 → Fin 3 → Fin 2 := fun s _ => s
-
-theorem diag_overlap_glues (e : ∀ i, Set (Utri i → Fin 2))
-    (hA : Attainable (wr Utri ptDiag) Set.univ e) (hO : OverlapAgree Utri e) :
-    RealizedOn (wr Utri ptDiag) Set.univ e :=
-  realized_of_overlap_determines ptDiag (by unfold Utri ptDiag; decide) e hA hO
-
-theorem diag_injective : ∀ k, Function.Injective (wr Utri ptDiag k) := by
-  intro k s t h
-  have := (wr_eq_iff ..).mp h
-  revert s t
-  revert k
-  unfold Utri ptDiag
-  decide
-
-theorem diag_eliminable : Eliminable (wr Utri ptDiag) (Set.univ : Set (Fin 3)) := by
-  have hU : (Set.univ : Set (Fin 3)) = insert 0 (insert 1 {2}) := by
-    ext x; fin_cases x <;> simp
-  rw [hU]
-  have h : ∀ i j, ker (wr Utri ptDiag j) ≤ ker (wr Utri ptDiag i) := fun i j _ _ h => congrArg _ (diag_injective j h)
-  exact eliminable_insert_of_ker_le (j := 1) (by simp) (h _ _)
-    (eliminable_insert_of_ker_le (j := 2) (by simp) (h _ _) (.single 2))
-
-theorem diag_join_glues (e : ∀ i, Set (Utri i → Fin 2))
-    (hA : Attainable (wr Utri ptDiag) Set.univ e)
-    (hJ : JoinConsistent (wr Utri ptDiag) Set.univ e) :
-    RealizedOn (wr Utri ptDiag) Set.univ e :=
-  realizedOn_of_eliminable diag_eliminable e hA hJ
 
 /-! ## Three windows on six binary coordinates -/
 

@@ -12,6 +12,8 @@ import Mathlib.Data.Finset.Card
   withdrawal exactly when some ground avoids it (`survives_iff`).  This holds for every withdrawal only for such stocks
   (`minComplete_iff_survives`).  Finite stocks are complete (`minComplete_of_finite`), and every stock is when
   membership is finitely witnessed (`minComplete_of_compact`).
+* On a complete stock an element lies in some ground of an upward-closed `U` exactly when adding it to some part of the
+  stock without it leads into `U` (`mem_ground_iff_insert`).
 * Two stocks have the same future when every restriction leaves both in `U` or both outside.  This is the coarsest
   relation that preserves membership and is stable under restriction (`le_sameFuture`).  For an upward-closed `U` and
   complete stocks it is having the same grounds (`sameFuture_iff_grounds_eq`), and a stock is complete exactly when the
@@ -66,6 +68,17 @@ theorem mem_iff_ground_sub {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α} (
     exact ⟨S, ⟨hST.trans hT, hS⟩, hST⟩
   · rintro ⟨S, hS, hST⟩
     exact hU hST hS.2.1
+
+theorem mem_ground_iff_insert {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α} (hc : MinComplete U C) {p : α} :
+    (∃ S ∈ Grounds U C, p ∈ S) ↔ ∃ B, insert p B ⊆ C ∧ p ∉ B ∧ insert p B ∈ U ∧ B ∉ U := by
+  constructor
+  · rintro ⟨S, ⟨hSC, hS⟩, hp⟩
+    refine ⟨S \ {p}, ?_, fun h => h.2 rfl, ?_, hS.2 _ (Set.sdiff_singleton_ssubset.2 hp)⟩ <;>
+      rw [Set.insert_sdiff_singleton, Set.insert_eq_of_mem hp]
+    exacts [hSC, hS.1]
+  · rintro ⟨B, hBC, -, hx, hB⟩
+    obtain ⟨S, hS, hSB⟩ := (mem_iff_ground_sub hU hc hBC).1 hx
+    exact ⟨S, hS, by_contra fun h => hB (hU ((Set.subset_insert_iff_of_notMem h).1 hSB) hS.2.1)⟩
 
 theorem survives_iff {U : Set (Set α)} (hU : IsUpperSet U) {C : Set α} (hc : MinComplete U C) (Y : Set α) :
     C \ Y ∈ U ↔ ∃ S ∈ Grounds U C, Disjoint S Y := by

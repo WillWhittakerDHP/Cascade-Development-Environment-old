@@ -18,7 +18,7 @@ Two cost rules on a delivery log:
 Results:
 * Under `transmission 6` two delivery orders of the same three reports give opposite Wednesday answers
   (`order_matters_d6`).  Among `d = 2, …, 6` the answers for `C, A, B` and `A, C, B` differ only at `d = 5` and `d = 6`
-  (`best_CAB`, `best_ACB`, `wed_CAB_ACB`, `OrderEffects.wed_ACB_d34`).
+  (`best_CAB`, `best_ACB`).
 * The per-source cost after a new report is not a function of the cost before it and the report
   (`no_exact_update_from_costs`), and for `d = 6` no such function gives the right Wednesday answers
   (`no_answer_exact_update_from_costs`).
@@ -124,7 +124,6 @@ def wed (h : H) : Bool := h 2
 /-! ## The table, under transmission -/
 
 lemma runs_CAB : runs [C, A, B] = [[C], [A, B]] := by decide
-lemma runs_ACB : runs [A, C, B] = [[A], [C], [B]] := by decide
 
 theorem table_CAB (d : ℕ) :
     transmission d [C, A, B] DDD = 3 ∧ transmission d [C, A, B] WWD = d ∧
@@ -158,20 +157,10 @@ theorem best_ACB :
     bestF (transmission 6 [A, C, B]) = {WWW} := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
-theorem wed_CAB_ACB :
-    (bestF (transmission 2 [C, A, B])).image wed = {false} ∧
-    (bestF (transmission 2 [A, C, B])).image wed = {false} ∧
-    (bestF (transmission 3 [C, A, B])).image wed = {false} ∧
-    (bestF (transmission 4 [C, A, B])).image wed = {false} ∧
-    (bestF (transmission 5 [A, C, B])).image wed = {false, true} ∧
-    (bestF (transmission 6 [C, A, B])).image wed = {false} ∧
-    (bestF (transmission 6 [A, C, B])).image wed = {true} := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
-
 theorem order_matters_d6 :
     ans wed (transmission 6 [C, A, B]) = {false} ∧ ans wed (transmission 6 [A, C, B]) = {true} := by
-  rw [ans_eq_image, ans_eq_image]
-  exact ⟨by rw [(wed_CAB_ACB.2.2.2.2.2.1)]; simp, by rw [(wed_CAB_ACB.2.2.2.2.2.2)]; simp⟩
+  rw [ans_eq_image, ans_eq_image, best_CAB.2.2.2.2, best_ACB.2.2.2.2]
+  simp [wed, DDD, WWW]
 
 /-! ## No update from costs, per-source rule -/
 
@@ -218,21 +207,6 @@ theorem no_answer_exact_update_from_costs :
 A withdrawn report still separates its neighbours, so an effect of the order of arrival can outlast the withdrawal:
 with the content of `C` withdrawn, `A, C, B, X` and `C, A, B, X` give opposite Wednesday answers
 (`order_effect_survives_withdrawal`). -/
-
-lemma withdrawAt_ACBX : withdrawAt 1 [A, C, B, X] = [A, C.withdraw, B, X] := rfl
-lemma deleteAt_ACBX : deleteAt 1 [A, C, B, X] = [A, B, X] := rfl
-
-lemma runs_withdrawn : runs [A, C.withdraw, B, X] = [[A], [C.withdraw], [B], [X]] := by decide
-lemma runs_deleted : runs [A, B, X] = [[A, B], [X]] := by decide
-
-theorem withdraw_costs :
-    transmission 6 (withdrawAt 1 [A, C, B, X]) DDD = 6 ∧
-    transmission 6 (withdrawAt 1 [A, C, B, X]) WWD = 6 ∧
-    transmission 6 (withdrawAt 1 [A, C, B, X]) WWW = 5 ∧
-    transmission 6 (deleteAt 1 [A, C, B, X]) DDD = 3 ∧
-    transmission 6 (deleteAt 1 [A, C, B, X]) WWD = 6 ∧
-    transmission 6 (deleteAt 1 [A, C, B, X]) WWW = 5 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
 theorem withdraw_vs_delete :
     (bestF (transmission 6 (withdrawAt 1 [A, C, B, X]))).image wed = {true} ∧

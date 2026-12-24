@@ -15,9 +15,9 @@ of `G` at window `i` is the answer field `Field G (res (U i)) = res (U i) '' G`.
   implies gluing; the realizing attribution is the canonical one.  `glue_iff_jd` combines the two.
   `realized_canon_univ`: the free-product case.  `Attachment.running_glue` is its form for covers given as sets of
   windows, with inhabited value types in place of local attainability.
-* `glue_iff_jd_two`, `jd_iff_rectangle`, `coord_glue_iff_rectangle`: two windows always have
-  running intersection; for a cover the join dependency is the rectangle condition; for the two
-  singleton windows of `Fin 2 → Bool` this is the right-hand side of
+* `glue_iff_jd_two`, `jd_iff_rectangle`: two windows always have running intersection; for a cover the join
+  dependency is the rectangle condition.  On singleton windows gluing is this condition
+  (`RecombinationSteps.glue_singletons_iff`); for the two of `Fin 2 → Bool` it is the right-hand side of
   `Cascade.Organization.Views.coordGlue_iff_rectangle`.
 * The triangle windows `U i = {p | p ≠ i}` on `Fin 3 → Bool` have no running-intersection
   ordering (`Examples.NoRunningIntersection.not_running`); the full product satisfies the join
@@ -226,28 +226,6 @@ theorem jd_iff_rectangle {S : Set (∀ p, V p)} {U : ι → Set P} (hcov : ∀ p
     exact this ▸ hs
   · intro h g hg
     exact ⟨g, h g hg, fun _ _ => rfl⟩
-
-theorem coord_glue_iff_rectangle (S : Set (Fin 2 → Bool)) :
-    Glue (V := fun _ => Bool) S (fun i : Fin 2 => ({i} : Set (Fin 2))) ↔
-      ∀ g : Fin 2 → Bool, g 0 ∈ (fun h : Fin 2 → Bool => h 0) '' S →
-        g 1 ∈ (fun h : Fin 2 → Bool => h 1) '' S → g ∈ S := by
-  have key : ∀ (g : Fin 2 → Bool) (i : Fin 2),
-      res (V := fun _ => Bool) ({i} : Set (Fin 2)) g ∈
-          Field S (res (V := fun _ => Bool) ({i} : Set (Fin 2))) ↔
-        g i ∈ (fun h : Fin 2 → Bool => h i) '' S := by
-    intro g i
-    constructor
-    · rintro ⟨s, hs, he⟩; exact ⟨s, hs, congrFun he ⟨i, rfl⟩⟩
-    · rintro ⟨s, hs, he⟩
-      refine ⟨s, hs, funext fun ⟨p, hp⟩ => ?_⟩
-      obtain rfl : p = i := hp
-      exact he
-  rw [glue_iff_jd_two, jd_iff_rectangle (fun p => ⟨p, rfl⟩)]
-  constructor
-  · intro h g h0 h1
-    exact h g (fun i => by fin_cases i; exacts [(key g 0).mpr h0, (key g 1).mpr h1])
-  · intro h g hg
-    exact h g ((key g 0).mp (hg 0)) ((key g 1).mp (hg 1))
 
 /-! ## Overlap-rigid classes glue on any cover -/
 

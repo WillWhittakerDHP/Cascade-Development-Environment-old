@@ -1,5 +1,4 @@
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Fintype.List
 import Mathlib.Tactic
 
 /-!
@@ -9,9 +8,7 @@ A log of a run may keep the word of operations with the last report (`w` and `(w
 at every date without the operations (`reports q w`).  In one system of six states neither determines what the other
 does (`logs_incomparable`): among runs that start at the states `q < 4`, the reports of the run `[2]` from `2` settle
 that it ends in `1` while its word with the last report does not, and the word `[0, 0]` from `0` with its last report
-settles that it ends in `3` while its reports do not.  In the same system the key that merges exactly the states with
-the same enabled operations and the same reports after at most one operation merges states that differ on a word of
-length two (`key_fails_at_two`).
+settles that it ends in `3` while its reports do not.
 -/
 
 set_option autoImplicit false
@@ -37,19 +34,5 @@ theorem logs_incomparable :
   refine ⟨⟨fun q hq w h => ?_, 1, by decide⟩, by decide, 0, by decide, [0, 2], by decide⟩
   obtain ⟨o, rfl⟩ : ∃ o, w = [o] := List.length_eq_one_iff.1 (by simpa [reports] using congrArg List.length h)
   revert q o; decide
-
-theorem key_fails_at_two :
-    let key : Fin 6 → Fin 4 := ![0, 1, 2, 0, 3, 2]
-    (∀ q q', key q = key q' ↔ ∀ w : List (Fin 3), w.length ≤ 1 →
-      (w.foldlM act q).map high = (w.foldlM act q').map high) ∧
-    (key 0 = key 3 ∧ [0, 2].foldlM act 0 = some 0 ∧ [0, 2].foldlM act 3 = none) ∧
-      key 2 = key 5 ∧ [0, 1].foldlM act 2 = some 5 ∧ [0, 1].foldlM act 5 = none := by
-  refine ⟨fun q q' => ⟨fun h w hw => ?_, fun h => ?_⟩, by decide⟩
-  · match w, hw with
-    | [], _ => revert q q'; decide
-    | [o], _ => revert q q' o; decide
-  · have h₀ := h [] (by simp)
-    have h₁ := fun o => h [o] (by simp)
-    clear h; revert q q'; decide
 
 end Cascade.Observation.Retention.RivalLogs

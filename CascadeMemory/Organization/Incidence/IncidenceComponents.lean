@@ -59,33 +59,7 @@ theorem even_length_iff {G : SimpleGraph (M ⊕ W)} (hG : G.Adj = Step I) {p q :
 
 theorem linked_iff (L : M → M → Prop) {m m' : M} :
     TransGen (fun p q => Step I p q ∨ Relation.Map L .inl .inl p q) (.inl m) (.inl m') ↔
-      TransGen (fun x y => L x y ∨ ShareW I x y) m m' := by
-  constructor
-  · suffices H : ∀ p, TransGen (fun p q => Step I p q ∨ Relation.Map L .inl .inl p q) (.inl m) p →
-        match p with
-        | .inl m' => TransGen (fun x y => L x y ∨ ShareW I x y) m m'
-        | .inr w => ∃ m', ReflTransGen (fun x y => L x y ∨ ShareW I x y) m m' ∧ I m' w from H (.inl m')
-    intro p h
-    induction h with
-    | @single p h =>
-      rcases p with m' | w <;> simp only [Relation.Map, Step, Sum.inl.injEq, reduceCtorEq] at h
-      · exact .single (.inl (by simpa using h))
-      · exact ⟨m, .refl, by simpa using h⟩
-    | @tail p q _ h ih =>
-      rcases p with a | w <;> rcases q with b | w' <;>
-        simp only [Relation.Map, Step, Sum.inl.injEq, reduceCtorEq] at h
-      · exact ih.tail (.inl (by simpa using h))
-      · exact ⟨a, ih.to_reflTransGen, by simpa using h⟩
-      · obtain ⟨a, ha, hw⟩ := ih
-        exact .tail' ha (.inr ⟨w, hw, by simpa using h⟩)
-      · simp at h
-  · intro h
-    induction h with
-    | single h => exact step h
-    | tail _ h ih => exact ih.trans (step h)
-where
-  step {x y : M} (h : L x y ∨ ShareW I x y) :
-      TransGen (fun p q => Step I p q ∨ Relation.Map L .inl .inl p q) (.inl x) (.inl y) :=
-    h.elim (fun h => .single (.inr ⟨x, y, h, rfl, rfl⟩)) fun h => TransGen.mono (fun _ _ => .inl) _ _ (walk_of_shareW h)
+      TransGen (fun x y => L x y ∨ ShareW I x y) m m' :=
+  linked_from_member_iff L
 
 end Cascade.Organization.Incidence.TwoSortedRoutes

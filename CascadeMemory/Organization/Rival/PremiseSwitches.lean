@@ -5,8 +5,7 @@ import Mathlib.Data.Fintype.Card
 # How many switches a translation of premises needs
 
 If every premise contributes a set of switches and all switches are on exactly when all premises are present, there are
-at least as many switches as premises (`switch_lower_bound`), and as many suffice (`switch_bound_attained`).  So four
-premises cannot be translated to two exclusions in this way (`no_four_to_two`).
+at least as many switches as premises (`switch_lower_bound`), and as many suffice (`switch_bound_attained`).
 -/
 
 namespace Cascade.Organization.Rival.PremiseSwitches
@@ -49,10 +48,5 @@ theorem switch_bound_attained (n : Nat) : ExactSwitches n n (· = ·) := by
     exact hj
   · rintro rfl i
     exact ⟨i, Set.mem_univ _, rfl⟩
-
-theorem no_four_to_two : ¬ ∃ f, ExactSwitches 4 2 f := by
-  rintro ⟨f, h⟩
-  have := switch_lower_bound h
-  omega
 
 end Cascade.Organization.Rival.PremiseSwitches

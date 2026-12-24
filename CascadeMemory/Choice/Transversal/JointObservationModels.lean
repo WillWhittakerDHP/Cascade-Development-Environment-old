@@ -1,4 +1,4 @@
-import CascadeMemory.Choice.Transversal.ReadingOrders
+import CascadeMemory.Choice.Transversal.Redescription
 import CascadeMemory.Choice.Describability.AgreeSets
 
 /-!
@@ -9,7 +9,8 @@ paired with a state of the instrument, one for each original test, so that every
 same downward-closed issues on the family, exactly when on the family it is constant for the empty set and gets finer as
 the set grows (`exists_tests_of_refines`, `refines_of_tests`).  One state of the instrument for each set of tests is
 then enough.  For `onlyTogether`, on two tests, two states are enough and one is not (`onlyTogether_two_states`).
-For `jam` no instrument has such tests (`jam_no_tests`).
+For `jam`, which reads the state by either of two tests alone and nothing by both together, one test suffices and both
+do not (`jam_not_monotone`), and no instrument has such tests (`jam_no_tests`).
 
 Given an order of reading for each set of tests, a joint observation is what reading in that order reports, over some
 larger space of states, exactly when it is constant wherever the order is empty and gets finer along prefixes
@@ -49,6 +50,30 @@ theorem refines_of_tests {E : Type} {tJ : Set ι → X → P} {Γ : Set X} {t : 
     rintro s hs ⟨⟨a, ha, rfl⟩, b, hb, rfl⟩
     exact hne (hc J s hs _ ⟨a, ⟨ha.1, fun i hi => ha.2 i (hJK hi)⟩, rfl⟩ _
       ⟨b, ⟨hb.1, fun i hi => hb.2 i (hJK hi)⟩, rfl⟩)
+
+open Classical in
+/-- Each test alone reads the state; both together report a constant. -/
+noncomputable def jam (J : Set Bool) (s : Bool) : Bool :=
+  if true ∈ J ∧ false ∈ J then false else s
+
+theorem jam_single (i s : Bool) : jam {i} s = s := by
+  cases i <;> simp [jam]
+
+theorem jam_both (s : Bool) : jam {false, true} s = «false» := by
+  simp [jam]
+
+theorem jam_not_monotone :
+    Sufficient (partIssue (id : Bool → Bool)) jam {{false}} Set.univ ∧
+    ¬ Sufficient (partIssue (id : Bool → Bool)) jam {{false, true}} Set.univ := by
+  refine ⟨fun x _ => ⟨x, fun w hw => ?_⟩, fun h => ?_⟩
+  · have := hw.2 _ rfl
+    simp only [jam_single] at this
+    exact this
+  · obtain ⟨a, ha⟩ := h false trivial
+    have h1 : id true = a := ha true
+      ⟨trivial, fun K hK => by rw [Set.mem_singleton_iff.1 hK]; simp [jam_both]⟩
+    have h2 : id false = a := ha false ⟨trivial, fun _ _ => rfl⟩
+    exact absurd (h1.trans h2.symm) (by decide)
 
 theorem jam_no_tests :
     ¬ ∃ (E O : Type) (t : Bool → Bool × E → O), ∀ (J : Set Bool) (I : Issue Bool), IsLowerSet I →
@@ -153,12 +178,7 @@ theorem exists_readSeq_iff {κ : Type} (o : κ → X → P) (σ : κ → List ι
 theorem forall_seqSufficient_imp_iff (r : ι → X → O) (e : ι → X → X) (σ σ' : List ι) (Γ : Set X) :
     (∀ I : Issue X, IsLowerSet I → SeqSufficient r e I σ Γ → SeqSufficient r e I σ' Γ) ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, readSeq r e σ' x = readSeq r e σ' y → readSeq r e σ x = readSeq r e σ y := by
-  constructor
-  · intro h x hx y hy hxy
-    exact h {S | ∀ a ∈ S, ∀ b ∈ S, readSeq r e σ a = readSeq r e σ b}
-      (fun _ _ hu hs a ha b hb => hs a (hu ha) b (hu hb))
-      (fun z _ a ha b hb => ha.2.trans hb.2.symm) x hx x ⟨hx, rfl⟩ y ⟨hy, hxy.symm⟩
-  · exact fun h I hI hs x hx => hI (a := seqCell r e σ Γ x) (fun y hy => ⟨hy.1, h y hy.1 x hx hy.2⟩) (hs x hx)
+  simp only [seqSufficient_iff_sufficient, forall_sufficient_imp_iff, readSeq_eq_iff]
 
 theorem some_order_not_describable :
     let r (i : Bool) (s : Bool × Bool) := i && s.1 && s.2

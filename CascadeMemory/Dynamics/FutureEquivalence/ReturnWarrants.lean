@@ -5,14 +5,10 @@ import CascadeMemory.Dynamics.FutureEquivalence.Recurrence
 
 * A protocol, or an organization, that changes by a law of its own forms with the
   present one autonomous system (`pair_autonomous`), to whose returns `observed_repeat_of_return` applies.
-* If an observation carries the law to a law on its values, future equivalence is equality of the observation
-  (`futEq_iff_of_semiconj`).  Relative to the lamp, the controller and the counter both reduce to the toggle
-  (`Examples.Lamp.reduce_to_toggle`).
 * Two readings that occur, one of each of two observers, warrant the same observed future exactly if each of them does
   so by itself and some two states with these readings share it (`related_readings_warrant_iff`).  A relation between
   readings can warrant this though no relation between readings that contains it both refines the observation and is
   carried along by the law (`warrant_without_stability`).
-* A return seen under each of two laws can repeat under one and not under the other (`return_repeats_under_one_law`).
 * An observation can warrant a later fact that follows neither from future equivalence nor from what it shows one step
   later: with the stages `0, 1, 2, 3` of the controller seen as low, low, high, high, low is always followed two steps
   later by high (`Examples.Lamp.two_step_fact`).
@@ -33,18 +29,7 @@ theorem pair_autonomous {P : Type} {G : P → X → X} {g : P → P} {x : ℕ �
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply', ← ih, hx, hp]
 
-theorem futEq_iff_of_semiconj {f : X → X} {g : O → O} {h : X → O} (hs : Function.Semiconj h f g) {x y : X} :
-    FutEq f h x y ↔ h x = h y :=
-  ⟨fun H => H 0, fun e k => by rw [(hs.iterate_right k).eq, (hs.iterate_right k).eq, e]⟩
-
 namespace Examples.Lamp
-
-theorem reduce_to_toggle :
-    (cObs.Surjective ∧ Function.Semiconj cObs ctrl toggle) ∧
-      nObs.Surjective ∧ Function.Semiconj nObs counter toggle := by
-  refine ⟨by unfold Function.Surjective Function.Semiconj; decide, fun b => ⟨b.toNat, by cases b <;> rfl⟩, fun n => ?_⟩
-  simp only [nObs, counter, toggle, Nat.succ_eq_add_one, ← decide_not]
-  congr 1; apply propext; omega
 
 theorem two_step_fact :
     let high : Fin 4 → Bool := fun s => 2 ≤ s.val
@@ -70,11 +55,6 @@ theorem warrant_without_stability :
   · have : x = y := by revert x y; decide
     exact fun _ => this ▸ rfl
   · exact absurd (H.1 _ _ (H.2 1 2 (H.2 0 0 (hE _ _ ⟨rfl, rfl⟩)))) (by decide)
-
-theorem return_repeats_under_one_law :
-    ∃ (f g : Fin 3 → Fin 3) (h : Fin 3 → Bool), h (f^[1] 0) = h (f^[2] 0) ∧ h (g^[1] 0) = h (g^[2] 0) ∧
-      FutEq f h (f^[1] 0) (f^[2] 0) ∧ ¬ FutEq g h (g^[1] 0) (g^[2] 0) :=
-  ⟨id, fun s => s + 1, fun s => decide (s = 0), by decide, by decide, fun _ => rfl, fun H => absurd (H 1) (by decide)⟩
 
 theorem futEq_two_pow_iff {m n : ℕ} : FutEq Nat.succ (fun n => ∃ i, n = 2 ^ i) m n ↔ m = n := by
   refine ⟨fun H => ?_, fun h => h ▸ fun _ => rfl⟩

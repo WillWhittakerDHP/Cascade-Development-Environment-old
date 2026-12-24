@@ -64,27 +64,6 @@ theorem mem_fam_runOps {S : State P D} {w : List (Op P D)} {x : X} :
     · exact hd (h1 d ⟨p, hp, hx⟩)
     · exact hd (h2 (p, d) ⟨hp, hx⟩ ha)
 
-omit [DecidableEq P] [DecidableEq D] in
-theorem exists_word (W : Finset D) (A : Finset (P × D)) : ∃ w : List (Op P D),
-    w.length = W.card + A.card ∧ (∀ d, Op.withdraw d ∈ w ↔ d ∈ W) ∧
-      ∀ k : P × D, Op.accept k.1 k.2 ∈ w ↔ k ∈ A :=
-  ⟨W.toList.map .withdraw ++ A.toList.map fun k => .accept k.1 k.2, by simp, by simp, by simp⟩
-
-omit [DecidableEq P] [DecidableEq D] in
-theorem card_add_card_le_length {w : List (Op P D)} {W : Finset D} {A : Finset (P × D)}
-    (hW : ∀ d ∈ W, Op.withdraw d ∈ w) (hA : ∀ k ∈ A, Op.accept k.1 k.2 ∈ w) :
-    W.card + A.card ≤ w.length := by
-  have hn : (W.toList.map Op.withdraw ++ A.toList.map fun k : P × D => Op.accept k.1 k.2).Nodup := by
-    refine List.nodup_append'.2 ⟨W.nodup_toList.map fun _ _ h => Op.withdraw.inj h,
-      A.nodup_toList.map fun _ _ h => Prod.ext (Op.accept.inj h).1 (Op.accept.inj h).2, ?_⟩
-    simp [List.disjoint_left]
-  have hs : (W.toList.map Op.withdraw ++ A.toList.map fun k : P × D => Op.accept k.1 k.2) ⊆ w := by
-    intro o ho
-    simp only [List.mem_append, List.mem_map, Finset.mem_toList] at ho
-    rcases ho with ⟨d, hd, rfl⟩ | ⟨k, hk, rfl⟩
-    exacts [hW d hd, hA k hk]
-  simpa using (hn.subperm hs).length_le
-
 theorem fam_upTo_side_iff (h : ℕ) (S S' : State P D) (x : X) :
     (∀ w, w.length ≤ h → x ∈ fam ext (runOps act S w) → x ∈ fam ext (runOps act S' w)) ↔
       (blockDocs ext S' x ⊆ blockDocs ext S x ∨ h < (blockDocs ext S x).card) ∧

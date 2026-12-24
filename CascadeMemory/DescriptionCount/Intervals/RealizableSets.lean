@@ -7,8 +7,10 @@ import CascadeMemory.DescriptionCount.Intervals.Counterexamples
 On a free family that passes the guard, over an acyclic organization and for a unary formula, `countLo` and `countHi`
 count the coordinates that every realized vector, or some realized vector, makes `true` (`countLo_countHi_eq_card`).
 For a formula relating two descriptions, the realizable set of a free family over an acyclic organization need not be
-flip-connected (`coref_not_flipConnected`).  Constraints alone can cut out any set of vectors
-(`exists_constraints_realizable`).  Even for a flip-connected set the endpoints of the count need not be
+flip-connected, although the counts are gap-free (`coref_not_flipConnected`).  Constraints alone can cut out any set of
+vectors (`exists_constraints_realizable`).  So under constraints the counts can be gap-free without a flip-connected set
+(`gapfree_not_flipConnected`), and a flip-connected set need not be graft-closed (`flipConnected_not_graftClosed`).
+Even for a flip-connected set the endpoints of the count need not be
 coordinatewise: in `endpoints_not_coordinatewise` each description can be in Gas and can fail to be, and the least
 count is `1`.
 The shape `chain = {00, 01, 11}` is flip-connected but settable at neither value (`chain_not_settable`); imposed both
@@ -20,12 +22,13 @@ set_option autoImplicit false
 namespace Cascade.DescriptionCount.Intervals.Realizable
 
 open _root_.Cascade _root_.Cascade.Answer _root_.Cascade.DescriptionCount
-open _root_.Cascade.DescriptionCount.Examples Examples.ExclusiveOr Counterexamples
+open _root_.Cascade.DescriptionCount.Examples Counterexamples
+open _root_.Cascade.Support.Relevance (GraftClosed)
 
 /-! ## Free families -/
 
 theorem coref_not_flipConnected : ∃ (I : Input) (φ : Fml), freeFamily I = true ∧ I.org.H.acyclicCheck = true ∧
-    uf φ = false ∧ ¬ FlipConnected (realizable I φ) := by
+    uf φ = false ∧ (∀ k, PossibleCount I φ k ↔ k = 2) ∧ ¬ FlipConnected (realizable I φ) := by
   let I : Input := ⟨3, [[some 0, some 1], [some 0], [some 1]], heaterOrg, [], [], [], []⟩
   let φ : Fml := .coref (.v 0) (.d 0)
   have hf : freeFamily I = true := by decide
@@ -45,12 +48,15 @@ theorem coref_not_flipConnected : ∃ (I : Input) (φ : Fml), freeFamily I = tru
     | 0 => interval_cases b <;> decide
     | 1 | 2 => simp [Input.candOf, I]
     | d + 3 => simp [Input.candOf, I]
-  refine ⟨I, φ, hf, by decide, by decide, fun h => ?_⟩
+  have wt2 : ∀ v ∈ realizable I φ, wt v = 2 := by
+    rintro _ ⟨U, hU, rfl⟩
+    rcases val U hU with ⟨e, -⟩ | ⟨e, -⟩ <;> rw [e] <;> decide
   obtain ⟨V, hV, eV⟩ := adm 0 (by decide)
   obtain ⟨W, hW, eW⟩ := adm 1 (by decide)
-  have := subsingleton_of_flipConnected_of_wt_const _ 2 (by
-    rintro _ ⟨U, hU, rfl⟩
-    rcases val U hU with ⟨e, -⟩ | ⟨e, -⟩ <;> rw [e] <;> decide) h _ ⟨V, hV, rfl⟩ _ ⟨W, hW, rfl⟩
+  refine ⟨I, φ, hf, by decide, by decide, fun k => ?_, fun h => ?_⟩
+  · rw [possibleCount_iff_mem_image]
+    exact ⟨fun ⟨v, hv, e⟩ => e ▸ wt2 v hv, fun e => e ▸ ⟨_, ⟨V, hV, rfl⟩, wt2 _ ⟨V, hV, rfl⟩⟩⟩
+  have := subsingleton_of_flipConnected_of_wt_const _ 2 wt2 h _ ⟨V, hV, rfl⟩ _ ⟨W, hW, rfl⟩
   rcases val V hV with ⟨e, -⟩ | ⟨-, e⟩
   · rcases val W hW with ⟨-, e'⟩ | ⟨e', -⟩
     · simp [eW] at e'
@@ -113,27 +119,6 @@ theorem imposed_chain_diagonal : Imposed {⟨2, chain⟩} ({![false, false], ![t
 
 /-! ## Constraints -/
 
-theorem realizable_xor : realizable Ixor inGas = antiDiag := by
-  have h1 : ∀ v : Fin 2 → Bool, wt v = 1 → v = ![false, true] ∨ v = ![true, false] := by decide
-  have h (W : World) (hW : Admissible Ixor W) := h1 _ ((countOf_eq_wt _ _ W).symm.trans (countOf_xor_admissible W hW))
-  have e1 : satVec Ixor inGas W1 = ![true, false] := (h W1 adm_W1).resolve_left fun e => by
-    have := congrFun e ⟨0, by decide⟩; rw [satVec_eq_uev acyclic_xor uf_inGas] at this; revert this; decide
-  have e2 : satVec Ixor inGas W2 = ![false, true] := (h W2 adm_W2).resolve_right fun e => by
-    have := congrFun e ⟨0, by decide⟩; rw [satVec_eq_uev acyclic_xor uf_inGas] at this; revert this; decide
-  ext v
-  constructor
-  · rintro ⟨W, hW, rfl⟩; exact h W hW
-  · rintro (rfl | rfl)
-    exacts [⟨W2, adm_W2, e2⟩, ⟨W1, adm_W1, e1⟩]
-
-theorem possibleCount_imp (k : ℕ) : PossibleCount Iimp inGas k ↔ k ≤ 2 := by
-  rw [possibleCount_iff_mem_image, realizable_imp]
-  constructor
-  · rintro ⟨v, -, rfl⟩; revert v; decide
-  · intro hk; interval_cases k
-    exacts [⟨![false, false], .inl rfl, rfl⟩, ⟨![false, true], .inr (.inl rfl), rfl⟩,
-      ⟨![true, true], .inr (.inr rfl), rfl⟩]
-
 /-- `n` descriptions, each the Gas bearer or nothing, under constraints `cs`. -/
 def gasOrNone (n : ℕ) (cs : List Fml) : Input :=
   ⟨n, List.replicate n [some 0, none], heaterOrg, [], [], cs, []⟩
@@ -189,6 +174,24 @@ theorem exists_constraints_realizable {n : ℕ} (S : Set (Fin n → Bool)) :
     by_contra h
     push Not at h
     exact (by simpa using hu : u ∉ S) ((funext fun x => (h x).symm.trans (hW x) : u = v) ▸ hv)
+
+theorem gapfree_not_flipConnected : ∃ cs, (∀ k, PossibleCount (gasOrNone 2 cs) inGas k ↔ k = 1) ∧
+    ¬ FlipConnected (realizable (gasOrNone 2 cs) inGas) := by
+  obtain ⟨cs, h⟩ := exists_constraints_realizable antiDiag
+  refine ⟨cs, fun k => ?_, h ▸ antiDiag_not_flipConnected⟩
+  rw [possibleCount_iff_mem_image, h]
+  exact Set.ext_iff.1 antiDiag_image k
+
+theorem flipConnected_not_graftClosed : ∃ cs, (∀ k, PossibleCount (gasOrNone 2 cs) inGas k ↔ k ≤ 2) ∧
+    FlipConnected (realizable (gasOrNone 2 cs) inGas) ∧ ¬ GraftClosed (realizable (gasOrNone 2 cs) inGas) := by
+  obtain ⟨cs, h⟩ := exists_constraints_realizable chain
+  refine ⟨cs, fun k => ?_, h ▸ chain_flipConnected, h ▸ chain_not_graftClosed⟩
+  rw [possibleCount_iff_mem_image, h]
+  constructor
+  · rintro ⟨v, -, rfl⟩; exact (by decide : ∀ v : Fin 2 → Bool, wt v ≤ 2) v
+  · intro hk; interval_cases k
+    exacts [⟨![false, false], .inl rfl, rfl⟩, ⟨![false, true], .inr (.inl rfl), rfl⟩,
+      ⟨![true, true], .inr (.inr rfl), rfl⟩]
 
 theorem endpoints_not_coordinatewise : ∃ cs, FlipConnected (realizable (gasOrNone 2 cs) inGas) ∧
     (∀ (i : Fin 2) (c : Bool), ∃ v ∈ realizable (gasOrNone 2 cs) inGas, v i = c) ∧

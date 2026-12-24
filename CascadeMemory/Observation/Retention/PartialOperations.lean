@@ -7,7 +7,8 @@ An operation that may be undefined is `act : S → Op → Option S`.  If being u
 operation on `Option S`, and future equivalence is agreement on which words can be performed and on the report after
 each (`fut_bind_iff`).  If only the words that both states can perform are compared, agreement need not be transitive
 (`agreeWhereDefined_not_trans`: one operation takes `0` to `3` and `2` to `4` and is undefined elsewhere, and the report
-is true at `3` alone).
+is true at `3` alone).  For operations that can always be performed it is future equivalence
+(`agreeWhereDefined_some`).
 -/
 
 set_option autoImplicit false
@@ -32,6 +33,14 @@ theorem fut_bind_iff {act : S → Op → Option S} {obs : S → O} {Ω : Set Op}
 /-- Equal reports after every word from `Ω` that both states can perform. -/
 def AgreeWhereDefined (act : S → Op → Option S) (obs : S → O) (Ω : Set Op) (s s' : S) : Prop :=
   ∀ w : List Op, (∀ o ∈ w, o ∈ Ω) → ∀ t ∈ w.foldlM act s, ∀ t' ∈ w.foldlM act s', obs t = obs t'
+
+theorem agreeWhereDefined_some (act : S → Op → S) (obs : S → O) (Ω : Set Op) :
+    AgreeWhereDefined (fun s o => some (act s o)) obs Ω = Fut act obs Ω := by
+  have h (w : List Op) (s : S) : w.foldlM (fun s o => some (act s o)) s = some (runOps act s w) := by
+    induction w generalizing s with
+    | nil => rfl
+    | cons o w ih => exact ih _
+  simp only [funext_iff, AgreeWhereDefined, Fut, h, Option.mem_def, Option.some.injEq, forall_eq', implies_true]
 
 theorem agreeWhereDefined_not_trans :
     let R := AgreeWhereDefined (fun (s : Fin 5) (_ : Unit) => ![some 3, none, some 4, none, none] s)

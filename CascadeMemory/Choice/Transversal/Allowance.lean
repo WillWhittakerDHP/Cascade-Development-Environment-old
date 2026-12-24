@@ -17,10 +17,10 @@ when it is non-constant on `S`. An *obstruction* (relative to access already hel
 1. **Resumption as hitting** (`settleable_union_iff_hits`): with finite tests, adding a menu `B'`
    to held tests `A` makes `Γ` settleable at *some* allowance iff every obstruction relative to `A`
    is broken by a test of `B'`.
-2. **Bounded allowance is not hitting over obstructions** (`Examples.SettleabilityBoundary`): on four cases with
-   identity answers, tests `{0,1}` (two bits) break every obstruction and settle in 2 readings,
-   but with 1 reading the sufficient menus are exactly those containing the fully separating test
-   `2`; for no family of sets of cases are these the menus that break every member (`no_obstruction_family`).
+2. **Bounded allowance** (`Examples.SettleabilityBoundary`): on four cases with identity answers, tests `{0,1}`
+   (two bits) settle in 2 readings (`settleable01_two`), but with 1 reading the menus that settle are exactly those
+   containing the fully separating test `2` (`settleable_one_iff`); for no family of sets of cases are these the menus
+   that break every member (`Describability.Examples.AllowanceMenus.not_describable`).
 3. **Adaptive form** (`fillable_iff_splitOnRoute`): a question-tree skeleton can be given responses
    that settle `Γ` iff every obstruction-shaped set is split by some test on the route it itself
    follows. The non-adaptive skeleton "read the list `L`" recovers the transversal form
@@ -61,22 +61,7 @@ theorem settleable_union_iff_hits [DecidableEq ι] [Nonempty Y] (R : X → Y →
       h Δ hΔ hne (fun i hi => hsep i (by simp [Finset.mem_coe.1 hi])) hno
     exact hne' (hsep i (by simp [hi]) x hx x' hx')
 
-theorem settleable_iff_hits [DecidableEq ι] [Nonempty Y] (R : X → Y → Prop)
-    (t : ι → X → O) (B' : Finset ι) (Γ : Set X) :
-    (∃ n, Settleable R t (↑B' : Set ι) n Γ) ↔
-      ∀ Δ ⊆ Γ, Δ.Nonempty → Δ ∉ mentionSome R → ∃ i ∈ B', Breaks t i Δ := by
-  have h := settleable_union_iff_hits R t ∅ B' Γ
-  rw [Finset.empty_union] at h
-  rw [h]
-  refine ⟨fun h Δ hΔ hne hno => h Δ hΔ hne ?_ hno, fun h Δ hΔ hne _ hno => h Δ hΔ hne hno⟩
-  intro i hi
-  simp at hi
-
-theorem isUpperSet_settleable (R : X → Y → Prop) (t : ι → X → O) (n : ℕ) (Γ : Set X) :
-    IsUpperSet {A : Set ι | Settleable R t A n Γ} :=
-  fun _ _ hAA' hA => settleable_mono R t hAA' le_rfl subset_rfl hA
-
-/-! ## 2. Bounded allowance: hitting, but not over obstructions -/
+/-! ## 2. Bounded allowance -/
 
 namespace Examples.SettleabilityBoundary
 
@@ -92,43 +77,11 @@ def t (i : Fin 3) (x : Fin 4) : Fin 4 :=
 
 theorem t_two (x : Fin 4) : t 2 x = x := by fin_cases x <;> decide
 
-
-theorem sep01 : ∀ a b : Fin 4, a ≠ b → t 0 a ≠ t 0 b ∨ t 1 a ≠ t 1 b := by decide
-
 theorem not_mem_of_two (S : Set (Fin 4)) {a b : Fin 4} (ha : a ∈ S) (hb : b ∈ S)
     (hab : a ≠ b) : S ∉ mentionSome R := by
   intro h
   obtain ⟨y, hy⟩ := (mem_mentionSome_iff R S).1 h
   exact hab (Eq.trans (hy a ha) (Eq.symm (hy b hb)))
-
-theorem two_of_not_mem (S : Set (Fin 4)) (h : S ∉ mentionSome R) :
-    ∃ a ∈ S, ∃ b ∈ S, a ≠ b := by
-  by_contra hc
-  push_neg at hc
-  apply h
-  rw [mem_mentionSome_iff]
-  rcases S.eq_empty_or_nonempty with he | ⟨a, ha⟩
-  · exact ⟨0, fun x hx => by rw [he] at hx; exact hx.elim⟩
-  · exact ⟨a, fun x hx => (hc x hx a ha : x = a)⟩
-
-theorem breaks01_of_breaks {i : Fin 3} {S : Set (Fin 4)} (h : Breaks t i S) :
-    Breaks t 0 S ∨ Breaks t 1 S := by
-  obtain ⟨x, hx, x', hx', hne⟩ := h
-  have hxx : x ≠ x' := fun he => hne (by rw [he])
-  rcases sep01 x x' hxx with h0 | h1
-  · exact Or.inl ⟨x, hx, x', hx', h0⟩
-  · exact Or.inr ⟨x, hx, x', hx', h1⟩
-
-theorem breaks01 (Δ : Set (Fin 4)) (h : Δ ∉ mentionSome R) :
-    ∃ i ∈ ({0, 1} : Finset (Fin 3)), Breaks t i Δ := by
-  obtain ⟨a, ha, b, hb, hab⟩ := two_of_not_mem Δ h
-  rcases sep01 a b hab with h0 | h1
-  · exact ⟨0, by decide, a, ha, b, hb, h0⟩
-  · exact ⟨1, by decide, a, ha, b, hb, h1⟩
-
-theorem exists_settleable01 :
-    ∃ n, Settleable R t (↑({0, 1} : Finset (Fin 3)) : Set (Fin 3)) n Set.univ :=
-  (settleable_iff_hits R t {0, 1} Set.univ).2 (fun Δ _ _ hno => breaks01 Δ hno)
 
 /-- Decoding the two bits. -/
 def dec (a b : Fin 4) : Fin 4 :=
@@ -141,18 +94,6 @@ theorem settleable01_two : Settleable R t ({0, 1} : Set (Fin 3)) 2 Set.univ := b
   obtain ⟨⟨-, rfl⟩, rfl⟩ := hx
   show x = dec (t 0 x) (t 1 x)
   fin_cases x <;> decide
-
-theorem not_settleable01_one : ¬ Settleable R t ({0, 1} : Set (Fin 3)) 1 Set.univ := by
-  intro h
-  rcases (settleable_succ_iff R t _ 0 _).1 h with hm | ⟨i, hi, hc⟩
-  · exact not_mem_of_two Set.univ (Set.mem_univ 0) (Set.mem_univ 1) (by decide) hm
-  · simp only [settleable_zero_iff] at hc
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi
-    rcases hi with rfl | rfl
-    · exact not_mem_of_two (cell t Set.univ 0 1) (a := 0) (b := 1)
-        ⟨Set.mem_univ _, by decide⟩ ⟨Set.mem_univ _, by decide⟩ (by decide) (hc 1)
-    · exact not_mem_of_two (cell t Set.univ 1 0) (a := 0) (b := 2)
-        ⟨Set.mem_univ _, by decide⟩ ⟨Set.mem_univ _, by decide⟩ (by decide) (hc 0)
 
 theorem settleable2_one : Settleable R t ({2} : Set (Fin 3)) 1 Set.univ := by
   refine ⟨.ask 2 (fun o => .done o), ⟨rfl, fun _ => trivial⟩, ?_⟩
@@ -175,24 +116,6 @@ theorem settleable_one_iff (J : Set (Fin 3)) : Settleable R t J 1 Set.univ ↔ 2
       · exact hi
   · intro h
     exact settleable_mono R t (Set.singleton_subset_iff.2 h) le_rfl subset_rfl settleable2_one
-
-theorem no_edge_set : ¬ ∃ S : Set (Fin 4), ∀ i, Breaks t i S ↔ i = 2 := by
-  rintro ⟨S, hS⟩
-  rcases breaks01_of_breaks ((hS 2).2 rfl) with h0 | h1
-  · exact absurd ((hS 0).1 h0) (by decide)
-  · exact absurd ((hS 1).1 h1) (by decide)
-
-theorem no_obstruction_family :
-    ¬ ∃ 𝒮 : Set (Set (Fin 4)), ∀ J : Set (Fin 3),
-      (∀ S ∈ 𝒮, ∃ i ∈ J, Breaks t i S) ↔ Settleable R t J 1 Set.univ := by
-  rintro ⟨𝒮, h𝒮⟩
-  have h2 := (h𝒮 {2}).2 settleable2_one
-  apply not_settleable01_one
-  refine (h𝒮 {0, 1}).1 (fun S hS => ?_)
-  obtain ⟨i, -, hb⟩ := h2 S hS
-  rcases breaks01_of_breaks hb with h0 | h1
-  · exact ⟨0, by simp, h0⟩
-  · exact ⟨1, by simp, h1⟩
 
 end Examples.SettleabilityBoundary
 

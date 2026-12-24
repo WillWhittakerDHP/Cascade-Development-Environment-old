@@ -16,6 +16,9 @@ invariant agrees:
 
 Two descriptions are isomorphic over patterns iff all multiplicities agree (`iso_iff_mult`, a case of
 `Organization.Occurrence.iso_iff_mult`).  Every family of patterns is a support (`supp_surjective`).
+
+Each of support, down-closure and union of patterns determines the next (`RungInclusions.down_eq_union_eq` for the last
+step), and multiplicities clipped at `r ≥ 1` determine the support (`RungInclusions.clipped_supp`).
 -/
 
 namespace Cascade.Language.PatternSummaries
@@ -210,8 +213,25 @@ theorem supp_surjective (S : Finset (Finset F)) :
     ∃ (X : Type) (_ : Fintype X) (t : X → Finset F), supp t = S :=
   ⟨S, inferInstance, Subtype.val, by simp [supp]⟩
 
-/-- The two descriptions agree on every Boolean existential test. -/
-def CEquiv (t : X → Finset F) (u : Y → Finset F) : Prop :=
-  ∀ φ : Finset F → Prop, (∃ x, φ (t x)) ↔ (∃ y, φ (u y))
+/-! ## Implications between the invariants -/
+
+theorem RungInclusions.down_eq_union_eq (t : X → Finset F) (u : Y → Finset F)
+    (h : down (supp t) = down (supp u)) : univ.biUnion t = univ.biUnion u := by
+  rw [← marginals_iff]
+  intro f
+  have := (conj_iff_down t u).2 h {f}
+  simpa using this
+
+theorem RungInclusions.clipped_supp (r : ℕ) (hr : 1 ≤ r) (t : X → Finset F) (u : Y → Finset F)
+    (h : ∀ T, min (mult t T) r = min (mult u T) r) : supp t = supp u := by
+  ext T
+  have hT := h T
+  have key : ∀ {Z : Type} [Fintype Z] (v : Z → Finset F), T ∈ supp v ↔ 1 ≤ mult v T := by
+    intro Z _ v
+    rw [mem_supp, mult, Nat.one_le_iff_ne_zero, Ne, card_eq_zero, ← Ne,
+      ← nonempty_iff_ne_empty]
+    simp [Finset.Nonempty]
+  rw [key, key]
+  omega
 
 end Cascade.Language.PatternSummaries

@@ -28,8 +28,8 @@ private lemma holds_iff {x : Latent} (h : x ∈ rc.holds) :
   simp [rc, rep, Lit.holds, Assembly.Ports.Quantity.eval, pressure] at h ⊢
   exact not_congr ⟨fun _ => by linarith, fun _ => by linarith⟩
 
-theorem fut_accNeg : Fut base Prod.snd (AccNeg nodeReports) negMid negValve :=
-  fut_accNeg_of_Fam _ _ _ <| by
+theorem fut_accNeg : Fut base Prod.snd (Menu nodeReports ∅) negMid negValve :=
+  fut_menu_empty <| by
     ext x
     simp only [mem_Fam_iff, negMid, negValve, List.forall_mem_cons]
     have := holds_iff (x := x)
@@ -43,9 +43,9 @@ theorem fam_remove_inlet : Fam base (remove negMid {.a}) = Fam base (remove negV
   have := holds_iff (x := x)
   tauto
 
-theorem not_fut_full : ¬ Fut base Prod.snd (Full nodeReports) negMid negValve := by
+theorem not_fut_full : ¬ Fut base Prod.snd (Menu nodeReports Set.univ) negMid negValve := by
   have : Nonempty Label := ⟨.a⟩
-  rw [fut_full_iff pressure_separating]
+  simp only [fut_menu_iff (pressure_separating.mono (subset_finiteMeets _)), Set.subset_univ, true_imp_iff]
   intro h
   have hx : ((60, ![40, 0, 0]) : Latent) ∈ Fam base (remove negValve {.c}) := by
     refine ⟨fun i => by fin_cases i <;> simp, ?_⟩

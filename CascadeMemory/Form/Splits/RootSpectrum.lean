@@ -83,11 +83,6 @@ theorem spectrum_subset_singleton_iff :
   ⟨fun h W hW _ ht => h (mem_spectrum_iff.2 ⟨W, ht, hW⟩),
     fun h _ ht => let ⟨W, hW, e⟩ := mem_spectrum_iff.1 ht; h W e hW⟩
 
-/-- Every completion of every surviving root gives the unadmitted `x` the verdict `v`, and
-some root survives. -/
-def JointlyForced (Γ C : Set (∀ i, X i)) (x : ∀ i, X i) (v : Prop) : Prop :=
-  x ∉ Γ ∧ (spectrum Γ C).Nonempty ∧ ∀ s, ∀ W ∈ completions Γ C s, x ∈ W ↔ v
-
 /-- Whatever the verdicts on `S`, some surviving root is lost. -/
 def Decisive (Γ C S : Set (∀ i, X i)) : Prop :=
   ∀ C', C' ∩ Γ = C ∩ Γ → ¬ spectrum Γ C ⊆ spectrum (Γ ∪ S) C'

@@ -187,10 +187,6 @@ theorem adequate_iff_factors [Nonempty A] [Nonempty X] :
 theorem field_empty_right (E : Set X) : field Γ q E (∅ : Set Y) = ∅ := by
   ext a; simp [field]
 
-theorem field_ne_of_empty_partner {E : Set X} {R : Set Y} (h : (field Γ q E R).Nonempty) :
-    field Γ q E R ≠ field Γ q E ∅ := by
-  rw [field_empty_right]; exact h.ne_empty
-
 end Field
 
 /-! ### Example: an answer that depends on the referent -/
@@ -222,34 +218,6 @@ theorem const_not_adequate : ¬ Adequate pΓ pq (fun _ : Ref => ()) := by
   intro h
   have := ((kerCond_of_adequate h Ref.A Ref.B rfl).1 (false, true)).1 (by decide)
   exact this (by decide)
-
-theorem field_univ_univ : field pΓ pq Set.univ Set.univ = {false, true} := by
-  ext a
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · intro _; cases a <;> simp
-  · rintro (rfl | rfl)
-    · exact ⟨Ref.A, trivial, (false, false), trivial, by decide, rfl⟩
-    · exact ⟨Ref.A, trivial, (true, false), trivial, by decide, rfl⟩
-
-/-- The structures where `routeA` is `false`. -/
-def RA : Set (Bool × Bool) := {p | p.1 = false}
-
-theorem field_univ_RA : field pΓ pq Set.univ RA = {false} := by
-  ext a
-  simp only [Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨x, -, ⟨ra, rb⟩, hp, hΓ, rfl⟩
-    simp only [RA, Set.mem_setOf_eq] at hp
-    subst hp
-    cases x <;> cases rb <;> simp_all [pq]
-  · rintro rfl
-    exact ⟨Ref.A, trivial, (false, false), rfl, by decide, rfl⟩
-
-theorem yes_excluded :
-    Ref.B ∈ (Set.univ : Set Ref) ∧ (false, true) ∈ RA ∧ true ∉ field pΓ pq Set.univ RA := by
-  refine ⟨trivial, rfl, ?_⟩
-  rw [field_univ_RA]; simp
 
 end Pipeline
 
@@ -382,14 +350,6 @@ theorem close_promises (𝒯 𝒜 : Set (Set T)) :
   ⟨fun L L' h => (profileEq_close_iff 𝒯 𝒜 L L').2 h,
     fun _ _ h _ hA => profileEq_close_restrict h hA⟩
 
-theorem unionClosure_close_promises (𝒯 𝒜 : Set (Set T)) :
-    PreservesAnswers U 𝒯 𝒜 (UnionClosure (Close 𝒯 𝒜)) ∧
-      PerformsEdits U 𝒜 (UnionClosure (Close 𝒯 𝒜)) := by
-  refine ⟨fun L L' h => (close_promises 𝒯 𝒜).1 L L' ((profileEq_unionClosure_iff _ _ _).1 h),
-    fun L L' h A hA => ?_⟩
-  rw [profileEq_unionClosure_iff] at h ⊢
-  exact (close_promises 𝒯 𝒜).2 L L' h A hA
-
 theorem performs_iff_preserves_self (𝒯 𝒜 : Set (Set T)) :
     PerformsEdits U 𝒜 𝒯 ↔ PreservesAnswers U 𝒯 𝒜 𝒯 := by
   constructor
@@ -518,7 +478,7 @@ theorem adequate_neg {Γ : X → Y → Prop} {q : X → Y → Ans} {τ : X → T
 
 end Negation
 
-/-! ### The answers left by a failed yes test -/
+/-! ### What the yes and no tests tell apart -/
 
 open FutureTests.Calculus (Same Hit hit_iff_covered)
 
@@ -541,16 +501,6 @@ open Cascade.Ans (yes no inapplicable)
 
 /-- The *yes* and *no* tests. -/
 def 𝒪₁ : Set (Set Ans) := {{yes}, {no}}
-/-- The *yes*, *no* and *inapplicable* tests. -/
-def 𝒪₂ : Set (Set Ans) := {{yes}, {no}, {inapplicable}}
-/-- The *yes* and *no* tests and the test for any answer at all. -/
-def 𝒪₃ : Set (Set Ans) := {{yes}, {no}, Set.univ}
-
-theorem fail_yes :
-    ¬ ({no} ∩ {yes} : Set Ans).Nonempty ∧ ¬ ({inapplicable} ∩ {yes} : Set Ans).Nonempty ∧
-      ¬ ((∅ : Set Ans) ∩ {yes}).Nonempty := by
-  simp
-
 theorem O1_separation :
     ¬ Same 𝒪₁ {no} {inapplicable} ∧ ¬ Same 𝒪₁ {no} ∅ ∧ Same 𝒪₁ {inapplicable} ∅ := by
   refine ⟨fun h => ?_, fun h => ?_, ?_⟩
@@ -559,20 +509,6 @@ theorem O1_separation :
   · intro O hO
     simp only [𝒪₁, Set.mem_insert_iff, Set.mem_singleton_iff] at hO
     rcases hO with rfl | rfl <;> simp [Hit]
-
-theorem O2_separation :
-    ¬ Same 𝒪₂ {no} {inapplicable} ∧ ¬ Same 𝒪₂ {no} ∅ ∧ ¬ Same 𝒪₂ {inapplicable} ∅ := by
-  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-  · have := (h {no} (by simp [𝒪₂])).1 (by simp [Hit]); simp [Hit] at this
-  · have := (h {no} (by simp [𝒪₂])).1 (by simp [Hit]); simp [Hit] at this
-  · have := (h {inapplicable} (by simp [𝒪₂])).1 (by simp [Hit]); simp [Hit] at this
-
-theorem O3_separation :
-    ¬ Same 𝒪₃ {no} {inapplicable} ∧ ¬ Same 𝒪₃ {no} ∅ ∧ ¬ Same 𝒪₃ {inapplicable} ∅ := by
-  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-  · have := (h {no} (by simp [𝒪₃])).1 (by simp [Hit]); simp [Hit] at this
-  · have := (h {no} (by simp [𝒪₃])).1 (by simp [Hit]); simp [Hit] at this
-  · have := (h Set.univ (by simp [𝒪₃])).1 (by simp [Hit]); simp [Hit] at this
 
 theorem inap_univ_not_mem_unionClosure_O1 :
     ({inapplicable} : Set Ans) ∉ UnionClosure 𝒪₁ ∧

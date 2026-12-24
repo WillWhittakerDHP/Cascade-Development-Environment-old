@@ -135,10 +135,6 @@ theorem run_unbound_var_refused :
     ∃ s, Supplied.run Ione D0 (.polar qV) none = .unsupported (.outOfScope s) :=
   Supplied.run_outOfScope_reason _ _ _ _ (by decide) (by decide)
 
-theorem run_literal_answered :
-    ∃ v, Supplied.run Ione D0 (.polar qDen) none = .verdict v :=
-  Supplied.run_complete _ _ _ (by decide) (by decide)
-
 /-! ## The renamed inputs are in scope -/
 
 theorem renaming_inputs_in_scope :

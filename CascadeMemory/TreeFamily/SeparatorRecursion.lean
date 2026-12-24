@@ -1,4 +1,5 @@
-import CascadeMemory.Assembly.FieldLocality.Reroot
+import Cascade.TreeFamily
+import Cascade.Assembly.JoinTree
 
 /-!
 # The recursion of the messages
@@ -37,9 +38,9 @@ theorem Tree.eq_root_values_of_separator (R : Tree α → Set α)
   induction T using Tree.induction_trees with
   | h T ih =>
     ext a
-    rw [h, Set.mem_ofPred_eq, Assembly.Reroot.sep_fits_peel]
+    rw [h, Set.mem_ofPred_eq, Tree.separator_fits]
     refine and_congr_right fun _ => forall₂_congr fun e he => ?_
-    simp only [ih e he, Set.mem_ofPred_eq]
+    simp only [ih e he, Set.mem_ofPred_eq, and_comm]
 
 theorem Forest.exists_nth_of_mem_trees : ∀ (F : Forest α) {e : (α → α → Bool) × Tree α}, e ∈ F.trees →
     ∃ i, F.nth i = some e
@@ -68,7 +69,7 @@ theorem Tree.image_feasible_eq_iff {I : Type} [DecidableEq I] (ι : α → I) (u
         ∃ a ∈ vals, κ a ∈ ι '' {b | b ∈ u.feasible} ∧ ∃ l, rest.Fits a l := by
     rw [Prod.exists]
     refine exists_congr fun a => ?_
-    rw [Assembly.Reroot.sep_fits_peel, Forest.trees, List.forall_mem_cons, Forest.exists_fits_iff]
+    rw [Tree.separator_fits, Forest.trees, List.forall_mem_cons, Forest.exists_fits_iff]
     simp only [Set.mem_image, Set.mem_ofPred_eq, Tree.mem_feasible, decide_eq_true_eq, eq_comm (a := κ a), and_comm]
   constructor
   · intro h vals κ rest

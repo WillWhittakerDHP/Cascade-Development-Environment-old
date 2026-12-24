@@ -7,8 +7,8 @@ import CascadeMemory.Support.Relevance.SingleFlip
   (`infinite_relevant_fails`).  It has no minimal determining set (`ev_no_minDet`), and determination can be lost along
   a descending chain: each tail of the coordinates determines it, and their intersection, which is empty, does not
   (`ev_tails`).
-* For the box of `SingleFlip.Examples.OrBox`, the gate `{0}` is sound and accepts `(true, false)`, which the gate of the
-  flips refuses (`OrBox.gate0_sound`, `OrBox.gate0_accepts_departure`).  No coordinate matters while the others stay
+* For the box of `SingleFlip.Examples.OrBox`, the gate `{0}` accepts `(true, false)`, which the gate of the flips
+  refuses (`OrBox.gate0_accepts_departure`).  No coordinate matters while the others stay
   within their contracts (`OrBox.no_relK`), and the empty gate is unsound (`OrBox.empty_gate_unsound`).
 * Whether some reading within the contracts has the same value as a given reading is not determined by the set of
   coordinates where the given reading leaves its contract (`departure_set_insufficient`).
@@ -58,11 +58,6 @@ theorem ev_tails :
 
 namespace OrBox
 open Examples.OrBox
-
-theorem gate0_sound : GateSound Relevance.Examples.Disjunction.ff {0} K := by
-  intro σ₀ h
-  have h0 : σ₀ 0 = «true» := h 0 rfl
-  exact (faithful_iff σ₀).2 (by simp [Relevance.Examples.Disjunction.ff, h0])
 
 theorem gate0_accepts_departure : (∀ i ∈ ({0} : Set (Fin 2)), K i (![true, false] i)) ∧
     ¬ (∀ i ∈ {i | Flip Set.univ Relevance.Examples.Disjunction.ff i}, K i (![true, false] i)) := by

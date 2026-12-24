@@ -26,13 +26,14 @@ Three notions on a labelled transition system `T` over states `S` with labels
 2. `isBisim_eqvGen`, `isBisim_sSup`: the equivalence closure of a bisimulation is one; the supremum
    of stable partitions is stable.
 3. `bisimilar_iff_csr`: for every LTS, with no finiteness hypothesis, bisimilarity relative to
-   `p` is the coarsest stable refinement of `p`.
+   `p` is the coarsest stable refinement of `p`; so it is itself a bisimulation (`bisimilar_isBisim`).
 4. `csr_le_approx`, `approx_fixed_eq_csr`: the iteration never drops below the coarsest stable
    refinement, and if it ever stops changing it has reached it.
 5. `omegaApprox_eq_csr`: for image-finite systems (finitely many `a`-successors of each state for
    each `a`), on any state space, the intersection of the iterates is the coarsest stable refinement.
 6. `Examples.Counter.omegaApprox_ne_csr`: without image-finiteness the intersection of the iterates can be
-   strictly coarser: two states agree at every finite stage and are not bisimilar.
+   strictly coarser: two states agree at every finite stage and are not bisimilar.  In this system the state `s` has
+   infinitely many successors (`Examples.Counter.infinitely_branching`).
 7. Deterministic systems (`Deterministic`): the coarsest stable refinement of the kernel of the
    output is the kernel of the behaviour map `beh : S → (List L → O)` (`Deterministic.csr_iff_beh`).
    `beh` is the unique homomorphism into the functions `List L → O`, with output `φ ↦ φ []` and `a`-transition
@@ -154,6 +155,9 @@ theorem bisimilar_iff_csr (p : Setoid S) (x y : S) :
   · intro h
     exact ⟨coarsestStableRefinement T p,
       ⟨csr_isBisim T p, fun a b hab => csr_le T p hab⟩, h⟩
+
+theorem bisimilar_isBisim (p : Setoid S) : IsBisim T (Bisimilar T p) := by
+  rw [funext₂ fun x y => propext (bisimilar_iff_csr T p x y)]; exact csr_isBisim T p
 
 /-! ## The splitting iteration -/
 
@@ -329,11 +333,11 @@ inductive Step : Unit → St → St → Prop
 /-- The counterexample system. -/
 def CT : LTS St Unit := ⟨Step⟩
 
-theorem not_imageFinite : ¬ ImageFinite CT := by
+theorem infinitely_branching : ¬ Set.Finite {x' | CT.step () St.s x'} := by
   intro h
   have hinj : Function.Injective St.node := fun a b h => by cases h; rfl
   apply Set.infinite_range_of_injective hinj
-  apply (h () St.s).subset
+  apply h.subset
   rintro _ ⟨n, rfl⟩
   exact Step.s_node n
 

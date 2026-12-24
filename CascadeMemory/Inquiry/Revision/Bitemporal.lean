@@ -12,8 +12,7 @@ in force the answer is settled (`field_of_current`).
 The logs `changed` and `wrong` give the same answer about time `1` as of stage `3` and the same answer about time `0`
 as of stage `1`, and different answers about time `0` as of stage `3` (`changed_vs_wrong`).  Only `wrong` has two
 admitted entries that disagree about one valid time (`conflict_only_in_wrong`), and only `changed` has a change
-between the two valid times (`change_recorded`).  The correction in `wrong` leaves the answer about time `1` settled
-(`correction_keeps_unrelated`).
+between the two valid times (`change_recorded`).
 -/
 
 set_option autoImplicit false
@@ -74,7 +73,6 @@ theorem current_wrong_3_0 : current 3 wrong 0 = some false := by decide
 theorem current_wrong_3_1 : current 3 wrong 1 = some false := by decide
 theorem current_changed_1_0 : current 1 changed 0 = some true := by decide
 theorem current_wrong_1_0 : current 1 wrong 0 = some true := by decide
-theorem current_wrong_2_1 : current 2 wrong 1 = some false := by decide
 
 theorem changed_vs_wrong :
     Field (fam 3 changed) (fun h => h 1) = {false} ∧ Field (fam 3 wrong) (fun h => h 1) = {false} ∧
@@ -100,9 +98,5 @@ theorem change_recorded :
       refine ⟨fun v => (current 3 log v).getD false, fun v b' hb' => by simp [hb'], ?_⟩
       simp [changedBetween, h0, h1]
   exact ⟨pin _ _ _ current_changed_3_0 current_changed_3_1, pin _ _ _ current_wrong_3_0 current_wrong_3_1⟩
-
-theorem correction_keeps_unrelated :
-    Field (fam 2 wrong) (fun h => h 1) = {false} ∧ Field (fam 3 wrong) (fun h => h 1) = {false} :=
-  ⟨field_of_current current_wrong_2_1, field_of_current current_wrong_3_1⟩
 
 end Cascade.Inquiry.Revision.Bitemporal

@@ -62,12 +62,6 @@ def Fits (T : Sharp.Verdict) : Prop :=
   T 0 0 2 2 = false ∧ T 2 2 0 0 = false ∧
   T 1 0 2 2 = true ∧ T 0 1 2 2 = true ∧ T 2 2 1 0 = true ∧ T 2 2 0 1 = true
 
-theorem decisive (f g p q : Test) (h : Fits (colOr p q)) :
-    Triple (colOr p q) 0 1 2 2 0 1 = (false, true, true) ∧
-    Triple (rowAnd f g) 0 1 2 2 0 1 ≠ (false, true, true) := by
-  rcases h with ⟨h₀,h₁,h₂,_,_,h₅⟩
-  exact three_cases f g p q 0 1 2 0 2 0 2 0 1 2 ⟨h₀,h₂,h₁,h₅⟩
-
 -- Three pairs of completions. For each input, at most one pair disagrees.
 private def r (x y : Digit) := y != 0 || x == 1
 private def s (x y : Digit) := x != 0 || y != 0

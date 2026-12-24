@@ -1,7 +1,6 @@
 import CascadeMemory.Support.Relevance.QuestionRelevance
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Data.Set.Finite.Powerset
-import Mathlib.Tactic.TFAE
 
 /-!
 # When minimal determining sets survive a restriction, and when there is only one
@@ -12,9 +11,9 @@ many coordinates this is keeping the minimal determining sets.
 
 Over finitely many coordinates every relevant coordinate is a single flip exactly when the flips determine `f`, and
 exactly when there is one minimal determining set, which is then the set of flips.  Graft-closure (`graft_least`) is
-sufficient for this and not necessary (`Limits.not_graftClosed`, `Limits.flip_least`): the condition concerns the family
-and the question together.  It fails for the question `x a` on the family of all readings with `x a = x b`, whatever the
-other coordinates (`equal_coordinates`).
+sufficient for this and not necessary (`Limits.not_graftClosed`, `Limits.directlyJoined`): the condition concerns the
+family and the question together.  It fails for the question `x a` on the family of all readings with `x a = x b`,
+whatever the other coordinates (`equal_coordinates`).
 -/
 
 set_option autoImplicit false
@@ -53,37 +52,9 @@ theorem unique_minDet_tfae [Finite ι] : List.TFAE [
     Determines D f {i | Flip D f i},
     ∃! S, MinDet D f S,
     ∀ S, MinDet D f S ↔ S = {i | Flip D f i}] := by
-  classical
-  have := Fintype.ofFinite ι
-  tfae_have 1 → 2 := fun h => by
-    obtain ⟨S, -, hS⟩ := exists_minDet_subset (D := D) (f := f) determines_univ
-    exact hS.1.mono fun i hi => h i ((pRelevant_iff_minDet i).2 ⟨S, hS, hi⟩)
-  tfae_have 2 → 4 := fun h S => by
-    refine ⟨fun hS => by_contra fun hne => ?_, ?_⟩
-    · exact hS.2 _ (Set.ssubset_iff_subset_ne.2 ⟨fun i hi => flip_mem_of_determines hS.1 hi, Ne.symm hne⟩) h
-    · rintro rfl
-      exact ⟨h, fun T hT hd => hT.2 fun i hi => flip_mem_of_determines hd hi⟩
-  tfae_have 4 → 3 := fun h => ⟨_, (h _).2 rfl, fun S hS => (h S).1 hS⟩
-  tfae_have 3 → 1 := fun ⟨S, _, hu⟩ i hi => by
-    obtain ⟨T, hT, hiT⟩ := (pRelevant_iff_minDet i).1 hi
-    exact (flip_iff_forall_minDet i).2 fun U hU => hu U hU ▸ hu T hT ▸ hiT
-  tfae_finish
-
-theorem equal_coordinates [Nontrivial β] {a b : ι} (hab : a ≠ b) :
-    (∀ i, ¬ Flip {x : ι → β | x a = x b} (fun x => x a) i) ∧
-      MinDet {x : ι → β | x a = x b} (fun x => x a) {a} ∧ MinDet {x : ι → β | x a = x b} (fun x => x a) {b} ∧
-      ¬ Determines {x : ι → β | x a = x b} (fun x => x a) {i | Flip {x : ι → β | x a = x b} (fun x => x a) i} := by
-  have h0 : ¬ Determines {x : ι → β | x a = x b} (fun x => x a) ∅ := fun h => by
-    obtain ⟨u, v, huv⟩ := exists_pair_ne β
-    exact huv (h (fun _ => u) rfl (fun _ => v) rfl (by simp))
-  have hn (i : ι) : ¬ Flip {x : ι → β | x a = x b} (fun x => x a) i := by
-    rintro ⟨x, hx, y, hy, hag, hne⟩
-    by_cases h : a = i
-    · exact hne (hx.trans ((hag b (h ▸ hab.symm)).trans hy.symm))
-    · exact hne (hag a h)
-  have hm {i : ι} (h : Determines {x : ι → β | x a = x b} (fun x => x a) {i}) :
-      MinDet {x : ι → β | x a = x b} (fun x => x a) {i} :=
-    ⟨h, fun T hT => by rwa [Set.ssubset_singleton_iff.1 hT]⟩
-  exact ⟨hn, hm fun x _ y _ h => h a rfl, hm fun x hx y hy h => hx.trans ((h b rfl).trans hy.symm), by simpa [hn]⟩
+  simpa only [pEssential_iff_flip, pExcludes_iff, pSupport_iff] using
+    Withdrawal.unique_support_tfae (base := Inquiry.RestrictionFutures.Delta f D) (prem := pairPrem)
+      (q := fun _ => ()) (X := Set.univ) (Withdrawal.minComplete_of_finite _ (Set.toFinite Set.univ))
+      ((pExcludes_iff _).2 determines_univ)
 
 end Cascade.Support.Relevance

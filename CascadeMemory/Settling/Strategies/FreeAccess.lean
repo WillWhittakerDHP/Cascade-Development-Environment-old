@@ -5,6 +5,8 @@ import CascadeMemory.Settling.Strategies.Settleability
 
 A strategy with at most `n` tests from `A` along any branch that succeeds on `x` has a certificate: a set of at most `n`
 tests of `A` such that one response serves every case that agrees with `x` on them (`certificate_of_settlesAt_card`).
+Conversely, reading the tests of such a set in order and then giving that response succeeds on `x`
+(`exists_settlesAt_iff`).
 
 If every case has a successful strategy with tests from a finite set `A`, and some response exists, then reading every
 test of `A` and answering settles the family, within `A.card` readings (`settleable_of_pointSettleable`).  So
@@ -39,6 +41,40 @@ theorem certificate_of_settlesAt_card (R : X → Y → Prop) (t : ι → X → O
           fun j hj => hag j (Finset.mem_insert_of_mem hj)⟩
       rw [Finset.coe_insert]
       exact Set.insert_subset hiA hFA
+
+/-- Read the tests of `L` in order whatever the outcomes, then answer `y`. -/
+abbrev readThen (L : List ι) (y : Y) : Tree ι O Y :=
+  Tree.ofList L fun _ => y
+
+theorem readThen_within (J : Set ι) (y : Y) :
+    ∀ L : List ι, (∀ i ∈ L, i ∈ J) → (readThen (O := O) L y).Within J L.length
+  | [], _ => trivial
+  | i :: L, h => ⟨h i List.mem_cons_self,
+      fun _ => readThen_within J y L (fun j hj => h j (List.mem_cons_of_mem _ hj))⟩
+
+theorem settlesAt_readThen (R : X → Y → Prop) (t : ι → X → O) (y : Y) (x : X) :
+    ∀ (L : List ι) (Γ : Set X),
+      settlesAt R t (readThen L y) Γ x ↔ ∀ x' ∈ Γ, (∀ i ∈ L, t i x' = t i x) → R x' y
+  | [], Γ => by simp [Tree.ofList, settlesAt]
+  | i :: L, Γ => by
+      simp only [Tree.ofList, settlesAt]
+      rw [settlesAt_readThen R t y x L]
+      constructor
+      · intro h x' hx' hag
+        exact h x' ⟨hx', hag i List.mem_cons_self⟩ fun j hj => hag j (List.mem_cons_of_mem _ hj)
+      · rintro h x' ⟨hx', hi⟩ hag
+        refine h x' hx' fun j hj => ?_
+        rcases List.mem_cons.1 hj with rfl | hj
+        · exact hi
+        · exact hag j hj
+
+theorem exists_settlesAt_iff {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ} {Γ : Set X} {x : X} :
+    (∃ σ : Tree ι O Y, σ.Within A n ∧ settlesAt R t σ Γ x) ↔
+      ∃ F : Finset ι, ↑F ⊆ A ∧ F.card ≤ n ∧ ∃ y, ∀ x' ∈ Γ, (∀ i ∈ F, t i x' = t i x) → R x' y := by
+  refine ⟨fun ⟨σ, hw, h⟩ => certificate_of_settlesAt_card R t A σ n Γ x hw h, fun ⟨F, hF, hn, y, hy⟩ => ?_⟩
+  refine ⟨readThen F.toList y, within_mono subset_rfl _ (by simpa using hn)
+    (readThen_within A y F.toList fun i hi => hF (by simpa using hi)), ?_⟩
+  simpa [settlesAt_readThen] using hy
 
 theorem settleable_readAll [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O) (A : Set ι)
     (L : List ι) : (∀ i ∈ L, i ∈ A) → ∀ (Γ : Set X),

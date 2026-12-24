@@ -5,10 +5,10 @@ import CascadeMemory.Form.Splits.GateProfiles
 
 A part whose states have three different response profiles must tell more than one bit, so no binary
 operation combines a condition on it with the rest (`not_one_bit`).  Two profiles always stand in a
-gate relation when the other side has at most two states (`gate_of_card_le_two`); the selector has four,
-and three already suffice for none (`three_states_no_gate`).  A verdict given on admitted pairs only has
-a gate iff some completion of it does (`relative_gate_iff`), and it can have one though every state of a part has
-its own marked profile (`relative_gate_of_many_reports`).
+gate relation when the other side has at most two states (`gate_of_card_le_two`).  With three states they need not
+(`three_states_no_gate`), and the selector `if u then a else b` has no gate across `{u} | {a, b}` (`sel_no_gate`).
+A verdict given on admitted pairs only has a gate iff some completion of it does (`relative_gate_iff`), and it can
+have one though every state of a part has its own marked profile (`relative_gate_of_many_reports`).
 
 "At least two of three" (`twoOfThree_not_one_bit`) and a level computed from two readings, for positive `k` and `c`,
 (`withinLimit_not_one_bit`) pass more than one bit.  In the flags "at least one" and "both" of the first two bits,
@@ -53,6 +53,13 @@ theorem gate_of_card_le_two [Fintype V] (hV : Fintype.card V ≤ 2) (Q : U → V
 theorem three_states_no_gate : let Q : Bool → Fin 3 → Bool := fun u v => v = if u then 1 else 2
     ∀ op ∈ [and, or, xor], ¬ ∃ (f : Bool → Bool) (g : Fin 3 → Bool), ∀ u v, Q u v = op (f u) (g v) := by
   decide
+
+/-- The selector across the cut `{u} | {a, b}`: `a` if `u`, else `b`. -/
+def sel (u : Bool) (p : Bool × Bool) : Bool := if u then p.1 else p.2
+
+theorem sel_no_gate : ∀ op ∈ [and, or, xor], ¬ ∃ (f : Bool → Bool) (g : Bool × Bool → Bool), ∀ u p,
+    sel u p = op (f u) (g p) := fun op hop ⟨f, g, h⟩ => three_states_no_gate op hop
+  ⟨f, fun v => g (decide (v = 1), decide (v = 2)), fun u v => (by cases u <;> rfl : _ = sel u _).trans (h _ _)⟩
 
 theorem relative_gate_iff (op : Bool → Bool → Bool) (Γ : Set (U × V)) (Q : U × V → Bool) :
     (∃ (f : U → Bool) (g : V → Bool), ∀ x ∈ Γ, Q x = op (f x.1) (g x.2)) ↔

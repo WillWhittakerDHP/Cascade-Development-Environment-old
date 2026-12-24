@@ -6,7 +6,8 @@ import CascadeMemory.Observation.Recovery.NeverSeenHorizon
 A target is augmented until its next value follows from its present value and the readings supplied to the observer.
 The joint views `jointViews A R F` are the subspaces of `mem_jointViews_iff`.  If the supplied readings, with the
 present and next value of the target, determine the next readings, one such augmentation leaves the least joint
-information (`isGreatest_jointViews`).  In general there may be none: `ConsecutiveReadings.not_exists_isGreatest` has
+information (`isGreatest_jointViews`).  With the whole record supplied one always does
+(`isGreatest_jointViews_wholeRecord`).  In general there may be none: `ConsecutiveReadings.not_exists_isGreatest` has
 an example for every positive number of consecutive readings.
 
 When the supplied readings are a linear map `C`, the kernels `P` of the self-updating augmentations are the conditioned
@@ -84,8 +85,7 @@ theorem isGreatest_jointViews (A : Module.End K V) {R : Submodule K V} (F : V �
 theorem isGreatest_jointViews_wholeRecord {W : Type} [AddCommGroup W] [Module K W] (A : Module.End K V)
     (C : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     IsGreatest (jointViews A (neverSeen A C) F) (neverSeen A F ⊓ neverSeen A C) :=
-  isGreatest_jointViews A F (inf_le_right.trans fun x hx => mem_neverSeen.2 fun k => by
-    simpa [pow_succ] using mem_neverSeen.1 hx (k + 1))
+  isGreatest_jointViews A F (inf_le_right.trans (neverSeen_invariant A C))
 
 theorem inf_ker_le_comap_inf {A : Module.End K V} {R P P' : Submodule K V} (h : P ⊓ R ≤ P.comap A)
     (h' : P' ⊓ R ≤ P'.comap A) : P ⊓ P' ⊓ R ≤ (P ⊓ P').comap A :=

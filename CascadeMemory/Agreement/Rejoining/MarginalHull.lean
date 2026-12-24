@@ -1,18 +1,15 @@
 import Cascade.Answer.Field
-import Cascade.Assembly
 import Mathlib.Data.Set.Prod
 
 /-!
-# Recombining marginals and ignoring a coupling both enlarge; the marginal hull as a Galois closure
+# Recombining marginals: the marginal hull as a Galois closure
 
-* **Two enlargements.**  Recombined marginals contain the joint family (`subset_hull`), and a factor contains the
-  projection of any coupled join onto it (`fst_join_subset`).  Evaluating over a superset only enlarges the field
-  (`over_steps`), and a determined answer over the superset is right whenever the exact family is nonempty
-  (`over_determined_sound`); over an empty exact family a superset may be determined.  The hull of the empty family is
-  empty, so recombining marginals can only turn a determined answer into several.  Ignoring a coupling can also turn an
-  empty field into a determined one or into several answers (`coupling_false_underdetermined` and
-  `coupling_empty_to_several` in `Cascade.Answer.Field.LawCharacterization.Counterexamples`).  Passing to a subfamily
-  makes the reverse steps (`under_steps`).
+* **Enlargements.**  Recombined marginals contain the joint family (`subset_hull`).  A determined answer over a superset
+  is right whenever the exact family is nonempty (`over_determined_sound`); over an empty exact family a superset may be
+  determined.  The hull of the empty family is empty, so recombining marginals can only turn a determined answer into
+  several.  Ignoring a coupling can also turn an empty field into a determined one or into several answers
+  (`coupling_false_underdetermined` and `coupling_empty_to_several` in
+  `Cascade.Answer.Field.LawCharacterization.Counterexamples`).
 * **The marginal hull is a Galois closure.**  Taking both projections is left adjoint to forming
   products (`hull_gc`); the marginal product `hull Γ` is the closure: extensive, monotone,
   idempotent, the least product containing `Γ` (`hull_least`), with the marginals of `Γ` (`hull_marginals`).
@@ -33,26 +30,7 @@ theorem over_determined_sound {F F' : Set A} (h : F ⊆ F') (hne : F.Nonempty) {
   subst h'
   exact (Set.Nonempty.subset_singleton_iff hne).1 h
 
-theorem over_steps {F F' : Set A} (h : F ⊆ F') :
-    (∀ b c, F = {b} → F' = {c} → b = c) ∧
-    (∀ b, F = {b} → F'.Nonempty) ∧
-    (∀ b c, b ∈ F → c ∈ F → b ≠ c → b ∈ F' ∧ c ∈ F') := by
-  refine ⟨fun b c hb hc => ?_, fun b hb => ⟨b, h (hb ▸ rfl)⟩, fun b c hb hc _ => ⟨h hb, h hc⟩⟩
-  have : b ∈ F' := h (hb ▸ rfl)
-  rw [hc] at this; exact this
-
-theorem under_steps :
-    (({true} : Set Bool) ⊆ {true, false} ∧ ({true, false} : Set Bool) ≠ {true}) ∧
-    ((∅ : Set Bool) ⊆ {true}) := by
-  refine ⟨⟨by simp, fun h => ?_⟩, Set.empty_subset _⟩
-  have : false ∈ ({true} : Set Bool) := h ▸ (by simp)
-  simp at this
-
-/-! ## Both errors are enlargements -/
-
-theorem fst_join_subset (Γ₁ : Set X) (Γ₂ : Set Y) (K : X → Y → Prop) :
-    Prod.fst '' Cascade.Assembly.join Γ₁ Γ₂ K ⊆ Γ₁ := by
-  rintro _ ⟨p, hp, rfl⟩; exact hp.1
+/-! ## The marginal hull -/
 
 /-- The marginal product (hull) of a family of pairs: the product of its two projections
 (catalogues). -/

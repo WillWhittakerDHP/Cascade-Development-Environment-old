@@ -7,9 +7,11 @@ import CascadeMemory.Assembly.Ports.Junctions
 Proportional readers in parallel load an affine writer as one reader of their total conductance (`mem_junction_Rd_iff`).
 When `1 + R g ≠ 0` the reader draws nothing iff `E g = 0` (`draw_eq_zero_iff`).  The assembled family determines whether
 the writer is at its unloaded port state (`wport_eq_unloaded_iff`), but not whether it kept its unloaded value
-(`value_not_of_family`).  For `R ≠ 0` every value satisfies any two of the writer's law, the reader's law and the
-balance (`value_open_without_each`).  When `1 + R g ≠ 0` the two laws and the imbalance `i - j`, what a store at the
-connection takes up, fix the value (`value_eq_of_storage`).  Over the integers a source with two loads can have no
+(`value_not_of_family`).  When `1 + R g ≠ 0` and `E ≠ 0` it is at its unloaded port state iff `g = 0`
+(`portState_preserved_iff`), while an ideal writer, `R = 0`, loaded by `g = 1` keeps its value and not its port state
+(`ideal_writer_value_not_portState`).  For `R ≠ 0` every value satisfies any two of the writer's law, the reader's law
+and the balance (`value_open_without_each`).  When `1 + R g ≠ 0` the two laws and the imbalance `i - j`, what a store at
+the connection takes up, fix the value (`value_eq_of_storage`).  Over the integers a source with two loads can have no
 operating point (`no_integer_operating_point`).
 -/
 
@@ -31,6 +33,19 @@ theorem wport_eq_unloaded_iff (hm : m ∈ Cons E R g) : wport m = (E, 0) ↔ m.2
 theorem draw_eq_zero_iff (h : 1 + R * g ≠ 0) (hm : m ∈ Cons E R g) : m.2.1 = 0 ↔ E * g = 0 := by
   rw [(mem_Cons_iff h m).1 hm]
   simp [h, or_comm]
+
+theorem portState_preserved_iff (h : 1 + R * g ≠ 0) (hE : E ≠ 0) :
+    (∀ m ∈ Cons E R g, wport m = (E, 0)) ↔ g = 0 := by
+  constructor
+  · intro H
+    have hm := opPoint_mem (E := E) h
+    exact (mul_eq_zero.1 ((draw_eq_zero_iff h hm).1 ((wport_eq_unloaded_iff hm).1 (H _ hm)))).resolve_left hE
+  · rintro rfl m hm
+    exact (wport_eq_unloaded_iff hm).2 ((draw_eq_zero_iff h hm).2 (mul_zero _))
+
+theorem ideal_writer_value_not_portState (hE : E ≠ 0) :
+    (∀ m ∈ Cons E 0 1, m.1 = E) ∧ ¬ ∀ m ∈ Cons E 0 1, wport m = (E, 0) :=
+  ⟨fun m hm => by simpa using (mem_Cons.1 hm).1, fun h => one_ne_zero ((portState_preserved_iff (by simp) hE).1 h)⟩
 
 theorem value_not_of_family [LinearOrder K] [IsStrictOrderedRing K] :
     Cons (2 : K) 1 1 = Cons 1 0 1 ∧ (∀ m ∈ Cons (1 : K) 0 1, m.1 = 1) ∧ ∀ m ∈ Cons (2 : K) 1 1, m.1 ≠ 2 := by

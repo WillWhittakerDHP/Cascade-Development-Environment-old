@@ -5,10 +5,9 @@ import CascadeMemory.Observation.Recovery.LinearRecovery
 # Observers
 
 **1. The error of a Luenberger observer.**  It obeys `e_{k+1} = (A - LC) e_k` whatever the input and the state
-(`observer_error`).  If `(A - LC) ^ n = 0` the estimate is exact from step `n` on (`deadbeat_exact`; `deadbeat_scalar`
-is an instance with `n = 1`).  If the error map contracts by `ρ`, the error after `n` steps is at most `ρ ^ n` times the
-initial one (`contraction_bound`).  An estimate can converge although no record resolves the current state
-(`asymptotic_without_resolution`).
+(`observer_error`).  If `(A - LC) ^ n = 0` the estimate is exact from step `n` on (`deadbeat_exact`).  If the error map
+contracts by `ρ`, the error after `n` steps is at most `ρ ^ n` times the initial one (`contraction_bound`).  An estimate
+can converge although no record resolves the current state (`ToleranceAndDecay.Decay.tolerance_settled`).
 
 **2. Hidden modes.**  If `A v = μ v`, `C v = 0` and `|μ| ≥ 1`, then for every gain the error that starts at `v` never
 drops below `‖v‖` (`no_gain_defeats_unstable_hidden_mode`).
@@ -55,10 +54,6 @@ theorem deadbeat_exact (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K]
   rw [show k = n + (k - n) by omega]
   exact (sub_eq_zero.1 h).symm
 
-theorem deadbeat_scalar :
-    ((LinearMap.id : ℚ →ₗ[ℚ] ℚ) - (LinearMap.id : ℚ →ₗ[ℚ] ℚ).comp LinearMap.id) ^ 1 = 0 := by
-  ext; simp
-
 /-- The target observer `z_{k+1} = N z_k + J y_k + H u_k` driven by the true readings. -/
 def zObs (N : Module.End K Z) (J : W →ₗ[K] Z) (H : U →ₗ[K] Z) (A : Module.End K V)
     (B : U →ₗ[K] V) (C : V →ₗ[K] W) (u : ℕ → U) (x₀ : V) (z₀ : Z) : ℕ → Z
@@ -80,49 +75,18 @@ theorem functional_observer_error (A : Module.End K V) (B : U →ₗ[K] V) (C : 
 
 theorem functional_closure_iff (A : Module.End K V) (C : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ (N : Module.End K Z) (J : W →ₗ[K] Z), F.comp A = N.comp F + J.comp C) ↔
-      LinearMap.ker F ⊓ LinearMap.ker C ≤ LinearMap.ker (F.comp A) := by
-  rw [← LinearMap.ker_prod]
-  have h := exists_linear_recovery_on_iff ⊤ (F.prod C) (F.comp A)
-  simp only [top_inf_eq, Submodule.mem_top, true_implies] at h
-  rw [← h]
-  constructor
-  · rintro ⟨N, J, hNJ⟩
-    refine ⟨N.coprod J, fun x => ?_⟩
-    have := LinearMap.congr_fun hNJ x
-    simp only [LinearMap.comp_apply, LinearMap.add_apply] at this
-    simp [this]
-  · rintro ⟨R, hR⟩
-    refine ⟨R.comp (LinearMap.inl K Z W), R.comp (LinearMap.inr K Z W), LinearMap.ext fun x => ?_⟩
-    rw [← hR x]
-    simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.prod_apply, LinearMap.inl_apply,
-      LinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
-    rfl
+      LinearMap.ker F ⊓ LinearMap.ker C ≤ LinearMap.ker (F.comp A) :=
+  exists_two_term_recovery_iff F C (F ∘ₗ A)
 
 theorem darouach_closure_iff (A : Module.End K V) (C : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ (N : Module.End K Z) (J₁ J₂ : W →ₗ[K] Z),
         F.comp A = N.comp F + J₁.comp C + J₂.comp (C.comp A)) ↔
       LinearMap.ker F ⊓ LinearMap.ker C ⊓ LinearMap.ker (C.comp A) ≤ LinearMap.ker (F.comp A) := by
-  have hker : LinearMap.ker (F.prod (C.prod (C.comp A))) =
-      LinearMap.ker F ⊓ LinearMap.ker C ⊓ LinearMap.ker (C.comp A) := by
-    rw [LinearMap.ker_prod, LinearMap.ker_prod, inf_assoc]
-  rw [← hker]
-  have h := exists_linear_recovery_on_iff ⊤ (F.prod (C.prod (C.comp A))) (F.comp A)
-  simp only [top_inf_eq, Submodule.mem_top, true_implies] at h
-  rw [← h]
-  constructor
-  · rintro ⟨N, J₁, J₂, hNJ⟩
-    refine ⟨N.coprod (J₁.coprod J₂), fun x => ?_⟩
-    have := LinearMap.congr_fun hNJ x
-    simp only [LinearMap.comp_apply, LinearMap.add_apply] at this
-    simp [this, add_assoc]
-  · rintro ⟨R, hR⟩
-    refine ⟨R.comp (LinearMap.inl K Z (W × W)),
-      R.comp ((LinearMap.inr K Z (W × W)).comp (LinearMap.inl K W W)),
-      R.comp ((LinearMap.inr K Z (W × W)).comp (LinearMap.inr K W W)), LinearMap.ext fun x => ?_⟩
-    rw [← hR x]
-    simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.prod_apply, LinearMap.inl_apply,
-      LinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
-    rfl
+  rw [← LinearMap.ker_prod, ← exists_two_term_recovery_iff]
+  refine ⟨fun ⟨N, J, J', h⟩ => ⟨N.coprod J, J', by rw [h, LinearMap.coprod_comp_prod]⟩,
+    fun ⟨R, J', h⟩ => ⟨R ∘ₗ .inl K Z W, R ∘ₗ .inr K Z W, J', ?_⟩⟩
+  rw [h, ← LinearMap.coprod_comp_prod (R ∘ₗ .inl K Z W) (R ∘ₗ .inr K Z W) F C, ← LinearMap.comp_coprod,
+    LinearMap.coprod_inl_inr, LinearMap.comp_id]
 
 theorem history_closure [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W) :
     LinearMap.ker (histMap A C (Module.finrank K V)) ⊓ LinearMap.ker C ≤
@@ -130,7 +94,7 @@ theorem history_closure [FiniteDimensional K V] (A : Module.End K V) (C : V →�
   rintro x ⟨hx, -⟩
   rw [ker_histMap] at hx
   rw [LinearMap.mem_ker, LinearMap.comp_apply, ← LinearMap.mem_ker, ker_histMap]
-  exact unobSub_finrank_invariant A C x hx
+  exact ((unobSub_succ_iff A C _ x).1 (unob_stable_at_finrank A C hx)).2
 
 end Algebra
 
@@ -206,15 +170,5 @@ theorem no_gain_defeats_unstable_hidden_mode (A : V →ₗ[ℝ] V) (C : V →ₗ
   nlinarith [norm_nonneg v]
 
 end Normed
-
-theorem asymptotic_without_resolution (n : ℕ) :
-    (∀ x₀ : ℝ, |(1 / 2 : ℝ) ^ n * x₀ - 0| = (1 / 2 : ℝ) ^ n * |x₀|) ∧
-      ¬ Resolves Set.univ (fun (_ : ℝ) (_ : Fin n) => (0 : ℝ)) (fun x₀ => (1 / 2 : ℝ) ^ n * x₀) := by
-  refine ⟨fun x₀ => ?_, fun h => ?_⟩
-  · rw [sub_zero, abs_mul, abs_of_pos (by positivity : (0:ℝ) < (1 / 2) ^ n)]
-  · have := h 0 trivial 1 trivial rfl
-    have hpos : (0 : ℝ) < (1 / 2) ^ n := by positivity
-    simp only [mul_zero, mul_one] at this
-    linarith
 
 end Cascade.Observation.Recovery.Observers

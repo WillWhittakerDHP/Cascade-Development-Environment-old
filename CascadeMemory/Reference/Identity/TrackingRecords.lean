@@ -1,4 +1,5 @@
 import CascadeMemory.Reference.Identity.ProfileRival
+import CascadeMemory.Reference.Kinds.DegreesOfFreedom
 import Mathlib.Logic.Equiv.Basic
 
 /-!

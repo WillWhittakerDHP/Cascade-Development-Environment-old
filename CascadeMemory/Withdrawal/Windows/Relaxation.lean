@@ -18,9 +18,9 @@ Relaxing keeps running intersection, which reads only the schemas (`relax_runnin
 are supplied, the full join of the relaxed tree is `J D T` cut down by them at the withdrawn nodes
 (`fullJoin_relax_eq`), and if the original tree has running intersection the pass is exact for this set at every node,
 withdrawn or not (`feasibleAt_relax_iff`).  With a covering `full` the set is `J D T` (`fullJoin_relax`,
-`exact_at_withdrawn`).  If `full` does not cover,
-this can fail (`Boundary.fullJoin_relax_needs_covers`).  Deleting the node instead can leave schemas that no join tree
-carries (`Scheme.not_hereditary`).
+`exact_at_withdrawn`), and this holds for every tree and marker only if `full` covers (`fullJoin_relax_iff`): for a tree
+of one node, withdrawn, iff the list at its schema does (`fullJoin_relax_one_iff`).  Deleting the node instead can leave
+schemas that no join tree carries (`Scheme.not_hereditary`).
 -/
 
 namespace Cascade.Withdrawal.Windows.Relaxation
@@ -163,6 +163,20 @@ theorem fullJoin_relax (full : List K → List (K → V)) (hfull : Covers full) 
     (T : RelTree K V) : (relax full D T).FullJoin = Relaxation.J D T :=
   fullJoin_relax_eq.trans (Set.sep_eq_self_iff_mem_true.2 fun u _ _ U _ _ => hfull U.S u)
 
+theorem fullJoin_relax_one_iff {full : List K → List (K → V)} (S : List K) (R : List (K → V)) :
+    (relax full (fun _ => true) ⟨S, R, .nil⟩).FullJoin = Relaxation.J (fun _ => true) ⟨S, R, .nil⟩ ↔
+      ∀ u : K → V, ∃ t ∈ full S, ∀ k ∈ S, t k = u k := by
+  have hJ (u : K → V) : u ∈ Relaxation.J (fun _ => true) (⟨S, R, .nil⟩ : RelTree K V) := fun p U _ hD => by simp at hD
+  rw [fullJoin_relax_eq, Set.sep_eq_self_iff_mem_true]
+  refine ⟨fun h u => h u (hJ u) [] _ rfl rfl, fun h u _ p U hU _ => ?_⟩
+  cases p with
+  | nil => obtain rfl : _ = U := Option.some.inj hU; exact h u
+  | cons i q => simp [RelTree.sub, RelForest.nth] at hU
+
+theorem fullJoin_relax_iff {full : List K → List (K → V)} :
+    (∀ D (T : RelTree K V), (relax full D T).FullJoin = Relaxation.J D T) ↔ Covers full :=
+  ⟨fun h S => (fullJoin_relax_one_iff S []).1 (h _ _), fun h => fullJoin_relax full h⟩
+
 theorem exact_at_withdrawn [DecidableEq K] [DecidableEq V]
     (full : List K → List (K → V)) (hfull : Covers full) (D : List ℕ → Bool)
     (T : RelTree K V) (hT : T.RunningIntersection) {p : List ℕ} {U : RelTree K V}
@@ -217,46 +231,6 @@ theorem not_hereditary :
       ∀ T : RelTree ℕ Bool, T.schemas.Perm schemas3 → ¬ T.RunningIntersection :=
   ⟨star_runningIntersection [], fun T h => no_join_tree T h⟩
 
-theorem relax_root_runningIntersection (full : List ℕ → List (ℕ → Bool)) :
-    (relax full (fun p => p == []) (star [])).RunningIntersection :=
-  (relax_runningIntersection_iff full _ _).2 (star_runningIntersection [])
-
-/-- The full relation over Booleans. -/
-def fullB : List ℕ → List (ℕ → Bool) := allTuples [false, true] (fun _ => false)
-
-theorem covers_fullB : Covers fullB :=
-  covers_allTuples [false, true] (by intro v; cases v <;> simp) _
-
-theorem relaxed_root_feasible_empty :
-    ((relax fullB (fun p => p == []) (star [])).toTree.feasibleAt []) = [] := by
-  decide
-
-theorem J_star_empty : Relaxation.J (fun p => p == []) (star []) = ∅ := by
-  ext u
-  simp only [Set.mem_empty_iff_false, iff_false]
-  intro hu
-  have h := (exact_at_withdrawn fullB covers_fullB (fun p => p == []) (star [])
-    (star_runningIntersection []) (p := []) (U := star []) rfl u).2 ⟨u, hu, fun _ _ => rfl⟩
-  rw [relaxed_root_feasible_empty] at h
-  simp at h
-
 end Scheme
-
-/-! ## The covering hypothesis is needed -/
-
-namespace Boundary
-
-/-- One node, schema `{0}`, relation `{0 ↦ false}`. -/
-def one : RelTree ℕ Bool := ⟨[0], [fun _ => false], .nil⟩
-
-theorem fullJoin_relax_needs_covers :
-    (relax (fun _ => []) (fun _ => true) one).FullJoin = ∅ ∧ Relaxation.J (fun _ => true) one = Set.univ := by
-  constructor
-  · ext u
-    simp [RelTree.FullJoin, RelTree.Sat, relax, one]
-  · ext u
-    simp [Relaxation.J]
-
-end Boundary
 
 end Cascade.Withdrawal.Windows.Relaxation

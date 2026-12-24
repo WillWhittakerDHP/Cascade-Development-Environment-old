@@ -10,7 +10,8 @@ evidence exactly when the component interface absorbs `q`: inside values that di
 have the same readings (`fieldMessage_all_restrictions_iff`, `absorbing_comp_iff`).  For a compatible interface `I`,
 absorption for `I` is this condition together with
 stable descent; neither of the two implies the other (`absorbing_comp_descentStable_incomparable`).
-For `E2` and the identity no compatible interface is absorbing (`E2_not_absorbing_of_pres1`).
+For `E2` and the identity no compatible interface is absorbing (`E2_not_absorbing_of_pres1`): each leaves both answers
+open at a reading that settles the answer (`E2_field_gap_of_pres1`).
 -/
 
 set_option autoImplicit false
@@ -86,6 +87,19 @@ theorem absorbing_iff_comp_and_descentStable (hc : Pres1 R I J) (q : X → B) :
   rintro ⟨h, hd⟩ x x' y y' hy hy' hI hq
   refine ((descent_all_restrictions_iff R I q).1 hd x x' y y' hy hy' hI hq).elim (fun hx => ?_) id
   exact h x x' y y' hy hy' (insideComp_eq_iff.2 (comp_of_common_reading hx hy')) hq
+
+theorem E2_field_gap_of_pres1 {V : Type*} {I J : Fin 2 → V} (hc : Pres1 E2 I J) :
+    FieldAt E2 id 1 = {1} ∧ IfaceField E2 I id (J 1) = Set.univ := by
+  have h00 : E2 0 0 := by unfold E2; decide
+  have h10 : E2 1 0 := by unfold E2; decide
+  have h11 : E2 1 1 := by unfold E2; decide
+  have h01 : ¬ E2 0 1 := by unfold E2; decide
+  constructor
+  · ext b; fin_cases b <;> simp [FieldAt, h01, h11]
+  · refine Set.eq_univ_of_forall fun b => ?_
+    fin_cases b
+    · exact ⟨0, 0, h00, (hc _ _ h00).trans ((hc _ _ h10).symm.trans (hc _ _ h11)), rfl⟩
+    · exact ⟨1, 1, h11, hc _ _ h11, rfl⟩
 
 theorem E2_not_absorbing_of_pres1 {I J : Fin 2 → V} (hc : Pres1 E2 I J) :
     ¬ Absorbing E2 I (id : Fin 2 → Fin 2) := fun h =>

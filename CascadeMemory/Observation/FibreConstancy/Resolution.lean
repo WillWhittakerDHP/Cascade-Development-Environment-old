@@ -5,10 +5,10 @@ import Cascade.Assembly
 import Cascade.Relational
 import Cascade.Approximation
 import Cascade.Bracket
-import CascadeMemory.Assembly.Surgery.Examples.ProductOfBits
+import CascadeMemory.Assembly.FieldLocality.Rectangles
 import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 
-open Cascade.Assembly.Surgery.Examples.ProductOfBits (prodS)
+open Cascade.Assembly.FieldLocality.Rectangles (rectangle rectangle_amalg)
 
 
 /-!
@@ -118,8 +118,9 @@ theorem amalg_of_fd (S : PreSurgery Γ X Y I) (h : Resolves Γ (val S) S.out) : 
   exact ⟨m, hm, rfl, h m hm m' hm' hv⟩
 
 
-theorem amalg_without_fd : Amalg prodS ∧ ¬ Resolves Set.univ (val prodS) prodS.out := by
-  refine ⟨fun m _ m' _ _ => ⟨(m.1, m'.2), trivial, rfl, rfl⟩, fun h => ?_⟩
+theorem amalg_without_fd : Amalg (rectangle Bool Bool) ∧
+    ¬ Resolves Set.univ (val (rectangle Bool Bool)) (rectangle Bool Bool).out := by
+  refine ⟨rectangle_amalg, fun h => ?_⟩
   have := h (true, true) trivial (true, false) trivial rfl
   exact Bool.noConfusion this
 

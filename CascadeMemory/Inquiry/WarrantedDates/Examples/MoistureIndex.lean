@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# A moisture ledger: when a report is needed, and when learning changes the grounds
+# A moisture ledger: when a report is needed, and when learning ends the need
 
 Discrete moisture index with initial value `x ∈ {0,1,2}`; values `≤ 1` are acceptable.  Report `r` establishes `x ≤ 1`.
 An unobserved exposure `e ∈ {0,1}` adds a pulse of `2e` at date 1; the value returns to `x` at date 2; a drying cycle
@@ -11,10 +11,9 @@ subtracts `d` (floored at `0`) at date 3; a one-unit gain follows at date 4.
 and with the drying amount known to lie in `D`.
 
 * With `d = 1` the report is needed at dates `0`, `2` and `4` and not at date `3` (`needR_d1`).
-* The value at date `2` does not depend on the exposure (`date2_blind_to_exposure`), while under the report the exposure
-  decides whether the values stayed acceptable through date `2` (`through2_iff_unexposed`).
-* With `d ∈ {0,1,2}` there is no yes at date `4`.  Learning `d ≥ 1` gives a yes there that needs the report, which was
-  not needed before (`date4_ran`, `conscription_d_ge_1`).  Learning `d = 2` ends that need (`retirement_d2`), although
+* Under the report the exposure decides whether the values stayed acceptable through date `2`
+  (`through2_iff_unexposed`).
+* With `d ∈ {1,2}` the yes at date `4` needs the report.  Learning `d = 2` ends that need (`retirement_d2`), although
   under the report the courses with `d = 1` and `d = 2` are the same (`courses_agree_under_r`); without it they differ
   (`courses_differ_without_r`).
 -/
@@ -45,11 +44,7 @@ def needR (D : List ℕ) : List ℕ := (W true D).filter fun t => !(yesOn false 
 
 /-! ## d = 1 -/
 
-theorem W_with_r_d1 : W true [1] = [0, 2, 3, 4] := by decide
-theorem W_without_r_d1 : W false [1] = [3] := by decide
 theorem needR_d1 : needR [1] = [0, 2, 4] := by decide
-
-theorem date2_blind_to_exposure (x d : ℕ) : course x 0 d 2 = course x 1 d 2 := rfl
 
 theorem through2_iff_unexposed (x : ℕ) (hx : x ≤ 1) (e : ℕ) (he : e ≤ 1) (d : ℕ) :
     (∀ t ≤ 2, course x e d t ≤ 1) ↔ e = 0 := by
@@ -61,34 +56,14 @@ theorem through2_iff_unexposed (x : ℕ) (hx : x ≤ 1) (e : ℕ) (he : e ≤ 1)
   · rintro rfl t ht
     interval_cases t <;> simp [course] <;> omega
 
-/-! ## d ∈ {0,1,2}: learning what happened -/
-
-theorem date4_open : yesOn true [0, 1, 2] 4 = false := by decide
-theorem date4_ran : yesOn true [1, 2] 4 = true ∧ yesOn false [1, 2] 4 = false := by decide
-theorem date4_d2 : yesOn true [2] 4 = true ∧ yesOn false [2] 4 = true := by decide
+/-! ## d ∈ {1,2}: learning what happened -/
 
 theorem courses_agree_under_r (x : ℕ) (hx : x ≤ 1) (e : ℕ) : course x e 1 = course x e 2 := by
   funext t
   rcases t with _ | _ | _ | _ | _ | t <;> simp [course] <;> omega
 
-theorem conscription_d_ge_1 : 4 ∉ needR [0, 1, 2] ∧ 4 ∈ needR [1, 2] := by decide
-
 theorem retirement_d2 : 4 ∈ needR [1, 2] ∧ 4 ∉ needR [2] := by decide
 
 theorem courses_differ_without_r : course 2 0 1 4 ≠ course 2 0 2 4 := by decide
-
-/-! ## Alternative supports
-
-A second ledger: `x ∈ {0,1,2,3}`, question `x ≠ 2`, reports `r₁ : x ≤ 1` and `r₂ : x ∈ {0,3}`.  Each report is
-dispensable on its own, and withdrawing both loses the verdict (`alternative_supports`). -/
-
-def compat (k₁ k₂ : Bool) : List ℕ :=
-  (List.range 4).filter fun x => (!k₁ || decide (x ≤ 1)) && (!k₂ || decide (x = 0 ∨ x = 3))
-
-def yesNe2 (k₁ k₂ : Bool) : Bool := (compat k₁ k₂).all fun x => decide (x ≠ 2)
-
-theorem alternative_supports :
-    yesNe2 true true = true ∧ yesNe2 false true = true ∧ yesNe2 true false = true ∧
-      yesNe2 false false = false := by decide
 
 end Cascade.Inquiry.WarrantedDates.Examples.MoistureIndex

@@ -1,7 +1,11 @@
+import CascadeMemory.Inquiry.ChangeVersusRevision.Change
 import CascadeMemory.Organization.Views.Separation
 
 /-!
-# A ground that puts an organization in force
+# Changes and grounds read through views
+
+The present attribution after a change, read through the views, is the image under the later-time views of the
+histories that satisfy the law and the grounds (`profile_update`).
 
 Let a state be the organization in force, by which the conditions are read through the views `v o`, and the set of
 conditions admitted.  Accepting a given ground keeps the conditions in `φ` and also puts the organization `o₁` in force;
@@ -15,6 +19,12 @@ set_option autoImplicit false
 namespace Cascade.Organization.Views
 
 open Agreement.Rejoining.Reconstruction (E)
+
+open Inquiry.ChangeVersusRevision in
+theorem profile_update {W ι : Type} {L : ι → Type} (v : ∀ i, W → L i) (τ : W → W → Prop) (A φ : Set W) :
+    E v (update τ A φ) = E (fun i h => v i h.2) (lawful τ ∩ before A ∩ after φ) := by
+  rw [update_eq_present]
+  exact funext fun i => Set.image_image (v i) Prod.snd _
 
 theorem ground_not_separate {W ι O : Type} {L : ι → Type} (v : O → ∀ i, W → L i) {o₀ o₁ : O} {Γ φ : Set W}
     (h : E (v o₀) (Γ ∩ φ) ≠ E (v o₁) (Γ ∩ φ)) {A B : Type*} (enc : O × Set W → A × B)

@@ -10,9 +10,6 @@ act bears on another only when their contents are comparable (`determined_lift_i
 assignments of values to all premises are never comparable, so any family of assignments occurs
 (`exists_lift_assignment_eq`), and a menu determines only the assignments on it (`determined_all_iff`).
 
-When the acts are ordered and survival is monotone in them, two rivals agree on a menu closed downward, with finitely
-many acts below each act on it, iff they have the same minimal members there (`agree_iff_minimal_of_isLowerSet`).
-
 For the retained sets that meet a set `B` of sources, the destructive deletions are those containing `B`
 (`destructive_meeting_iff`), and comparing two such families on bounded deletions is comparing survival depth
 (`agree_delMenu_meeting_iff`).
@@ -59,18 +56,6 @@ theorem determined_all_iff {X : Type} {P N : Set X} (h : Disjoint P N) (K₀ : X
   · rintro (hK | hK) U V hU hV
     · exact iff_of_true (hU.1 hK) (hV.1 hK)
     · exact iff_of_false (hU.2 _ hK) (hV.2 _ hK)
-
-theorem agree_iff_minimal_of_isLowerSet {X : Type} [PartialOrder X] {M U V : Set X} (hM : IsLowerSet M)
-    (hf : ∀ K ∈ M, (Set.Iic K).Finite) (hU : IsUpperSet U) (hV : IsUpperSet V) :
-    Agree M U V ↔ ∀ K ∈ M, (Minimal (· ∈ U) K ↔ Minimal (· ∈ V) K) := by
-  have h1 {U V : Set X} (h : Agree M U V) {K : X} (hK : K ∈ M) (hm : Minimal (· ∈ U) K) : Minimal (· ∈ V) K :=
-    ⟨(h K hK).1 hm.1, fun L hL hle => hm.2 ((h L (hM hle hK)).2 hL) hle⟩
-  have h2 {U V : Set X} (hV : IsUpperSet V) (h : ∀ K ∈ M, Minimal (· ∈ U) K → Minimal (· ∈ V) K) {K : X} (hK : K ∈ M)
-      (hKU : K ∈ U) : K ∈ V := by
-    obtain ⟨L, hle, hL⟩ := ((hf K hK).inter_of_left U).exists_le_minimal ⟨le_rfl, hKU⟩
-    exact hV hle (h L (hM hle hK) ⟨hL.1.2, fun J hJ hJL => hL.2 ⟨hJL.trans hle, hJ⟩ hJL⟩).1
-  exact ⟨fun h K hK => ⟨h1 h hK, h1 h.symm hK⟩,
-    fun h K hK => ⟨h2 hV (fun K hK => (h K hK).1) hK, h2 hU (fun K hK => (h K hK).2) hK⟩⟩
 
 section Blocking
 

@@ -10,12 +10,10 @@ cell kept may depend on the test asked.
 * `not_settleable_of_adversary`: an adversary system with `Γ ∈ F n` refutes settling within `n`.
 * `adversary_unsettleable`: conversely the sets not settleable within `k` form one.
 * `not_settleable_iff_adversary`: `Γ` is not settleable within `n` iff some adversary system has `Γ ∈ F n`.
-* `all_reports_fail_iff`: the same for each report of a menu.
 -/
 
 namespace Cascade.Settling.Remedies
 
-open Cascade.Inquiry.Schema
 open Settling
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
@@ -47,19 +45,5 @@ theorem not_settleable_iff_adversary (R : X → Y → Prop) (t : ι → X → O)
     ¬ Settleable R t A n Γ ↔ ∃ F : ℕ → Set (Set X), Adversary R t A F ∧ Γ ∈ F n :=
   ⟨fun h => ⟨_, adversary_unsettleable R t A, h⟩,
    fun ⟨_, hF, hΓ⟩ => not_settleable_of_adversary hF hΓ⟩
-
-/-! ## A menu of reports
-
-Every report `f j` fails within `n` iff for each `j` some fibre carries an adversary system.  The fibre and the system
-may depend on `j`. -/
-
-theorem all_reports_fail_iff {J : Type} {β : J → Type} (R : X → Y → Prop) (t : ι → X → O)
-    (A : Set ι) (n : ℕ) (Γ : Set X) (f : (j : J) → X → β j) :
-    (∀ j, ¬ ReportSuffices R t A n Γ (f j)) ↔
-      ∀ j, ∃ b, ∃ F : ℕ → Set (Set X), Adversary R t A F ∧ OutcomeCells.cell Γ (f j) b ∈ F n := by
-  refine forall_congr' fun j => ?_
-  unfold ReportSuffices
-  push_neg
-  exact exists_congr fun b => not_settleable_iff_adversary R t A n _
 
 end Cascade.Settling.Remedies

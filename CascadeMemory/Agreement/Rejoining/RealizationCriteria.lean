@@ -8,6 +8,10 @@ realized in it iff every local reading extends to a whole in the full product (`
 On all finite windows it says that the carrier contains each condition whose finite restrictions are those of its
 members (`jd_finite_windows_iff`).  A condition's own readings are realized in a carrier iff the carrier contains it
 (`realized_singletons_iff`).
+
+A family is realized in the full product iff every local reading extends to a whole
+(`realized_univ_iff_exactlyRealized`).  On directed covers by finite windows, with finite value types, every compatible
+family is (`free_of_finite_windows_values`).
 -/
 
 set_option autoImplicit false
@@ -36,6 +40,10 @@ theorem realized_univ_iff_exactlyRealized {e : ∀ i, Set (∀ p : U i, V p)} :
     exact hg.2 i
   · obtain ⟨g, hg, hgz⟩ := h i z hz
     exact ⟨g, ⟨trivial, hg⟩, hgz⟩
+
+theorem free_of_finite_windows_values [∀ p, Finite (V p)] [∀ i, Finite (U i)] (hd : Directed (· ⊆ ·) U)
+    (hv : ∀ p, ∃ i, p ∈ U i) (S : Set (∀ p, V p)) : FreeRealization S U :=
+  fun _ _ hc => realized_univ_iff_exactlyRealized.2 (exact_of_finite hd hv (fun _ => Set.toFinite _) hc)
 
 theorem realized_singletons_iff [Nonempty ι] (hcov : ∀ p, ∃ i, p ∈ U i) (g : ∀ p, V p) :
     (∃ G, Realized S U (fun i => {res (U i) g}) G) ↔ g ∈ S := by

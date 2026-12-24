@@ -19,9 +19,8 @@ For a pooled member response `pool` with slope at least `m > 0` (`SlopeAgg`), a 
   `tgt y = 2 y` with `m = h = 1` (`Regimes.high_gain_monotone`) and `tgt y = −y/2` (`Regimes.small_gain_positive`).
 * **Sensitivity and tolerance.**  `unified_rate` bounds the change of the balance by the change of the drive, for fixed
   laws, and `unified_tolerance` turns a tolerance on the drive into one on the criterion `s ∈ [a, b]`.
-* **At `c h = m` both existence and uniqueness can fail.**  For `tgt y = −y` and `u = 0` every value solves the loop
-  (`Regimes.continuum`); for `tgt y = 1 − y` none does (`Regimes.none`).  The condition is not necessary:
-  `Scalar.Examples` has unique balances at and beyond the boundary.
+* **At `c h = m` both existence and uniqueness can fail** (`zero_margin_balance_iff` in `CertificateReach`).  The
+  condition is not necessary: `Scalar.Examples` has unique balances at and beyond the boundary.
 * **Iteration.**  The iterates of a real map with Lipschitz constant `q` approach a fixed point at the rate `q ^ n`
   (`iterate_sub_fixed_le`).
 -/
@@ -190,10 +189,6 @@ theorem small_gain_positive_antitone : ¬ Monotone (fun y : ℝ => -(1 / 2) * y)
   intro hm
   have := hm (show (0 : ℝ) ≤ 1 by norm_num)
   norm_num at this
-
-theorem continuum (s : ℝ) : 1 * s = -(0 - 1 * s) := by ring
-
-theorem none (s : ℝ) : 1 * s ≠ 1 - (0 - 1 * s) := by intro e; linarith
 
 end Regimes
 

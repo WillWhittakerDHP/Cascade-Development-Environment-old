@@ -124,8 +124,6 @@ def Returns (x : ℕ → X) (i j : ℕ) : Prop := i < j ∧ x i = x j
 /-- An **observation class** returns. -/
 def ClassReturns {K : Type} (κ : X → K) (x : ℕ → X) (i j : ℕ) : Prop := i < j ∧ κ (x i) = κ (x j)
 
-theorem return_two_occasions {x : ℕ → X} {i j : ℕ} (h : Returns x i j) : i ≠ j := h.1.ne
-
 theorem periodic_of_return (f : X → X) (x : ℕ → X) (hx : ∀ n, x (n + 1) = f (x n)) {i j : ℕ}
     (h : Returns x i j) : ∀ k, x (i + k + (j - i)) = x (i + k) := by
   have hij := h.1

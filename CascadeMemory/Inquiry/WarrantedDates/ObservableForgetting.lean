@@ -8,11 +8,16 @@ Learnings are restricted to events an observation `O` can decide: preimages `O �
 A cell `a` is *good at t* when every retained history (in `HK`) observed as `a` satisfies
 `C` at `t`, `LawTransport.must HK O {h | C h t} a` (vacuously so if no retained history is observed as `a`).
 
-A report is safe to forget at `t`, over every observable learning consistent with the retained record, iff either no
-retained history lies in a good cell, or every withdrawal-compatible history (in `HKr`) lying in a good cell satisfies
-`C` at `t`.  The two histories that would make the report needed may lie in *different* cells, since a learning can be a
-union of cells (`single_cell_form_insufficient`).  With `O = id` this is the pair condition of
-`Forgetting.never_needed_consistent_iff`.
+Let `S` be any set of histories.  A report is never needed at `t`, over all observable learnings that some history in
+`S` satisfies, iff either no history in `S` lies in a good cell, or every withdrawal-compatible history (in `HKr`)
+lying in a good cell satisfies `C` at `t` (`never_needed_iff`).  With `S = HK` the learnings are those consistent with
+the retained record.  If `S` contains `HKr`, only the second alternative is left (`never_needed_iff_of_subset`).  The
+two histories that would make the report needed may lie in *different* cells, since a learning can be a union of cells
+(`single_cell_form_insufficient`).
+
+For an observation that separates the histories in play the condition is on the histories themselves
+(`never_needed_iff_of_injOn`).  So over arbitrary learnings that meet a set containing `HKr`, the report is never
+needed iff every history admitted only by its withdrawal satisfies `C` at `t` (`never_needed_arbitrary_iff`).
 -/
 
 namespace Cascade.Inquiry.WarrantedDates.ObservableForgetting
@@ -21,28 +26,46 @@ open WarrantedDates LawTransport
 
 variable {Η T α : Type*}
 
-theorem observable_never_needed_iff (HK HKr : Set Η) (O : Η → α) (C : Η → T → Prop) (t : T) :
-    (∀ A : Set α, (HK ∩ O ⁻¹' A).Nonempty → t ∉ needed (HK ∩ O ⁻¹' A) (HKr ∩ O ⁻¹' A) C) ↔
-      ((∀ h ∈ HK, ¬ must HK O {h | C h t} (O h)) ∨
-        ∀ h' ∈ HKr, must HK O {h | C h t} (O h') → C h' t) := by
+theorem never_needed_iff (S HK HKr : Set Η) (O : Η → α) (C : Η → T → Prop) (t : T) :
+    (∀ A : Set α, (S ∩ O ⁻¹' A).Nonempty → t ∉ needed (HK ∩ O ⁻¹' A) (HKr ∩ O ⁻¹' A) C) ↔
+      (∀ s ∈ S, ¬ must HK O {h | C h t} (O s)) ∨ ∀ h' ∈ HKr, must HK O {h | C h t} (O h') → C h' t := by
   constructor
-  · intro hsafe
+  · intro H
     by_contra hcon
-    push_neg at hcon
-    obtain ⟨⟨h₀, h₀K, hg₀⟩, ⟨h', h'r, hg', hfail⟩⟩ := hcon
-    refine hsafe {O h₀, O h'} ⟨h₀, h₀K, by simp⟩ ⟨?_, ?_⟩
-    · rintro h ⟨hK, hA⟩
-      rcases hA with hA | hA
-      · exact hg₀ h hK hA
-      · exact hg' h hK hA
-    · intro hw
-      exact hfail (hw h' ⟨h'r, by simp⟩)
-  · rintro hcond A ⟨h₀, h₀K, h₀A⟩ ⟨hw, hnw⟩
-    apply hnw
-    rcases hcond with hno | hall
-    · exact absurd (fun h hK he => hw h ⟨hK, by rw [Set.mem_preimage, he]; exact h₀A⟩) (hno h₀ h₀K)
-    · rintro h' ⟨h'r, h'A⟩
-      exact hall h' h'r (fun h hK he => hw h ⟨hK, by rw [Set.mem_preimage, he]; exact h'A⟩)
+    push Not at hcon
+    obtain ⟨⟨s, hs, hg⟩, h', h'r, hg', hC⟩ := hcon
+    refine H {O s, O h'} ⟨s, hs, by simp⟩ ⟨?_, fun hw => hC (hw h' ⟨h'r, by simp⟩)⟩
+    rintro h ⟨hK, hA | hA⟩
+    exacts [hg h hK hA, hg' h hK hA]
+  · rintro H A ⟨s, hs, hsA⟩ ⟨hw, hnw⟩
+    have good (x : Η) (hx : O x ∈ A) : must HK O {h | C h t} (O x) := fun h hK he =>
+      hw h ⟨hK, by rw [Set.mem_preimage, he]; exact hx⟩
+    exact H.elim (fun h => h s hs (good s hsA)) fun h => hnw fun h' hh' => h h' hh'.1 (good h' hh'.2)
+
+theorem never_needed_iff_of_subset {S HK HKr : Set Η} (hS : HKr ⊆ S) (O : Η → α) (C : Η → T → Prop) (t : T) :
+    (∀ A : Set α, (S ∩ O ⁻¹' A).Nonempty → t ∉ needed (HK ∩ O ⁻¹' A) (HKr ∩ O ⁻¹' A) C) ↔
+      ∀ h' ∈ HKr, must HK O {h | C h t} (O h') → C h' t :=
+  (never_needed_iff S HK HKr O C t).trans
+    (or_iff_right_of_imp fun h h' hr hg => absurd hg (h h' (hS hr)))
+
+theorem never_needed_iff_of_injOn {S HK HKr : Set Η} {O : Η → α} (hO : Set.InjOn O (HK ∪ HKr ∪ S))
+    (C : Η → T → Prop) (t : T) :
+    (∀ A : Set α, (S ∩ O ⁻¹' A).Nonempty → t ∉ needed (HK ∩ O ⁻¹' A) (HKr ∩ O ⁻¹' A) C) ↔
+      (∀ s ∈ S, s ∈ HK ∧ ¬ C s t) ∨ ∀ h' ∈ HKr \ HK, C h' t := by
+  have good {x} (hx : x ∈ HK ∪ HKr ∪ S) : must HK O {h | C h t} (O x) ↔ (x ∈ HK → C x t) :=
+    ⟨fun h hK => h x hK rfl, fun h y hy he => by
+      obtain rfl := hO (.inl (.inl hy)) hx he; exact h hy⟩
+  rw [never_needed_iff]
+  refine or_congr (forall₂_congr fun s hs => ?_) (forall_congr' fun h' => ?_)
+  · rw [good (.inr hs)]; tauto
+  · by_cases hr : h' ∈ HKr
+    · simp only [hr, good (.inl (.inr hr)), Set.mem_sdiff]; tauto
+    · simp [hr]
+
+theorem never_needed_arbitrary_iff {S HK HKr : Set Η} (hS : HKr ⊆ S) (C : Η → T → Prop) (t : T) :
+    (∀ L : Set Η, (S ∩ L).Nonempty → t ∉ needed (HK ∩ L) (HKr ∩ L) C) ↔ ∀ h' ∈ HKr \ HK, C h' t :=
+  (never_needed_iff_of_injOn (O := id) Function.injective_id.injOn C t).trans
+    (or_iff_right_of_imp fun h h' hh => absurd (h h' (hS hh.1)).1 hh.2)
 
 theorem single_cell_form_insufficient :
     let HK : Set (Fin 2) := {0}

@@ -3,9 +3,8 @@ import Mathlib
 /-!
 # Nontransitive closeness, and unobserved decay
 
-* `Closeness.*`: closeness within `ε ≥ 0` is reflexive and symmetric (`refl_and_symm`).  For `ε > 0`,
-  `0` is within `ε` of `ε` and `ε` of `2ε`, but `0` is not within `ε` of `2ε`; closeness within `ε` is not transitive,
-  hence not the relation of a partition.
+* `Closeness.not_transitive`: for `ε > 0`, `0` is within `ε` of `ε` and `ε` of `2ε`, but `0` is not within `ε` of
+  `2ε`.  So closeness within `ε` is not transitive.
 * `Decay.*`: with `x_n = 2^(-n) x₀` and an identically zero reading, the current possible family at every stage is all
   of `ℝ` when `x₀` is unrestricted, and is `[-2^(-n) R, 2^(-n) R]` when `|x₀| ≤ R` is supplied.
   Every trajectory tends to `0`, yet without the bound the criterion `|x_n| ≤ τ`, for `τ > 0`, stays open at every
@@ -21,9 +20,6 @@ namespace Cascade.Observation.Recovery.ToleranceAndDecay.Closeness
 
 def Close (ε x y : ℝ) : Prop := |x - y| ≤ ε
 
-theorem refl_and_symm {ε : ℝ} (hε : 0 ≤ ε) : (∀ x, Close ε x x) ∧ ∀ x y, Close ε x y → Close ε y x :=
-  ⟨fun x => by simpa [Close] using hε, fun x y h => by rwa [Close, abs_sub_comm]⟩
-
 theorem not_transitive {ε : ℝ} (hε : 0 < ε) :
     Close ε 0 ε ∧ Close ε ε (2 * ε) ∧ ¬ Close ε 0 (2 * ε) := by
   refine ⟨?_, ?_, ?_⟩
@@ -33,11 +29,6 @@ theorem not_transitive {ε : ℝ} (hε : 0 < ε) :
   · unfold Close
     rw [show (0 : ℝ) - 2 * ε = -(2 * ε) by ring, abs_neg, abs_of_pos (by linarith)]
     linarith
-
-theorem not_equivalence {ε : ℝ} (hε : 0 < ε) : ¬ Equivalence (Close ε) := by
-  intro h
-  obtain ⟨h1, h2, h3⟩ := not_transitive hε
-  exact h3 (h.trans h1 h2)
 
 end Cascade.Observation.Recovery.ToleranceAndDecay.Closeness
 

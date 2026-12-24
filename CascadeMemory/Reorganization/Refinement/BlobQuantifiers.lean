@@ -70,14 +70,6 @@ def nestedPlaces : Org := ⟨3, FinHigraph.mk' 3 [[2, 1], [], []] [] [], fun x =
 /-- One occupied atomic place. -/
 def onePlace : Org := ⟨1, FinHigraph.mk' 1 [[]] [] [], fun _ => [0]⟩
 
-theorem keepBlobs_lt {n n' : ℕ} (h : n ≤ n') : ∀ X, X < n → keepBlobs n n' X < n' :=
-    fun X hX => by simp [keepBlobs, hX]; omega
-
-theorem keepBlobs_out {n n' : ℕ} : ∀ X, n ≤ X → n' ≤ keepBlobs n n' X := fun X hX => by simp [keepBlobs, not_lt.2 hX]
-
-theorem keepBlobs_injective {n n' : ℕ} (h : n ≤ n') : Function.Injective (keepBlobs n n') := fun X Y e => by
-  unfold keepBlobs at e; split_ifs at e <;> omega
-
 theorem premises_of_atomic {O O' : Org} {g : ℕ → ℕ} {hr : ∀ X, X < O.n → g X < O'.n} (h0 : ∀ X, O.H.sub X = [])
     (he : O.H.edge = []) (he' : O'.H.edge = []) :
     KeepsChildren O O' g hr ∧ KeepsPartitioned O O' g hr ∧ KeepsLabels O O' g hr ∧ NoNewEdges O O' g hr :=

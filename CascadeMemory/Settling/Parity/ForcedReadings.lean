@@ -7,11 +7,7 @@ import CascadeMemory.Settling.Strategies.SettlingDepth
 /-!
 # Readings that every settling strategy makes
 
-A settling strategy reads, along the branch of a case, some test that tells the case from any other case with which it
-shares no acceptable response (`exists_mem_branch_ne`).  So when the tests in `B` determine an answer, and at one case
-each of them alone tells it from such a case, settling takes access to all of `B` and `B.card` readings, and no more
-(`settleable_iff_of_sensitive`).  For parity each settling strategy reads every relevant unread switch on every branch
-(`mem_branch_of_settles`).
+For parity each settling strategy reads every relevant unread switch on every branch (`mem_branch_of_settles`).
 
 There is no lucky branch when no case has a certificate, a set of accessible tests whose outcomes at the case warrant a
 response, smaller than the settling depth (`noLuckyBranch_of_certificates`).  The condition is not necessary: with four
@@ -34,30 +30,6 @@ section
 
 variable {X Y ι O : Type} {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ} {Γ : Set X}
 
-theorem exists_mem_branch_ne {σ : Tree ι O Y} (hs : settles R t σ Γ) {x x' : X} (hx : x ∈ Γ) (hx' : x' ∈ Γ)
-    (h : ∀ y, ¬ (R x y ∧ R x' y)) : ∃ i ∈ branch t σ x, t i x' ≠ t i x := by
-  by_contra! hc
-  exact h (leaf t σ x) ⟨(settles_iff_run R t σ Γ).1 hs x hx, by
-    rw [← (leaf_eq_of_agree t σ x x' hc).2]; exact (settles_iff_run R t σ Γ).1 hs x' hx'⟩
-
-theorem settleable_iff_of_sensitive [Nonempty Y] {B : Finset ι}
-    (hB : ∀ x ∈ Γ, ∃ y, ∀ x' ∈ Γ, (∀ i ∈ B, t i x' = t i x) → R x' y) {x : X} (hx : x ∈ Γ)
-    (h : ∀ i ∈ B, ∃ x' ∈ Γ, (∀ k ≠ i, t k x' = t k x) ∧ ∀ y, ¬ (R x y ∧ R x' y)) :
-    Settleable R t A n Γ ↔ ↑B ⊆ A ∧ B.card ≤ n := by
-  classical
-  constructor
-  · rintro ⟨σ, hw, hs⟩
-    have hb : ∀ i ∈ B, i ∈ branch t σ x := fun i hi => by
-      obtain ⟨x', hx', ha, hn⟩ := h i hi
-      obtain ⟨k, hk, hne⟩ := exists_mem_branch_ne hs hx hx' hn
-      exact (not_not.1 fun e => hne (ha k e) : k = i) ▸ hk
-    obtain ⟨hl, hA⟩ := branch_within t A σ n x hw
-    exact ⟨fun i hi => hA i (hb i hi), (Finset.card_le_card fun i hi => List.mem_toFinset.2 (hb i hi)).trans
-      ((List.toFinset_card_le _).trans hl)⟩
-  · rintro ⟨hA, hn⟩
-    exact settleable_mono R t subset_rfl (by simpa using hn) subset_rfl
-      (FreeAccess.settleable_readAll R t A B.toList (fun i hi => hA (by simpa using hi)) Γ (by simpa using hB))
-
 /-- Every strategy that settles `Γ` within its settling depth reads that many tests at every case. -/
 def NoLuckyBranch (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (Γ : Set X) : Prop :=
   ∀ (n : ℕ) (σ : Tree ι O Y), depth R t A Γ = n → σ.Within A n → settles R t σ Γ →
@@ -75,12 +47,6 @@ theorem noLuckyBranch_of_certificates
   exact hl.antisymm ((Nat.cast_le.1 this).trans (List.toFinset_card_le _))
 
 end
-
-theorem par_update_not {κ : Type} [DecidableEq κ] {S : Finset κ} (x : κ → Bool) {j : κ} (hj : j ∈ S) :
-    par S (Function.update x j (!x j)) = !par S x := by
-  have := parity_flip (psum (S.erase j) x) (x j)
-  rw [← psum_update S x hj, ← psum_update S x hj, Function.update_eq_self] at this
-  exact Bool.eq_not.2 this.symm
 
 theorem mem_branch_of_settles {κ : Type} [DecidableEq κ] {S U : Finset κ} {v : κ → Bool} {σ : Tree κ Bool Bool}
     (hs : settles (R S) sw σ (live U v)) {x : κ → Bool} (hx : x ∈ live U v) {j : κ} (hj : j ∈ S ∩ U) :
@@ -142,8 +108,9 @@ theorem presentation_removes_luck :
   constructor
   · intro h
     have hd : depth Examples.OrQuestion.ROr sw Set.univ Set.univ = (2 : ℕ) :=
-      (depth_le_iff.2 Examples.OrQuestion.settleable_two).antisymm
-        (le_of_not_gt fun h => Examples.OrQuestion.not_settleable_one (depth_le_iff.1 (Order.le_of_lt_add_one h)))
+      (depth_le_iff.2 (Examples.OrQuestion.settleable_univ_iff.2 le_rfl)).antisymm
+        (le_of_not_gt fun h => absurd
+          (Examples.OrQuestion.settleable_univ_iff.1 (depth_le_iff.1 (Order.le_of_lt_add_one h))) (by decide))
     have := h 2 (.ask 0 fun a => if a then .done true else .ask 1 .done) hd
       ⟨trivial, fun a => by cases a; exacts [⟨trivial, fun _ => trivial⟩, trivial]⟩
       (by rintro (_ | _)

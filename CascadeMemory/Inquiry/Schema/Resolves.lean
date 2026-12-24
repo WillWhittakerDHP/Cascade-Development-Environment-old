@@ -10,7 +10,7 @@ a world can predict several outcomes or none.  The observation of `Cascade.Obser
 `Rel` compares the two for any admissibility predicate, any relation of worlds and outcomes, and any answer function.
 Semantic `allResolve` says that the question resolves on the worlds that predict something, through *every* function
 that selects a predicted outcome (`Rel.allResolve_iff_selections`); one such function is not enough
-(`Examples.SeparatingWitnesses.exists_selection_not_enough`).  It is `Resolves` on the whole admissible family when
+(`Examples.SeparatingWitnesses.witness_c`).  It is `Resolves` on the whole admissible family when
 every admissible world predicts exactly one outcome (`Rel.allResolve_iff_resolves_of_exact`), and not in general
 (`Examples.SeparatingWitnesses.witness_a`, `Limits.resolves_covers_not_answered`).
 
@@ -84,21 +84,6 @@ theorem allResolve_iff_resolves_of_exact (obs : W → O)
   · intro h obs' hsel'
     refine (resolves_congr ans fun w hw => ?_).mpr h
     exact huniq w hw.1 _ (hsel' w hw.1 hw.2)
-
-theorem allResolve_iff_resolves_of_existsUnique [Inhabited O]
-    (h : ∀ w, Adm w → ∃! o, P w o) :
-    AllResolve Adm P ans ↔
-      Resolves {w | Adm w}
-        (fun w => by classical exact if hw : ∃ o, P w o then hw.choose else default) ans := by
-  classical
-  apply Rel.allResolve_iff_resolves_of_exact
-  · intro w hw
-    have hex : ∃ o, P w o := (h w hw).exists
-    simp only [hex, dite_true]; exact hex.choose_spec
-  · intro w hw o ho
-    have hex : ∃ o, P w o := ⟨o, ho⟩
-    simp only [hex, dite_true]
-    exact (h w hw).unique ho hex.choose_spec
 
 theorem covers_iff_image :
     Covers Adm P ans ↔ ans '' {w | Adm w} = ans '' Dom Adm P := by

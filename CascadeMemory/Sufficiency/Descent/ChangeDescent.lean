@@ -9,8 +9,6 @@ after the change (`change_descends_iff`).
 * `resolves_iff_factor_self`: a question with values in the record's own type factors through the record iff the record
   resolves it.  Unlike `resolves_iff_factor` it needs no inhabited answer type.
 * `descended_unique_on_image`: two descended maps agree on the record values the family shows.
-* `no_conflating_pair_iff`: the record resolves the record after the change iff no two situations of the family have
-  equal records and different records after the change.
 -/
 
 namespace Cascade.Sufficiency.Descent
@@ -39,14 +37,5 @@ theorem descended_unique_on_image {T : M → M} {obs : M → O} {g g' : O → O}
     ∀ v ∈ obs '' Γ, g v = g' v := by
   rintro _ ⟨m, hm, rfl⟩
   rw [← hg m hm, ← hg' m hm]
-
-theorem no_conflating_pair_iff {T : M → M} {obs : M → O} :
-    Resolves Γ obs (obs ∘ T) ↔ ¬ ∃ m ∈ Γ, ∃ m' ∈ Γ, obs m = obs m' ∧ obs (T m) ≠ obs (T m') := by
-  constructor
-  · rintro h ⟨m, hm, m', hm', he, hne⟩
-    exact hne (h m hm m' hm' he)
-  · intro h m hm m' hm' he
-    by_contra hne
-    exact h ⟨m, hm, m', hm', he, hne⟩
 
 end Cascade.Sufficiency.Descent

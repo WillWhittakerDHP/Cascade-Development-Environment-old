@@ -14,11 +14,14 @@ Constituents `P`, value types `V p`, windows `U : ι → Set P`, local sets
   (`∀ j, res (U j) g ∈ e j`).
 * `exact_iff_cofinal`: for a nonempty directed cover, exact realization of every nonempty
   compatible family for every choice of value types ⇔ `CountablyCofinal U`.
-* `exact_of_closed`: closed local sets, on any directed cover, when countably many windows cover
-  every constituent whose value space is not compact: every compatible family is exactly
-  realized.  Windows may be infinite.  When every value space is compact, `J = ∅` serves.  Without
-  compactness or the countable cover it fails: `real_nat_not_exact`, on the finite windows of `ℝ`
-  with values in `ℕ`.
+* `exact_of_closed`: closed local sets, on any directed cover, when at each constituent outside countably many windows
+  the readings of some window lie in a compact set: every compatible family is exactly realized.  Windows may be
+  infinite.  When every value space is compact, `J = ∅` serves.  Without compactness or the countable cover it
+  fails: `not_exact_of_uncountable_infinite`, with discrete values.
+* `exact_of_finite`: finite local sets on any directed cover: every compatible family is exactly realized.
+  Finiteness cannot be dropped (`Cascade.Agreement.Rejoining.Examples.Uncountable.univ_jd_not_glue`, with injective
+  `ℕ`-labellings on finite windows of an uncountable type), nor can directedness
+  (`FiniteLocalSets.triangle_boundary`).
 * `exact_of_countable_infinite`: finite windows, fixed value types, at most countably many
   constituents with infinite value type: every compatible family is exactly realized.
   `not_exact_of_uncountable_infinite`: uncountably many infinite-valued constituents give a
@@ -81,9 +84,9 @@ theorem exact_iff_cofinal [Nonempty ι] (hd : Directed (· ⊆ ·) U) (hv : ∀ 
 /-! ## 2. Closed local sets -/
 
 theorem exact_of_closed [∀ p, TopologicalSpace (V p)] {e : ∀ i, Set (∀ p : U i, V p)}
-    (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i) {J : Set ι}
-    (hJ : CountablyCovered U J) (hV : ∀ p, CompactSpace (V p) ∨ ∃ j ∈ J, p ∈ U j) (hcl : ∀ i, IsClosed (e i))
-    (hc : PairwiseCompatible U e) : ExactlyRealized U e := by
+    (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i) {J : Set ι} (hJ : CountablyCovered U J)
+    (hV : ∀ p, (∃ i, ∃ h : p ∈ U i, ∃ C : Set (V p), IsCompact C ∧ ∀ z ∈ e i, z ⟨p, h⟩ ∈ C) ∨ ∃ j ∈ J, p ∈ U j)
+    (hcl : ∀ i, IsClosed (e i)) (hc : PairwiseCompatible U e) : ExactlyRealized U e := by
   classical
   intro K z hz
   obtain ⟨F, rfl, hm, hF⟩ := exists_chain hd hJ K
@@ -99,16 +102,27 @@ theorem exact_of_closed [∀ p, TopologicalSpace (V p)] {e : ∀ i, Set (∀ p :
       exact ⟨k, hk, y, hy, fun p hp h => hyg p h hp⟩
   choose k hk y hy hyg using h
   let A : Set P := {p | ∃ n, p ∈ U (F n)}
-  let g : Finset ι × ℕ → ∀ p, V p := fun a p => if h : p ∉ A ∧ p ∈ U (k a) then y a ⟨p, h.2⟩ else g₀ p
-  have hS : IsCompact (Set.pi Set.univ fun p => if p ∈ A then {g₀ p} else Set.univ) := isCompact_univ_pi fun p => by
-    split_ifs with hp
-    · exact isCompact_singleton
-    · have := (hV p).resolve_right fun ⟨j, hj, hpj⟩ => hp ((hF j hj).imp fun _ h => h hpj)
-      exact isCompact_univ
+  -- on the chain the values are fixed by `g₀`; elsewhere all readings lie in one compact set
+  have hC : ∀ p, ∃ C : Set (V p), IsCompact C ∧ ∃ d ∈ C, (p ∈ A → C = {g₀ p}) ∧
+      (p ∉ A → ∀ k (h : p ∈ U k), ∀ z ∈ e k, z ⟨p, h⟩ ∈ C) := fun p => by
+    by_cases hp : p ∈ A
+    · exact ⟨{g₀ p}, isCompact_singleton, _, rfl, fun _ => rfl, fun h => (h hp).elim⟩
+    · obtain ⟨i, hi, C, hC, hCz⟩ := (hV p).resolve_right fun ⟨j, hj, hpj⟩ => hp ((hF j hj).imp fun _ h => h hpj)
+      have key : ∀ k (h : p ∈ U k), ∀ z ∈ e k, z ⟨p, h⟩ ∈ C := fun k h z hk => by
+        obtain ⟨w, hw, hwz⟩ := exists_agree hc i k hk
+        exact hwz p hi h ▸ hCz w hw
+      obtain ⟨w, hw, -⟩ := exists_agree hc i _ hz
+      exact ⟨C, hC, w ⟨p, hi⟩, hCz w hw, fun h => (hp h).elim, fun _ => key⟩
+  choose C hC d hd' hCA hCn using hC
+  let g : Finset ι × ℕ → ∀ p, V p := fun a p => if h : p ∉ A ∧ p ∈ U (k a) then y a ⟨p, h.2⟩ else d p
   let l : Ultrafilter (Finset ι × ℕ) := .of atTop
   have hl : (l : Filter (Finset ι × ℕ)) ≤ atTop := Ultrafilter.of_le _
-  obtain ⟨w, hw, hlim⟩ := hS.ultrafilter_le_nhds (l.map g) (tendsto_principal.2 (Eventually.of_forall fun a p _ => by
-    by_cases hp : p ∈ A <;> simp [g, hp]))
+  obtain ⟨w, hw, hlim⟩ := (isCompact_univ_pi hC).ultrafilter_le_nhds (l.map g)
+    (tendsto_principal.2 (Eventually.of_forall fun a p _ => by
+      by_cases hp : p ∉ A ∧ p ∈ U (k a)
+      · simpa [g, hp] using hCn p hp.1 _ hp.2 _ (hy a)
+      · simpa only [g, dif_neg hp] using hd' p))
+  have hdA : ∀ p ∈ A, d p = g₀ p := fun p hp => by simpa [hCA p hp] using hd' p
   refine ⟨w, fun j => (hcl j).mem_of_tendsto (b := (l : Filter (Finset ι × ℕ)))
     (f := fun a => if h : U j ⊆ U (k a) then resSub h (y a) else res (U j) g₀) ?_ ?_, funext fun p => ?_⟩
   · refine tendsto_pi_nhds.2 fun p => ((tendsto_pi_nhds.1 hlim p.1).congr' ?_)
@@ -118,12 +132,21 @@ theorem exact_of_closed [∀ p, TopologicalSpace (V p)] {e : ∀ i, Set (∀ p :
     filter_upwards [hl (eventually_ge_atTop ({j}, n))] with a ha
     have hj : U j ⊆ U (k a) := hk a j (ha.1 (by simp))
     by_cases hp : p.1 ∈ A
-    · simp [g, hp, hj, resSub, hyg a p.1 (hm ha.2 (hn hp)) (hj p.2)]
+    · simp [g, hp, hj, resSub, hdA, hyg a p.1 (hm ha.2 (hn hp)) (hj p.2)]
     · simp [g, hp, hj, resSub, hj p.2]
   · filter_upwards [hl (eventually_ge_atTop ({j}, 0))] with a ha
     have hj : U j ⊆ U (k a) := hk a j (ha.1 (by simp))
     simpa [hj] using (subCompatible_of_pairwise hc j _ hj).subset ⟨_, hy a, rfl⟩
-  · simpa [show p.1 ∈ A from ⟨0, p.2⟩, res] using hw p.1 trivial
+  · have hp : p.1 ∈ A := ⟨0, p.2⟩
+    simpa [hCA p.1 hp, res] using hw p.1 trivial
+
+theorem exact_of_finite {e : ∀ i, Set (∀ p : U i, V p)} (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
+    (hfin : ∀ i, (e i).Finite) (hc : PairwiseCompatible U e) : ExactlyRealized U e := fun K => by
+  let : ∀ p, TopologicalSpace (V p) := fun _ => ⊥
+  have : ∀ p, DiscreteTopology (V p) := fun _ => ⟨rfl⟩
+  exact exact_of_closed hd hv (J := ∅) ⟨fun _ => K, by simp⟩ (fun p => let ⟨i, hi⟩ := hv p
+    .inl ⟨i, hi, _, ((hfin i).image (· ⟨p, hi⟩)).isCompact, fun _ => Set.mem_image_of_mem _⟩)
+    (fun i => (hfin i).isClosed) hc K
 
 /-! ## 3. Finite windows: countably many infinite-valued constituents -/
 
@@ -142,7 +165,7 @@ theorem exact_of_countable_infinite (hd : Directed (· ⊆ ·) U) (hv : ∀ p, �
   · by_cases h : Infinite (V p)
     · exact .inr ⟨_, ⟨p, h, rfl⟩, hw p⟩
     · have := not_infinite_iff_finite.1 h
-      exact .inl inferInstance
+      exact .inl ⟨w p, hw p, Set.univ, isCompact_univ, fun _ _ => trivial⟩
   · have := (hfin j).to_subtype
     exact isClosed_discrete _
 
@@ -258,29 +281,5 @@ theorem exact_iff_countable_infinite [∀ p, Nonempty (V p)] (hd : Directed (· 
     obtain ⟨g, hg, -⟩ := h e hc i z hz
     exact hno ⟨g, hg⟩
   · exact fun hinf e hc => exact_of_countable_infinite hd hv hfin hinf hc
-
-/-! ## All finite windows of `ℕ` and of `ℝ` -/
-
-open FiniteLocalSets (W_directed) in
-theorem nat_finite_windows_exact (e : ∀ F : Finset ℕ, Set (∀ p : W F, ℕ))
-    (hc : PairwiseCompatible (V := fun _ => ℕ) W e) : ExactlyRealized (V := fun _ => ℕ) W e :=
-  exact_of_countable_infinite W_directed W_cover (fun F => Finset.finite_toSet F)
-    (Set.to_countable _) hc
-
-open FiniteLocalSets (W_directed) in
-theorem real_finite_windows_not_cofinal : ¬ CountablyCofinal (W (Q := ℝ)) := fun h =>
-  (Agreement.Rejoining.Examples.Uncountable.univ_jd_not_glue (Q := ℝ) not_countable).2.2
-    (free_of_cofinal W_directed W_cover h _)
-
-open FiniteLocalSets (W_directed) in
-theorem real_nat_not_exact :
-    ∃ e : ∀ F : Finset ℝ, Set (∀ p : W F, ℕ), (∀ F, (e F).Nonempty) ∧
-      PairwiseCompatible (V := fun _ => ℕ) W e ∧
-        ¬ ∃ g : ℝ → ℕ, ∀ F, res (V := fun _ => ℕ) (W F) g ∈ e F :=
-  not_exact_of_uncountable_infinite W_directed W_cover (fun F => Finset.finite_toSet F)
-    (by
-      have : {p : ℝ | Infinite ℕ} = Set.univ := Set.eq_univ_of_forall fun _ => inferInstance
-      rw [this]
-      exact fun h => not_countable (Set.countable_univ_iff.mp h))
 
 end Cascade.Form.Glue.Windows.ExactRealization

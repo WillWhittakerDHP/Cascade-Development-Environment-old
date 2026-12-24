@@ -27,7 +27,7 @@ set_option autoImplicit false
 
 namespace Cascade.Settling.Parity
 
-open MeasureTheory ProbabilityTheory unitInterval Finset
+open BlockSensitivity MeasureTheory ProbabilityTheory unitInterval Finset
 
 section
 

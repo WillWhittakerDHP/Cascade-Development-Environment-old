@@ -18,8 +18,9 @@ under `G` is settled by the readings (`invariant_imp_settled`), and if `G` conta
 * Strictly increasing bijections, the order of readings alone, settle before and after (`before_invariant`), and on an
   ordered field no ratios (`ratio_not_order_invariant`) and, the increasing affine maps being among them, no delays.
 
-Each of the last three sets is closed under composing one re-grading with the inverse of another (`translations_closed`,
-`affine_closed`, `orderOnly_closed`).
+Each of the last three sets contains the identity (`refl_mem_translations`, `refl_mem_affine`, `refl_mem_orderOnly`) and
+is closed under composing one re-grading with the inverse of another (`translations_closed`, `affine_closed`,
+`orderOnly_closed`).
 
 Two clocks: the second agrees with the first within `ε ≥ 0`, and the occurrences are read at `r₁` on the first and at
 `r₂` on the second.  Whether the first occurrence came before the second is settled exactly when `r₂ - r₁ > ε` or
@@ -183,26 +184,6 @@ theorem ratio_not_order_invariant : ¬ Invariant orderOnly (ratio (K := K)) := b
   have := h (fun i => ((i : ℕ) : K) - 1) kink kink_strictMono
   simp only [ratio, Function.comp, kink, Equiv.coe_fn_mk] at this
   norm_num at this
-
-theorem delay_settled_by_relative_dating [AddCommGroup T] :
-    ∃ Q', SuffOn (cases translations) (fun p => delay (T := T) p.1) reading Q' :=
-  (settled_iff_invariant translations refl_mem_translations delay).2 delay_invariant
-
-theorem date_not_settled_by_relative_dating [AddCommGroup T] [Nontrivial T] :
-    ¬ ∃ Q', SuffOn (cases translations) (fun p => date (T := T) p.1) reading Q' := fun h =>
-  date_not_invariant ((settled_iff_invariant translations refl_mem_translations date).1 h)
-
-theorem before_settled_by_order [LinearOrder T] :
-    ∃ Q', SuffOn (cases orderOnly) (fun p => before (T := T) p.1) reading Q' :=
-  (settled_iff_invariant orderOnly refl_mem_orderOnly _).2 before_invariant
-
-theorem ratio_not_settled_by_order :
-    ¬ ∃ Q', SuffOn (cases orderOnly) (fun p => ratio (K := K) p.1) reading Q' := fun h =>
-  ratio_not_order_invariant ((settled_iff_invariant orderOnly refl_mem_orderOnly _).1 h)
-
-theorem ratio_settled_by_drifting_clock :
-    ∃ Q', SuffOn (cases affine) (fun p => ratio (K := K) p.1) reading Q' :=
-  (settled_iff_invariant affine refl_mem_affine _).2 ratio_invariant
 
 /-! ## Two clocks agreeing within a tolerance -/
 

@@ -14,8 +14,9 @@ coarsest sufficient report exists iff the maximal settleable subsets of `Γ` are
 (`exists_coarsest_iff`).  The forward direction needs none of these hypotheses (`maxSettleableDisjoint_of_coarsest`).
 
 If each case of `Γ` has exactly one acceptable response, the report of that response is coarsest sufficient at allowance
-`0`, whether or not `Γ` is finite (`answer_coarsestSufficient`).  For parity with one reading the maximal settleable
-sets are not pairwise disjoint (`Parity.not_maxSettleableDisjoint`).
+`0`, whether or not `Γ` is finite (`answer_coarsestSufficient`).  For parity with one reading there is
+no coarsest sufficient report (`Examples.TwoSwitchParity.no_coarsest_sufficient_report`), so the maximal settleable sets
+are not pairwise disjoint.
 -/
 
 namespace Cascade.Settling.Remedies
@@ -129,19 +130,5 @@ theorem answer_coarsestSufficient {R : X → Y → Prop} {t : ι → X → O} {A
     | done y =>
         rw [← (hf x hx).2 y (hs x ⟨hx, rfl⟩), ← (hf x' hx').2 y (hs x' ⟨hx', hgx.symm⟩)]
     | ask i k => exact hw.elim
-
-theorem answer_maxSettleableDisjoint {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
-    {Γ : Set X} {f : X → Y} (hf : ∀ x ∈ Γ, R x (f x) ∧ ∀ y, R x y → y = f x) :
-    MaxSettleableDisjoint R t A 0 Γ :=
-  maxSettleableDisjoint_of_coarsest (answer_coarsestSufficient hf)
-
-theorem Parity.not_maxSettleableDisjoint :
-    ¬ MaxSettleableDisjoint Examples.TwoSwitchParity.R Examples.TwoSwitchParity.t Set.univ 1
-      (Set.univ : Set Examples.TwoSwitchParity.Case) := by
-  intro h
-  obtain ⟨β, L, hL⟩ := (exists_coarsest_iff (Set.toFinite _)
-    (fun x _ => settleable_singleton_of_total ⟨xor x.1 x.2, rfl⟩)).2 h
-  exact Examples.TwoSwitchParity.no_coarsest_sufficient_report
-    ⟨β, L, hL.1, fun γ g hg c c' hc => hL.2 γ g hg c trivial c' trivial hc⟩
 
 end Cascade.Settling.Remedies

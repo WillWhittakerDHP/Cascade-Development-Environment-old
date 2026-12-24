@@ -7,10 +7,9 @@ A reading `read x : Option V` is `none` at the points where what the report is a
 value that also holds where nothing was read is the negative literal of `Lit`; the denial that requires a reading is
 that literal only if the reading never fails (`denial_holds_iff`).
 
-Contents separate latent families exactly when every point of the base satisfies one that no other point of the base
-with the same observation satisfies (`separating_iff`).  `separating_values_iff` gives the condition for the positive
-reports with the trivial one, `separating_outcomes_iff` for the positive reports with the report that the reading
-failed, and `separating_literals_iff` for the positive reports with their negative literals.
+Which reports separate latent families is read off `separating_iff`.  `separating_values_iff` gives the condition for
+the positive reports with the trivial one, `separating_outcomes_iff` for the positive reports with the report that the
+reading failed, and `separating_literals_iff` for the positive reports with their negative literals.
 -/
 
 set_option autoImplicit false
@@ -18,28 +17,6 @@ set_option autoImplicit false
 namespace Cascade.Dynamics.FutureEquivalence.LeastTranslation
 
 variable {X Y V : Type*}
-
-theorem separating_iff {B : Set X} {C : Set (Set X)} {π : X → Y} :
-    Separating B C π ↔ ∀ x ∈ B, ∃ φ ∈ C, x ∈ φ ∧ ∀ y ∈ B, y ∈ φ → π y = π x → y = x := by
-  constructor
-  · intro h x hx
-    by_contra! H
-    have : {y | y ∈ B ∧ π y = π x} = {y | (y ∈ B ∧ π y = π x) ∧ y ≠ x} := by
-      refine h _ _ (fun _ h => h.1) (fun _ h => h.1.1) fun φ hφ => (Set.Subset.antisymm ?_
-        (Set.image_mono fun y hy => ⟨hy.1.1, hy.2⟩))
-      rintro _ ⟨y, ⟨hy, hyφ⟩, rfl⟩
-      by_cases e : y = x
-      · obtain ⟨z, hz, hzφ, hπ, hne⟩ := H φ hφ (e ▸ hyφ)
-        exact ⟨z, ⟨⟨⟨hz, hπ⟩, hne⟩, hzφ⟩, hπ.trans hy.2.symm⟩
-      · exact ⟨y, ⟨⟨hy, e⟩, hyφ⟩, rfl⟩
-    exact (this.subset ⟨hx, rfl⟩ : _ ∧ x ≠ x).2 rfl
-  · intro H F F' hF hF' h
-    have key : ∀ G G' : Set X, G ⊆ B → G' ⊆ B → (∀ φ ∈ C, π '' (G ∩ φ) = π '' (G' ∩ φ)) → G ⊆ G' := by
-      intro G G' hG hG' h x hx
-      obtain ⟨φ, hφ, hxφ, hu⟩ := H x (hG hx)
-      obtain ⟨y, ⟨hy, hyφ⟩, hπ⟩ := (h φ hφ).subset ⟨x, ⟨hx, hxφ⟩, rfl⟩
-      exact hu y (hG' hy) hyφ hπ ▸ hy
-    exact (key F F' hF hF' h).antisymm (key F' F hF' hF fun φ hφ => (h φ hφ).symm)
 
 theorem denial_holds_iff {L : Type*} (l : L) (read : X → Option V) (r : V) :
     {x | ∀ s, read x = some s → s ≠ r} = Lit.holds ⟨l, {x | read x = some r}, false⟩ ∧

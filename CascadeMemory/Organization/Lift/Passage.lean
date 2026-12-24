@@ -17,9 +17,11 @@ passage `P : M → M → Prop` inside the middle.  The some-pair lift is `Organi
   they compose for every `P` (`uniform_of_isEmpty_left`).
 * `through_eq_iff_meet`, `through_eq_iff_ex_compVia`, `arr_inter_dep_eq`: with equality as the passage, something gets
   through iff an arrival witness is a departure witness, which is `Organization.Lift.ex_compVia_iff`.
+* `through_iff_ex_compVia_compVia`: getting through is passage and then departure, composed through `Y` twice.
 * `prodRel`: for members with states, these theorems hold with the middle type `M × St` and the passage `prodRel P K`.
   If all states are compatible and the middle is `Y ×ˢ Set.univ`, every member of `Y` in every state, that is
-  composition of the members (`through_forget_state`); otherwise members can compose where members with states do not
+  composition of the members (`through_forget_state`).  In general composition that respects states implies composition
+  of the members through the projected middle whole (`member_of_state`), and not conversely
   (`Examples.StateLevel.member_level_composes`, `Examples.StateLevel.state_level_fails`).
 * `agree_all_iff`: if `A` and `C` are nonempty, two passages give the same verdicts for all partners iff they agree on
   `Y × Y`.  For a class of partners they do iff they meet the same rectangles among those the class realizes
@@ -46,10 +48,6 @@ def Dep (S : M → C → Prop) (Y : Set M) (Z : Set C) : Set M := {y | y ∈ Y �
 def Through (R : A → M → Prop) (P : M → M → Prop) (S : M → C → Prop)
     (X : Set A) (Y : Set M) (Z : Set C) : Prop :=
   ∃ x ∈ X, ∃ y ∈ Y, ∃ y' ∈ Y, ∃ z ∈ Z, R x y ∧ P y y' ∧ S y' z
-
-
-theorem arr_subset (R : A → M → Prop) (X : Set A) (Y : Set M) : Arr R X Y ⊆ Y := fun _ h => h.1
-theorem dep_subset (S : M → C → Prop) (Y : Set M) (Z : Set C) : Dep S Y Z ⊆ Y := fun _ h => h.1
 
 theorem arr_nonempty_iff (R : A → M → Prop) (X : Set A) (Y : Set M) :
     (Arr R X Y).Nonempty ↔ Ex R X Y :=
@@ -131,6 +129,15 @@ theorem arr_inter_dep_eq (R : A → M → Prop) (S : M → C → Prop)
   simp only [Arr, Dep, exImg, conv, Set.mem_inter_iff, Set.mem_ofPred_eq]
   tauto
 
+theorem through_iff_ex_compVia_compVia (R : A → M → Prop) (P : M → M → Prop) (S : M → C → Prop)
+    (X : Set A) (Y : Set M) (Z : Set C) :
+    Through R P S X Y Z ↔ Ex (compVia R (compVia P S Y) Y) X Z := by
+  constructor
+  · rintro ⟨x, hx, y, hy, y', hy', z, hz, hr, hp, hs⟩
+    exact ⟨x, hx, z, hz, y, hy, hr, y', hy', hp, hs⟩
+  · rintro ⟨x, hx, z, hz, y, hy, hr, y', hy', hp, hs⟩
+    exact ⟨x, hx, y, hy, y', hy', z, hz, hr, hp, hs⟩
+
 /-- A second proof of `Organization.Lift.ex_compVia_iff`, from `through_iff`. -/
 example (R : A → M → Prop) (S : M → C → Prop)
     (X : Set A) (Y : Set M) (Z : Set C) :
@@ -164,24 +171,19 @@ theorem through_forget_state (R : A → M × St → Prop) (P : M → M → Prop)
   · rintro ⟨x, hx, y, hy, y', hy', z, hz, ⟨s, hr⟩, hp, ⟨s', hs⟩⟩
     exact ⟨x, hx, (y, s), ⟨hy, trivial⟩, (y', s'), ⟨hy', trivial⟩, z, hz, hr, ⟨hp, trivial⟩, hs⟩
 
+theorem member_of_state (R : A → M × St → Prop) (P : M → M → Prop) (K : St → St → Prop)
+    (S : M × St → C → Prop) (X : Set A) (Y : Set (M × St)) (Z : Set C) :
+    Through R (prodRel P K) S X Y Z →
+      Through (memberL R) P (memberR S) X (Prod.fst '' Y) Z := by
+  rintro ⟨x, hx, ⟨y, s⟩, hy, ⟨y', s'⟩, hy', z, hz, hr, ⟨hp, -⟩, hs⟩
+  exact ⟨x, hx, y, ⟨_, hy, rfl⟩, y', ⟨_, hy', rfl⟩, z, hz, ⟨s, hr⟩, hp, ⟨s', hs⟩⟩
+
 namespace Examples.StateLevel
 
 /-- Arrival in state `false`. -/
 def R : Unit → Unit × Bool → Prop := fun _ p => p.2 = false
 /-- Departure from state `true`. -/
 def S : Unit × Bool → Unit → Prop := fun p _ => p.2 = true
-
-theorem meet_on_member :
-    (Prod.fst '' Arr R Set.univ Set.univ ∩ Prod.fst '' Dep S Set.univ Set.univ).Nonempty :=
-  ⟨(), ⟨((), false), ⟨trivial, (), trivial, rfl⟩, rfl⟩,
-    ⟨((), true), ⟨trivial, (), trivial, rfl⟩, rfl⟩⟩
-
-theorem not_meet_on_state : Arr R Set.univ Set.univ ∩ Dep S Set.univ Set.univ = ∅ := by
-  ext ⟨u, s⟩
-  simp only [Arr, Dep, R, S, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_univ, true_and,
-    Set.mem_empty_iff_false, iff_false, not_and]
-  rintro ⟨_, rfl⟩ ⟨_, h⟩
-  exact Bool.false_ne_true h
 
 theorem member_level_composes :
     Through (memberL R) Eq (memberR S) Set.univ Set.univ Set.univ :=

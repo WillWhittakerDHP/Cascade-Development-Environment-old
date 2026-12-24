@@ -13,8 +13,12 @@ Complete assignments `x : ∀ i, X i`; windows `u j : Set ι` indexed by any typ
 * `hull_greatest`: every family whose window projections lie inside those of `D` lies in `H D`.
 * `hull_localConj`, `hull_least`: `H D` is a conjunction of window-local predicates, and every such
   conjunction containing `D` contains `H D`.
+* `hull_mono`, `hull_idem`: with `subset_hull`, `H` is a closure operator.  More or larger windows give a smaller hull
+  (`hull_anti`), and `H D = D` if some window is everything (`hull_eq_of_univ`).
+* `field_hull_eq`: a question that reads only one window has the same answers over `H D` as over `D`.
 * `relLocal_iff`: `C` has a window-local conjunctive presentation on `Γ` iff `Γ ∩ H (C ∩ Γ) = C ∩ Γ`.
-* `Examples.OverlappingWindows.*`: on `{0,1}³` with `D = {x₀ = x₂}` and windows `{0,1}`, `{1,2}`, `H D` is everything.
+* `Examples.OverlappingWindows.*`: on `{0,1}³` with `D = {x₀ = x₂}` and windows `{0,1}`, `{1,2}`, `H D` is everything
+  and `D` is not, though by `proj_hull` they have the same window projections.
 -/
 
 set_option autoImplicit false
@@ -77,6 +81,27 @@ theorem hull_least (D E : Set (∀ i, X i)) (hE : LocalConj u E) (hDE : D ⊆ E)
   obtain ⟨d, hd, hxd⟩ := hx j
   exact (hP j x d hxd).2 ((hEq d).1 (hDE hd) j)
 
+theorem hull_mono {D E : Set (∀ i, X i)} (h : D ⊆ E) : H u D ⊆ H u E :=
+  hull_least u D _ (hull_localConj u E) (h.trans (subset_hull u E))
+
+theorem hull_idem (D : Set (∀ i, X i)) : H u (H u D) = H u D :=
+  (hull_least u _ _ (hull_localConj u D) subset_rfl).antisymm (subset_hull u _)
+
+theorem hull_anti {J' : Type} {u : J → Set ι} {u' : J' → Set ι} (h : ∀ j, ∃ k, u j ⊆ u' k) (D : Set (∀ i, X i)) :
+    H u' D ⊆ H u D := fun _ hx j =>
+  let ⟨k, hk⟩ := h j; (hx k).imp fun _ h => ⟨h.1, fun i hi => h.2 i (hk hi)⟩
+
+theorem hull_eq_of_univ {u : J → Set ι} {j : J} (h : u j = Set.univ) (D : Set (∀ i, X i)) : H u D = D :=
+  Set.Subset.antisymm (fun x hx => let ⟨_, hd, e⟩ := hx j; (funext fun i => e i (h ▸ trivial) : x = _) ▸ hd)
+    (subset_hull u D)
+
+theorem field_hull_eq {A : Type} (j : J) (D : Set (∀ i, X i)) {q : (∀ i, X i) → A}
+    (hq : ∀ x y, AgreeOn (u j) x y → q x = q y) : Answer.Field (H u D) q = Answer.Field D q := by
+  refine Set.Subset.antisymm ?_ (Set.image_mono (subset_hull u D))
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨d, hd, e⟩ := hx j
+  exact ⟨d, hd, (hq x d e).symm⟩
+
 theorem relLocal_iff (Γ C : Set (∀ i, X i)) :
     (∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x ∈ Γ, x ∈ C ↔ ∀ j, P j x) ↔
       Γ ∩ H u (C ∩ Γ) = C ∩ Γ := by
@@ -124,10 +149,6 @@ theorem D_ne_univ : D ≠ Set.univ := by
   intro h
   have : (![true, false, false] : Cfg) ∈ D := h ▸ Set.mem_univ _
   simp [D] at this
-
-theorem same_projections (j : Bool) : Glue.Windows.JoinDependency.res (win j) '' D =
-    Glue.Windows.JoinDependency.res (win j) '' (Set.univ : Set Cfg) := by
-  rw [← hull_univ, proj_hull]
 
 end Examples.OverlappingWindows
 

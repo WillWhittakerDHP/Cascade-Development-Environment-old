@@ -50,48 +50,6 @@ theorem status_runOps_closed (S : State P D) (w : List (Op P D)) (p : P) (d : D)
 def reach (S : State P D) (p : P) (W A : Set D) : Prop :=
   ∃ d, d ∉ W ∧ (status S p d = .accepted ∨ (status S p d = .recorded ∧ d ∈ A))
 
-/-- Documents withdrawn in a word. -/
-def wdocs : List (Op P D) → List D
-  | [] => []
-  | .withdraw d :: w => d :: wdocs w
-  | .accept _ _ :: w => wdocs w
-
-/-- Documents in which `p` is accepted in a word. -/
-def adocs (p : P) : List (Op P D) → List D
-  | [] => []
-  | .withdraw _ :: w => adocs p w
-  | .accept p' d :: w => if p' = p then d :: adocs p w else adocs p w
-
-theorem mem_wdocs (w : List (Op P D)) (d : D) : d ∈ wdocs w ↔ Op.withdraw d ∈ w := by
-  induction w with
-  | nil => simp [wdocs]
-  | cons o w ih =>
-    cases o with
-    | withdraw d0 => simp [wdocs, ih]
-    | accept p0 d0 => simp [wdocs, ih]
-
-theorem mem_adocs (p : P) (w : List (Op P D)) (d : D) : d ∈ adocs p w ↔ Op.accept p d ∈ w := by
-  induction w with
-  | nil => simp [adocs]
-  | cons o w ih =>
-    cases o with
-    | withdraw d0 => simp [adocs, ih]
-    | accept p0 d0 =>
-      by_cases h : p0 = p
-      · subst h; simp [adocs, ih]
-      · simp [adocs, h, ih, Ne.symm h]
-
-theorem length_wdocs_adocs (p : P) (w : List (Op P D)) :
-    (wdocs w).length + (adocs p w).length ≤ w.length := by
-  induction w with
-  | nil => simp [wdocs, adocs]
-  | cons o w ih =>
-    cases o with
-    | withdraw d0 => simp only [wdocs, adocs, List.length_cons]; omega
-    | accept p0 d0 =>
-      simp only [wdocs, adocs, List.length_cons]
-      split_ifs <;> (try simp only [List.length_cons]) <;> omega
-
 theorem mem_inForce_runOps (S : State P D) (w : List (Op P D)) (p : P) :
     p ∈ inForce (runOps act S w) ↔
       reach S p {d | Op.withdraw d ∈ w} {d | Op.accept p d ∈ w} := by
@@ -110,32 +68,52 @@ theorem mem_inForce_runOps (S : State P D) (w : List (Op P D)) (p : P) :
 def FutUpTo (h : ℕ) (S S' : State P D) : Prop :=
   ∀ w : List (Op P D), w.length ≤ h → inForce (runOps act S w) = inForce (runOps act S' w)
 
+omit [DecidableEq P] [DecidableEq D] in
+theorem exists_word (W : Finset D) (A : Finset (P × D)) : ∃ w : List (Op P D),
+    w.length = W.card + A.card ∧ (∀ d, Op.withdraw d ∈ w ↔ d ∈ W) ∧
+      ∀ k : P × D, Op.accept k.1 k.2 ∈ w ↔ k ∈ A :=
+  ⟨W.toList.map .withdraw ++ A.toList.map fun k => .accept k.1 k.2, by simp, by simp, by simp⟩
+
+omit [DecidableEq P] [DecidableEq D] in
+theorem card_add_card_le_length {w : List (Op P D)} {W : Finset D} {A : Finset (P × D)}
+    (hW : ∀ d ∈ W, Op.withdraw d ∈ w) (hA : ∀ k ∈ A, Op.accept k.1 k.2 ∈ w) :
+    W.card + A.card ≤ w.length := by
+  have hn : (W.toList.map Op.withdraw ++ A.toList.map fun k : P × D => Op.accept k.1 k.2).Nodup := by
+    refine List.nodup_append'.2 ⟨W.nodup_toList.map fun _ _ h => Op.withdraw.inj h,
+      A.nodup_toList.map fun _ _ h => Prod.ext (Op.accept.inj h).1 (Op.accept.inj h).2, ?_⟩
+    simp [List.disjoint_left]
+  have hs : (W.toList.map Op.withdraw ++ A.toList.map fun k : P × D => Op.accept k.1 k.2) ⊆ w := by
+    intro o ho
+    simp only [List.mem_append, List.mem_map, Finset.mem_toList] at ho
+    rcases ho with ⟨d, hd, rfl⟩ | ⟨k, hk, rfl⟩
+    exacts [hW d hd, hA k hk]
+  simpa using (hn.subperm hs).length_le
+
 theorem futUpTo_iff (h : ℕ) (S S' : State P D) :
     FutUpTo h S S' ↔
       ∀ p (W A : Finset D), W.card + A.card ≤ h →
         (reach S p (W : Set D) (A : Set D) ↔ reach S' p (W : Set D) (A : Set D)) := by
   constructor
   · intro hS p W A hc
-    let w : List (Op P D) := W.toList.map Op.withdraw ++ A.toList.map (Op.accept p)
-    have hlen : w.length ≤ h := by simp [w, hc]
-    have hW : {d | Op.withdraw d ∈ w} = (W : Set D) := by
-      ext d; simp [w]
-    have hA : {d | Op.accept p d ∈ w} = (A : Set D) := by
-      ext d; simp [w]
-    have := Set.ext_iff.1 (hS w hlen) p
-    rwa [mem_inForce_runOps, mem_inForce_runOps, hW, hA] at this
+    obtain ⟨w, hl, hW, hA⟩ := exists_word W (A.map ⟨(p, ·), Prod.mk_right_injective p⟩)
+    have := Set.ext_iff.1 (hS w (by simpa [hl] using hc)) p
+    rwa [mem_inForce_runOps, mem_inForce_runOps, show {d | Op.withdraw d ∈ w} = (W : Set D) from Set.ext hW,
+      show {d | Op.accept p d ∈ w} = (A : Set D) from Set.ext fun d => (hA (p, d)).trans (by simp)] at this
   · intro hS w hw
     ext p
-    have hc := length_wdocs_adocs p w
-    have hW : {d | Op.withdraw d ∈ w} = (((wdocs w).toFinset : Finset D) : Set D) := by
-      ext d; simp [mem_wdocs]
-    have hA : {d | Op.accept p d ∈ w} = (((adocs p w).toFinset : Finset D) : Set D) := by
-      ext d; simp [mem_adocs]
-    rw [mem_inForce_runOps, mem_inForce_runOps, hW, hA]
-    apply hS
-    have := List.toFinset_card_le (wdocs w)
-    have := List.toFinset_card_le (adocs p w)
-    omega
+    let W := (w.filterMap fun | .withdraw d => some d | .accept _ _ => none).toFinset
+    let A := (w.filterMap fun | .withdraw _ => none | .accept q d => if q = p then some d else none).toFinset
+    have hW (d : D) : d ∈ W ↔ Op.withdraw d ∈ w := by
+      simp only [W, List.mem_toFinset, List.mem_filterMap]
+      exact ⟨fun ⟨o, ho, e⟩ => by cases o <;> simp_all, fun h => ⟨_, h, rfl⟩⟩
+    have hA (d : D) : d ∈ A ↔ Op.accept p d ∈ w := by
+      simp only [A, List.mem_toFinset, List.mem_filterMap]
+      exact ⟨fun ⟨o, ho, e⟩ => by cases o <;> simp_all, fun h => ⟨_, h, by simp⟩⟩
+    have hc := card_add_card_le_length (A := A.map ⟨(p, ·), Prod.mk_right_injective p⟩) (fun d => (hW d).1)
+      (by simpa using fun d => (hA d).1)
+    rw [mem_inForce_runOps, mem_inForce_runOps, ← show (W : Set D) = {d | Op.withdraw d ∈ w} from Set.ext hW,
+      ← show (A : Set D) = {d | Op.accept p d ∈ w} from Set.ext hA]
+    exact hS p W A (by simpa using hc.trans hw)
 
 theorem forall_futUpTo_iff (S S' : State P D) :
     (∀ h, FutUpTo h S S') ↔ status S = status S' := by
@@ -150,40 +128,7 @@ def depS : State Unit (Fin 3) := [⟨(), 0, true⟩, ⟨(), 1, true⟩]
 def depS' : State Unit (Fin 3) := [⟨(), 0, true⟩, ⟨(), 1, true⟩, ⟨(), 2, true⟩]
 
 theorem depth_example : FutUpTo 1 depS depS' ∧ ¬ FutUpTo 2 depS depS' := by
-  constructor
-  · rw [futUpTo_iff]
-    intro p W A hc
-    have hW : W.card ≤ 1 := by omega
-    -- some document among 0, 1 survives a single withdrawal, in both ledgers
-    have key : ∀ S : State Unit (Fin 3), (∀ d : Fin 3, d.val < 2 → status S () d = .accepted) →
-        reach S p (W : Set (Fin 3)) (A : Set (Fin 3)) := by
-      intro S hS
-      by_cases h0 : (0 : Fin 3) ∈ W
-      · have h1 : (1 : Fin 3) ∉ W := by
-          intro h1
-          have : ({0, 1} : Finset (Fin 3)) ⊆ W := by
-            intro x hx; simp at hx; rcases hx with rfl | rfl <;> assumption
-          have := Finset.card_le_card this
-          simp at this; omega
-        exact ⟨1, h1, Or.inl (hS 1 (by decide))⟩
-      · exact ⟨0, h0, Or.inl (hS 0 (by decide))⟩
-    have r1 := key depS (by
-      intro d hd; fin_cases d
-      · decide
-      · decide
-      · exact absurd hd (by decide))
-    have r2 := key depS' (by
-      intro d hd; fin_cases d
-      · decide
-      · decide
-      · exact absurd hd (by decide))
-    exact ⟨fun _ => r2, fun _ => r1⟩
-  · intro h
-    have := Set.ext_iff.1 (h [.withdraw 0, .withdraw 1] (by decide)) ()
-    rw [mem_inForce_iff, mem_inForce_iff] at this
-    have h2 : ∃ d, (⟨(), d, true⟩ : Entry Unit (Fin 3)) ∈ runOps act depS' [.withdraw 0, .withdraw 1] :=
-      ⟨2, by decide⟩
-    obtain ⟨d, hd⟩ := this.2 h2
-    revert hd; fin_cases d <;> decide
+  simp only [futUpTo_iff, reach, Finset.mem_coe, Unique.forall_iff]
+  exact ⟨by decide, by decide⟩
 
 end Cascade.Withdrawal.Ledgers.EntryLedger

@@ -6,8 +6,9 @@ import Mathlib.Order.SuccPred.Basic
 
 A query about a date depends only on how the date stands to the dates of a finite set `B`: before, at or after each.  In
 a linear order with a least element and successors, such as `ℕ`, every date stands to `B` as one of the least element,
-the dates of `B` and their successors (`exists_testDate`).  So the query holds at every date exactly when it holds at
-these (`forall_iff_testDates`), and at some date exactly when at one of them (`exists_iff_testDates`).
+the dates of `B` and their successors (`exists_testDate`).  So the query takes all its values at these dates, whatever
+kind of values it has (`range_eq_image_testDates`).  A query with values true and false holds at every date exactly when
+it holds at these (`forall_iff_testDates`), and at some date exactly when at one of them (`exists_iff_testDates`).
 -/
 
 set_option autoImplicit false
@@ -37,6 +38,13 @@ theorem exists_testDate (B : Finset T) (t : T) : ∃ r ∈ testDates B, ∀ b �
     refine ⟨Order.succ m, by simp [testDates, mem_image_of_mem Order.succ hmB], fun b hb =>
       ⟨⟨fun h => ?_, hst.trans_lt⟩, fun h => h.trans_le hst, fun h => (hle b hb h).trans_lt hs⟩⟩
     exact (not_lt.1 fun h' => ((hle b hb h').trans_lt hs).not_gt h).lt_of_ne (ne b hb).symm
+
+theorem range_eq_image_testDates {A : Type*} {B : Finset T} {f : T → A}
+    (hf : ∀ t t', (∀ b ∈ B, (t < b ↔ t' < b) ∧ (b < t ↔ b < t')) → f t = f t') :
+    Set.range f = f '' (testDates B : Set T) :=
+  (Set.range_subset_iff.2 fun t => by
+    obtain ⟨r, hr, e⟩ := exists_testDate B t
+    exact ⟨r, hr, hf r t e⟩).antisymm (Set.image_subset_range f _)
 
 variable {B : Finset T} {P : T → Prop}
 

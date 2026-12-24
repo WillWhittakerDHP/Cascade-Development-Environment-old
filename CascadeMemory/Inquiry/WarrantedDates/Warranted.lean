@@ -8,14 +8,14 @@ condition holds at date `t` in history `h`.  The dates covered by a warranted *y
 `warranted H C = {t | ∀ h ∈ H, C h t}`.
 
 * The set is antitone in the family (`warranted_anti`), so a fixed date, once warranted, stays warranted while the
-  family shrinks (`warranted_persists`).
+  family shrinks.
 * It is order-convex when the family is covered by blocks whose warranted sets are (`ordConnected_of_blocks`), which is
   weaker than convexity for each history (`block_strictly_weaker`).
 * Horizons form a lower set (`horizons_lower`).  Histories that are each acceptable for a positive time after `0` can
   have no common positive duration (`no_common_duration`); the trajectories `x / 2 ^ n`, `x ∈ S`, are eventually all
   within `ε` exactly when `S` is bounded (`common_date_iff_bounded`).
-* A report not needed at a warranted date stays unneeded under learning (`dispensable_persists`).  A date first
-  warranted by learning can need a report that was not needed before (`Examples.MoistureIndex.conscription_d_ge_1`).
+* A report not needed at a warranted date stays unneeded under learning (`Limits.needed_after_shrink`).  A date first
+  warranted by learning can need a report that was not needed before (`Forgetting.not_needed_now_but_needed_later`).
 * Every history can fail the condition at some date with no date at which all fail it (`exceeded_without_date`).
 * An observation resolves a question at every compatible history exactly when it separates each pair of compatible
   histories that disagree on it (`resolvedBy_eq_iff`), as reading the judged quantity itself does
@@ -36,16 +36,6 @@ theorem warranted_eq_biInter (H : Set Η) (C : Η → T → Prop) :
 theorem warranted_anti {H H' : Set Η} (hH : H' ⊆ H) (C : Η → T → Prop) :
     warranted H C ⊆ warranted H' C :=
   fun _ ht h hh => ht h (hH hh)
-
-theorem warranted_persists {ι : Type*} [Preorder ι] (H : ι → Set Η) (hH : Antitone H)
-    (C : Η → T → Prop) {s s' : ι} (hs : s ≤ s') {t : T} (ht : t ∈ warranted (H s) C) :
-    t ∈ warranted (H s') C :=
-  warranted_anti (hH hs) C ht
-
-theorem ordConnected_of_each [Preorder T] (H : Set Η) (C : Η → T → Prop)
-    (hC : ∀ h ∈ H, ({t | C h t} : Set T).OrdConnected) :
-    (warranted H C).OrdConnected :=
-  ⟨fun _ ha _ hb _ ht h hh => (hC h hh).out (ha h hh) (hb h hh) ht⟩
 
 theorem ordConnected_of_blocks [Preorder T] {ι : Type*} (B : ι → Set Η) (H : Set Η)
     (hsub : ∀ i, B i ⊆ H) (hcov : ∀ h ∈ H, ∃ i, h ∈ B i) (C : Η → T → Prop)
@@ -139,11 +129,6 @@ theorem common_date_iff_bounded (S : Set ℝ) {ε : ℝ} (hε : 0 < ε) :
 
 /-- Dates on which the withdrawn report is indispensable for yes. -/
 def needed (HK HKr : Set Η) (C : Η → T → Prop) : Set T := warranted HK C \ warranted HKr C
-
-theorem dispensable_persists (HK HKr L : Set Η) (C : Η → T → Prop) {t : T}
-    (h : t ∈ warranted HKr C) : t ∈ warranted (HKr ∩ L) C ∧ t ∉ needed (HK ∩ L) (HKr ∩ L) C :=
-  ⟨warranted_anti Set.inter_subset_left C h,
-    fun hn => hn.2 (warranted_anti Set.inter_subset_left C h)⟩
 
 /-! ## Exceeded, without a date -/
 

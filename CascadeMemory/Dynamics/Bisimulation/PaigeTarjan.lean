@@ -1,11 +1,10 @@
 import CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement
 
 /-!
-# Two-block stability, greatest bisimulation and coinduction on languages
+# Two-block stability and coinduction on languages
 
 * `ptStable_iff`: Paige–Tarjan's two-block stability for one unlabelled relation is stability of the partition
   (`IsBisim` of a setoid).
-* `bisimilar_top_isBisim`, `le_bisimilar_top`: `Bisimilar T ⊤` is a bisimulation and contains every other.
 * `langDet_beh`: in the automaton of languages the behaviour of each state is that state; so bisimilar languages are
   equal (`lang_coinduction`; Rutten 1998, §4).
 -/
@@ -41,28 +40,13 @@ theorem ptStable_iff {S : Type*} (E : S → S → Prop) (r : Setoid S) :
       rintro ⟨hz, hz'⟩
       exact hne ⟨z, hz, hz'⟩
 
-theorem bisimilar_top_isBisim {S L : Type*} (T : LTS S L) : IsBisim T (Bisimilar T ⊤) := by
-  have := csr_isBisim T (⊤ : Setoid S)
-  intro x y hxy a
-  rw [bisimilar_iff_csr] at hxy
-  obtain ⟨h1, h2⟩ := this x y hxy a
-  exact ⟨fun x' hx => (h1 x' hx).imp fun y' ⟨hy, hr⟩ => ⟨hy, (bisimilar_iff_csr T ⊤ _ _).2 hr⟩,
-    fun y' hy => (h2 y' hy).imp fun x' ⟨hx, hr⟩ => ⟨hx, (bisimilar_iff_csr T ⊤ _ _).2 hr⟩⟩
-
-theorem le_bisimilar_top {S L : Type*} (T : LTS S L) {R : S → S → Prop} (hR : IsBisim T R) :
-    ∀ x y, R x y → Bisimilar T ⊤ x y :=
-  fun x y h => ⟨R, ⟨hR, fun _ _ _ => trivial⟩, h⟩
-
 /-- The automaton whose states are the languages: the output of `φ` is `φ []`, and `a` takes `φ` to `w ↦ φ (a :: w)`. -/
 def langDet (L O : Type*) : Deterministic (List L → O) L O where
   out φ := φ []
   next a φ := fun w => φ (a :: w)
 
-theorem langDet_beh {L O : Type*} (φ : List L → O) : (langDet L O).beh φ = φ := by
-  funext w
-  induction w generalizing φ with
-  | nil => rfl
-  | cons a w ih => exact ih (fun v => φ (a :: v))
+theorem langDet_beh {L O : Type*} (φ : List L → O) : (langDet L O).beh φ = φ :=
+  (congrFun (Deterministic.beh_unique (langDet L O) id (fun _ => rfl) fun _ _ _ => rfl) φ).symm
 
 theorem lang_coinduction {L O : Type*} (φ ψ : List L → O)
     (h : Bisimilar (langDet L O).toLTS (Setoid.ker (langDet L O).out) φ ψ) : φ = ψ := by

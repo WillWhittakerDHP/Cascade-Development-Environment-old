@@ -72,12 +72,13 @@ theorem encard_le_residue (hΔ : Δ ⊆ Γ) (hs : Inseparable t A Δ) (hno : Δ 
 
 theorem residue_le_iff_of_card_le {A : Finset ι} (hn : A.card ≤ n) :
     residue R t A n Γ ≤ k ↔ ∀ Δ ⊆ Γ, Inseparable t A Δ → Δ ∉ mentionSome R → Δ.encard ≤ k := by
-  refine ⟨fun h Δ hΔ hs hno => (encard_le_residue hΔ hs hno).trans h, fun h => residue_le_iff.2 ?_⟩
   have : Nonempty (Y ⊕ Set X) := ⟨.inr ∅⟩
-  obtain ⟨m, hm⟩ := (settleable_iff_no_obstruction (orAmong R k) t A Γ).2 fun Δ hΔ _ hs =>
-    mem_mentionSome_orAmong_iff.2 (or_iff_not_imp_left.2 (h Δ hΔ hs))
-  exact settleable_mono _ t subset_rfl hn subset_rfl
-    (FreeAccess.settleable_of_pointSettleable _ t A m Γ (settleable_pointSettleable _ t _ m Γ hm))
+  rw [residue_le_iff, settleable_iff_of_card_le hn]
+  simp only [mem_mentionSome_orAmong_iff]
+  refine forall₂_congr fun Δ _ => ⟨fun h hs hno => ?_, fun h _ hs => or_iff_not_imp_left.2 (h hs)⟩
+  obtain rfl | hne := Δ.eq_empty_or_nonempty
+  · simp
+  · exact (h hne hs).resolve_left hno
 
 end
 

@@ -1,25 +1,40 @@
 import CascadeMemory.Choice.Describability.Basic
-import CascadeMemory.Choice.Transversal.BoundedAllowance
-
-open Cascade.Choice.Transversal.BoundaryWitnesses (Ind)
-
 
 /-!
 # Describability at bounded allowance
 
-* `four_depth2_not_describable`: the menus that settle the identity demand on four points in two readings are not
-  describable: the indicator menu is a maximal non-member whose joint cells are singletons.
-* `Examples.DoubledFourPoint`: a maximal non-member other than the full menu, with only singleton joint cells, is
-  sufficient for a family not to be describable (`not_describable_of_cells_subsingleton`), but not necessary.
-  Doubling each of the four points by a bit that only the low-bit test reports gives an identification demand whose
-  depth-2 settleable menus are not describable, although every menu outside the family has a joint cell with two
-  points (`nonmember_has_big_cell`), and the full menu separates all points.  The cells of the maximal non-member `Ind`
-  are the doubled points, each broken by test `1` and not by test `0` (`Ind_cell_breakers`).
+A maximal non-member other than the full menu, with only singleton joint cells, is sufficient for a family not to be
+describable (`not_describable_of_cells_subsingleton`), but not necessary (`Examples.DoubledFourPoint`).  Four points can
+be told apart by a high bit, a low bit and the four indicators (`t4`).  Doubling each of them by a bit that only the
+low-bit test reports gives an identification demand whose depth-2 settleable menus are not describable, although every
+menu outside the family has a joint cell with two points (`nonmember_has_big_cell`), and the full menu separates all
+points.  The cells of the maximal non-member `Ind` are the doubled points, each broken by test `1` and not by test `0`
+(`Ind_cell_breakers`).
 -/
+
+namespace Cascade.Choice.Transversal.BoundaryWitnesses
+
+/-- Four situations; tests: 0 = high bit, 1 = low bit, 2..5 = "is it j?" (j = i - 2). -/
+def t4 (i : Fin 6) (x : Fin 4) : Bool :=
+  if i = 0 then decide (2 ≤ x.val) else if i = 1 then decide (x.val % 2 = 1)
+  else decide (x.val + 2 = i.val)
+
+/-- The indicator tests. -/
+def Ind : Set (Fin 6) := {i | 2 ≤ i.val}
+
+theorem t4_indicators_separate :
+    ∀ x y : Fin 4, x ≠ y → ∃ i : Fin 6, 2 ≤ i.val ∧ t4 i x ≠ t4 i y := by decide
+
+theorem t4_two_pts : ∀ i j : Fin 6, 2 ≤ i.val → 2 ≤ j.val →
+    ∃ x y : Fin 4, x ≠ y ∧ t4 i x = false ∧ t4 j x = false ∧ t4 i y = false ∧ t4 j y = «false» := by
+  decide
+
+end Cascade.Choice.Transversal.BoundaryWitnesses
 
 namespace Cascade.Choice.Describability
 
 open Transversal Settling _root_.Inquiry.Resolution
+open Transversal.BoundaryWitnesses (Ind)
 
 /-! ## Settleability helpers -/
 
@@ -47,64 +62,6 @@ section Four
 open BoundaryWitnesses
 
 theorem t4_ind_mem {i : Fin 6} (h : 2 ≤ i.val) : i ∈ Ind := h
-
-theorem mentionSome_eq_of {S : Set (Fin 4)} (h : ∀ x ∈ S, ∀ y ∈ S, x = y) :
-    S ∈ mentionSome (fun x y : Fin 4 => x = y) := by
-  rw [mem_mentionSome_iff]
-  rcases S.eq_empty_or_nonempty with rfl | ⟨z, hz⟩
-  · exact ⟨0, fun x hx => hx.elim⟩
-  · exact ⟨z, fun x hx => h x hx z hz⟩
-
-theorem t4_low_depth2 {M : Set (Fin 6)} (h1 : 1 ∈ M) (h2 : 2 ∈ M) (h3 : 3 ∈ M) :
-    Settleable (fun x y : Fin 4 => x = y) t4 M 2 Set.univ := by
-  have key : ∀ x y : Fin 4, t4 1 x = t4 1 y →
-      t4 (if t4 1 x then 3 else 2) x = t4 (if t4 1 x then 3 else 2) y → x = y := by decide
-  refine settleable_two h1 (fun o => if o then 3 else 2) (fun o => by cases o <;> simpa) ?_
-  intro o o'
-  apply mentionSome_eq_of
-  rintro x ⟨⟨-, hx⟩, hx'⟩ y ⟨⟨-, hy⟩, hy'⟩
-  refine key x y (hx.trans hy.symm) ?_
-  rw [hx]
-  exact hx'.trans hy'.symm
-
-theorem t4_Ind_maximal :
-    Maximal (· ∉ {M : Set (Fin 6) | Settleable (fun x y : Fin 4 => x = y) t4 M 2 Set.univ}) Ind := by
-  refine ⟨t4_indicators_depth2, fun M' hM' hsub i hi => ?_⟩
-  by_contra hni
-  have hlt : i.val < 2 := Nat.lt_of_not_le hni
-  have h2 : (2 : Fin 6) ∈ M' := hsub (t4_ind_mem (by decide))
-  have h3 : (3 : Fin 6) ∈ M' := hsub (t4_ind_mem (by decide))
-  have h4 : (4 : Fin 6) ∈ M' := hsub (t4_ind_mem (by decide))
-  have hi01 : i = 0 ∨ i = 1 := by
-    rcases i with ⟨_ | _ | n, hn⟩
-    · exact Or.inl rfl
-    · exact Or.inr rfl
-    · simp at hlt
-  apply hM'
-  rcases hi01 with rfl | rfl
-  · refine settleable_mono _ _ ?_ le_rfl subset_rfl t4_bit_depth2
-    intro j hj
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hj
-    rcases hj with rfl | rfl | rfl
-    · exact hi
-    · exact h2
-    · exact h4
-  · exact t4_low_depth2 hi h2 h3
-
-theorem t4_Ind_cells (x : Fin 4) : (jointCell t4 Ind Set.univ x).Subsingleton := by
-  intro y hy z hz
-  by_contra hne
-  obtain ⟨i, hi, h⟩ := t4_indicators_separate y z hne
-  exact h ((hy.2 i hi).trans (hz.2 i hi).symm)
-
-theorem four_depth2_not_describable :
-    ¬ Describable t4 Set.univ
-      {M : Set (Fin 6) | Settleable (fun x y : Fin 4 => x = y) t4 M 2 Set.univ} :=
-  not_describable_of_cells_subsingleton t4_Ind_maximal
-    (fun h => by
-      have : (0 : Fin 6) ∈ Ind := h ▸ Set.mem_univ 0
-      exact (by decide : ¬ 2 ≤ (0 : Fin 6).val) this)
-    (fun x _ => t4_Ind_cells x)
 
 end Four
 

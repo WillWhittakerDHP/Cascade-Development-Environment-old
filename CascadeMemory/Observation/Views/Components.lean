@@ -12,7 +12,9 @@ outside value (`K_eq_iff`).  So the components are the classes of the join inter
 cases share a value (`K_comp_iff`).  They are also the components of the incidence relation,
 `Inquiry.EvidenceRestriction.StableDescent.insideComp` (`K_eq_iff_insideComp`).
 
-The zigzag condition holds exactly when the interface determines the component (`zigzag_iff_determines_K`).
+The zigzag condition holds exactly when the interface determines the component (`zigzag_iff_determines_K`).  In
+the family `Filtering.Counterexamples.ell` of three of the four corners of a square all cases have one component
+(`ell_one_component`), so every common label is constant, though the fourth corner is not realized.
 -/
 
 set_option autoImplicit false
@@ -101,5 +103,10 @@ theorem zigzag_iff_determines_K :
     exact (K_eq_iff_insideComp hR).1 (h e)
 
 end Family
+
+open Filtering.Counterexamples in
+theorem ell_one_component (c c' : ell) :
+    K (fun c : ell => ellS.ins c) (fun c : ell => ellS.out c) c = K _ _ c' :=
+  (zigzag_iff_determines_K ellS).1 ell_zigzag rfl
 
 end Cascade.Observation.Views.CommonInformation

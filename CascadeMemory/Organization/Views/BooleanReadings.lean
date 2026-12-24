@@ -13,7 +13,7 @@ mode `m` and part `p`, a Boolean reading of `p`'s value ("as intended for `m`").
 * One mode suffices exactly for a box (`represents_unit_iff`), and a box is exactly a criterion that equals the
   canonical bearer-level candidate of the family it induces on single parts (`box_iff_closed`).
 * The criterion that two parts have the same value in a set `X` needs a distinct mode for every element of `X`
-  (`matched_modes_injective`); for three values two modes do not suffice (`matched_three_not_two`).
+  (`matched_modes_injective`), although each part takes every value in it (`matched_projection`).
 -/
 
 set_option autoImplicit false
@@ -112,13 +112,6 @@ theorem matched_modes_injective {X Mode : Type} (R : Reading Mode (fun _ : Bool 
     · simpa using hφ x false
     · simpa [hxy] using hφ y true
   simpa [matched] using hmix
-
-theorem matched_three_not_two (R : Reading Bool (fun _ : Bool => Fin 3)) :
-    ¬ Represents R (matched (Fin 3)) := by
-  intro hR
-  obtain ⟨φ, hφ⟩ := matched_modes_injective R hR
-  have := Fintype.card_le_of_injective φ hφ
-  simp at this
 
 theorem matched_projection (X : Type) (p : Bool) : (fun g => g p) '' matched X = Set.univ :=
   Set.eq_univ_of_forall fun x => ⟨fun _ => x, rfl, rfl⟩

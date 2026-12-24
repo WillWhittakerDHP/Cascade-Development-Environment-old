@@ -110,35 +110,7 @@ theorem tree_scheme_refines_profiles {MA MB MC MAB : Type*}
   · intro c c' h; funext a b; simp only [profC]; rw [hQ, hQ, h]
   · intro p p' h; funext c; simp only [profAB]; rw [hQ, hQ, h]
 
-theorem single_cut_refines {M : Type*} (mA : A → M) (F : M → B → C → O)
-    (hQ : ∀ a b c, Q a b c = F (mA a) b c) :
-    ∀ a a', mA a = mA a' → profA Q a = profA Q a' := by
-  intro a a' h; funext b c; simp only [profA]; rw [hQ, hQ, h]
-
 end Binary
-
-/-! ### Finite examples (inadmissibility as its own outcome) -/
-
-section Examples
-
-/-- A combination is admitted only when `c = a`; then it answers `a && b`. -/
-def mirrorQ (a b c : Bool) : Option Bool := if c = a then some (a && b) else none
-
-example : profA mirrorQ true ≠ profA mirrorQ false := by decide
-example : profB mirrorQ true ≠ profB mirrorQ false := by decide
-example : profAB mirrorQ (true, false) ≠ profAB mirrorQ (false, false) := by decide
-
-/-- The parity of three bits. -/
-def parityQ (a b c : Bool) : Bool := xor (xor a b) c
-
-example : profAB parityQ (true, false) = profAB parityQ (false, true) := by decide
-example : profAB parityQ (true, true) ≠ profAB parityQ (true, false) := by decide
-
-/-- A constant criterion has one profile at every cut. -/
-example (a a' : Bool) : profA (fun (_ _ _ : Bool) => (none : Option Bool)) a =
-    profA (fun (_ _ _ : Bool) => (none : Option Bool)) a' := rfl
-
-end Examples
 
 /-! ### An n-ary node with finitely many children -/
 
@@ -175,44 +147,14 @@ section Real
 /-- The tolerance criterion `|a + b - t| ≤ ε`. -/
 def tol (t ε a b : ℝ) : Prop := |a + b - t| ≤ ε
 
-theorem tolerance_separates (t ε : ℝ) (hε : 0 ≤ ε) {a a' : ℝ} (h : a ≠ a') :
-    ∃ b, ¬ (tol t ε a b ↔ tol t ε a' b) := by
-  rcases lt_or_gt_of_ne h with hlt | hlt
-  · refine ⟨t - a + ε, fun hiff => ?_⟩
-    have h1 : tol t ε a (t - a + ε) := by
-      unfold tol; rw [abs_le]; constructor <;> linarith
-    have h2 := (hiff.1 h1)
-    unfold tol at h2; rw [abs_le] at h2; linarith [h2.2]
-  · refine ⟨t - a' + ε, fun hiff => ?_⟩
-    have h1 : tol t ε a' (t - a' + ε) := by
-      unfold tol; rw [abs_le]; constructor <;> linarith
-    have h2 := (hiff.2 h1)
-    unfold tol at h2; rw [abs_le] at h2; linarith [h2.2]
-
 theorem tolerance_profile_injective (t ε : ℝ) (hε : 0 ≤ ε) :
     Function.Injective (fun a b => tol t ε a b) := by
+  have key {a a' : ℝ} (h : a < a') : ¬ (tol t ε a (t - a + ε) ↔ tol t ε a' (t - a + ε)) := by
+    simp only [tol, abs_le]
+    exact fun e => by linarith [(e.1 ⟨by linarith, by linarith⟩).2]
   intro a a' h
-  by_contra hne
-  obtain ⟨b, hb⟩ := tolerance_separates t ε hε hne
-  exact hb (Iff.of_eq (congrFun h b))
-
-theorem tolerance_message_injective {M : Type*} (t ε : ℝ) (hε : 0 ≤ ε) (m : ℝ → M)
-    (F : M → ℝ → Prop) (hF : ∀ a b, tol t ε a b ↔ F (m a) b) : Function.Injective m := by
-  intro a a' h
-  apply tolerance_profile_injective t ε hε
-  funext b
-  apply propext
-  show tol t ε a b ↔ tol t ε a' b
-  rw [hF, hF, h]
-
-theorem balance_profile_injective (t : ℝ) :
-    Function.Injective (fun a b : ℝ => a + b = t) := by
-  intro a a' h
-  have h0 := tolerance_profile_injective t 0 le_rfl
-  apply h0
-  funext b
-  simp only [tol, abs_nonpos_iff, sub_eq_zero]
-  exact congrFun h b
+  rcases lt_trichotomy a a' with hlt | rfl | hlt
+  exacts [(key hlt (iff_of_eq (congrFun h _))).elim, rfl, (key hlt (iff_of_eq (congrFun h _)).symm).elim]
 
 /-- The window of yes-partners of `a`, namely `[t - a - ε, t - a + ε]`, misses `[0,1]`. -/
 def windowMisses (t ε a : ℝ) : Prop := t - a + ε < 0 ∨ 1 < t - a - ε
@@ -232,13 +174,6 @@ theorem restricted_profile_collapse (t ε a a' : ℝ) (ha : windowMisses t ε a)
   funext b
   exact propext ⟨fun h => absurd h (restricted_profile_no t ε a ha b),
     fun h => absurd h (restricted_profile_no t ε a' ha' b)⟩
-
-/-- With `t = 0, ε = 1`, the states `a = 5` and `a = 7` are distinct but share
-their restricted profile, although unrestricted partners separate them. -/
-example : restrictedProf 0 1 5 = restrictedProf 0 1 7 ∧ ∃ b, ¬ (tol 0 1 5 b ↔ tol 0 1 7 b) :=
-  ⟨restricted_profile_collapse 0 1 5 7 (by unfold windowMisses; norm_num)
-      (by unfold windowMisses; norm_num),
-    tolerance_separates 0 1 zero_le_one (by norm_num)⟩
 
 end Real
 

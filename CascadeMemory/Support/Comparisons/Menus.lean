@@ -2,7 +2,6 @@ import Cascade.Observation
 import CascadeMemory.Family.Expansion.ConsequentialRefinement
 import Mathlib.Tactic
 import Mathlib.Order.UpperLower.Closure
-import Mathlib.Data.Set.Card
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Order.Minimal
 
@@ -18,9 +17,13 @@ Sections 1–3 are stated over an arbitrary type, preorder or partial order `X` 
 `ret = wholeSource src`, where `lift ret U` is `{T | src ⁻¹' T ∈ U}`.
 
 Settling is `Cascade.Observation.Resolves` for the observation `report M` (`settles_iff_resolves`), and the pairs a
-menu leaves confused are those of `Cascade.Family.Expansion.Refinement.Confused` (`confusedPair_iff`).  Two upper sets
-agree on deletions of at most `h` premises iff they have the same minimal destructive sets of size at most `h`
-(`agree_delMenu_iff_minimal`); without upper sets this fails (`minimal_criterion_needs_upper`).
+menu leaves confused are those of `Cascade.Family.Expansion.Refinement.Confused` (`confusedPair_iff`).  A menu settles a
+decision on two rivals iff they are decided alike whenever they agree on it (`settles_pair_iff`).
+
+Two upper sets agree on a menu closed downward, with finitely many comparisons below each one on it, iff they have the
+same minimal members there (`agree_iff_minimal_of_isLowerSet`).  So they agree on deletions of at most `h` premises iff
+they have the same minimal destructive sets of size at most `h` (`agree_delMenu_iff_minimal`); without upper sets this
+fails (`minimal_criterion_needs_upper`).
 -/
 
 namespace Cascade.Support.Comparisons
@@ -80,6 +83,13 @@ theorem settles_iff_separates {R : Set (Set X)} {M : Set X} {d : Set X → D} :
     by_contra hd
     obtain ⟨K, hK, hn⟩ := h U hU V hV hd
     exact hn (ha K hK)
+
+theorem settles_pair_iff {M U V : Set X} {d : Set X → D} :
+    Settles {U, V} M d ↔ (Agree M U V → d U = d V) := by
+  constructor
+  · exact fun h => h U (.inl rfl) V (.inr rfl)
+  · rintro h _ (rfl | rfl) _ (rfl | rfl) ha
+    exacts [rfl, h ha, (h ha.symm).symm, rfl]
 
 /-- The report of `U` on `M`: for each comparison of the menu, whether it is in `U`. -/
 def report (M U : Set X) : M → Prop := fun K => (K : X) ∈ U
@@ -303,32 +313,10 @@ theorem pair_mem_U : ∀ K : F3, K.card = 2 → K ∈ U₁ ∧ K ∈ U₂ := by
   intro K hK
   exact ⟨Finset.card_pos.1 (by omega), show 2 ≤ K.card by omega⟩
 
-/-- The full set and every single deletion. -/
-def topMenu : Set F3 := {K | K = Finset.univ ∨ K.card = 2}
-
-theorem agree_topMenu : Agree topMenu U₁ U₂ := by
-  intro K hK
-  show K.Nonempty ↔ 2 ≤ K.card
-  rcases hK with rfl | hK
-  · exact ⟨fun _ => by simp, fun _ => Finset.univ_nonempty⟩
-  · exact ⟨fun _ => by omega, fun _ => Finset.card_pos.1 (by omega)⟩
-
 theorem differ_at_zero : ({0} : F3) ∈ U₁ ∧ ({0} : F3) ∉ U₂ := by
   simp [U₁, U₂]
 
 theorem U₁_ne_U₂ : U₁ ≠ U₂ := fun h => differ_at_zero.2 (h ▸ differ_at_zero.1)
-
-theorem settles_pair_id : Settles ({U₁, U₂} : Set (Set F3)) {{0}} id := by
-  intro U hU V hV h
-  have h0 := h {0} (Set.mem_singleton _)
-  rcases hU with rfl | rfl <;> rcases hV with rfl | rfl
-  · rfl
-  · exact absurd (h0.1 differ_at_zero.1) differ_at_zero.2
-  · exact absurd (h0.2 differ_at_zero.1) differ_at_zero.2
-  · rfl
-
-theorem not_settles_topMenu_id : ¬ Settles ({U₁, U₂} : Set (Set F3)) topMenu id :=
-  fun h => U₁_ne_U₂ (h U₁ (Or.inl rfl) U₂ (Or.inr rfl) agree_topMenu)
 
 /-- `R₈`: upper families on three premises omitting `∅` and containing all three pairs. -/
 def R₈ : Set (Set F3) := {U | IsUpperSet U ∧ (∅ : F3) ∉ U ∧ ∀ K : F3, K.card = 2 → K ∈ U}
@@ -393,43 +381,6 @@ theorem U₁_mem_R₈ : U₁ ∈ R₈ :=
 
 theorem U₂_mem_R₈ : U₂ ∈ R₈ :=
   ⟨isUpperSet_U₂, empty_not_mem_U.2, fun K hK => (pair_mem_U K hK).2⟩
-
-/-- The rivals of `R₈` with the bit at `{0}` set correspond to the subsets containing `0`. -/
-noncomputable def equivR₈_in : {U // U ∈ R₈ ∧ ({0} : F3) ∈ U} ≃ {S : F3 // (0 : Fin 3) ∈ S} where
-  toFun U := ⟨bits U.1, mem_bits.2 U.2.2⟩
-  invFun S := ⟨Comparisons.fam S.1, fam_mem S.1, singleton_mem_fam.2 S.2⟩
-  left_inv U := Subtype.ext (fam_bits U.2.1)
-  right_inv S := Subtype.ext (bits_fam S.1)
-
-noncomputable def equivR₈_out :
-    {U // U ∈ R₈ ∧ ({0} : F3) ∉ U} ≃ {S : F3 // (0 : Fin 3) ∉ S} where
-  toFun U := ⟨bits U.1, fun h => U.2.2 (mem_bits.1 h)⟩
-  invFun S := ⟨Comparisons.fam S.1, fam_mem S.1, fun h => S.2 (singleton_mem_fam.1 h)⟩
-  left_inv U := Subtype.ext (fam_bits U.2.1)
-  right_inv S := Subtype.ext (bits_fam S.1)
-
-/-- Toggling `0` matches the subsets containing `0` with those omitting it. -/
-def toggle0 : {S : F3 // (0 : Fin 3) ∈ S} ≃ {S : F3 // (0 : Fin 3) ∉ S} where
-  toFun S := ⟨S.1.erase 0, by simp⟩
-  invFun S := ⟨insert 0 S.1, by simp⟩
-  left_inv S := Subtype.ext (Finset.insert_erase S.2)
-  right_inv S := Subtype.ext (Finset.erase_insert S.2)
-
-theorem card_bit_in : Fintype.card {S : F3 // (0 : Fin 3) ∈ S} = 4 := by
-  have h1 := Fintype.card_congr toggle0
-  have h2 := Fintype.card_subtype_compl (fun S : F3 => (0 : Fin 3) ∈ S)
-  have h3 : Fintype.card F3 = 8 := by simp [Fintype.card_finset]
-  have h4 := Fintype.card_subtype_le (fun S : F3 => (0 : Fin 3) ∈ S)
-  omega
-
-theorem card_bit_out : Fintype.card {S : F3 // (0 : Fin 3) ∉ S} = 4 := by
-  rw [← Fintype.card_congr toggle0, card_bit_in]
-
-theorem card_R₈_bit_in : Nat.card {U // U ∈ R₈ ∧ ({0} : F3) ∈ U} = 4 := by
-  rw [Nat.card_congr equivR₈_in, Nat.card_eq_fintype_card, card_bit_in]
-
-theorem card_R₈_bit_out : Nat.card {U // U ∈ R₈ ∧ ({0} : F3) ∉ U} = 4 := by
-  rw [Nat.card_congr equivR₈_out, Nat.card_eq_fintype_card, card_bit_out]
 
 theorem not_settles_R₈_id : ¬ Settles R₈ {{0}} id := by
   intro h
@@ -499,20 +450,21 @@ theorem retEx_A : retEx {0} = {0} := by decide
 theorem not_agree_wholeSourceEx : ¬ Agree (Set.range retEx) U₁ U₂ := fun h =>
   differ_at_zero.2 ((h {0} ⟨{0}, retEx_A⟩).1 differ_at_zero.1)
 
-theorem agree_singleDeletions : Agree {K : F3 | K.card = 2} U₁ U₂ :=
-  agree_topMenu.mono (fun _ hK => Or.inr hK)
-
-theorem settles_pair_id_wholeSourceEx : Settles ({U₁, U₂} : Set (Set F3)) (Set.range retEx) id := by
-  intro U hU V hV h
-  rcases hU with rfl | rfl <;> rcases hV with rfl | rfl
-  · rfl
-  · exact absurd h not_agree_wholeSourceEx
-  · exact absurd h.symm not_agree_wholeSourceEx
-  · rfl
-
 end
 
-/-! ## 6. Bounded deletion menus on finite premise sets, Finset form -/
+/-! ## 6. Minimal members, and bounded deletion menus on finite premise sets -/
+
+theorem agree_iff_minimal_of_isLowerSet {X : Type} [PartialOrder X] {M U V : Set X} (hM : IsLowerSet M)
+    (hf : ∀ K ∈ M, (Set.Iic K).Finite) (hU : IsUpperSet U) (hV : IsUpperSet V) :
+    Agree M U V ↔ ∀ K ∈ M, (Minimal (· ∈ U) K ↔ Minimal (· ∈ V) K) := by
+  have h1 {U V : Set X} (h : Agree M U V) {K : X} (hK : K ∈ M) (hm : Minimal (· ∈ U) K) : Minimal (· ∈ V) K :=
+    ⟨(h K hK).1 hm.1, fun L hL hle => hm.2 ((h L (hM hle hK)).2 hL) hle⟩
+  have h2 {U V : Set X} (hV : IsUpperSet V) (h : ∀ K ∈ M, Minimal (· ∈ U) K → Minimal (· ∈ V) K) {K : X} (hK : K ∈ M)
+      (hKU : K ∈ U) : K ∈ V := by
+    obtain ⟨L, hle, hL⟩ := ((hf K hK).inter_of_left U).exists_le_minimal ⟨le_rfl, hKU⟩
+    exact hV hle (h L (hM hle hK) ⟨hL.1.2, fun J hJ hJL => hL.2 ⟨hJL.trans hle, hJ⟩ hJL⟩).1
+  exact ⟨fun h K hK => ⟨h1 h hK, h1 h.symm hK⟩,
+    fun h K hK => ⟨h2 hV (fun K hK => (h K hK).1) hK, h2 hU (fun K hK => (h K hK).2) hK⟩⟩
 
 section
 
@@ -543,31 +495,14 @@ theorem agree_delMenu_iff {h : ℕ} {U V : Set (Finset C)} :
     rw [compl_compl] at this
     exact not_iff_not.1 this
 
-theorem minimal_transfer {h : ℕ} {U V : Set (Finset C)}
-    (H : ∀ Y : Finset C, Y.card ≤ h → (Destructive U Y ↔ Destructive V Y))
-    {Y : Finset C} (hY : Y.card ≤ h) (hm : Minimal (Destructive U) Y) :
-    Minimal (Destructive V) Y :=
-  ⟨(H Y hY).1 hm.1, fun y hy hyY =>
-    hm.2 ((H y (le_trans (Finset.card_le_card hyY) hY)).2 hy) hyY⟩
-
-theorem destructive_of_minimal {h : ℕ} {U V : Set (Finset C)} (hV : IsUpperSet V)
-    (H : ∀ Y : Finset C, Y.card ≤ h →
-      (Minimal (Destructive U) Y → Minimal (Destructive V) Y))
-    {Y : Finset C} (hY : Y.card ≤ h) (hD : Destructive U Y) : Destructive V Y := by
-  obtain ⟨Y₀, hY₀le, hmin⟩ := exists_minimal_le_of_wellFoundedLT (Destructive U) Y hD
-  exact destructive_mono hV hY₀le (H Y₀ (le_trans (Finset.card_le_card hY₀le) hY) hmin).1
-
 theorem agree_delMenu_iff_minimal {h : ℕ} {U V : Set (Finset C)}
     (hU : IsUpperSet U) (hV : IsUpperSet V) :
     Agree (delMenu h) U V ↔
-      ∀ Y : Finset C, Y.card ≤ h → (Minimal (Destructive U) Y ↔ Minimal (Destructive V) Y) := by
-  rw [agree_delMenu_iff]
-  constructor
-  · intro H Y hY
-    exact ⟨minimal_transfer H hY, minimal_transfer (fun Y hY => (H Y hY).symm) hY⟩
-  · intro H Y hY
-    exact ⟨destructive_of_minimal hV (fun Y hY => (H Y hY).1) hY,
-      destructive_of_minimal hU (fun Y hY => (H Y hY).2) hY⟩
+      ∀ Y : Finset C, Y.card ≤ h → (Minimal (Destructive U) Y ↔ Minimal (Destructive V) Y) :=
+  agree_delMenu_iff.trans <| agree_iff_minimal_of_isLowerSet (M := {Y : Finset C | Y.card ≤ h})
+    (U := {Y : Finset C | Destructive U Y}) (V := {Y : Finset C | Destructive V Y})
+    (fun _ _ hle hY => (Finset.card_le_card hle).trans hY) (fun _ _ => Set.toFinite _)
+    (fun _ _ => destructive_mono hU) (fun _ _ => destructive_mono hV)
 
 theorem agree_delMenu_one : Agree (delMenu 1) U₁ U₂ := by
   intro K hK
@@ -575,6 +510,9 @@ theorem agree_delMenu_one : Agree (delMenu 1) U₁ U₂ := by
   have hK' : Kᶜ.card ≤ 1 := hK
   rw [Finset.card_compl, Fintype.card_fin] at hK'
   exact ⟨fun _ => by omega, fun _ => Finset.card_pos.1 (by omega)⟩
+
+theorem not_settles_delMenu_one_id : ¬ Settles ({U₁, U₂} : Set (Set F3)) (delMenu 1) id :=
+  fun h => U₁_ne_U₂ (settles_pair_iff.1 h agree_delMenu_one)
 
 theorem pair_deletion_differs :
     ¬ Destructive U₁ ({1, 2} : F3) ∧ Destructive U₂ ({1, 2} : F3) := by
@@ -638,10 +576,8 @@ theorem survives_two : ({0, 1} : F3) ∈ Ua ∧ ({0, 1} : F3) ∉ Ub := by
   decide
 
 theorem not_settles_wholeSource_survives :
-    ¬ Settles ({Ua, Ub} : Set (Set F3)) (Set.range retEx) (fun U => ({0, 1} : F3) ∈ U) := by
-  intro h
-  have := h Ua (Or.inl rfl) Ub (Or.inr rfl) agree_wholeSource_UaUb
-  exact survives_two.2 (Eq.mp this survives_two.1)
+    ¬ Settles ({Ua, Ub} : Set (Set F3)) (Set.range retEx) (fun U => ({0, 1} : F3) ∈ U) := fun h =>
+  survives_two.2 (Eq.mp (settles_pair_iff.1 h agree_wholeSource_UaUb) survives_two.1)
 
 theorem not_agree_delMenu_one_UaUb : ¬ Agree (delMenu 1) Ua Ub := by
   intro h
@@ -649,185 +585,12 @@ theorem not_agree_delMenu_one_UaUb : ¬ Agree (delMenu 1) Ua Ub := by
     show ({0, 1}ᶜ : F3).card ≤ 1 by decide
   exact survives_two.2 ((h _ hm).1 survives_two.1)
 
-theorem settles_delMenu_one_UaUb : Settles ({Ua, Ub} : Set (Set F3)) (delMenu 1) id := by
-  intro U hU V hV h
-  rcases hU with rfl | rfl <;> rcases hV with rfl | rfl
-  · rfl
-  · exact absurd h not_agree_delMenu_one_UaUb
-  · exact absurd h.symm not_agree_delMenu_one_UaUb
-  · rfl
-
 theorem retEx_A_is_pair_deletion : retEx {0} = ({1, 2}ᶜ : F3) := by decide
 
 theorem not_agree_delMenu_two_U₁U₂ : ¬ Agree (delMenu 2) U₁ U₂ := by
   intro h
   have hm : ({0} : F3) ∈ (delMenu 2 : Set F3) := show ({0}ᶜ : F3).card ≤ 2 by decide
   exact differ_at_zero.2 ((h _ hm).1 differ_at_zero.1)
-
-end
-
-/-! ## 8. `Finset (Fin 3)` ↔ `Set (Fin 3)` transfer for the rival classes of section 4 -/
-
-section
-
-theorem agree_preimage {X Y : Type} [Preorder X] [Preorder Y] (e : X ≃o Y) {M U V : Set Y} :
-    Agree (e ⁻¹' M) (e ⁻¹' U) (e ⁻¹' V) ↔ Agree M U V := by
-  constructor
-  · intro h K hK
-    have := h (e.symm K) (show e (e.symm K) ∈ M by rw [OrderIso.apply_symm_apply]; exact hK)
-    simpa only [Set.mem_preimage, OrderIso.apply_symm_apply] using this
-  · intro h K hK
-    exact h (e K) hK
-
-open Classical in
-/-- Finsets of three premises are exactly the sets of three premises, order included. -/
-noncomputable def finSet : F3 ≃o Set (Fin 3) where
-  toFun K := (K : Set (Fin 3))
-  invFun S := Finset.univ.filter (· ∈ S)
-  left_inv K := by ext i; simp
-  right_inv S := by ext i; simp
-  map_rel_iff' := Finset.coe_subset
-
-theorem finSet_apply (K : F3) : finSet K = (K : Set (Fin 3)) := rfl
-
-theorem symm_preimage_preimage (𝒰 : Set (Set (Fin 3))) :
-    finSet.symm ⁻¹' (finSet ⁻¹' 𝒰) = 𝒰 := by
-  ext S
-  show finSet (finSet.symm S) ∈ 𝒰 ↔ S ∈ 𝒰
-  rw [OrderIso.apply_symm_apply]
-
-/-- Set reading of `U₁`. -/
-def U₁S : Set (Set (Fin 3)) := {S | S.Nonempty}
-
-/-- Set reading of `U₂`. -/
-def U₂S : Set (Set (Fin 3)) := {S | 2 ≤ S.ncard}
-
-/-- Set reading of the full set and all single deletions. -/
-def topMenuS : Set (Set (Fin 3)) := {S | S = Set.univ ∨ S.ncard = 2}
-
-theorem preimage_U₁S : finSet ⁻¹' U₁S = U₁ := by
-  ext K; simp [U₁S, U₁, finSet_apply]
-
-theorem preimage_U₂S : finSet ⁻¹' U₂S = U₂ := by
-  ext K; simp [U₂S, U₂, finSet_apply, Set.ncard_coe_finset]
-
-theorem preimage_topMenuS : finSet ⁻¹' topMenuS = topMenu := by
-  ext K; simp [topMenuS, topMenu, finSet_apply, Set.ncard_coe_finset]
-
-theorem isUpperSet_U₁S : IsUpperSet U₁S := by
-  rw [← symm_preimage_preimage U₁S, preimage_U₁S]
-  exact fun _ _ hab ha => isUpperSet_U₁ (finSet.symm.monotone hab) ha
-
-theorem isUpperSet_U₂S : IsUpperSet U₂S := by
-  rw [← symm_preimage_preimage U₂S, preimage_U₂S]
-  exact fun _ _ hab ha => isUpperSet_U₂ (finSet.symm.monotone hab) ha
-
-theorem agree_topMenuS : Agree topMenuS U₁S U₂S := by
-  rw [← agree_preimage finSet, preimage_topMenuS, preimage_U₁S, preimage_U₂S]
-  exact agree_topMenu
-
-theorem differ_at_zeroS : ({0} : Set (Fin 3)) ∈ U₁S ∧ ({0} : Set (Fin 3)) ∉ U₂S := by
-  simp [U₁S, U₂S]
-
-theorem settles_pair_idS : Settles ({U₁S, U₂S} : Set (Set (Set (Fin 3)))) {{0}} id := by
-  intro U hU V hV h
-  have h0 := h {0} (Set.mem_singleton _)
-  rcases hU with rfl | rfl <;> rcases hV with rfl | rfl
-  · rfl
-  · exact absurd (h0.1 differ_at_zeroS.1) differ_at_zeroS.2
-  · exact absurd (h0.2 differ_at_zeroS.1) differ_at_zeroS.2
-  · rfl
-
-/-- Set reading of `R₈`. -/
-def R₈S : Set (Set (Set (Fin 3))) :=
-  {𝒰 | IsUpperSet 𝒰 ∧ (∅ : Set (Fin 3)) ∉ 𝒰 ∧ ∀ S : Set (Fin 3), S.ncard = 2 → S ∈ 𝒰}
-
-theorem preimage_mem_R₈ {𝒰 : Set (Set (Fin 3))} (h : 𝒰 ∈ R₈S) : finSet ⁻¹' 𝒰 ∈ R₈ := by
-  refine ⟨fun _ _ hab ha => h.1 (finSet.monotone hab) ha, ?_, fun K hK => h.2.2 _ ?_⟩
-  · show finSet ∅ ∉ 𝒰
-    rw [finSet_apply, Finset.coe_empty]
-    exact h.2.1
-  · rw [finSet_apply, Set.ncard_coe_finset]
-    exact hK
-
-theorem symm_preimage_mem_R₈S {U : Set F3} (h : U ∈ R₈) : finSet.symm ⁻¹' U ∈ R₈S := by
-  refine ⟨fun _ _ hab ha => h.1 (finSet.symm.monotone hab) ha, ?_, fun S hS => h.2.2 _ ?_⟩
-  · show finSet.symm ∅ ∉ U
-    have he : finSet.symm (∅ : Set (Fin 3)) = ∅ := by
-      apply finSet.injective
-      rw [OrderIso.apply_symm_apply, finSet_apply, Finset.coe_empty]
-    rw [he]
-    exact h.2.1
-  · have hc : ((finSet.symm S : F3) : Set (Fin 3)) = S := by
-      rw [← finSet_apply, OrderIso.apply_symm_apply]
-    rw [← Set.ncard_coe_finset, hc]
-    exact hS
-
-/-- `R₈S ≃ R₈` by pulling back along `finSet`. -/
-noncomputable def equivR₈S : R₈S ≃ R₈ where
-  toFun 𝒰 := ⟨finSet ⁻¹' 𝒰.1, preimage_mem_R₈ 𝒰.2⟩
-  invFun U := ⟨finSet.symm ⁻¹' U.1, symm_preimage_mem_R₈S U.2⟩
-  left_inv 𝒰 := Subtype.ext (by
-    ext S
-    show finSet (finSet.symm S) ∈ 𝒰.1 ↔ S ∈ 𝒰.1
-    rw [OrderIso.apply_symm_apply])
-  right_inv U := Subtype.ext (by
-    ext K
-    show finSet.symm (finSet K) ∈ U.1 ↔ K ∈ U.1
-    rw [OrderIso.symm_apply_apply])
-
-theorem card_R₈S : Nat.card R₈S = 8 := by
-  rw [Nat.card_congr equivR₈S, card_R₈]
-
-theorem U₁S_mem_R₈S : U₁S ∈ R₈S := by
-  rw [← symm_preimage_preimage U₁S, preimage_U₁S]
-  exact symm_preimage_mem_R₈S U₁_mem_R₈
-
-theorem U₂S_mem_R₈S : U₂S ∈ R₈S := by
-  rw [← symm_preimage_preimage U₂S, preimage_U₂S]
-  exact symm_preimage_mem_R₈S U₂_mem_R₈
-
-theorem finSet_zero : finSet ({0} : F3) = {0} := by
-  rw [finSet_apply, Finset.coe_singleton]
-
-theorem finSet_symm_zero : finSet.symm ({0} : Set (Fin 3)) = {0} := by
-  rw [← finSet_zero, OrderIso.symm_apply_apply]
-
-noncomputable def equivR₈S_in :
-    {𝒰 // 𝒰 ∈ R₈S ∧ ({0} : Set (Fin 3)) ∈ 𝒰} ≃ {U // U ∈ R₈ ∧ ({0} : F3) ∈ U} where
-  toFun 𝒰 := ⟨finSet ⁻¹' 𝒰.1, preimage_mem_R₈ 𝒰.2.1,
-    show finSet {0} ∈ 𝒰.1 by rw [finSet_zero]; exact 𝒰.2.2⟩
-  invFun U := ⟨finSet.symm ⁻¹' U.1, symm_preimage_mem_R₈S U.2.1,
-    show finSet.symm {0} ∈ U.1 by rw [finSet_symm_zero]; exact U.2.2⟩
-  left_inv 𝒰 := Subtype.ext (by
-    ext S
-    show finSet (finSet.symm S) ∈ 𝒰.1 ↔ S ∈ 𝒰.1
-    rw [OrderIso.apply_symm_apply])
-  right_inv U := Subtype.ext (by
-    ext K
-    show finSet.symm (finSet K) ∈ U.1 ↔ K ∈ U.1
-    rw [OrderIso.symm_apply_apply])
-
-noncomputable def equivR₈S_out :
-    {𝒰 // 𝒰 ∈ R₈S ∧ ({0} : Set (Fin 3)) ∉ 𝒰} ≃ {U // U ∈ R₈ ∧ ({0} : F3) ∉ U} where
-  toFun 𝒰 := ⟨finSet ⁻¹' 𝒰.1, preimage_mem_R₈ 𝒰.2.1,
-    show finSet {0} ∉ 𝒰.1 by rw [finSet_zero]; exact 𝒰.2.2⟩
-  invFun U := ⟨finSet.symm ⁻¹' U.1, symm_preimage_mem_R₈S U.2.1,
-    show finSet.symm {0} ∉ U.1 by rw [finSet_symm_zero]; exact U.2.2⟩
-  left_inv 𝒰 := Subtype.ext (by
-    ext S
-    show finSet (finSet.symm S) ∈ 𝒰.1 ↔ S ∈ 𝒰.1
-    rw [OrderIso.apply_symm_apply])
-  right_inv U := Subtype.ext (by
-    ext K
-    show finSet.symm (finSet K) ∈ U.1 ↔ K ∈ U.1
-    rw [OrderIso.symm_apply_apply])
-
-theorem card_R₈S_bit_in : Nat.card {𝒰 // 𝒰 ∈ R₈S ∧ ({0} : Set (Fin 3)) ∈ 𝒰} = 4 := by
-  rw [Nat.card_congr equivR₈S_in, card_R₈_bit_in]
-
-theorem card_R₈S_bit_out : Nat.card {𝒰 // 𝒰 ∈ R₈S ∧ ({0} : Set (Fin 3)) ∉ 𝒰} = 4 := by
-  rw [Nat.card_congr equivR₈S_out, card_R₈_bit_out]
 
 end
 

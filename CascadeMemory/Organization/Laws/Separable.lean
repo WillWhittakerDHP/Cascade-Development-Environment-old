@@ -14,10 +14,13 @@ the allowed set depend on the bearer.
 * `interiorLaw_separable`, `perspLaw_separable`, `perspLaw_not_pointwise`: the interior law and the law about the one
   portion `0` are separable and neither is pointwise (for the first,
   `Organization.IntegratedLaws.interiorLaw_not_pointwise`).
-* `exLaw_not_separable_general`, `atMostOneLaw_not_separable`: with two distinct bearers, neither the law that some
-  bearer is in a class nor the law that at most one is, is separable.
-* `sigC_image_eq_pi`, `separable_of_image_eq_pi`: a law is separable iff its models, read through the bijection
-  `c ↦ (b ↦ sig c b)`, are a product `Set.univ.pi A`.  A list of separable laws with named data is separable, so its
+* `pointwise_of_unique`: with a single bearer every law is pointwise.
+* `separable_classLaw_iff`: a law that says only which sets of bearers may be the members of one class is separable iff
+  the sets it allows form an interval `Set.Icc F G`.  So with two distinct bearers, neither the law that some bearer is
+  in a class nor the law that at most one is, is separable (`exLaw_not_separable_general`,
+  `atMostOneLaw_not_separable`).
+* `sigC_image_eq_pi_iff`: a law is given by the allowed sets `A b` iff its models, read through the bijection
+  `c ↦ (b ↦ sig c b)`, are the product `Set.univ.pi A`.  A list of separable laws with named data is separable, so its
   admissible family is a product over bearers (`adm_separable`, `adm_image_eq_pi`).
 -/
 
@@ -88,46 +91,41 @@ theorem perspLaw_not_pointwise : ¬ Pointwise (β := ℕ) perspLaw := by
 
 end IntegratedLaws
 
-/-! ## Laws that are not separable -/
+/-! ## Laws on which bearers are in one class -/
+
+theorem separable_classLaw_iff (p : P) (x : C) (𝒮 : Set (Set β)) :
+    Separable (fun c : Classif β P C => {b | c p b x} ∈ 𝒮) ↔ ∃ F G, 𝒮 = Set.Icc F G := by
+  constructor
+  · intro h
+    refine ⟨⋂₀ 𝒮, ⋃₀ 𝒮, Set.Subset.antisymm (fun S hS => ⟨Set.sInter_subset_of_mem hS, Set.subset_sUnion_of_mem hS⟩)
+      fun S hS => ?_⟩
+    have := (separable_iff_mixing _).1 h (fun _ b _ => b ∈ S) fun b => ?_
+    · exact this
+    by_cases hb : b ∈ S
+    · obtain ⟨T, hT, hbT⟩ := hS.2 hb
+      exact ⟨fun _ b _ => b ∈ T, hT, by funext q; ext y; simp [sig, hb, hbT]⟩
+    · obtain ⟨T, hT, hbT⟩ : ∃ T ∈ 𝒮, b ∉ T := by simpa using fun h => hb (hS.1 h)
+      exact ⟨fun _ b _ => b ∈ T, hT, by funext q; ext y; simp [sig, hb, hbT]⟩
+  · rintro ⟨F, G, rfl⟩
+    exact ⟨fun b => {s | (b ∈ F → x ∈ s p) ∧ (x ∈ s p → b ∈ G)}, fun c =>
+      ⟨fun h b => ⟨fun hb => h.1 hb, fun hb => h.2 hb⟩, fun h => ⟨fun b => (h b).1, fun b => (h b).2⟩⟩⟩
 
 theorem exLaw_not_separable_general {b₁ b₂ : β} (hne : b₁ ≠ b₂) (p : P) (x : C) :
-    ¬ Separable (ExLaw (β := β) p x) := by
-  classical
-  intro hS
-  let c₁ : Classif β P C := fun q b y => q = p ∧ b = b₁ ∧ y = x
-  let c₂ : Classif β P C := fun q b y => q = p ∧ b = b₂ ∧ y = x
-  let none' : Classif β P C := fun _ _ _ => False
-  have h := (separable_iff_mixing _).1 hS none' fun b => by
-    by_cases hb : b = b₁
-    · subst hb
-      refine ⟨c₂, ⟨b₂, rfl, rfl, rfl⟩, ?_⟩
-      funext q; ext y; simp [sigC, sig, c₂, none', hne]
-    · refine ⟨c₁, ⟨b₁, rfl, rfl, rfl⟩, ?_⟩
-      funext q; ext y; simp [sigC, sig, c₁, none', hb]
-  obtain ⟨b, hb⟩ := h
-  exact hb
+    ¬ Separable (ExLaw (β := β) p x) := fun h => by
+  obtain ⟨F, G, e⟩ := (separable_classLaw_iff p x {S | S.Nonempty}).1 h
+  have h1 := e.subset (Set.singleton_nonempty b₁); have h2 := e.subset (Set.singleton_nonempty b₂)
+  exact Set.not_nonempty_empty (e.superset ⟨fun b hb => hne ((h1.1 hb).symm.trans (h2.1 hb)), Set.empty_subset _⟩)
 
 /-- An at-most-one law: at most one bearer is in class `x` of perspective `p`.  It is universal (a
 `∀`-statement over bearers). -/
 def AtMostOneLaw (p : P) (x : C) : Organization.Laws.Law β P C := fun c => ∀ b b', c p b x → c p b' x → b = b'
 
 theorem atMostOneLaw_not_separable {b₁ b₂ : β} (hne : b₁ ≠ b₂) (p : P) (x : C) :
-    ¬ Separable (AtMostOneLaw (β := β) p x) := by
-  classical
-  intro hS
-  let c₁ : Classif β P C := fun q b y => q = p ∧ b = b₁ ∧ y = x
-  let c₂ : Classif β P C := fun q b y => q = p ∧ b = b₂ ∧ y = x
-  let c : Classif β P C := fun q b y => q = p ∧ (b = b₁ ∨ b = b₂) ∧ y = x
-  have h₁ : AtMostOneLaw p x c₁ := by
-    rintro b b' ⟨-, rfl, -⟩ ⟨-, rfl, -⟩; rfl
-  have h₂ : AtMostOneLaw p x c₂ := by
-    rintro b b' ⟨-, rfl, -⟩ ⟨-, rfl, -⟩; rfl
-  have h := (separable_iff_mixing _).1 hS c fun b => by
-    by_cases hb : b = b₁
-    · subst hb; exact ⟨c₁, h₁, by funext q; ext y; simp [sig, c₁, c]⟩
-    · refine ⟨c₂, h₂, ?_⟩
-      funext q; ext y; simp [sig, c₂, c, hb]
-  exact hne (h b₁ b₂ ⟨rfl, Or.inl rfl, rfl⟩ ⟨rfl, Or.inr rfl, rfl⟩)
+    ¬ Separable (AtMostOneLaw (β := β) p x) := fun h => by
+  obtain ⟨F, G, e⟩ := (separable_classLaw_iff p x {S | ∀ b b', b ∈ S → b' ∈ S → b = b'}).1 h
+  have s (a : β) : {a} ∈ Set.Icc F G := e.subset fun _ _ h h' => h.trans h'.symm
+  have : ({b₁, b₂} : Set β) ∈ Set.Icc F G := ⟨(s b₁).1.trans (by simp), Set.union_subset (s b₁).2 (s b₂).2⟩
+  exact hne (e.superset this _ _ (.inl rfl) (.inr rfl))
 
 /-! ## Separable laws make the admissible family a product over bearers -/
 
@@ -138,14 +136,19 @@ def ofSigs (f : β → P → Set C) : Classif β P C := fun p b x => x ∈ f b p
 theorem sigC_ofSigs (f : β → P → Set C) : sigC (ofSigs f) = f := rfl
 theorem ofSigs_sigC (c : Classif β P C) : ofSigs (sigC c) = c := rfl
 
-theorem sigC_image_eq_pi {L : Organization.Laws.Law β P C} {A : β → Set (P → Set C)}
-    (hA : ∀ c, L c ↔ ∀ b, sigC c b ∈ A b) :
-    sigC '' {c | L c} = Set.univ.pi A := by
-  ext f
-  simp only [Set.mem_image, Set.mem_univ_pi]
-  constructor
-  · rintro ⟨c, hc, rfl⟩; exact (hA c).1 hc
-  · intro hf; exact ⟨ofSigs f, (hA _).2 hf, rfl⟩
+theorem sigC_image_eq_pi_iff {L : Organization.Laws.Law β P C} {A : β → Set (P → Set C)} :
+    sigC '' {c | L c} = Set.univ.pi A ↔ ∀ c, L c ↔ ∀ b, sigC c b ∈ A b := by
+  have key (f : β → P → Set C) : f ∈ sigC '' {c | L c} ↔ L (ofSigs f) :=
+    ⟨by rintro ⟨c, hc, rfl⟩; exact hc, fun h => ⟨_, h, rfl⟩⟩
+  simp only [Set.ext_iff, key, Set.mem_univ_pi]
+  exact ⟨fun h c => h (sigC c), fun h f => h (ofSigs f)⟩
+
+theorem pointwise_of_unique [Unique β] (L : Organization.Laws.Law β P C) : Pointwise L :=
+  (pointwise_iff_recombination L).2 fun c h => by
+    obtain ⟨c', b', hc', e⟩ := h default
+    have : c' = c := congrArg ofSigs (funext fun b => by
+      rw [Unique.eq_default b, ← e, Unique.eq_default b'] : sigC c' = sigC c)
+    exact this ▸ hc'
 
 theorem separable_iInter {ι : Type} (L : ι → Organization.Laws.Law β P C) (h : ∀ i, Separable (L i)) :
     Separable (fun c => ∀ i, L i c) := by
@@ -174,17 +177,7 @@ theorem adm_separable (named : Set β) (c₀ : Classif β P C) (Ls : List (Organ
 
 theorem adm_image_eq_pi (named : Set β) (c₀ : Classif β P C) (Ls : List (Organization.Laws.Law β P C))
     (h : ∀ L ∈ Ls, Separable L) :
-    ∃ A : β → Set (P → Set C), sigC '' Adm named c₀ Ls = Set.univ.pi A := by
-  obtain ⟨A, hA⟩ := adm_separable named c₀ Ls h
-  exact ⟨A, sigC_image_eq_pi (L := fun c => c ∈ Adm named c₀ Ls) hA⟩
-
-theorem separable_of_image_eq_pi {L : Organization.Laws.Law β P C} {A : β → Set (P → Set C)}
-    (h : sigC '' {c | L c} = Set.univ.pi A) : Separable L := by
-  refine ⟨A, fun c => ⟨fun hc => ?_, fun hc => ?_⟩⟩
-  · have : sigC c ∈ Set.univ.pi A := h ▸ ⟨c, hc, rfl⟩
-    exact fun b => this b (Set.mem_univ b)
-  · have : sigC c ∈ sigC '' {c | L c} := h ▸ fun b _ => hc b
-    obtain ⟨c', hc', he⟩ := this
-    rw [← ofSigs_sigC c, ← he, ofSigs_sigC]; exact hc'
+    ∃ A : β → Set (P → Set C), sigC '' Adm named c₀ Ls = Set.univ.pi A :=
+  (adm_separable named c₀ Ls h).imp fun _ => sigC_image_eq_pi_iff.2
 
 end Cascade.Organization.SeparableLaws

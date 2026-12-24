@@ -6,13 +6,13 @@ import CascadeMemory.Histories.Time.Clocks
 
 A case is a history `s ∈ D` and a relation `g ∈ H`, a bijection, between histories and readings; the reading is `g s`.
 Clocks for the sources, with labels of the sources' own, are of this form when the sources together report each
-occurrence once (`sourceReading`); `Consequences.clock_decoder_iff_relative` and `Consequences.local_clock_answers` are
-the case of one clock.  A question with some possible answer can be decoded from the readings exactly when each reading
-leaves at most one (`decoder_iff_answersAt`), and exactly when no two histories of `D` that some reading confuses answer
-it differently (`decoder_iff_relative`).  Dates are decodable across an unknown origin exactly when no history of `D`
-has another of its translates in `D` (`date_decoder_iff`); otherwise the date may be settled at some readings only
-(`date_settled_at_some_readings`).  Two readings of a clock whose rate is unknown fit every pair of true dates in the
-same order (`two_readings_fit_iff`).
+occurrence once (`sourceReading`); one clock with re-gradings in a set `G` is the case of
+`clock_decoder_iff_relative`.  A question with some possible answer can be decoded from the readings exactly when each
+reading leaves at most one (`decoder_iff_answersAt`), and exactly when no two histories of `D` that some reading
+confuses answer it differently (`decoder_iff_relative`).  Dates are decodable across an unknown origin exactly when no
+history of `D` has another of its translates in `D` (`date_decoder_iff`); otherwise the date may be settled at some
+readings only (`date_settled_at_some_readings`).  Two readings of a clock whose rate is unknown fit every pair of true
+dates in the same order (`two_readings_fit_iff`).
 
 If two reports may be of one occurrence, or some occurrences go unreported, the reading is no bijection of the
 histories, and a case is a map from reports to occurrences together with the clocks and the true times.
@@ -71,6 +71,15 @@ theorem decoder_iff_relative [Nonempty A] (D : Set S) (H : Set (S ≃ R)) (Q : S
     exact h (g s) ⟨k, hk, hD, rfl⟩ (mem_answersAt_iff.2 ⟨s, hs, g, hg, rfl, rfl⟩)
   · rintro h r a ⟨g, hg, hD, rfl⟩ b ⟨k, hk, hD', rfl⟩
     simpa using (h _ hD g hg k hk (by simpa using hD')).symm
+
+theorem clock_decoder_iff_relative {E T A : Type} [Nonempty A] (G : Set (T ≃ T))
+    (Q : (E → T) → A) :
+    (∃ d : (E → T) → A, Sufficiency.SuffOn (Time.Clocks.cases G) (fun p => Q p.1) Time.Clocks.reading d) ↔
+      ∀ t : E → T, ∀ g ∈ G, ∀ k ∈ G, Q (k.symm ∘ (g ∘ t)) = Q t := by
+  have := decoder_iff_relative Set.univ ((fun g : T ≃ T => sourceReading (Equiv.refl E) fun _ => g) '' G) Q
+  simp only [Set.mem_univ, true_implies, Set.forall_mem_image] at this
+  exact Iff.trans ⟨fun ⟨d, h⟩ => ⟨d, fun t g hg => (h (t, g) hg).symm⟩,
+    fun ⟨d, h⟩ => ⟨d, fun p hp => (h p.1 hp).symm⟩⟩ this
 
 theorem identification_decoder_iff [Nonempty A] (C : Set ((E → O) × (E → T ≃ T) × (O → T)))
     (Q : (E → O) × (E → T ≃ T) × (O → T) → A) :

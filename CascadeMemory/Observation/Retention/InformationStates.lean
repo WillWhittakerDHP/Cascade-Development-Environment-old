@@ -81,42 +81,6 @@ theorem pointwise_of_all_subfamilies (D : Set M) (R : M → M → Prop) (Obs : M
   simp only [e]
   exact post_image_update_iff D _ α
 
-/-! ### Exact filtering on a closed collection where lumpability fails
-
-States `0, 1, 2`; `0` stays, `1 ↦ 2`; the view merges `0, 1` and separates `2`.  Pointwise
-lumpability fails, but from `Γ₀ = {0}` the only reachable information state is `{0}`. -/
-
-def rα : Fin 3 → Bool := ![false, false, true]
-def rR (m m' : Fin 3) : Prop := (m = 0 ∧ m' = 0) ∨ (m = 1 ∧ m' = 2)
-def rObs (_ : Fin 3) (_ : Unit) : Prop := True
-
-theorem reachable_closed :
-    ∀ y, ∀ Γ ∈ ({{0}} : Set (Set (Fin 3))), condUpdate rR rObs y Γ ∈ ({{0}} : Set (Set (Fin 3))) := by
-  intro y Γ hΓ
-  rw [Set.mem_singleton_iff] at hΓ ⊢
-  subst hΓ
-  ext m
-  fin_cases m <;> simp [condUpdate, restrict, exImg, rR, rObs]
-
-theorem reachable_exact_not_pointwise :
-    Resolves ({{0}} : Set (Set (Fin 3))) (fun Γ => rα '' Γ)
-        ((fun Γ => rα '' Γ) ∘ condUpdate rR rObs ()) ∧
-      ¬ ∀ m ∈ (Set.univ : Set (Fin 3)), ∀ m' ∈ (Set.univ : Set (Fin 3)), rα m = rα m' →
-        rα '' exImg (fun a b => rR a b ∧ rObs b ()) {m} =
-          rα '' exImg (fun a b => rR a b ∧ rObs b ()) {m'} := by
-  refine ⟨fun Γ hΓ Γ' hΓ' _ => ?_, fun h => ?_⟩
-  · rw [Set.mem_singleton_iff] at hΓ hΓ'; rw [hΓ, hΓ']
-  · have := h 0 trivial 1 trivial rfl
-    have h2 : true ∈ rα '' exImg (fun a b => rR a b ∧ rObs b ()) {1} :=
-      ⟨2, ⟨1, rfl, Or.inr ⟨rfl, rfl⟩, trivial⟩, rfl⟩
-    rw [← this] at h2
-    obtain ⟨x, ⟨m, hm, hr, -⟩, hx⟩ := h2
-    rw [Set.mem_singleton_iff] at hm; subst hm
-    rcases hr with ⟨-, rfl⟩ | ⟨h, -⟩
-    · exact absurd hx (by decide)
-    · exact absurd h (by decide)
-
-
 /-! ### Two members of a closed collection with one view
 
 States `0, 1` share a view; `0 ↦ 2 or 3`, `1 ↦ 3`; `2, 3` stay put and are separated by the view.
@@ -247,11 +211,6 @@ theorem strict_budget_iff (k : ℕ) (m : M) (b : ℝ≥0∞) :
   rw [costToArrive_eq_iInf]
   simp only [iInf_lt_iff]
   exact ⟨fun ⟨x, hx, h⟩ => ⟨x, hx, h⟩, fun ⟨x, hx, h⟩ => ⟨x, hx, h⟩⟩
-
-theorem costToArrive_eq_iff_sublevels {J₀' : M → ℝ≥0∞} {w' : M → M → ℝ≥0∞} {v' : M → O → ℝ≥0∞} {y' : ℕ → O}
-    {k k' : ℕ} : costToArrive J₀ w v y k = costToArrive J₀' w' v' y' k' ↔
-      ∀ b, {m | costToArrive J₀ w v y k m < b} = {m | costToArrive J₀' w' v' y' k' m < b} :=
-  ⟨fun h b => by rw [h], fun h => funext fun m => eq_of_forall_gt_iff fun b => Set.ext_iff.1 (h b) m⟩
 
 end Cost
 

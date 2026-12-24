@@ -67,10 +67,6 @@ theorem settles_proper_mem_iff {X : Type} [PartialOrder X] [BoundedOrder X]
     · intro U hU V hV _
       exact propext (iff_of_false hU.2.2 hV.2.2)
 
-theorem empty_menu_settles_top (C : Type) :
-    Settles (Proper (Set C)) ∅ (fun U => (Set.univ : Set C) ∈ U) :=
-  (settles_proper_mem_iff ∅ _).2 (Or.inr (Or.inl rfl))
-
 /-! ## 3. Bridges for the finite examples -/
 
 theorem coe_retEx (T : Finset (Fin 2)) :
@@ -82,10 +78,5 @@ theorem agree_image_iff {X Y : Type} (f : X → Y) {M : Set X} {U V : Set Y} :
   constructor
   · intro h K hK; exact h (f K) ⟨K, hK, rfl⟩
   · rintro h _ ⟨K, hK, rfl⟩; exact h K hK
-
-/-! ## 4. `Destructive` does not presuppose warrant at the full set -/
-
-theorem destructive_empty_family {C : Type} [Fintype C] [DecidableEq C] (Y : Finset C) :
-    Destructive (∅ : Set (Finset C)) Y := Set.notMem_empty _
 
 end Cascade.Support.Comparisons.Limits

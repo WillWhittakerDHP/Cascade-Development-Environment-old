@@ -13,9 +13,9 @@ import Mathlib.Data.Fintype.Basic
    the description denotes and *inapplicable* if not, so never *no* (`refExists_eq_denotes`).
 3. In a `DualCase` a designation can concern an absent candidate.  Its restriction to existing candidates (`innerRef`)
    is lawful (`toRefCase_lawful`) and forgets which absent candidate was designated
-   (`inner_forgets_absent_designation`); for one input of the reference language the admissible references are exactly
-   such restrictions (`Identity.OrganizationAlgebra.native_ref_is_inner`).  An atomic predication has a neutral, a
-   negative and a positive reading.  The negative is the neutral followed by the collapse of *inapplicable* into *no*
+   (`inner_forgets_absent_designation`); the references that any input of the reference language admits are such
+   restrictions (`Designation.toWorld_ofWorld`).  An atomic predication has a neutral, a negative and a positive
+   reading.  The negative is the neutral followed by the collapse of *inapplicable* into *no*
    (`negative_eq_collapse_neutral`), which identifies distinct fields (`collapse_loses_fields`).  The positive agrees
    with the neutral where the designated candidate exists (`positive_neutral_agree`) and has a value where it does not,
    the neutral being *inapplicable* there (`positive_answers_absent`).

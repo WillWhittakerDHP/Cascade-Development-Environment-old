@@ -134,16 +134,6 @@ theorem transfer {F G : Set ι → Set ι} {X Z S : Set ι} {q : ι}
     · simp [V, hjs]
   exact (hFG V W hVW i his).symm.trans ((hf V hVX).trans (hXZ i his))
 
-theorem projection {α β : Type*} (up : α → Prop) (down : α → β → Prop) :
-    Prod.fst '' {p : α × β | up p.1 ∧ down p.1 p.2} =
-      {x | up x ∧ ∃ y, down x y} := by
-  ext x
-  constructor
-  · rintro ⟨⟨u, v⟩, ⟨hu, hv⟩, rfl⟩
-    exact ⟨hu, v, hv⟩
-  · rintro ⟨hu, v, hv⟩
-    exact ⟨(x, v), ⟨hu, hv⟩, rfl⟩
-
 namespace Downstream
 
 inductive Port where

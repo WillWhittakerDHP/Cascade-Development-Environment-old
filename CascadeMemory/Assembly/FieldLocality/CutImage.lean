@@ -13,6 +13,10 @@ For a `PreSurgery S` on a family `Γ` and arbitrary side sets `Γ₁ ⊆ X`, `Γ
 The three are independent (`Indep`, `Diag`).  The empty family separates `Amalg` from the fibre product (`Empty`), and
 the diagonal of `Bool × Bool` separates the two identifications, and the interface-value form, from `Amalg` (`Diag`).
 The inside identification alone gives the realized interface values (`iface_of_ins_ident`).
+
+If the image is the join of the side sets along any compatibility `K`, the realized interface values are those of the
+compatible pairs (`iface_of_join_general`); when `K` is equality of interface values, they are the values realized on
+both sides (`iface_of_join`).
 -/
 
 namespace Cascade.Assembly.CutImage
@@ -113,6 +117,29 @@ theorem iface_of_ins_ident {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X
   constructor
   · rintro ⟨x, ⟨hx, y, hy, he⟩, rfl⟩; exact ⟨⟨x, hx, rfl⟩, y, hy, he.symm⟩
   · rintro ⟨⟨x, hx, rfl⟩, y, hy, he⟩; exact ⟨x, ⟨hx, y, hy, he.symm⟩, rfl⟩
+
+theorem iface_of_join_general {Γ : Set M} (ins : M → X) (out : M → Y)
+    (ι : X → I) (Γ₁ : Set X) (Γ₂ : Set Y) (K : X → Y → Prop)
+    (h : (fun m => (ins m, out m)) '' Γ = join Γ₁ Γ₂ K) (v : I) :
+    v ∈ (fun m => ι (ins m)) '' Γ ↔ ∃ x ∈ Γ₁, ∃ y ∈ Γ₂, K x y ∧ ι x = v := by
+  constructor
+  · rintro ⟨m, hm, rfl⟩
+    have hj : (ins m, out m) ∈ join Γ₁ Γ₂ K := h ▸ ⟨m, hm, rfl⟩
+    exact ⟨ins m, hj.1, out m, hj.2.1, hj.2.2, rfl⟩
+  · rintro ⟨x, hx, y, hy, hk, rfl⟩
+    have hj : (x, y) ∈ join Γ₁ Γ₂ K := ⟨hx, hy, hk⟩
+    rw [← h] at hj
+    obtain ⟨m, hm, he⟩ := hj
+    exact ⟨m, hm, by simp only [Prod.mk.injEq] at he; simp [he.1]⟩
+
+theorem iface_of_join {Γ : Set M} (ins : M → X) (out : M → Y) (ι : X → I)
+    (κ : Y → I) (Γ₁ : Set X) (Γ₂ : Set Y)
+    (h : (fun m => (ins m, out m)) '' Γ = join Γ₁ Γ₂ (fun x y => ι x = κ y)) (v : I) :
+    v ∈ (fun m => ι (ins m)) '' Γ ↔ v ∈ ι '' Γ₁ ∧ v ∈ κ '' Γ₂ := by
+  rw [iface_of_join_general ins out ι Γ₁ Γ₂ _ h v]
+  constructor
+  · rintro ⟨x, hx, y, hy, e, rfl⟩; exact ⟨⟨x, hx, rfl⟩, y, hy, e.symm⟩
+  · rintro ⟨⟨x, hx, rfl⟩, y, hy, e⟩; exact ⟨x, hx, y, hy, e.symm, rfl⟩
 
 /-! ## The three conjuncts are independent -/
 

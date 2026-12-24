@@ -1,5 +1,8 @@
-import CascadeMemory.Reference.Identity.OrganizationAlgebra
+import CascadeMemory.Reference.Presentations.DependentCarrier
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Option
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Tactic.FinCases
 
 /-!
 # Withdrawing what a claim presupposes
@@ -117,9 +120,26 @@ theorem presence_reproduces {S A : Type} {Γ : Set M} {C : S → Set M} (q : M �
     fun h => ⟨⟨Set.univ, fun _ _ => trivial⟩, fun P hP =>
       eq_true fun x hx hPx => h.2 x ⟨hx, fun s hs => hPx s (hP s hs)⟩⟩⟩
 
+/-- The three potential undirected links among parts `0, 1, 2`: `01`, `02`, `12`. -/
+abbrev Links := Fin 3 → Bool
+
+/-- The index of the potential link between two distinct parts. -/
+def eidx (i j : Fin 3) : Option (Fin 3) :=
+  (![![none, some 0, some 1], ![some 0, none, some 2], ![some 1, some 2, none]] : Fin 3 → Fin 3 → Option (Fin 3)) i j
+
+/-- Adjacency under a link set. -/
+def adj (E : Links) (i j : Fin 3) : Bool :=
+  match eidx i j with
+  | none => false
+  | some e => E e
+
+/-- Whether two parts are joined by a path of links. -/
+def comp (E : Links) (i j : Fin 3) : Bool :=
+  decide (i = j) || adj E i j || (adj E i 0 && adj E 0 j) || (adj E i 1 && adj E 1 j) || (adj E i 2 && adj E 2 j)
+
 theorem one_whole_reports :
-    let fam (D : Set (Fin 3)) : Set Identity.OrganizationAlgebra.Links := {E | ∀ e ∉ D, E e = true}
-    let whole := fun E => Identity.OrganizationAlgebra.comp E 0 1 && Identity.OrganizationAlgebra.comp E 0 2
+    let fam (D : Set (Fin 3)) : Set Links := {E | ∀ e ∉ D, E e = true}
+    let whole := fun E => comp E 0 1 && comp E 0 2
     (∀ i, Field.Determined (fam {i}) whole true) ∧ ∀ i j, Field.Underdetermined (fam {i, j}) whole ↔ i ≠ j := by
   intro fam whole
   have h1 : ∀ i, Field.Determined (fam {i}) whole true := fun i =>

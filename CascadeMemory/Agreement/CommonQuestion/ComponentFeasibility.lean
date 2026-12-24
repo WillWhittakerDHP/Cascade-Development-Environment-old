@@ -7,12 +7,11 @@ import CascadeMemory.Language.Identifications.GeneratedEquivalence
 * An answer assignment that respects every link exists iff, on each connected component of the links, the
   allowed-answer sets have a common member (`exists_compatible_iff`); on a feasible component the possible answers are
   these common members (`compatible_values`).
-* Survivors: sets that meet pairwise without a common member (`survivors_pairwise`); the implications between three
-  quantifier orders; a reading with no history satisfies every demand quantified over its histories
-  (`empty_reading_vacuous`), and one that some history exist fails there
-  (`Answer.Readings.Pooling.empty_slice_blocks`).
-* The selector: which functions of the position the pulse count decodes under both wirings (`count_decoder_iff`), and
-  the questions that respect equal counts and their images under a press (`report_links_press_closed_const`).
+* Survivors: sets that meet pairwise without a common member (`survivors_pairwise`); nonempty sets at every history of a
+  reading need not have a member common to all its histories (`some_not_named`).
+* The selector: which functions of the position the pulse count decodes under both wirings (`count_decoder_iff`); the
+  count also decodes the second switch, whose state depends on the wiring too (`second_switch_decoded`); and the
+  questions that respect equal counts and their images under a press are constant (`report_links_press_closed_const`).
 * Reconstruction from marginals can add a case (`reconstruction_adds_00`), and every per-time answer field can be right
   while a sequence through the fields is produced by neither wiring (`fields_right_sequences_wrong`).
 -/
@@ -86,30 +85,6 @@ theorem survivors_pairwise :
       ¬ ∃ c, ∀ r, c ∈ survivors r := by
   decide
 
-theorem survivors_no_common_answer :
-    ¬ ∃ f : Fin 3 → Fin 3, Compatible (fun _ _ => True) (fun r => (survivors r : Set (Fin 3))) f := by
-  rintro ⟨f, hP, hR⟩
-  have h01 := hR 0 1 trivial
-  have h02 := hR 0 2 trivial
-  have m0 := hP 0; have m1 := hP 1; have m2 := hP 2
-  simp only [survivors, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-    Set.mem_singleton_iff] at m0 m1 m2
-  rw [← h01] at m1; rw [← h02] at m2
-  omega
-
-variable {Rd C : Type*} {H : Rd → Type*} (S : ∀ r, H r → Set C)
-
-theorem name_outer_imp_name_per_reading :
-    (∃ c, ∀ r h, c ∈ S r h) → ∀ r, ∃ c, ∀ h, c ∈ S r h := by
-  rintro ⟨c, hc⟩ r; exact ⟨c, hc r⟩
-
-theorem name_per_reading_imp_some :
-    (∀ r, ∃ c, ∀ h, c ∈ S r h) → ∀ r h, ∃ c, c ∈ S r h := by
-  intro hr r h; obtain ⟨c, hc⟩ := hr r; exact ⟨c, hc h⟩
-
-theorem empty_reading_vacuous (r : Rd) (hr : IsEmpty (H r)) (c : C) :
-    ∀ h, c ∈ S r h := fun h => (hr.«false» h).elim
-
 theorem some_not_named :
     let S : Unit → Bool → Set (Fin 2) := fun _ h => {if h then 1 else 0}
     (∀ r h, ∃ c, c ∈ S r h) ∧ ¬ ∀ r, ∃ c, ∀ h, c ∈ S r h := by
@@ -153,11 +128,6 @@ theorem second_switch_decoded (w : Wiring) (s : Pos) :
     (switches w s).2 = decide (count w s = 2) := by
   cases w <;> cases s <;> decide
 
-theorem permission_wiring_free (w : Wiring) (s : Pos) (n : ℕ) :
-    0 < count w (press^[n] s) ↔ press^[n] s ≠ .off := by
-  generalize press^[n] s = t
-  cases w <;> cases t <;> decide
-
 theorem count_decoder_iff {β : Type*} (g : Pos → β) :
     (∃ d : ℕ → β, ∀ w s, d (count w s) = g s) ↔ g .one = g .two := by
   constructor
@@ -168,15 +138,6 @@ theorem count_decoder_iff {β : Type*} (g : Pos → β) :
   · intro h
     refine ⟨fun n => if n = 0 then g .off else g .one, fun w s => ?_⟩
     cases w <;> cases s <;> simp [count, switches, pulses, h]
-
-theorem decodable_now_and_next_const (p : Pos → Bool)
-    (h0 : ∃ d : ℕ → Bool, ∀ w s, d (count w s) = p s)
-    (h1 : ∃ d : ℕ → Bool, ∀ w s, d (count w s) = p (press s)) :
-    ∀ s t, p s = p t := by
-  have a := (count_decoder_iff p).1 h0
-  have b := (count_decoder_iff (p ∘ press)).1 h1
-  simp only [Function.comp, press] at b
-  intro s t; cases s <;> cases t <;> simp_all
 
 theorem report_links_press_closed_const (q : Wiring × Pos → Bool)
     (h0 : ∀ a b : Wiring × Pos, count a.1 a.2 = count b.1 b.2 → q a = q b)

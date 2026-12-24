@@ -3,9 +3,12 @@ import CascadeMemory.Dynamics.FutureEquivalence.EdgeDeletion
 /-!
 # Connected components when links are united or one is deleted
 
-The component partition of a union of link sets is the join of their component partitions (`reachableSetoid_sup`).
-Deleting an edge changes the partition exactly if the edge is present and is a bridge (`reachable_deleteEdges_eq_iff`),
-so one deletion can separate two graphs with equal components only if it removes a bridge of at least one of them
+The component partition of a union of link sets is the join of their component partitions (`reachableSetoid_sup`).  The
+partition refines an equivalence relation exactly when linked vertices are equivalent (`reachableSetoid_le_iff`), and
+every equivalence relation is the component partition of its own graph (`reachableSetoid_fromRel`).  The partition of
+an intersection of link sets need not be the common refinement of the partitions (`reachableSetoid_inf_ne`).  Deleting
+an edge changes the partition exactly if the edge is present and is a bridge (`reachable_deleteEdges_eq_iff`), so one
+deletion can separate two graphs with equal components only if it removes a bridge of at least one of them
 (`bridge_of_deletion_separates`).  Removing a bridge of both may split the common component in two different ways
 (`common_bridge_splits_differently`).
 -/
@@ -27,6 +30,33 @@ theorem reachableSetoid_sup {V : Type} (G K : SimpleGraph V) :
       fun e => le_sup_right (b := K.reachableSetoid) e.reachable)
 
 variable {V : Type*}
+
+theorem reachableSetoid_le_iff (G : SimpleGraph V) (r : Setoid V) : G.reachableSetoid ≤ r ↔ G ≤ fromRel r := by
+  constructor
+  · exact fun h x y e => (fromRel_adj _ _ _).2 ⟨e.ne, .inl (h e.reachable)⟩
+  · rintro h x y ⟨p⟩
+    induction p with
+    | nil => exact r.refl' _
+    | cons e _ ih => exact r.trans' (((fromRel_adj _ _ _).1 (h e)).2.elim id r.symm') ih
+
+theorem reachableSetoid_fromRel (r : Setoid V) : (fromRel r).reachableSetoid = r :=
+  le_antisymm ((reachableSetoid_le_iff _ _).2 le_rfl) fun x y h => by
+    by_cases e : x = y
+    · exact e ▸ Reachable.refl x
+    · exact Adj.reachable ((fromRel_adj _ _ _).2 ⟨e, .inl h⟩)
+
+theorem reachableSetoid_inf_ne : ∃ G K : SimpleGraph (Fin 3),
+    (G ⊓ K).reachableSetoid ≠ G.reachableSetoid ⊓ K.reachableSetoid := by
+  let G : SimpleGraph (Fin 3) := fromEdgeSet {s(0, 1)}
+  let K : SimpleGraph (Fin 3) := fromEdgeSet {s(0, 2), s(1, 2)}
+  refine ⟨G, K, fun h => ?_⟩
+  have h2 : K.Reachable 0 1 :=
+    (show K.Adj 0 2 by simp [K]).reachable.trans (show K.Adj 2 1 by simp [K, Sym2.eq_swap]).reachable
+  have h1 : (G ⊓ K).reachableSetoid 0 1 := h ▸ ⟨(show G.Adj 0 1 by simp [G]).reachable, h2⟩
+  have hb : G ⊓ K = ⊥ := by
+    ext x y; fin_cases x <;> fin_cases y <;> simp [G, K]
+  rw [hb] at h1
+  exact absurd (reachable_bot.1 h1) (by decide)
 
 theorem reachable_deleteEdges_eq_iff (G : SimpleGraph V) (e : Sym2 V) :
     (G.deleteEdges {e}).Reachable = G.Reachable ↔ (e ∈ G.edgeSet → ¬ G.IsBridge e) := by

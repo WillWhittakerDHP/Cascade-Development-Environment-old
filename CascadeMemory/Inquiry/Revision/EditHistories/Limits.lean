@@ -15,7 +15,6 @@ What the questions, events and policies of `Cascade.Histories.Edits` do not dist
   (`WithdrawReadmit.one_slot`).
 * An entry can be in without being admitted.  Withdrawing and readmitting such a copy keeps the family and makes the
   copy an admitted entry, which a later withdrawal of its original spares (`Copies.readmit_promotes_copy`).
-* A state with an empty family warrants every reply (`CorrectionPolicies.stale_warrants_everything`).
 * A correction reaches direct dependents only (`CorrectionPolicies.reference_not_transitive`), so a chain can end with
   an empty family (`CorrectionPolicies.reference_chain_empty`).
 -/
@@ -101,17 +100,8 @@ theorem readmit_promotes_copy :
 
 end Copies
 
-/-! ## An inconsistent state warrants every reply -/
-
 namespace CorrectionPolicies
 open Histories.Edits.Correct
-
-theorem stale_warrants_everything {A : Type} [Nonempty A] (R : ℕ → A → Prop) :
-    (∀ a, Warranted S R (run S stale h) a) ∧ Resolved S R (run S stale h) ∧
-      Q3 S stale (fun _ _ => False) h = Set.univ := by
-  have hw : ∀ {A : Type} (R : ℕ → A → Prop) a, Warranted S R (run S stale h) a := by
-    intro A R a m hm; rw [fam_h_stale] at hm; exact absurd hm (Set.notMem_empty _)
-  exact ⟨hw R, ⟨Classical.arbitrary A, hw R _⟩, Set.eq_univ_of_forall (hw _)⟩
 
 /-! ## Correction reaches direct dependents only -/
 

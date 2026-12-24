@@ -266,7 +266,6 @@ end Cascade.Organization.Incidence.ExistentialSignatures
 * `small_realizes`: a realizable signature with a portion present has a realization, `smallT`, with at most
   `max 1 (F.filter b).length` kinds: one for each positive test, or a single one if no test is positive.
 * `small_tight`: the bound is attained, by three pairwise exclusive tests that are all positive.
-* `present_needs_compatible`: presence with no positive test still needs a kind that passes no test.
 * `unrealizable_marginals`: a signature can be realizable for each test by itself and not for all together.
 * `realCond_iff_witnessFn`: a signature with a portion present is realizable iff one can choose a possible kind
   compatible with it for presence and, for each positive test, a possible compatible kind that passes the test.
@@ -365,22 +364,6 @@ theorem small_tight :
   have := (List.Nodup.subperm (by decide) hsub).length_le
   simpa using this
 
-theorem present_needs_compatible (K : List κ) :
-    (∃ T, Realizes ev F K true (fun _ => false) T) ↔ ∃ t ∈ K, ∀ i ∈ F, ev i t = false := by
-  rw [realizable_iff]
-  constructor
-  · rintro ⟨-, h⟩
-    obtain ⟨⟨t, ht, hc⟩, -⟩ := h rfl
-    refine ⟨t, ht, fun i hi => ?_⟩
-    have := (compatB_iff ev F).1 hc i hi
-    cases he : ev i t
-    · rfl
-    · exact absurd (this he) (by decide)
-  · rintro ⟨t, ht, hall⟩
-    refine ⟨fun h => by simp at h, fun _ => ⟨⟨t, ht, (compatB_iff ev F).2 fun i hi he => ?_⟩,
-      fun i _ hb => by simp at hb⟩⟩
-    rw [hall i hi] at he; exact absurd he (by decide)
-
 theorem unrealizable_marginals :
     let ev : Fin 3 → Bool × Bool → Bool := fun i t =>
       if i = 0 then t.1 else if i = 1 then t.2 else t.1 && t.2
@@ -396,16 +379,10 @@ theorem realCond_iff_witnessFn (K : List κ) (b : ι → Bool) :
     RealCond ev F K true b ↔
       ∃ (w₀ : κ) (w : ι → κ), w₀ ∈ K ∧ compatB ev F b w₀ = true ∧
         ∀ i ∈ F, b i = true → w i ∈ K ∧ compatB ev F b (w i) = true ∧ ev i (w i) = true := by
-  classical
-  constructor
-  · rintro ⟨-, h⟩
-    obtain ⟨⟨t0, ht0, hc0⟩, hw⟩ := h rfl
-    refine ⟨t0, fun i => if hb : i ∈ F ∧ b i = true then Classical.choose (hw i hb.1 hb.2) else t0,
-      ht0, hc0, fun i hi hb => ?_⟩
-    simp only [dif_pos (And.intro hi hb)]
-    exact Classical.choose_spec (hw i hi hb)
-  · rintro ⟨w₀, w, h0, hc0, hw⟩
-    exact ⟨fun h => by simp at h, fun _ =>
-      ⟨⟨w₀, h0, hc0⟩, fun i hi hb => ⟨w i, (hw i hi hb).1, (hw i hi hb).2.1, (hw i hi hb).2.2⟩⟩⟩
+  refine ⟨fun h => ?_, fun ⟨t, w, h, h', hw⟩ => ⟨nofun, fun _ => ⟨⟨t, h, h'⟩, fun i hi hb => ⟨w i, hw i hi hb⟩⟩⟩⟩
+  obtain ⟨⟨t, h, h'⟩, hw⟩ := h.2 rfl
+  have : Nonempty κ := ⟨t⟩
+  choose! w hw using hw
+  exact ⟨t, w, h, h', hw⟩
 
 end Cascade.Organization.Incidence.ExistentialSignatures.Examples.SmallTestList

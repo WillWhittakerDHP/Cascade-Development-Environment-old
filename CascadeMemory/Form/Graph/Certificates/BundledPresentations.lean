@@ -18,12 +18,12 @@ namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 open Cascade.Form.Pres (ans_one_iff)
 
 theorem exists_between_iff_deletions {V ι : Type*} {K U : Set (V × V)} (hKU : K ⊆ U)
-    {Bs : Set (Set (V × V))} {b : ι → Set (V × V)} (hb : ∀ i, b i ∈ Bs ∧ b i ⊆ U)
+    {Bs : Set (Set (V × V))} {b : ι → Set (V × V)} (hb : ∀ i, b i ∈ Bs)
     (hBs : ∀ B ∈ Bs, B ⊆ U → ∃ i, b i ⊆ B) {q : Set (V × V) → Prop} (hq : Monotone q) :
     (∃ F ∈ Between K U Bs, q F) ↔ ∃ c : ι → V × V, (∀ i, c i ∈ b i \ K) ∧ q (U \ Set.range c) := by
   constructor
   · rintro ⟨F, ⟨hK, hU, hA⟩, h⟩
-    choose c hc hcF using fun i => Set.not_subset.1 (hA _ (hb i).1)
+    choose c hc hcF using fun i => Set.not_subset.1 (hA _ (hb i))
     have hle : F ⊆ U \ Set.range c := fun e he => ⟨hU he, by rintro ⟨i, rfl⟩; exact hcF i he⟩
     exact ⟨c, fun i => ⟨hc i, fun h => hcF i (hK h)⟩, hq hle h⟩
   · rintro ⟨c, hc, h⟩

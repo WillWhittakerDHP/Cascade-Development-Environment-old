@@ -68,21 +68,19 @@ theorem settleable_unknown_behaviour_iff {R : X → Y → Prop} {t : ι → X ×
       exact e ▸ fun s hs => ⟨⟨hs.1.1, hs.2⟩, hs.1.2⟩
 
 theorem settleable_prod_of_calibration {R : X → Y → Prop} {t : ι → X × E → O} {c : ι → E → O} {K A : Set ι} {Γ : Set X}
-    (hK : ∀ i ∈ K, ∀ s, t i s = c i s.2) (hKA : K ⊆ A) {m : ℕ} :
-    ∀ {k : ℕ} {B : Set E},
-      Settleable (fun e (C : {C : Set E // Settleable (fun s => R s.1) t A m (Γ ×ˢ C)}) => e ∈ C.1) c K k B →
-        Settleable (fun s => R s.1) t A (k + m) (Γ ×ˢ B)
-  | 0, _, h => by
-    obtain ⟨C, hC⟩ := (settleable_zero_iff ..).1 h
-    exact settleable_mono _ t subset_rfl (by omega) (Set.prod_mono subset_rfl hC) C.2
-  | k + 1, B, h => by
-    obtain ⟨C, hC⟩ | ⟨i, hi, h⟩ := (settleable_succ_iff ..).1 h
-    · exact settleable_mono _ t subset_rfl (by omega) (Set.prod_mono subset_rfl hC) C.2
-    · rw [Nat.add_right_comm]
-      refine (settleable_succ_iff ..).2 (.inr ⟨i, hKA hi, fun o => ?_⟩)
-      refine settleable_mono (Γ := Γ ×ˢ cell c B i o) _ t subset_rfl le_rfl ?_
-        (settleable_prod_of_calibration hK hKA (h o))
-      exact fun s hs => ⟨hs.1.1, hs.1.2, (hK i hi s).symm.trans hs.2⟩
+    (hK : ∀ i ∈ K, ∀ s, t i s = c i s.2) (hKA : K ⊆ A) {m k : ℕ} {B : Set E}
+    (h : Settleable (fun e (C : {C : Set E // Settleable (fun s => R s.1) t A m (Γ ×ˢ C)}) => e ∈ C.1) c K k B) :
+    Settleable (fun s => R s.1) t A (k + m) (Γ ×ˢ B) := by
+  rw [Nat.add_comm]
+  refine settleable_add (Q := fun s (C : {C : Set E // Settleable (fun s => R s.1) t A m (Γ ×ˢ C)}) => s.2 ∈ C.1) ?_
+    fun C => settleable_mono _ _ subset_rfl le_rfl (by exact fun s hs => ⟨hs.1.1, hs.2⟩) C.2
+  induction k generalizing B with
+  | zero => exact (settleable_zero_iff ..).2 (((settleable_zero_iff ..).1 h).imp fun C hC s hs => hC _ hs.2)
+  | succ k ih =>
+    refine (settleable_succ_iff ..).2 (((settleable_succ_iff ..).1 h).imp (.imp fun C hC s hs => hC _ hs.2) ?_)
+    rintro ⟨i, hi, h⟩
+    exact ⟨i, hKA hi, fun o => settleable_mono _ _ subset_rfl le_rfl
+      (by exact fun s hs => ⟨hs.1.1, hs.1.2, (hK i hi s).symm.trans hs.2⟩) (ih (h o))⟩
 
 /- Three instruments and a calibration test, `none`, that reads the behaviour `e`.  Instrument `i` reports the case when
 `e = i` and otherwise reads `0`. -/

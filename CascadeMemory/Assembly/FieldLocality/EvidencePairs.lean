@@ -5,8 +5,9 @@ import CascadeMemory.Assembly.FieldLocality.LocalAmalgamation
 
 For a class `C` of pairs of an inside and an outside evidence, `forces_iff` says when the field equations of a question
 `q` on `C` imply amalgamation in every family with given interface readouts, and `forcesAll_iff` when they do so over
-every interface.  By `exists_least_forcing_iff` a least class that forces over every interface exists iff `q` is
-constant or there is at most one outside part.
+every interface.  Families of pairs suffice to test forcing over given readouts (`forces_iff_pairs`).  By
+`exists_least_forcing_iff` a least class that forces over every interface exists iff `q` is constant or there is at most
+one outside part.
 
 If `C` restricts only the inside evidence, forcing over given readouts is `LocalAmalgamation.Isolates`
 (`forces_inside_iff`).  If it restricts only the outside evidence, it is the dual condition, in which the question plays
@@ -63,6 +64,18 @@ theorem forces_iff {ι : X → I} {κ : Y → I} {q : X → A} {C : Set ((X → 
       ⟨_, hy, (S.compat m hm).symm.trans e⟩
     obtain ⟨n, hn, hi', ho', hq⟩ := (fieldEqQ_iff S q _ _).1 (hC p hp) m hm m' hm' hi ho e
     exact ⟨n, hn, his _ _ (S.compat n hn) hi' ho' hq⟩
+
+theorem forces_iff_pairs {ι : X → I} {κ : Y → I} {q : X → A} {C : Set ((X → Prop) × (Y → Prop))} :
+    Forces ι κ q C ↔ ∀ (Γ : Set (X × Y)) (hc : ∀ p ∈ Γ, ι p.1 = κ p.2),
+      (∀ p ∈ C, FieldEqQ (pairS Γ ι κ hc) q p.1 p.2) → Amalg (pairS Γ ι κ hc) := by
+  refine ⟨fun h Γ hc => h _ Γ (pairS Γ ι κ hc) rfl rfl, ?_⟩
+  rintro h M Γ S rfl rfl hC m hm m' hm' e
+  obtain ⟨_, ⟨n, hn, rfl⟩, h₁, h₂⟩ := h ((fun m => (S.ins m, S.out m)) '' Γ)
+    (by rintro _ ⟨m, hm, rfl⟩; exact S.compat m hm) (fun p hp => (fieldEqQ_iff ..).2 (by
+      rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hi ho e
+      obtain ⟨n, hn, h⟩ := (fieldEqQ_iff ..).1 (hC p hp) a ha b hb hi ho e
+      exact ⟨_, ⟨n, hn, rfl⟩, h⟩)) _ ⟨m, hm, rfl⟩ _ ⟨m', hm', rfl⟩ e
+  exact ⟨n, hn, h₁, h₂⟩
 
 theorem forces_inside_iff {ι : X → I} {κ : Y → I} {q : X → A} {𝓘 : Set (X → Prop)} :
     Forces ι κ q {p | p.1 ∈ 𝓘} ↔ Isolates ι κ q 𝓘 := by

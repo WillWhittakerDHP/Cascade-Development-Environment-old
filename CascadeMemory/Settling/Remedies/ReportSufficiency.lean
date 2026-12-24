@@ -12,7 +12,7 @@ An advance report `f` suffices when each of its fibres is settleable (`ReportSuf
   (`refines_of_reportSuffices_fibreQuestion`).
 * `Examples.TwoSwitchParity`: one reading does not settle the parity of two bits (`not_one`), and the report of either
   bit lets a reading of the other finish (`reportX_suffices`, `reportY_suffices`).  Without access to the other bit it
-  suffices at no allowance (`reportX_fails_without_y`, `reportY_fails_without_x`).  With one reading and full access
+  suffices at no allowance (`reportX_fails_without_y`).  With one reading and full access
   there is no coarsest sufficient report (`no_coarsest_sufficient_report`).
 * Pulling the demand and every test back along a surjection of the cases changes nothing (`settles_lift_iff`,
   `settleable_lift_iff`).
@@ -125,15 +125,6 @@ theorem reportY_suffices (A : Set Bool) (hA : readX ∈ A) :
   rintro ⟨x, y⟩ ⟨⟨-, hy⟩, hx⟩
   simp [t, readX, readY] at hx hy
   simp [R, hx, hy]
-
-theorem reportY_fails_without_x (n : ℕ) :
-    ¬ ReportSuffices R t {readY} n (Set.univ : Set Case) (t readY) := fun h => by
-  obtain ⟨σ, hw, hs⟩ := h false
-  refine not_settles_of_inseparable_within R t (a := (false, false)) (b := (true, false)) (by rintro _ rfl; rfl) ?_ σ n
-    (OutcomeCells.cell Set.univ (t readY) false) hw ⟨trivial, rfl⟩ ⟨trivial, rfl⟩ hs
-  rintro y ⟨h, h'⟩
-  simp [R] at h h'
-  simp_all
 
 theorem reportX_fails_without_y (n : ℕ) :
     ¬ ReportSuffices R t {readX} n (Set.univ : Set Case) (t readX) := fun h => by

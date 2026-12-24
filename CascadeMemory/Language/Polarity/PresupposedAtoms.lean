@@ -10,8 +10,8 @@ the strong Kleene sense over these extents (`Defined`).
 
 * If formulas `π r ts` express the presuppositions, two classical formulas express truth and non-falsity
   (`sat_gated`).  So the strong Kleene value of a sentence is the answer of a classical question
-  (`presupposed_answer`), and definedness throughout a class of interpretations is truth of one classical
-  sentence throughout it (`forall_defined_iff`).
+  (`presupposed_answer`), and definedness is truth of a classical sentence that is the same for all interpretations in
+  which `π` expresses the presuppositions (`defined_iff`).
 * Conversely, validity of a classical sentence `ψ` is definedness of one sentence: add a symbol `p` without arguments
   that presupposes itself, so that it is never false.  Then `ψ ∨ p` is defined in every interpretation iff `ψ` is true
   in every interpretation (`forall_sat_iff_forall_defined`).
@@ -107,12 +107,6 @@ theorem presupposed_answer (hπ : Expresses π I D) (φ : Formula σ) :
   have h := sat_gated hπ φ Assign.empty
   rw [Defined, Classical.not_imp, ← h.1, ← h.2]
   exact readingsQuestion_answer (by rw [h.1, h.2]; exact splitSat_tolerant (strictExtent_le_tolerantExtent I D))
-
-theorem forall_defined_iff {Γ : Set (Interp σ E)} {D : Interp σ E → σ.rel → List E → Prop}
-    (hπ : ∀ I ∈ Γ, Expresses π I (D I)) (φ : Formula σ) (ρ : Assign E) :
-    (∀ I ∈ Γ, Defined I (D I) ρ φ) ↔
-      ∀ I ∈ Γ, sat I ρ (.or (φ.gated π true) (.not (φ.gated π false))) :=
-  forall₂_congr fun I hI => defined_iff (hπ I hI) φ ρ
 
 end Gated
 

@@ -1,4 +1,4 @@
-import CascadeMemory.Reference.Identity.TokenBudget
+import CascadeMemory.Reference.Identity.SameCandidate
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sum
 
@@ -40,12 +40,6 @@ open Cascade.Answer
 
 variable {S H K A : Type} {sub : K → Bool}
 
-theorem view_eq_of_claims {c d : Case H K} (h : ∀ κ, satD sub d κ → satD sub c κ) : view sub c = view sub d := by
-  simp only [view, Flags.mk.injEq]
-  refine ⟨funext₂ fun x y => decide_eq_decide.2 ⟨fun e => ?_, h (.same x y)⟩, funext₂ fun k x => h (.attr x k _) rfl⟩
-  by_contra hne
-  exact h (.apart x y) hne e
-
 theorem finite_claim [Finite H] [Finite K] : Finite (Claim H K) :=
   Finite.of_injective
     (fun | .attr h k b => Sum.inl (h, k, b) | .same h h' => .inr (.inl (h, h')) | .apart h h' => .inr (.inr (h, h')) :
@@ -65,7 +59,7 @@ theorem survives_rewriting_iff [Finite H] [Finite K] [Nonempty S] {ρ : H → H}
   have hv := fun d hd => view_eq_of_claims ((hQ d).1 hd)
   have key := hq Q {s} fun d hd h => ⟨(hQ d).1 hd (.same (ρ h) h) (congrArg c.σ (hρ h)), fun k hk => ?_⟩
   · have hc : q (view sub c) ∈ Field (famD sub (mergeQ ρ Q) {s}) (q ∘ view sub) :=
-      ⟨c, by rw [TokenBudget.merged_family_preimage]; exact (hQ _).2 fun _ => id, rfl⟩
+      ⟨c, by rw [merged_family_preimage]; exact (hQ _).2 fun _ => id, rfl⟩
     obtain ⟨d, hd, e⟩ := key ▸ hc
     exact (congrArg q (hv d hd)).symm.trans e
   · have := fun x => congrFun₂ (congrArg Flags.val (hv d hd)) k x
@@ -79,12 +73,8 @@ theorem survives_acceptance_iff [Finite H] [Finite K] [Nonempty S] [DecidableEq 
       ∀ c : Case H K, ∃ w : K → Bool,
         q (view sub ⟨Function.update c.σ β (c.σ α), c.v, fun k => Function.update (c.u k) β (w k)⟩) =
           q (view sub c) := by
-  have off : ∀ (c : Case H K) (w : K → Bool) (κ : Claim H K), ¬ κ.mentions β →
-      (satD sub ⟨Function.update c.σ β (c.σ α), c.v, fun k => Function.update (c.u k) β (w k)⟩ κ ↔ satD sub c κ) := by
-    rintro c w (_ | _ | _) h <;> simp_all [Claim.mentions, satD, Case.at]
-  constructor
-  · intro hq c
-    obtain ⟨s⟩ := ‹Nonempty S›
+  refine ⟨fun hq c => ?_, fun hq Q acc s hQ => acceptance_conservative hαβ Q acc s hQ _ hq⟩
+  · obtain ⟨s⟩ := ‹Nonempty S›
     have := finite_claim (H := H) (K := K)
     -- the record of everything true of `c` that is not about `β`
     let Q : List (Entry S H K) := (Set.toFinite {κ | satD sub c κ ∧ ¬ κ.mentions β}).toFinset.toList.map (⟨s, ·⟩)
@@ -100,7 +90,7 @@ theorem survives_acceptance_iff [Finite H] [Finite K] [Nonempty S] [DecidableEq 
     refine ⟨fun k => d.u k β, (congrArg q (view_eq_of_claims fun κ hκ => ?_)).symm.trans e⟩
     by_cases hm : κ.mentions β
     swap
-    · exact hd' κ ((off _ _ κ hm).1 hκ) hm
+    · exact hd' κ ((satD_off _ _ _ hm).1 hκ) hm
     -- a claim about `β` is read at `α`, except for the value of a handle-level kind
     have r : ∀ h, ∃ g, g ≠ β ∧ Function.update c.σ β (c.σ α) h = c.σ g ∧ d.σ h = d.σ g := fun h => by
       by_cases hh : h = β
@@ -118,15 +108,6 @@ theorem survives_acceptance_iff [Finite H] [Finite K] [Nonempty S] [DecidableEq 
       simp only [satD, e1, e1', e2, e2'] at hκ ⊢
     · exact hd' (.same g g') hκ (by simp [Claim.mentions, hg, hg'])
     · exact hd' (.apart g g') hκ (by simp [Claim.mentions, hg, hg'])
-  · intro hq Q acc s hQ
-    refine Set.Subset.antisymm (Set.image_mono fun c hc => mem_famD.2 fun e he => mem_famD.1 hc e (by simp [he])) ?_
-    rintro _ ⟨c, hc, rfl⟩
-    obtain ⟨w, hw⟩ := hq c
-    refine ⟨_, mem_famD.2 fun e he hes => ?_, hw⟩
-    rcases List.mem_append.1 he with he | he
-    · exact (off c w _ (hQ e he)).2 (mem_famD.1 hc e he hes)
-    · obtain rfl := List.mem_singleton.1 he
-      simp [satD, hαβ]
 
 theorem replaced_handle_open :
     Field (famD deRe inquiry Set.univ) presentβ = {false} ∧

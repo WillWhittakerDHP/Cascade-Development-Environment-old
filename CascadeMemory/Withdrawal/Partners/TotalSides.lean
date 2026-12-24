@@ -4,7 +4,8 @@ import CascadeMemory.Withdrawal.Partners.Limits
 # Total left sides: refinement is union-closure plus `univ`
 
 For total left sides (`∀ u, ∃ t, L u t`) on a nonempty reading type, agreement of hitting profiles on `𝒮` forces
-agreement on `𝒮'` iff every `S' ∈ 𝒮'` is a union of members of `𝒮` or is `univ` (`profileEq_imp_iff_total`).  For
+agreement on `𝒮'` iff every `S' ∈ 𝒮'` is a union of members of `𝒮` or is `univ` (`profileEq_imp_iff_total`), that is,
+a union of members of `𝒮` and `univ` (`mem_unionClosure_insert_univ_iff`).  For
 arbitrary relations `univ` is not forced, and for total ones a proper subset need not be (`total_needs_less`).
 -/
 
@@ -59,14 +60,6 @@ theorem profileEq_imp_iff_total [Nonempty U] (𝒮 𝒮' : Set (Set T)) :
       (Limits.total_univ_free 𝒮 L L' hL hL' hp)
     intro S' hS'
     exact mem_unionClosure_insert_univ_iff.2 (h S' hS')
-
-theorem profileEq_imp_iff_total_subset [Nonempty U] (𝒮 𝒮' : Set (Set T)) :
-    (∀ L L' : U → T → Prop, Relator.LeftTotal L → Relator.LeftTotal L' → ProfileEq 𝒮 L L' →
-        ProfileEq 𝒮' L L') ↔
-      𝒮' ⊆ UnionClosure (insert univ 𝒮) := by
-  rw [profileEq_imp_iff_total]
-  exact ⟨fun h S hS => mem_unionClosure_insert_univ_iff.2 (h S hS),
-    fun h S hS => mem_unionClosure_insert_univ_iff.1 (h hS)⟩
 
 theorem total_needs_less :
     (∀ L L' : Unit → Bool → Prop, Relator.LeftTotal L → Relator.LeftTotal L' → ProfileEq ∅ L L' →

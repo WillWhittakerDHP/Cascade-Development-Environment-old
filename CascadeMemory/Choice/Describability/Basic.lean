@@ -8,12 +8,15 @@ Setting: tests `t : ι → X → O`, live part `Γ : Set X`. The breaker set of 
 `{i | Breaks t i S}`. A family `F` of menus (`Set ι`) is *describable by breaker sets* if some
 family `E` of subsets of `Γ` has `F = {J | ∀ S ∈ E, ∃ i ∈ J, Breaks t i S}`.
 
-Main theorem (`describable_iff`): for finite `ι` and upper-closed `F`, `F` is describable iff every
-maximal non-member `M` of `F` has *some* `S ⊆ Γ` whose breaker set is exactly the complement of `M`;
-equivalently (`describable_iff_cells`) `M = univ` or some joint cell of `Γ` under `M` is broken by
-every test outside `M`. Only the `←` direction uses finiteness and upper closure
-(`witnessed_of_describable` needs neither); finiteness is necessary (`finite_needed`).  For finite `ι` and
-upper-closed `F`, `F` is describable iff its canonical edges describe it (`describable_iff_canon`).  The menus
+For any class `C` of sets of situations, `F` is *describable in `C`* if it is the family of menus breaking every
+member of some part of `C` (`DescribableIn`).  This holds iff `F` is described by those members of `C` whose unbroken
+tests form a non-member of `F` (`describableIn_iff_canon`), and then every maximal non-member of `F` is the set of tests
+that leave some member of `C` unbroken (`DescribableIn.exists_breaks_iff`).  For finite `ι` and upper-closed `F` the
+converse holds (`describableIn_iff`); finiteness is necessary (`finite_needed`).
+
+Breaker sets of parts of `Γ` are the case `C = {S | S ⊆ Γ}`: `F` is describable iff every maximal non-member `M` of `F`
+has *some* `S ⊆ Γ` whose breaker set is exactly the complement of `M` (`describable_iff`); equivalently
+(`describable_iff_cells`) `M = univ` or some joint cell of `Γ` under `M` is broken by every test outside `M`.  The menus
 sufficient for a downward-closed issue are describable for any `ι` (`describable_sufficient`).
 
 So a maximal non-member `M ≠ univ` with only singleton joint cells rules out a description
@@ -37,11 +40,53 @@ def Describable (t : ι → X → O) (Γ : Set X) (F : Set (Set ι)) : Prop :=
 def Witnessed (t : ι → X → O) (Γ : Set X) (M : Set ι) : Prop :=
   ∃ S ⊆ Γ, ∀ i, Breaks t i S ↔ i ∉ M
 
-/-- The canonical edge family: parts of `Γ` whose unbroken tests form a non-member of `F`. -/
-def canonE (t : ι → X → O) (Γ : Set X) (F : Set (Set ι)) : Set (Set X) :=
-  {S | S ⊆ Γ ∧ {i | ¬ Breaks t i S} ∉ F}
+/-- `F` is the family of menus breaking every member of some subclass of `C`.  `Describable t Γ` is the case
+`C = {S | S ⊆ Γ}`. -/
+def DescribableIn (C : Set (Set X)) (t : ι → X → O) (F : Set (Set ι)) : Prop :=
+  ∃ E ⊆ C, ∀ J, J ∈ F ↔ ∀ S ∈ E, ∃ i ∈ J, Breaks t i S
 
-variable {t : ι → X → O} {Γ : Set X} {F : Set (Set ι)}
+variable {t : ι → X → O} {Γ : Set X} {F : Set (Set ι)} {C : Set (Set X)}
+
+theorem describableIn_iff_canon :
+    DescribableIn C t F ↔
+      ∀ J, J ∈ F ↔ ∀ S ∈ C, {i | ¬ Breaks t i S} ∉ F → ∃ i ∈ J, Breaks t i S := by
+  constructor
+  · rintro ⟨E, hE, h⟩ J
+    refine ⟨fun hJ S _ hS => ?_, fun hJ => (h J).2 fun S hS => hJ S (hE hS) fun hn => ?_⟩
+    · by_contra hc
+      push Not at hc
+      exact hS ((h _).2 fun T hT => let ⟨i, hi, hb⟩ := (h J).1 hJ T hT; ⟨i, hc i hi, hb⟩)
+    · obtain ⟨i, hi, hb⟩ := (h _).1 hn S hS
+      exact hi hb
+  · exact fun h => ⟨{S ∈ C | {i | ¬ Breaks t i S} ∉ F}, Set.sep_subset .., fun J => (h J).trans
+      ⟨fun h S hS => h S hS.1 hS.2, fun h S h1 h2 => h S ⟨h1, h2⟩⟩⟩
+
+theorem DescribableIn.exists_breaks_iff (hD : DescribableIn C t F) {M : Set ι} (hM : Maximal (· ∉ F) M) :
+    ∃ S ∈ C, ∀ i, Breaks t i S ↔ i ∉ M := by
+  have hn := (describableIn_iff_canon.1 hD M).not.1 hM.1
+  push Not at hn
+  obtain ⟨S, hS, hF, h⟩ := hn
+  exact ⟨S, hS, fun i => ⟨fun hb hi => h i hi hb, fun hi => by_contra fun hb => hi (hM.2 hF h hb)⟩⟩
+
+theorem describableIn_iff [Finite ι] (hF : IsUpperSet F) :
+    DescribableIn C t F ↔ ∀ M, Maximal (· ∉ F) M → ∃ S ∈ C, ∀ i, Breaks t i S ↔ i ∉ M := by
+  refine ⟨fun hD _ => hD.exists_breaks_iff, fun h => describableIn_iff_canon.2 fun J =>
+    ⟨fun hJ S _ hS => ?_, fun hJ => by_contra fun hn => ?_⟩⟩
+  · by_contra hc
+    push Not at hc
+    exact hS (hF hc hJ)
+  · obtain ⟨M, hle, hM⟩ := Finite.exists_le_maximal (p := (· ∉ F)) hn
+    obtain ⟨S, hS, h⟩ := h M hM
+    obtain ⟨i, hi, hb⟩ := hJ S hS (by simpa [h] using hM.1)
+    exact (h i).1 hb (hle hi)
+
+theorem exists_cell_of_breaks_iff {S : Set X} (hS : S ⊆ Γ) (hne : S.Nonempty) {M : Set ι}
+    (h : ∀ i, Breaks t i S ↔ i ∉ M) :
+    ∃ x ∈ Γ, S ⊆ jointCell t M Γ x ∧ ∀ i, Breaks t i (jointCell t M Γ x) ↔ i ∉ M := by
+  obtain ⟨x, hx⟩ := hne
+  have hsub := subset_jointCell_of_inseparable hS hx (inseparable_iff_not_breaks.2 fun i hi hb => (h i).1 hb hi)
+  exact ⟨x, hS hx, hsub, fun i => ⟨fun hb hi => inseparable_iff_not_breaks.1 (jointCell_inseparable x) i hi hb,
+    fun hi => ((h i).2 hi).mono hsub⟩⟩
 
 theorem not_breaks_empty (i : ι) : ¬ Breaks t i (∅ : Set X) := by
   rintro ⟨x, hx, -⟩
@@ -56,66 +101,24 @@ theorem witnessed_iff_cell (M : Set ι) :
       M = Set.univ ∨ ∃ x ∈ Γ, ∀ i, Breaks t i (jointCell t M Γ x) ↔ i ∉ M := by
   constructor
   · rintro ⟨S, hSΓ, hS⟩
-    rcases S.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+    rcases S.eq_empty_or_nonempty with rfl | hne
     · left
       ext i
       simp only [Set.mem_univ, iff_true]
       by_contra hi
       exact not_breaks_empty i ((hS i).2 hi)
-    · right
-      have hins : Inseparable t M S :=
-        inseparable_iff_not_breaks.2 fun i hi hb => (hS i).1 hb hi
-      have hsub := subset_jointCell_of_inseparable hSΓ hx hins
-      refine ⟨x, hSΓ hx, fun i => ⟨fun hb hi => ?_, fun hi => ((hS i).2 hi).mono hsub⟩⟩
-      exact inseparable_iff_not_breaks.1 (jointCell_inseparable x) i hi hb
+    · exact .inr ((exists_cell_of_breaks_iff hSΓ hne hS).imp fun _ h => ⟨h.1, h.2.2⟩)
   · rintro (rfl | ⟨x, -, hx⟩)
     · exact ⟨∅, Set.empty_subset _, fun i => by simp [not_breaks_empty i]⟩
     · exact ⟨_, jointCell_subset x, hx⟩
 
 theorem witnessed_of_describable (hD : Describable t Γ F) {M : Set ι}
-    (hM : Maximal (· ∉ F) M) : Witnessed t Γ M := by
-  obtain ⟨E, hEΓ, hE⟩ := hD
-  have hMF : M ∉ F := hM.1
-  rw [hE] at hMF
-  push_neg at hMF
-  obtain ⟨S, hSE, hS⟩ := hMF
-  refine ⟨S, hEΓ S hSE, fun i => ⟨fun hb hi => hS i hi hb, fun hi => ?_⟩⟩
-  have hins : insert i M ∈ F := by
-    by_contra hno
-    exact hi (hM.2 hno (Set.subset_insert i M) (Set.mem_insert i M))
-  obtain ⟨j, hj, hb⟩ := (hE _).1 hins S hSE
-  rcases hj with rfl | hj
-  · exact hb
-  · exact absurd hb (hS j hj)
-
-theorem hits_canonE (hF : IsUpperSet F) {J : Set ι} (hJ : J ∈ F) :
-    ∀ S ∈ canonE t Γ F, ∃ i ∈ J, Breaks t i S := by
-  rintro S ⟨-, hS⟩
-  by_contra hc
-  push_neg at hc
-  exact hS (hF (fun i hi => hc i hi) hJ)
-
-theorem eq_hits_canonE_of_witnessed [Finite ι] (hF : IsUpperSet F)
-    (hW : ∀ M, Maximal (· ∉ F) M → Witnessed t Γ M) (J : Set ι) :
-    J ∈ F ↔ ∀ S ∈ canonE t Γ F, ∃ i ∈ J, Breaks t i S := by
-  refine ⟨hits_canonE hF, fun h => ?_⟩
-  by_contra hJ
-  obtain ⟨M, hJM, hM⟩ := Finite.exists_le_maximal (p := (· ∉ F)) hJ
-  obtain ⟨S, hSΓ, hS⟩ := hW M hM
-  have hSE : S ∈ canonE t Γ F := by
-    refine ⟨hSΓ, ?_⟩
-    have : {i | ¬ Breaks t i S} = M := by
-      ext i
-      simp only [Set.mem_setOf_eq, hS, not_not]
-    rw [this]
-    exact hM.1
-  obtain ⟨i, hi, hb⟩ := h S hSE
-  exact (hS i).1 hb (hJM hi)
+    (hM : Maximal (· ∉ F) M) : Witnessed t Γ M :=
+  DescribableIn.exists_breaks_iff (C := {S | S ⊆ Γ}) hD hM
 
 theorem describable_iff [Finite ι] (hF : IsUpperSet F) :
     Describable t Γ F ↔ ∀ M, Maximal (· ∉ F) M → Witnessed t Γ M :=
-  ⟨fun hD _ hM => witnessed_of_describable hD hM,
-    fun hW => ⟨canonE t Γ F, fun _ hS => hS.1, eq_hits_canonE_of_witnessed hF hW⟩⟩
+  describableIn_iff (C := {S | S ⊆ Γ}) hF
 
 theorem describable_iff_cells [Finite ι] (hF : IsUpperSet F) :
     Describable t Γ F ↔ ∀ M, Maximal (· ∉ F) M →
@@ -123,10 +126,9 @@ theorem describable_iff_cells [Finite ι] (hF : IsUpperSet F) :
   rw [describable_iff hF]
   exact forall_congr' fun M => imp_congr_right fun _ => witnessed_iff_cell M
 
-theorem describable_iff_canon [Finite ι] (hF : IsUpperSet F) :
-    Describable t Γ F ↔ ∀ J : Set ι, J ∈ F ↔ ∀ S ∈ canonE t Γ F, ∃ i ∈ J, Breaks t i S :=
-  ⟨fun hD => eq_hits_canonE_of_witnessed hF fun _ hM => witnessed_of_describable hD hM,
-    fun h => ⟨canonE t Γ F, fun _ hS => hS.1, h⟩⟩
+theorem describable_iff_canon :
+    Describable t Γ F ↔ ∀ J, J ∈ F ↔ ∀ S ⊆ Γ, {i | ¬ Breaks t i S} ∉ F → ∃ i ∈ J, Breaks t i S :=
+  describableIn_iff_canon (C := {S | S ⊆ Γ})
 
 /-! ## Degenerate cases -/
 
@@ -138,12 +140,6 @@ theorem describable_empty : Describable t Γ (∅ : Set (Set ι)) :=
 
 theorem describable_univ : Describable t Γ (Set.univ : Set (Set ι)) :=
   ⟨∅, fun _ h => h.elim, fun J => by simp⟩
-
-theorem describable_of_empty_mem (hF : IsUpperSet F) (h0 : (∅ : Set ι) ∈ F) :
-    Describable t Γ F := by
-  have : F = Set.univ := Set.eq_univ_of_forall fun J => hF (Set.empty_subset J) h0
-  rw [this]
-  exact describable_univ
 
 theorem describable_emptyΓ_iff :
     Describable t (∅ : Set X) F ↔ F = ∅ ∨ F = Set.univ := by
@@ -207,10 +203,6 @@ theorem describable_sufficient {I : Issue X} (hI : IsLowerSet I) :
   ⟨{S | S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I}, fun _ hS => hS.1, fun J => by
     rw [Set.mem_setOf_eq, sufficient_iff_hits hI]
     exact ⟨fun h S hS => h S hS.1 hS.2.1 hS.2.2, fun h S h1 h2 h3 => h S ⟨h1, h2, h3⟩⟩⟩
-
-theorem sufficient_witnessed {I : Issue X} (hI : IsLowerSet I) {M : Set ι}
-    (hM : Maximal (· ∉ {J | Sufficient I t J Γ}) M) : Witnessed t Γ M :=
-  witnessed_of_describable (describable_sufficient hI) hM
 
 theorem unresolved_cell_breakers {I : Issue X} (hI : IsLowerSet I) {M : Set ι}
     (hM : Maximal (· ∉ {J | Sufficient I t J Γ}) M) {x : X} (hx : x ∈ Γ)

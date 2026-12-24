@@ -36,9 +36,9 @@ theorem fam_remove_upTo_iff (S S' : State L X) (h : ℕ) :
       blockingLabels S x = blockingLabels S' x ∨ (h < (blockingLabels S x).card ∧ h < (blockingLabels S' x).card) := by
   simp only [fam_remove_eq, sep_subset_upTo_iff]
 
-theorem fut_full_iff_blockingLabels [Nonempty L] {π : X → Y} {C : Set (Set X)} (hsep : Separating B C π)
-    (S S' : State L X) : Fut B π (Full C) S S' ↔ ∀ x ∈ B, blockingLabels S x = blockingLabels S' x := by
-  rw [fut_full_iff hsep]
+theorem fut_full_iff_blockingLabels [Nonempty L] {π : X → Y} {C : Set (Set X)} (hsep : Separating B (FiniteMeets C) π)
+    (S S' : State L X) : Fut B π (Menu C Set.univ) S S' ↔ ∀ x ∈ B, blockingLabels S x = blockingLabels S' x := by
+  simp only [fut_menu_iff hsep, Set.subset_univ, true_imp_iff]
   refine ⟨fun H x hx => ?_, fun H W => ?_⟩
   · exact ((fam_remove_upTo_iff S S' _).1 (fun W _ => H W) x hx).resolve_right fun k => k.1.false
   · simp only [fam_remove_eq]

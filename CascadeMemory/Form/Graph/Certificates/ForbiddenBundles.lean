@@ -12,7 +12,8 @@ number of maximal installations is the product of the sizes of the bundles, so `
 (`ncard_maximal_between_of_disjoint`). A list of installations answers every monotone question about a finite family iff
 each listed one lies in a member and every maximal member is listed (`monotone_test_exact_iff`).
 
-The walk criteria hold with simple paths, and with a cap on the number of optional edges
+Possible reach is the existence of a simple path whose edges are allowed (`exists_reach_iff_exists_simple`), or allowed
+together with the known edges (`exists_between_reach_iff_simple`), also with a cap on the number of optional edges
 (`exists_capped_reach_iff_simple`). A walk avoiding forbidden pairs of vertices is an installation avoiding forbidden
 pairs of edges in the network with every vertex split (`exists_avoiding_pairs_iff_splitPool`); pairs without a common
 vertex give disjoint pairs of edges (`disjoint_through_iff`), and splitting keeps a network acyclic

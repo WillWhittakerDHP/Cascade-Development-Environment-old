@@ -64,15 +64,9 @@ theorem segment_drop_values {κ : Type*} {ι : κ → Type*} [∀ k, Fintype (ι
   classical
   refine (Set.image_image (fun e : ι k → G => e a) (Function.eval (β := fun k => ι k → G) k) _).symm.trans ?_
   rw [Set.eval_image_univ_pi (Set.univ_pi_nonempty_iff.2 fun k => allocations_nonempty_iff.2 (hT k))]
+  obtain ⟨b, hb⟩ := exists_ne a
   ext t
-  constructor
-  · rintro ⟨d, ⟨h, e⟩, rfl⟩
-    exact ⟨h a, e ▸ Finset.single_le_sum (fun i _ => h i) (Finset.mem_univ a)⟩
-  · rintro ⟨h0, h1⟩
-    obtain ⟨b, hb⟩ := exists_ne a
-    refine ⟨Pi.single a t + Pi.single b (T k - t), ⟨?_, by simp [Finset.sum_add_distrib]⟩, by simp [hb.symm]⟩
-    have h2 : 0 ≤ (Pi.single a t : ι k → G) := Pi.single_nonneg.2 h0
-    exact add_nonneg h2 (Pi.single_nonneg.2 (sub_nonneg.2 h1) : 0 ≤ (Pi.single b (T k - t) : ι k → G))
+  simpa [and_assoc] using SeriesParallel.share_iff a b hb.symm (T k) t
 
 theorem allocations_ssubset_box {ι : Type*} [Fintype ι] [Nontrivial ι] {T : G} (hT : 0 < T) :
     {d : ι → G | (∀ i, 0 ≤ d i) ∧ ∑ i, d i = T} ⊂ Set.univ.pi fun _ => Set.Icc 0 T := by

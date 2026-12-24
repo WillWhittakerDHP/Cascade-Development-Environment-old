@@ -1,4 +1,6 @@
-import CascadeMemory.Supply.RetainedImage.ForcedFields
+import Cascade.Answer.Readings
+import CascadeMemory.Supply.RetainedImage.Fields
+import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 
 /-!
 # Retained images as reading spaces
@@ -14,8 +16,7 @@ Possible and forced answers are those of the instance (`possible_iff`, and `forc
 is nonempty, every output of a source family in `D` with image `S` is the field of a relative reading
 (`output_is_field`); the field of a relative reading need not be such an output (`T2_field_not_output`).
 
-An `example` derives `Cascade.Supply.RetainedImage.fixed_image_exact_iff` from
-`Cascade.Answer.Readings.Space.invariant_iff`; the `example` in `ForcedFields` derives the second from the first.
+Hence the space is invariant exactly when all these outputs are equal (`invariant_iff_outputs`).
 -/
 
 set_option autoImplicit false
@@ -111,42 +112,20 @@ theorem field_mem_iff_output {N : V × A → M} (hN : (sp D view S R).Relative N
     · rintro ⟨m, ⟨v, hv, rfl⟩, ha⟩
       exact ⟨(v, a), hv, ha, rfl⟩
 
-/-- A second proof of `Cascade.Supply.RetainedImage.fixed_image_exact_iff`, from `Space.invariant_iff`. -/
-example (feasible : S ⊆ view '' D) :
-    (∀ G ⊆ D, ∀ H ⊆ D, view '' G = S → view '' H = S →
-      Sufficiency.PointDetermination.ext R G = Sufficiency.PointDetermination.ext R H) ↔
-      ∀ m ∈ D, view m ∈ S → ∀ a ∈ R m, ∃ v ∈ S, ∀ n ∈ D, view n = v → a ∈ R n := by
-  by_cases hM : Nonempty M
-  swap
-  · -- No sources: every source family is empty and the right side is vacuous.
-    constructor
-    · intro _ m; exact absurd ⟨m⟩ hM
-    · intro _ G _ H _ _ _
-      ext a
-      constructor
-      · rintro ⟨m, -⟩; exact absurd ⟨m⟩ hM
-      · rintro ⟨m, -⟩; exact absurd ⟨m⟩ hM
-  obtain ⟨m₀⟩ := hM
-  have rhs : (∀ m ∈ D, view m ∈ S → ∀ a ∈ R m, ∃ v ∈ S, ∀ n ∈ D, view n = v → a ∈ R n) ↔
-      ∀ a, (sp D view S R).Possible a → (sp D view S R).Forced a := by
-    constructor
-    · intro h a hp
-      obtain ⟨m, hm, hv, ha⟩ := (possible_iff D view S R a).1 hp
-      exact (ReadingSpaceTranslation.forced_iff D view S R feasible a).2 (h m hm hv a ha)
-    · intro h m hm hv a ha
-      exact (ReadingSpaceTranslation.forced_iff D view S R feasible a).1
-        (h a ((possible_iff D view S R a).2 ⟨m, hm, hv, ha⟩))
-  rw [rhs, ← Space.invariant_iff]
+theorem invariant_iff_outputs [Nonempty M] :
+    (sp D view S R).Invariant ↔ ∀ G ⊆ D, ∀ H ⊆ D, view '' G = S → view '' H = S →
+      Sufficiency.PointDetermination.ext R G = Sufficiency.PointDetermination.ext R H := by
+  obtain ⟨m₀⟩ := ‹Nonempty M›
   constructor
+  · intro hi G hG H hH pG pH
+    obtain ⟨N, hN, eN⟩ := output_is_field D view S R hG pG m₀
+    obtain ⟨N', hN', eN'⟩ := output_is_field D view S R hH pH m₀
+    rw [← eN, ← eN', hi N N' hN hN']
   · intro same N N' hN hN'
     ext a
     obtain ⟨g1, p1, e1⟩ := field_mem_iff_output D view S R hN a
     obtain ⟨g2, p2, e2⟩ := field_mem_iff_output D view S R hN' a
     rw [e1, e2, same _ g1 _ g2 p1 p2]
-  · intro hi G hG H hH pG pH
-    obtain ⟨N, hN, eN⟩ := output_is_field D view S R hG pG m₀
-    obtain ⟨N', hN', eN'⟩ := output_is_field D view S R hH pH m₀
-    rw [← eN, ← eN', hi N N' hN hN']
 
 end
 

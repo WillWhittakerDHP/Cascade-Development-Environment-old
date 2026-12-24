@@ -3,19 +3,19 @@ import Mathlib
 /-!
 # Re-designating a report to another bearer
 
-Two bearers `v1`, `v2` have a joint history `Bearer → α`, and each report constrains the
-trajectory of the bearer that the attribution `att : R → Bearer` assigns it.  The joint family keeps the admissible
-joint histories that satisfy every kept report.  Re-designating report `r0` to `v2` is `Function.update att r0 .v2`;
-deleting it is keeping only `r ≠ r0`.  For any law, the family after re-designation lies inside the family after
-deletion (`redesignate_sub_delete`).
+Bearers `b : B` have a joint history `B → α`, and each report constrains the trajectory of the bearer that the
+attribution `att : R → B` assigns it.  The joint family keeps the admissible joint histories that satisfy every kept
+report.  Re-designating report `r₀` to `b` is `Function.update att r₀ b`; deleting it is keeping only `r ≠ r₀`.  For
+any law, the family after re-designation lies inside the family after deletion (`redesignate_sub_delete`).
 
-* When the law is a product of a law for each bearer, re-designating `r0` to `v2` leaves `v1` with exactly the
-  warrants and possibilities that deleting `r0` leaves, provided that `v2` can satisfy its law, its own reports and
-  `r0` (`redesignate_eq_delete_of_product`).  If it cannot, nothing about `v1` is warranted or possible
-  (`redesignate_warrant_iff`, `redesignate_possible_iff`).
+* When the law is a product of a law for each bearer, a question that does not depend on `b` has after re-designating
+  `r₀` to `b` the answers it has after deleting `r₀`, provided that some trajectory of `b` satisfies its law, its own
+  reports and `r₀`; otherwise it has none (`image_redesignate`).  For two bearers `v1`, `v2`, re-designation to `v2`
+  so leaves `v1` with the warrants and possibilities that deletion leaves, or with none (`redesignate_warrant_iff`,
+  `redesignate_possible_iff`).
 * Under a law that links the bearers, re-designation can preserve a warrant for `v1` that deletion removes
   (`a2_redesignated_preserves`, `a2_delete_removes`).
-* Without a linking law, it can remove a warrant for `v1` and add one for `v2` (`a3_before`, `a3_after`).
+* Without a linking law, it can remove a warrant for `v1` and add one for `v2` (`MovedEntries.moved_entry`).
 -/
 
 namespace Cascade.Inquiry.Revision.Redesignation
@@ -27,12 +27,12 @@ inductive Bearer
 
 section General
 
-variable {α R : Type*}
+variable {B α R : Type*}
 
 /-- The joint family: admissible joint histories satisfying every kept report, each report read
 on the bearer the attribution assigns it. -/
-def Fam (Adm : (Bearer → α) → Prop) (content : R → α → Prop) (att : R → Bearer)
-    (keep : R → Prop) (h : Bearer → α) : Prop :=
+def Fam (Adm : (B → α) → Prop) (content : R → α → Prop) (att : R → B)
+    (keep : R → Prop) (h : B → α) : Prop :=
   Adm h ∧ ∀ r, keep r → content r (h (att r))
 
 /-- `Q` about bearer `b` is warranted: the family is nonempty and every member satisfies it. -/
@@ -66,8 +66,8 @@ def ReceiverConsistent (L2 : α → Prop) (content : R → α → Prop) (att : R
 
 variable [DecidableEq R]
 
-theorem redesignate_sub_delete (Adm : (Bearer → α) → Prop) (content : R → α → Prop)
-    (att : R → Bearer) (r0 : R) (b : Bearer) (h : Bearer → α)
+theorem redesignate_sub_delete (Adm : (B → α) → Prop) (content : R → α → Prop)
+    (att : R → B) (r0 : R) (b : B) (h : B → α)
     (hh : Fam Adm content (Function.update att r0 b) everyReport h) :
     Fam Adm content att (allBut r0) h := by
   obtain ⟨hA, hc⟩ := hh
@@ -75,75 +75,52 @@ theorem redesignate_sub_delete (Adm : (Bearer → α) → Prop) (content : R →
   have := hc r trivial
   rwa [Function.update_of_ne hr] at this
 
-theorem delete_sub_redesignate_v1 {Adm : (Bearer → α) → Prop} {L1 L2 : α → Prop}
-    (hP : ProductLaw Adm L1 L2) {content : R → α → Prop} {att : R → Bearer} {r0 : R}
-    (hrecv : ReceiverConsistent L2 content att r0) (h : Bearer → α)
-    (hh : Fam Adm content att (allBut r0) h) :
-    ∃ h', Fam Adm content (Function.update att r0 .v2) everyReport h' ∧ h' .v1 = h .v1 := by
-  obtain ⟨y, hy2, hy0, hyr⟩ := hrecv
-  obtain ⟨hA, hc⟩ := hh
-  refine ⟨glue (h .v1) y, ⟨(hP _).2 ⟨((hP h).1 hA).1, hy2⟩, fun r _ => ?_⟩, rfl⟩
-  by_cases hr : r = r0
-  · subst hr
-    simpa [glue] using hy0
-  · rw [Function.update_of_ne hr]
-    cases hb : att r with
-    | v1 =>
-      have := hc r hr
-      rw [hb] at this
-      exact this
-    | v2 => exact hyr r hb
-
-theorem receiverConsistent_of_redesignate {Adm : (Bearer → α) → Prop} {L1 L2 : α → Prop}
-    (hP : ProductLaw Adm L1 L2) {content : R → α → Prop} {att : R → Bearer} {r0 : R}
-    (h : Bearer → α) (hh : Fam Adm content (Function.update att r0 .v2) everyReport h) :
-    ReceiverConsistent L2 content att r0 := by
-  obtain ⟨hA, hc⟩ := hh
-  refine ⟨h .v2, ((hP h).1 hA).2, ?_, fun r hr => ?_⟩
-  · simpa using hc r0 trivial
-  · have := hc r trivial
-    by_cases e : r = r0
-    · subst e
-      simpa using this
-    · rwa [Function.update_of_ne e, hr] at this
-
-theorem redesignate_warrant_iff {Adm : (Bearer → α) → Prop} {L1 L2 : α → Prop}
-    (hP : ProductLaw Adm L1 L2) (content : R → α → Prop) (att : R → Bearer) (r0 : R)
-    (Q : α → Prop) :
-    Warranted (Fam Adm content (Function.update att r0 .v2) everyReport) .v1 Q ↔
-      ReceiverConsistent L2 content att r0 ∧ Warranted (Fam Adm content att (allBut r0)) .v1 Q := by
+theorem image_redesignate {A : Type*} [DecidableEq B] (L : B → α → Prop) (content : R → α → Prop) (att : R → B)
+    (r₀ : R) (b : B) {q : (B → α) → A} (hq : ∀ h x, q (Function.update h b x) = q h) :
+    q '' {h | Fam (fun h => ∀ b, L b (h b)) content (Function.update att r₀ b) everyReport h} =
+      {a ∈ q '' {h | Fam (fun h => ∀ b, L b (h b)) content att (allBut r₀) h} |
+        ∃ y, L b y ∧ content r₀ y ∧ ∀ r, att r = b → content r y} := by
+  ext a
   constructor
-  · rintro ⟨⟨h, hh⟩, hall⟩
-    have hrecv := receiverConsistent_of_redesignate hP h hh
-    refine ⟨hrecv, ⟨h, redesignate_sub_delete _ _ _ _ _ _ hh⟩, fun h' hh' => ?_⟩
-    obtain ⟨h'', hh'', he⟩ := delete_sub_redesignate_v1 hP hrecv h' hh'
-    rw [← he]
-    exact hall h'' hh''
-  · rintro ⟨hrecv, ⟨h, hh⟩, hall⟩
-    obtain ⟨h'', hh'', _⟩ := delete_sub_redesignate_v1 hP hrecv h hh
-    exact ⟨⟨h'', hh''⟩, fun h' hh' => hall h' (redesignate_sub_delete _ _ _ _ _ _ hh')⟩
+  · rintro ⟨h, hh, rfl⟩
+    have hd := redesignate_sub_delete (fun h => ∀ b, L b (h b)) content att r₀ b h hh
+    have h0 : content r₀ (h b) := by simpa using hh.2 r₀ trivial
+    exact ⟨⟨h, hd, rfl⟩, h b, hh.1 b, h0, fun r hr =>
+      (eq_or_ne r r₀).elim (fun e => e ▸ h0) fun e => hr ▸ hd.2 r e⟩
+  · rintro ⟨⟨h, ⟨hL, hc⟩, rfl⟩, y, hy, h0, h1⟩
+    refine ⟨Function.update h b y, ⟨fun b' => ?_, fun r _ => ?_⟩, hq h y⟩
+    · by_cases e : b' = b
+      · subst e; simpa using hy
+      · simpa [e] using hL b'
+    · by_cases e : r = r₀
+      · subst e; simpa using h0
+      · by_cases e' : att r = b
+        · simpa [e, e'] using h1 r e'
+        · simpa [e, e'] using hc r e
 
 theorem redesignate_possible_iff {Adm : (Bearer → α) → Prop} {L1 L2 : α → Prop}
     (hP : ProductLaw Adm L1 L2) (content : R → α → Prop) (att : R → Bearer) (r0 : R)
     (Q : α → Prop) :
     Possible (Fam Adm content (Function.update att r0 .v2) everyReport) .v1 Q ↔
       ReceiverConsistent L2 content att r0 ∧ Possible (Fam Adm content att (allBut r0)) .v1 Q := by
-  constructor
-  · rintro ⟨h, hh, hq⟩
-    exact ⟨receiverConsistent_of_redesignate hP h hh, h, redesignate_sub_delete _ _ _ _ _ _ hh, hq⟩
-  · rintro ⟨hrecv, h, hh, hq⟩
-    obtain ⟨h'', hh'', he⟩ := delete_sub_redesignate_v1 hP hrecv h hh
-    exact ⟨h'', hh'', by rw [he]; exact hq⟩
+  have hA : Adm = fun h => ∀ b, (Bearer.rec L1 L2 b : α → Prop) (h b) := funext fun h =>
+    propext ((hP h).trans ⟨fun H b => by cases b; exacts [H.1, H.2], fun H => ⟨H .v1, H .v2⟩⟩)
+  have key := Set.ext_iff.1 (image_redesignate (Bearer.rec L1 L2) content att r0 .v2 (q := fun h => Q (h .v1))
+    fun h x => by simp) True
+  rw [hA]
+  simp only [Set.mem_image, Set.mem_ofPred_eq, eq_iff_iff, iff_true] at key
+  exact key.trans and_comm
 
-theorem redesignate_eq_delete_of_product {Adm : (Bearer → α) → Prop} {L1 L2 : α → Prop}
+theorem warranted_iff_possible (F : (Bearer → α) → Prop) (b : Bearer) (Q : α → Prop) :
+    Warranted F b Q ↔ Possible F b (fun _ => True) ∧ ¬ Possible F b (¬ Q ·) := by
+  simp [Warranted, Possible]
+
+theorem redesignate_warrant_iff {Adm : (Bearer → α) → Prop} {L1 L2 : α → Prop}
     (hP : ProductLaw Adm L1 L2) (content : R → α → Prop) (att : R → Bearer) (r0 : R)
-    (hrecv : ReceiverConsistent L2 content att r0) (Q : α → Prop) :
-    (Warranted (Fam Adm content (Function.update att r0 .v2) everyReport) .v1 Q ↔
-      Warranted (Fam Adm content att (allBut r0)) .v1 Q) ∧
-    (Possible (Fam Adm content (Function.update att r0 .v2) everyReport) .v1 Q ↔
-      Possible (Fam Adm content att (allBut r0)) .v1 Q) :=
-  ⟨(redesignate_warrant_iff hP content att r0 Q).trans (and_iff_right hrecv),
-   (redesignate_possible_iff hP content att r0 Q).trans (and_iff_right hrecv)⟩
+    (Q : α → Prop) :
+    Warranted (Fam Adm content (Function.update att r0 .v2) everyReport) .v1 Q ↔
+      ReceiverConsistent L2 content att r0 ∧ Warranted (Fam Adm content att (allBut r0)) .v1 Q := by
+  simp only [warranted_iff_possible, redesignate_possible_iff hP]; tauto
 
 end General
 
@@ -176,13 +153,6 @@ def Linked (h : Bearer → Traj) : Prop := ∀ t, h .v1 t = true → h .v2 t = t
 theorem linked_allClosed : Linked (glue (fun _ => false) (fun _ => false)) := by
   intro t h
   simp [glue] at h
-
-theorem linked_not_product : ¬ ∃ L1 L2 : Traj → Prop, ProductLaw Linked L1 L2 := by
-  rintro ⟨L1, L2, hP⟩
-  have h1 := (hP (glue (fun _ => true) (fun _ => true))).1 (fun _ _ => rfl)
-  have h2 := (hP (glue (fun _ => false) (fun _ => false))).1 linked_allClosed
-  have h3 := (hP (glue (fun _ => true) (fun _ => false))).2 ⟨h1.1, h2.2⟩
-  exact absurd (h3 0 rfl) (by simp [glue])
 
 theorem a2_before : Warranted (Fam Linked contentA attA everyReport) .v1 Ret := by
   refine ⟨⟨glue (fun _ => false) (fun _ => false), linked_allClosed,
@@ -220,70 +190,5 @@ theorem a2_delete_removes :
       · rfl
       · exact absurd rfl hr⟩
   simp [Ret, glue] at this
-
-/-! #### Independent bearers: removal for `v1`, addition for `v2` -/
-
-/-- Reports: `v1` closed at 0, closed at 2, and `v2` closed at 0. -/
-inductive RepB
-  | c0v1
-  | c2
-  | c0v2
-  deriving DecidableEq
-
-def contentB : RepB → Traj → Prop
-  | .c0v1, x => x 0 = false
-  | .c2, x => x 2 = false
-  | .c0v2, x => x 0 = false
-
-def attB : RepB → Bearer
-  | .c0v1 => .v1
-  | .c2 => .v1
-  | .c0v2 => .v2
-
-/-- No law linking the valves. -/
-def Free : (Bearer → Traj) → Prop := fun _ => True
-
-theorem free_product : ProductLaw Free (fun _ => True) (fun _ => True) := fun _ => by
-  simp [Free]
-
-theorem a3_before :
-    Warranted (Fam Free contentB attB everyReport) .v1 Ret ∧
-      ¬ Warranted (Fam Free contentB attB everyReport) .v2 Ret := by
-  refine ⟨⟨⟨glue (fun _ => false) (fun _ => false), trivial, fun r _ => by cases r <;> rfl⟩, ?_⟩,
-    fun ⟨_, hall⟩ => ?_⟩
-  · rintro h ⟨_, hc⟩
-    have c0 : h .v1 0 = «false» := hc .c0v1 trivial
-    have c2 : h .v1 2 = «false» := hc .c2 trivial
-    show h .v1 0 = h .v1 2
-    rw [c0, c2]
-  · have := hall (glue (fun _ => false) ![false, false, true])
-      ⟨trivial, fun r _ => by cases r <;> rfl⟩
-    simp [Ret, glue] at this
-
-theorem a3_after :
-    ¬ Warranted (Fam Free contentB (Function.update attB .c2 .v2) everyReport) .v1 Ret ∧
-      Possible (Fam Free contentB (Function.update attB .c2 .v2) everyReport) .v1 Ret ∧
-      Warranted (Fam Free contentB (Function.update attB .c2 .v2) everyReport) .v2 Ret := by
-  have mem0 : Fam Free contentB (Function.update attB .c2 .v2) everyReport
-      (glue (fun _ => false) (fun _ => false)) :=
-    ⟨trivial, fun r _ => by cases r <;> simp [glue, contentB, attB]⟩
-  refine ⟨fun ⟨_, hall⟩ => ?_, ⟨_, mem0, rfl⟩, ⟨_, mem0⟩, ?_⟩
-  · have := hall (glue ![false, false, true] (fun _ => false))
-      ⟨trivial, fun r _ => by cases r <;> simp [glue, contentB, attB]⟩
-    simp [Ret, glue] at this
-  · rintro h ⟨_, hc⟩
-    have c0 := hc .c0v2 trivial
-    have c2 := hc .c2 trivial
-    simp [contentB, attB] at c0 c2
-    show h .v2 0 = h .v2 2
-    rw [c0, c2]
-
-theorem a3_v1_is_deletion :
-    (Warranted (Fam Free contentB (Function.update attB .c2 .v2) everyReport) .v1 Ret ↔
-      Warranted (Fam Free contentB attB (allBut .c2)) .v1 Ret) ∧
-    (Possible (Fam Free contentB (Function.update attB .c2 .v2) everyReport) .v1 Ret ↔
-      Possible (Fam Free contentB attB (allBut .c2)) .v1 Ret) :=
-  redesignate_eq_delete_of_product free_product contentB attB .c2
-    ⟨fun _ => false, trivial, rfl, fun r _ => by cases r <;> rfl⟩ Ret
 
 end Cascade.Inquiry.Revision.Redesignation

@@ -11,7 +11,7 @@ A clause of a record is read on a history *together with an assignment of the re
 
 * **Shared names.**  A record is satisfied when one assignment serves every clause (`Sat`).  Satisfying the clauses
   separately is weaker (`sat_imp_sepSat`), and strictly so when clauses share a name
-  (`Examples.TwiceOccurring.shared_name_separates`).  `Consequences.sat_append_iff_agree` says when two lists of clauses
+  (`Examples.TwiceOccurring.shared_name_separates`).  `sat_append_iff_agree` says when two lists of clauses
   are satisfied together.
 * **Alignments between sources.**  Two records keep their own names; an alignment `ρ` says which names denote one
   occurrence (`SatAligned`).  Satisfaction is the same for an alignment and for the equality it generates
@@ -47,6 +47,25 @@ theorem sat_imp_sepSat {cs : List (Clause H N O)} {h : H} (hs : Sat cs h) : SepS
 /-- The clause depends on the assignment only through the names in `Ns`. -/
 def ReadsOnly (c : Clause H N O) (Ns : Set N) : Prop :=
   ∀ h w w', (∀ n ∈ Ns, w n = w' n) → (c h w ↔ c h w')
+
+theorem sat_append_iff_agree {cs ds : List (Clause H N O)}
+    {U V : Set N} (hc : ∀ c ∈ cs, ReadsOnly c U) (hd : ∀ d ∈ ds, ReadsOnly d V) (h : H) :
+    Sat (cs ++ ds) h ↔ ∃ u v : N → O,
+      (∀ c ∈ cs, c h u) ∧ (∀ d ∈ ds, d h v) ∧ ∀ n ∈ U, n ∈ V → u n = v n := by
+  classical
+  constructor
+  · rintro ⟨w, hw⟩
+    exact ⟨w, w, fun c c_mem => hw c (List.mem_append_left _ c_mem),
+      fun d d_mem => hw d (List.mem_append_right _ d_mem), fun _ _ _ => rfl⟩
+  · rintro ⟨u, v, hu, hv, huv⟩
+    refine ⟨fun n => if n ∈ U then u n else v n, fun c hmem => ?_⟩
+    rcases List.mem_append.1 hmem with hm | hm
+    · exact (hc c hm h _ _ fun n hn => by simp [hn]).2 (hu c hm)
+    · apply (hd c hm h _ v ?_).2 (hv c hm)
+      intro n hn
+      by_cases hnU : n ∈ U
+      · simpa [hnU] using huv n hnU hn
+      · simp [hnU]
 
 namespace Examples.TwiceOccurring
 

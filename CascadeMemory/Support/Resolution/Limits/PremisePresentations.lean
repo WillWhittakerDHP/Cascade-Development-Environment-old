@@ -1,11 +1,58 @@
-import CascadeMemory.Support.Resolution.Limits.FixedPresentation
 import CascadeMemory.Support.Resolution.Limits.ObstructionCatalogue
 
 set_option autoImplicit false
 
-/-! How the premises of an obstruction catalogue are presented: a fixed presentation under which
-hitting is exact without completeness, agreement premises for demands with overlapping answers, and
-a question whose determining sets no premises lifted from situations give. -/
+/-!
+# How the premises of an obstruction catalogue are presented
+
+The base of the demand `FixedPresentation.Ro` is not obstruction-complete (`FixedPresentation.some_range_not_complete`),
+and for one fixed premise a premise set resolves the demand exactly when it hits every obstruction
+(`resolving_presentation_iff_not_complete`).  For demands with overlapping answers, agreement premises exclude the
+obstructions exactly when every class of agreeing readings resolves the demand (`agreeExcludes_iff_classes_resolve`).
+For some question no premises lifted from situations have the determining sets as their excluding sets
+(`no_lifted_premises_determine`).
+-/
+
+namespace Cascade.Support.Resolution.Limits.FixedPresentation
+
+open _root_.Inquiry.Resolution Cascade.Support Inquiry.Issues.MentionSome Inquiry.RestrictionFutures
+
+/-- `none` accepts nothing; `some n` accepts the upper bounds of `n`. -/
+def Ro : Option ℕ → ℕ → Prop
+  | none, _ => False
+  | some n, k => n ≤ k
+
+theorem none_obstruction : IsObstruction (mentionSome Ro) {none} := by
+  refine ⟨fun ⟨a, ha⟩ => ha none rfl, fun T hT => ?_⟩
+  have hTe : T = ∅ := by
+    ext m
+    refine ⟨fun hm => ?_, fun h => h.elim⟩
+    have hmn : m = none := hT.subset hm
+    subst hmn
+    exact (Set.ssubset_iff_subset_ne.1 hT).2
+      (Set.Subset.antisymm hT.subset (Set.singleton_subset_iff.2 hm))
+  subst hTe
+  exact ⟨0, fun _ h => h.elim⟩
+
+theorem some_range_not_complete : ¬ ObsComplete (mentionSome Ro) Set.univ := by
+  intro hc
+  have hT : {m : Option ℕ | m ≠ none} ∉ mentionSome Ro := by
+    rintro ⟨a, ha⟩
+    have := ha (some (a + 1)) (by simp)
+    simp [Ro] at this
+  obtain ⟨O, hOT, hO⟩ := hc _ (Set.subset_univ _) hT
+  rcases O.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · exact hO.1 ⟨0, fun _ h => h.elim⟩
+  · obtain ⟨b, hb⟩ := hO.2 _ (Set.sdiff_singleton_ssubset.2 hx)
+    obtain ⟨n, rfl⟩ := Option.ne_none_iff_exists'.1 (hOT hx)
+    apply hO.1
+    refine ⟨max b n, fun m hm => ?_⟩
+    by_cases hmx : m = some n
+    · subst hmx; exact le_max_right _ _
+    · obtain ⟨k, rfl⟩ := Option.ne_none_iff_exists'.1 (hOT hm)
+      exact (show k ≤ b from hb (some k) ⟨hm, hmx⟩).trans (le_max_left _ _)
+
+end Cascade.Support.Resolution.Limits.FixedPresentation
 
 namespace Cascade.Support.Resolution.Limits.PremisePresentations
 

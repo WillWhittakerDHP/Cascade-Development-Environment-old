@@ -7,8 +7,7 @@ import Cascade.Pipeline
 A polar question reads finitely many ground variables, each with a finite domain.  Over an acyclic organization the
 finitely many assignments that vanish elsewhere and satisfy the ground constraints decode to an answer-exact list of
 worlds (`answerExact_solutions`), and reading their answer codes gives the semantic answer
-(`enumerate_eq_semanticAnswer`).  `enumerate` reduces in the kernel; `semanticAnswer_constrained` is an instance with
-a constraint, proved by `decide +kernel`.  Every input and question have an answer-exact list of at most three worlds
+(`enumerate_eq_semanticAnswer`).  Every input and question have an answer-exact list of at most three worlds
 (`exists_answerExact`).
 -/
 
@@ -180,13 +179,5 @@ theorem answerExact_solutions (hc : I.org.H.acyclicCheck = true) : AnswerExact I
   cover W hW := by
     obtain ⟨w, hw, ha⟩ := (possibleAns_iff_solutions hc _).1 ⟨W, hW, rfl⟩
     exact ⟨_, List.mem_map_of_mem hw, Ans.code_injective ((decode_solution hc hw).2.trans ha)⟩
-
-theorem semanticAnswer_constrained :
-    let I : Input := ⟨1, [[some 0]], ⟨1, ⟨fun _ => [], fun _ _ => 0, []⟩, fun _ => [0]⟩, [], [],
-      [.attrIs 0 (.d 0) true], []⟩
-    semanticAnswer I ⟨.denotes (.d 0), .attrIs 0 (.d 0) true⟩ = .determined .yes := by
-  intro I
-  rw [← enumerate_eq_semanticAnswer (by decide)]
-  decide +kernel
 
 end Cascade.Reference.Enumeration

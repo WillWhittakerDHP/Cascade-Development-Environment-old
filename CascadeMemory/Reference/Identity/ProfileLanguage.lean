@@ -6,9 +6,10 @@ import CascadeMemory.Reference.Identity.BearerAccounts
 
 `merge f W` redirects every referent through a map `f` that keeps existence, attribute values and structural facts of
 every bearer.  Formulas without `refIs` and `coref` keep their truth values, also when they call laws whose bodies are
-such formulas (`merge_iff`).  Admissibility is kept if moreover the redirected referents are among the candidates and
-the constraints lie in the fragment (`merge_admissible`); a referent sent outside its candidate list is not admitted
-(`merge_not_admissible`).  Such a redirection need not be a renaming of bearers (`merge_not_biso`).
+such formulas (`merge_iff`), and so does the answer to a question built from them (`merge_answer`).  Admissibility is
+kept if moreover the redirected referents are among the candidates and the constraints lie in the fragment
+(`merge_admissible`); a referent sent outside its candidate list is not admitted (`merge_not_admissible`).  Such a
+redirection need not be a renaming of bearers (`merge_not_biso`).
 -/
 
 set_option autoImplicit false
@@ -30,6 +31,11 @@ theorem merge_iff (hf : ProfilePreserving A W f) (n : ℕ) {L : List Law} (hL : 
     fsemA A n (merge f W) L env φ ↔ fsemA A n W L env φ :=
   fsemA_congr (profile_merge hf) (fun _ _ => rfl) (fun _ _ h => h.elim) (fun _ _ h => h.elim) L env φ (fun _ _ _ => hL)
     hφ
+
+theorem merge_answer {I : InputA} (hf : ProfilePreserving A W f) (hL : ∀ lw ∈ I.laws, Atomwise NoRefEq lw.body)
+    (q : Question) (hp : Atomwise NoRefEq q.presup) (hb : Atomwise NoRefEq q.body) :
+    answerOfA A I q (merge f W) = answerOfA A I q W := by
+  unfold answerOfA; rw [merge_iff hf _ hL _ hp, merge_iff hf _ hL _ hb]
 
 /-! ## Admissibility -/
 

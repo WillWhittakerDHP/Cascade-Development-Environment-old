@@ -5,7 +5,7 @@ import CascadeMemory.Support.Resolution.ObstructionCatalogue
 
 * Obstruction-completeness of `base` is necessary, not only sufficient, for "resolving is hitting every obstruction" to
   hold for every choice of premises, already for one premise (`obsComplete_of_forall_iff`).  For a fixed choice it is
-  not necessary (`Limits/FixedPresentation.lean`).
+  not necessary (`PremisePresentations.resolving_presentation_iff_not_complete`).
 * Which collections of premise sets share a warranted response depends only on which families resolve the demand
   (`common_warrant_iff`, `common_warrant_congr`).
 * A minimal resolving premise set is a support for every response it warrants (`support_warrant_support`).  Not

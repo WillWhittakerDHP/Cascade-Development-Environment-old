@@ -1,7 +1,7 @@
 import Mathlib
 import CascadeMemory.Assembly.Ports.SeriesParallel
 
-open Cascade.Assembly.Ports.SeriesParallel (Law passive passive_parallel_hold)
+open Cascade.Assembly.Ports.SeriesParallel (passive)
 
 /-!
 # Pressure reports on a series path and their allocation projection
@@ -9,15 +9,14 @@ open Cascade.Assembly.Ports.SeriesParallel (Law passive passive_parallel_hold)
 A latent point of a path of three segments (line, filter, valve) is an inlet pressure and three drops.  Reports read
 node pressures, and `alloc` keeps the drops.
 
-* On one occasion three readings leave a segment of allocations (`alloc_occasion`), the two end readings a simplex
-  (`alloc_occasionEnds`).
+* The two end readings leave a simplex of allocations (`alloc_occasionEnds`).
 * A linear question is constant on a simplex of positive total iff its coefficients are equal (`linear_constant_iff`).
 * Acceptance acts on latent families by intersection (`applySteps_eq_inter`), but is no function of the allocation
   projection (`no_alloc_level_accept`), and withdrawal of a labelled report is no function of the latent family
   (`no_family_level_withdraw`).
 * A negated report need not leave a product of block simplices (`alloc_negOccasion_not_blockSet`).
-* Two passive laws can agree against every passive partner that admits `(0, 0)` and differ against an active one
-  (`L1_L2_passive_partners`, `L2_Sneg_iff`).
+* The passive laws `i = v` and `i = 2 v` differ against the active partner `i = -v` (`L1_Sneg_always`, `L2_Sneg_iff`),
+  although no passive partner that admits `(0, 0)` tells them apart (`passive_partners_agree_iff`).
 * Two pairs of sets of contributions can have the same sums (`minkowski_sums_equal`) and different first contributions
   at a given total (`firsts_differ`).
 -/
@@ -71,39 +70,11 @@ lemma fin3_ext {d e : Fin 3 → ℝ} (h0 : d 0 = e 0) (h1 : d 1 = e 1) (h2 : d 2
     d = e := by
   funext i; fin_cases i <;> assumption
 
-/-! ## A worked occasion -/
+/-! ## The two end readings -/
 
-/-- The occasion family: node0 = 60, node2 = 20, node3 = 8 accepted from `base`. -/
-def occasion : Set Latent :=
-  accept (accept (accept base ⟨0, 60⟩) ⟨2, 20⟩) ⟨3, 8⟩
-
-/-- The occasion with only the end readings node0 = 60, node3 = 8. -/
+/-- The end readings node0 = 60 and node3 = 8 accepted from `base`. -/
 def occasionEnds : Set Latent :=
   accept (accept base ⟨0, 60⟩) ⟨3, 8⟩
-
-lemma mem_occasion (x : Latent) :
-    x ∈ occasion ↔ (∀ i, 0 ≤ x.2 i) ∧ x.1 = 60 ∧ x.1 - x.2 0 - x.2 1 = 20 ∧
-      x.1 - x.2 0 - x.2 1 - x.2 2 = 8 := by
-  simp [occasion, accept, base, and_assoc]
-
-theorem alloc_occasion :
-    alloc occasion = {d | ∃ x : ℝ, 0 ≤ x ∧ x ≤ 40 ∧ d = ![40 - x, x, 12]} := by
-  ext d
-  constructor
-  · rintro ⟨⟨p, d'⟩, hx, rfl⟩
-    rw [mem_occasion] at hx
-    obtain ⟨hn, hp, h2, h3⟩ := hx
-    simp only at hn hp h2 h3
-    rw [forall_fin3] at hn
-    obtain ⟨n0, n1, n2⟩ := hn
-    refine ⟨d' 1, n1, by linarith, fin3_ext ?_ ?_ ?_⟩ <;> simp <;> linarith
-  · rintro ⟨x, hx0, hx1, rfl⟩
-    refine ⟨(60, ![40 - x, x, 12]), ?_, rfl⟩
-    rw [mem_occasion]
-    refine ⟨?_, rfl, ?_, ?_⟩
-    · rw [forall_fin3]; simp; refine ⟨by linarith, hx0⟩
-    · simp; ring
-    · simp; ring
 
 theorem alloc_occasionEnds : alloc occasionEnds = blockSimplex (Fin 3) 52 := by
   ext d
@@ -120,31 +91,6 @@ theorem alloc_occasionEnds : alloc occasionEnds = blockSimplex (Fin 3) 52 := by
     simp only [occasionEnds, accept, base, Set.mem_setOf_eq, pressure_zero,
       pressure_three]
     exact ⟨⟨hn, trivial⟩, by linarith⟩
-
-theorem occasion_line_possible (t : ℝ) :
-    (∃ d ∈ alloc occasion, d 0 = t) ↔ 0 ≤ t ∧ t ≤ 40 := by
-  rw [alloc_occasion]
-  constructor
-  · rintro ⟨d, ⟨x, h0, h1, rfl⟩, rfl⟩
-    simp; constructor <;> linarith
-  · rintro ⟨h0, h1⟩
-    exact ⟨_, ⟨40 - t, by linarith, by linarith, rfl⟩, by simp⟩
-
-theorem occasion_filter_possible (t : ℝ) :
-    (∃ d ∈ alloc occasion, d 1 = t) ↔ 0 ≤ t ∧ t ≤ 40 := by
-  rw [alloc_occasion]
-  constructor
-  · rintro ⟨d, ⟨x, h0, h1, rfl⟩, rfl⟩
-    simp; constructor <;> linarith
-  · rintro ⟨h0, h1⟩
-    exact ⟨_, ⟨t, h0, h1, rfl⟩, by simp⟩
-
-theorem occasion_joint_impossible :
-    ¬ ∃ x ∈ occasion, x.2 0 = 30 ∧ x.2 1 = 30 := by
-  rintro ⟨x, hx, h0, h1⟩
-  rw [mem_occasion] at hx
-  obtain ⟨-, hp, h2, -⟩ := hx
-  linarith
 
 /-! ## Questions that descend -/
 
@@ -170,26 +116,6 @@ theorem linear_constant_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
     · simp
     · have hc : ∀ i, c i = c i0 := fun i => h i i0
       simp only [hc, ← Finset.mul_sum, hd.2, he.2]
-
-theorem occasion_valve_descends :
-    ∀ d ∈ alloc occasion, d 2 = 12 := by
-  rw [alloc_occasion]
-  rintro d ⟨x, -, -, rfl⟩
-  simp
-
-theorem occasion_lineFilter_descends :
-    ∀ d ∈ alloc occasion, d 0 + d 1 = 40 := by
-  rw [alloc_occasion]
-  rintro d ⟨x, -, -, rfl⟩
-  simp
-
-theorem occasion_line_not_descends :
-    ¬ ∀ d ∈ alloc occasion, ∀ e ∈ alloc occasion, d 0 = e 0 := by
-  intro h
-  rw [alloc_occasion] at h
-  have := h ![40 - 0, 0, 12] ⟨0, le_rfl, by norm_num, rfl⟩
-    ![40 - 40, 40, 12] ⟨40, by norm_num, le_rfl, rfl⟩
-  norm_num at this
 
 /-! ## Acceptance: computed on latent families, not on their projections -/
 
@@ -261,12 +187,6 @@ theorem applySteps_eq_inter (F : Set Latent) (ss : List (Ports.Report ⊕ Ports.
       ext x; simp [step, accept, and_assoc]
     | inr r =>
       ext x; simp [step, acceptNot, and_assoc]
-
-theorem alloc_after_steps_factors :
-    ∃ Ψ : Set Latent → List (Ports.Report ⊕ Ports.Report) → Set (Fin 3 → ℝ),
-      ∀ F ss, alloc (applySteps F ss) = Ψ F ss :=
-  ⟨fun F ss => alloc (F ∩ applySteps Set.univ ss),
-    fun F ss => by rw [applySteps_eq_inter]⟩
 
 /-! ## Negation and block totals -/
 
@@ -450,15 +370,6 @@ theorem L2_passive : passive L2 := by
 theorem L1_zero : L1 0 0 := rfl
 theorem L2_zero : L2 0 0 := by simp [L2]
 
-theorem L1_L2_passive_partners (S : SeriesParallel.Law) (hS : passive S) (oS : S 0 0) (v : ℝ) :
-    (∃ i, L1 v i ∧ S v (-i)) ↔ (∃ i, L2 v i ∧ S v (-i)) := by
-  rw [passive_parallel_hold L1 S L1_passive hS L1_zero oS,
-    passive_parallel_hold L2 S L2_passive hS L2_zero oS]
-  simp only [L1, L2]
-  constructor
-  · rintro ⟨h, hs⟩; exact ⟨by linarith, hs⟩
-  · rintro ⟨h, hs⟩; exact ⟨by linarith, hs⟩
-
 /-- The active partner `i = -v`. -/
 def Sneg : SeriesParallel.Law := fun v i => i = -v
 
@@ -477,12 +388,6 @@ theorem L2_Sneg_iff (v : ℝ) : (∃ i, L2 v i ∧ Sneg v (-i)) ↔ v = 0 := by
     linarith
   · rintro rfl
     exact ⟨0, by simp [L2], by simp [Sneg]⟩
-
-theorem L1_L2_section_current : {v | L1 v 0} = {v | L2 v 0} := by
-  ext v; simp only [L1, L2, Set.mem_setOf_eq]; constructor <;> intro h <;> linarith
-
-theorem L1_L2_section_voltage : {i | L1 0 i} = {i | L2 0 i} := by
-  ext i; simp [L1, L2]
 
 /-! ## Series at known flow -/
 
@@ -530,22 +435,5 @@ theorem firsts_differ :
     · rintro ⟨ha, b, hb, hs⟩
       rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> norm_num at hs <;> norm_num
     · rintro rfl; exact ⟨Or.inl rfl, 1, Or.inr rfl, by norm_num⟩
-
-/-! ## Possibility polarity -/
-
-theorem nonzero_of_not_zero (Tot : Set ℝ) (hne : Tot.Nonempty) (h0 : (0 : ℝ) ∉ Tot) :
-    ∃ t ∈ Tot, t ≠ 0 := by
-  obtain ⟨t, ht⟩ := hne
-  exact ⟨t, ht, fun h => h0 (h ▸ ht)⟩
-
-theorem polarity_counterexample :
-    ¬ ((0 : ℝ) ∉ ({0, 1} : Set ℝ)) ∧ ∃ t ∈ ({0, 1} : Set ℝ), t ≠ 0 :=
-  ⟨fun h => h (Or.inl rfl), ⟨1, Or.inr rfl, one_ne_zero⟩⟩
-
-theorem not_zero_of_nonzero_subsingleton (Tot : Set ℝ) (hs : Tot.Subsingleton)
-    (h : ∃ t ∈ Tot, t ≠ 0) : (0 : ℝ) ∉ Tot := by
-  obtain ⟨t, ht, hne⟩ := h
-  intro h0
-  exact hne (hs ht h0)
 
 end Cascade.Assembly.Ports

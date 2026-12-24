@@ -18,10 +18,10 @@ Main results:
 * One target: `descent_iff_nested`, and `descent_all_restrictions_iff`: `q` descends stably iff, whenever `R x y`
   and `R x' y'` with `I x = I x'` and `q x ≠ q x'`, also `R x y'` or `R x' y`.
 * All targets: `descent_all_targets_iff_fiberFerrers`.
-* Ferrers relations do not split: `Ferrers.common_reading`, `Ferrers.comp`, `Ferrers.restrict`.
+* A restriction of a Ferrers relation is Ferrers (`Ferrers.restrict`).
 * Components: `fiberFerrers_iff_retains_and_compFerrers`, `compFerrers_iff_noSplit`,
   `not_compFerrers_box_splits`, `descent_all_targets_iff_retains_and_compFerrers`.
-* Examples `E1`, `E2`, `E3`.
+* Examples `E1` (`E1_not_stableDescent`) and `E2` (`E2_stableDescent`).
 * The answer field: `fieldStable_iff`, `verdictStable_iff`, `absorbing_iff_equal_readings`,
   `FieldStable.descentStable`, `fieldStable_all_targets_iff`; it asks more than stable descent (`E2_separates`).
 * For a case family, two cases are joined by links exactly when their inside values lie in one component
@@ -180,7 +180,7 @@ theorem iface_const_on_comp {R : X → Y → Prop} {I : X → V} {J : Y → V}
       (fun x y hxy => by simp [hc x y hxy]) h
   simpa using (key (I x')).mpr rfl
 
-/-! ## Ferrers relations do not split -/
+/-! ## Restrictions of Ferrers relations -/
 
 theorem Ferrers.restrict {R : X → Y → Prop} (hF : Ferrers R) (U : Set X) (W : Set Y) :
     Ferrers (Restrict R U W) := by
@@ -188,23 +188,6 @@ theorem Ferrers.restrict {R : X → Y → Prop} (hF : Ferrers R) (U : Set X) (W 
   rcases hF x x' y y' hxy hx'y' with h | h
   · exact Or.inl ⟨h, hx, hy'⟩
   · exact Or.inr ⟨h, hx', hy⟩
-
-theorem Ferrers.common_reading {R : X → Y → Prop} (hF : Ferrers R) {x x' : X} {y y' : Y}
-    (hxy : R x y) (hx'y' : R x' y') : ∃ y'', R x y'' ∧ R x' y'' := by
-  rcases hF x x' y y' hxy hx'y' with h | h
-  · exact ⟨y', h, hx'y'⟩
-  · exact ⟨y, hxy, h⟩
-
-theorem Ferrers.common_value {R : X → Y → Prop} (hF : Ferrers R) {x x' : X} {y y' : Y}
-    (hxy : R x y) (hx'y' : R x' y') : ∃ x'', R x'' y ∧ R x'' y' := by
-  rcases hF x x' y y' hxy hx'y' with h | h
-  · exact ⟨x, hxy, h⟩
-  · exact ⟨x', h, hx'y'⟩
-
-theorem Ferrers.comp {R : X → Y → Prop} (hF : Ferrers R) {x x' : X} {y y' : Y}
-    (hxy : R x y) (hx'y' : R x' y') : StableDescent.Comp R (Sum.inl x) (Sum.inl x') := by
-  obtain ⟨z, h1, h2⟩ := hF.common_reading hxy hx'y'
-  exact comp_of_common_reading h1 h2
 
 /-! ## Retaining components, and Ferrers components -/
 
@@ -300,36 +283,6 @@ theorem E2_stableDescent (B : Type*) (q : Fin 2 → B) : DescentStable E2 (fun _
   rw [descent_all_restrictions_iff]
   intro x x' y y' h h' _ _
   exact E2_ferrers x x' y y' h h'
-
-/-- The pairs `A0, A1, B1, B2, C3` with `A, B, C = 0, 1, 2`. -/
-def E3 : Fin 3 → Fin 4 → Prop := fun x y =>
-  (x = 0 ∧ y = 0) ∨ (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 1) ∨ (x = 1 ∧ y = 2) ∨ (x = 2 ∧ y = 3)
-
-instance : ∀ x y, Decidable (E3 x y) := fun _ _ => by unfold E3; infer_instance
-
-theorem E3_not_ferrers : ¬ FiberFerrers E3 (fun _ => ()) := by
-  intro h
-  have := h 0 1 0 2 (by decide) (by decide) rfl
-  revert this; decide
-
-theorem E3_comp_AB : StableDescent.Comp E3 (Sum.inl 0) (Sum.inl 1) :=
-  comp_of_common_reading (y := 1) (by decide) (by decide)
-
-theorem E3_restriction_splits :
-    Restrict E3 Set.univ {y | y ≠ 1} 0 0 ∧ Restrict E3 Set.univ {y | y ≠ 1} 1 2 ∧
-      ¬ StableDescent.Comp (Restrict E3 Set.univ {y | y ≠ 1}) (Sum.inl 0) (Sum.inl 1) := by
-  refine ⟨⟨by decide, trivial, by decide⟩, ⟨by decide, trivial, by decide⟩, fun hc => ?_⟩
-  let P : Fin 3 ⊕ Fin 4 → Prop := Sum.elim (fun a => a = 0) (fun b => b = 0)
-  have hP : ∀ a b, Restrict E3 Set.univ {y | y ≠ 1} a b → (P (Sum.inl a) ↔ P (Sum.inr b)) := by
-    rintro a b ⟨hab, -, hb⟩
-    simp only [Set.mem_ofPred_eq] at hb
-    simp only [P, Sum.elim_inl, Sum.elim_inr]
-    revert hab hb; revert a b; decide
-  have := (comp_invariant P hP hc).mp (by simp [P])
-  simp [P] at this
-
-theorem E3_not_all_targets : ¬ ∀ q : Fin 3 → Bool, DescentStable E3 (fun _ => ()) q := by
-  rw [descent_all_targets_iff_fiberFerrers]; exact E3_not_ferrers
 
 /-! ## The answer field at a reading, stable under evidence -/
 
@@ -462,27 +415,11 @@ theorem fieldStable_all_targets_iff [Nontrivial B] {R : X → Y → Prop} {I : X
   · intro h q x x' y y' hxy hx'y' hI _
     exact h x x' y y' hxy hx'y' hI
 
-theorem E2_field_gap :
-    (0 : Fin 2) ∈ IfaceField (Restrict E2 Set.univ Set.univ) (fun _ => ()) id () ∧
-      (0 : Fin 2) ∉ FieldAt (Restrict E2 Set.univ Set.univ) id 1 := by
-  refine ⟨⟨0, 0, ⟨by unfold E2; decide, trivial, trivial⟩, rfl, rfl⟩, ?_⟩
-  rintro ⟨z, ⟨hz, -, -⟩, hz0⟩
-  simp only [id] at hz0
-  subst hz0
-  exact absurd hz (by unfold E2; decide)
-
-theorem E2_not_fieldStable :
-    ¬ FieldStable E2 (fun _ => ()) (fun _ => ()) (id : Fin 2 → Fin 2) := by
-  intro h
-  have he := h Set.univ Set.univ 1 ⟨1, by unfold E2; decide, trivial, trivial⟩
-  have := E2_field_gap
-  rw [← he] at this
-  exact this.2 this.1
-
 theorem E2_separates :
     DescentStable E2 (fun _ => ()) (id : Fin 2 → Fin 2) ∧
       ¬ FieldStable E2 (fun _ => ()) (fun _ => ()) (id : Fin 2 → Fin 2) :=
-  ⟨E2_stableDescent _ _, E2_not_fieldStable⟩
+  ⟨E2_stableDescent _ _, fun h => absurd ((fieldStable_iff (fun _ _ _ => rfl) _).1 h 1 0 1 0
+    (Nat.le_refl 1) (Nat.le_refl 0) rfl (by decide)) (by unfold E2; decide)⟩
 
 /-! ## Case families and the zigzag condition
 

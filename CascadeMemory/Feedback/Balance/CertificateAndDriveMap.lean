@@ -1,5 +1,6 @@
 import Mathlib
 import CascadeMemory.Feedback.Balance.CertificateReach
+import CascadeMemory.Feedback.ResponseWarrants.ScalarInstance
 
 /-!
 # Between the slope certificate and the drive map
@@ -62,6 +63,7 @@ theorem Scalar.Examples.ZeroMargin.slopeAgg_iff {m : ℝ} : SlopeAgg p m ↔ 0 <
   · exact (mul_le_mul_of_nonneg_right H.2 (sub_nonneg.2 hst)).trans (p_slope.slope s t hst)
 
 open Scalar.Fibre
+open ResponseWarrants.ScalarInstance (balance_all_iff_U)
 
 theorem U_surjective (p : ℝ ≃ ℝ) {h : ℝ} (hh : h ≠ 0) : Surjective fun t => U p t h := fun V =>
   ⟨fun e => p ((V e - e) / h), funext fun e => by simp [U, k, mul_div_cancel₀ _ hh]⟩
@@ -76,7 +78,7 @@ theorem exists_bijective_U_not_continuousAt :
     constructor <;> intro e
     · linarith [this.1 (by linarith)]
     · linarith [this.2 (by linarith)]
-  refine ⟨fun e => σ e - e, fun u => u - σ u, (existsUnique_iff_bijective _ _ _).1 fun u => ?_, hB, fun H => ?_⟩
+  refine ⟨fun e => σ e - e, fun u => u - σ u, (balance_all_iff_U _ _ _).2.2.1 fun u => ?_, hB, fun H => ?_⟩
   · exact ⟨_, (hB u _).2 rfl, fun s hs => (hB u s).1 hs⟩
   · obtain ⟨δ, hδ, h⟩ := Metric.continuousAt_iff.1 H 1 one_pos
     obtain ⟨x, h0, hx⟩ := exists_between (lt_min hδ one_pos)
@@ -97,7 +99,7 @@ theorem exists_continuous_balance {p : ℝ ≃ ℝ} {t : ℝ → ℝ} {h : ℝ} 
   have hUc : Continuous (U p t h) := continuous_id.add (continuous_const.mul hk)
   refine ⟨fun u => k p t ((Equiv.ofBijective _ hU).symm u), hk.comp (inv (Equiv.ofBijective _ hU) hUc),
     fun u s => ?_⟩
-  obtain ⟨s₀, -, h₀⟩ := (existsUnique_iff_bijective p t h).2 hU u
+  obtain ⟨s₀, -, h₀⟩ := (balance_all_iff_U p t h).2.2.2 hU u
   let e := (Equiv.ofBijective _ hU).symm u
   have he : U p t h e = u := (Equiv.ofBijective _ hU).apply_symm_apply u
   have hb : Balance p t h u (k p t e) := (fibreEquiv p t h u ⟨e, he⟩).2

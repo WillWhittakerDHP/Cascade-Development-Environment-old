@@ -10,7 +10,7 @@ and coverage lifts sit on the covariant adjunction `Organization.Incidence.img_g
 For `L M : O → X → Prop`, between occurrences and portions, three facts are distinct.  Some occurrence does both iff the
 composite `L° ; M` through occurrences is nonempty.  Some portion receives both iff the composite `L ; M°` through
 portions is nonempty.  One fitting does both iff the meet of `L` and `M` is nonempty, and this gives both composites
-(`sameOcc_iff_comp`, `sameWit_iff_comp`, `sameFit_imp`).
+(`sameOcc_iff_comp`, `sameWit_iff_comp`, `sameFit_imp`), and not conversely (`sameOcc_sameWit_not_sameFit`).
 -/
 
 namespace Cascade.Organization.Lift.SameSite
@@ -47,5 +47,10 @@ theorem sameFit_iff_diag : SameFit L M ↔ ∃ x, comp (conv L) M x x := by
   · rintro ⟨x, o, hl, hm⟩; exact ⟨o, x, hl, hm⟩
 
 end SameSite
+
+theorem sameOcc_sameWit_not_sameFit :
+    SameOcc (O := Bool) Eq Ne ∧ SameWit (X := Bool) Eq Ne ∧ ¬ SameFit (O := Bool) Eq Ne := by
+  unfold SameOcc SameWit SameFit
+  decide
 
 end Cascade.Organization.Lift.SameSite

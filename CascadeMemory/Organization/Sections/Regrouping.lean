@@ -8,8 +8,9 @@ import CascadeMemory.Form.Splits.Closure.Basic
 Regrouping the participants keeps their varying membership: an organization with conditions is a choice, in each
 group, of an organization of that group with conditions (`regroupMembers`).  An admission remains a condition on each
 group separately exactly when it splits along the grouping (`isBox_regroup_iff_splits`), that is, by
-`Form.Splits.splits_iff_conj`, when it is a conjunction of conditions each reading one group.  A wire that equates
-coordinates in two groups, with at least two values, is not of this kind (`wire_not_isBox`).
+`Form.Splits.splits_iff_conj`, when it is a conjunction of conditions each reading one group.  With nonempty value
+types, a relation between coordinates in two groups splits iff it is a product (`splits_rel_iff`); a wire that equates
+them, with at least two values, is not one (`wire_not_isBox`).
 -/
 
 set_option autoImplicit false
@@ -49,20 +50,28 @@ theorem isBox_regroup_iff_splits (C : Set (∀ b, V b)) : IsBox (regroup V g '' 
       refine ⟨_, h x hx, funext fun k => ?_⟩
       rw [← he k]; funext ⟨b, hb⟩; subst hb; rfl
 
+theorem splits_rel_iff {V : B → Type} [∀ b, Nonempty (V b)] {g : B → G} {b b' : B} (h : g b ≠ g b')
+    (R : V b → V b' → Prop) :
+    Splits g {x : ∀ b, V b | R (x b) (x b')} ↔ ∀ u v u' v', R u v → R u' v' → R u v' := by
+  classical
+  have hb : b ≠ b' := fun e => h (e ▸ rfl)
+  constructor
+  · intro H u v u' v' h1 h2
+    let z : ∀ b, V b := fun b => Classical.arbitrary _
+    let p (u : V b) (v : V b') : ∀ b, V b := Function.update (Function.update z b u) b' v
+    have pb (u v) : p u v b = u := by simp [p, hb]
+    have pb' (u v) : p u v b' = v := by simp [p]
+    have := H (fun k => if k = g b then p u v else p u' v') fun k => by
+      by_cases hk : k = g b
+      · simpa [hk, pb, pb'] using h1
+      · simpa [hk, pb, pb'] using h2
+    simpa [glue, h.symm, pb, pb'] using this
+  · exact fun H y hy => H _ _ _ _ (hy (g b)) (hy (g b'))
+
 theorem wire_not_isBox {X : Type} [Nontrivial X] {b b' : B} (h : g b ≠ g b') :
     ¬ IsBox (regroup (fun _ => X) g '' {x | x b = x b'}) := by
-  rintro ⟨A, hA⟩
+  rw [isBox_regroup_iff_splits, splits_rel_iff (V := fun _ => X) h (· = ·)]
   obtain ⟨u, v, huv⟩ := exists_pair_ne X
-  have hc (u : X) (k : G) : (fun _ => u) ∈ A k := by
-    have : regroup (fun _ => X) g (fun _ => u) ∈ Set.pi Set.univ A := hA ▸ ⟨_, rfl, rfl⟩
-    exact this k trivial
-  classical
-  have : (fun k _ => if k = g b then u else v) ∈ Set.pi Set.univ A := fun k _ => by
-    by_cases hk : k = g b <;> simp [hk, hc]
-  rw [← hA] at this
-  obtain ⟨x, hx, he⟩ := this
-  have h1 : x b = u := (congrFun (congrFun he (g b)) ⟨b, rfl⟩).trans (if_pos rfl)
-  have h2 : x b' = v := (congrFun (congrFun he (g b')) ⟨b', rfl⟩).trans (if_neg h.symm)
-  exact huv (h1.symm.trans (Eq.trans hx h2))
+  exact fun H => huv (H u u v v rfl rfl)
 
 end Cascade.Organization.Sections

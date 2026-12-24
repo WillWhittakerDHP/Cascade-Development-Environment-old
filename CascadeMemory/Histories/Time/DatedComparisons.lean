@@ -1,5 +1,4 @@
 import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Monotone.Basic
 import Mathlib.Tactic
 
@@ -12,8 +11,7 @@ and has any given rate there (`exists_polynomial_rate`).  Where every value has 
 not fall settle that the course between them never falls exactly when no date lies between
 (`two_dates_settle_trend_iff`).  If `A` and `B` hold the grades possible at the earlier and at the later date, a law
 that the later grade is not below the earlier one settles a strict rise exactly when `A` and `B` share no grade
-(`strict_rise_of_law_iff`).  With earlier grades 1 and 3, the law excludes one pair and leaves an equal one if the
-later grades are 2, 3 and 4, and settles the rise if they are 2 and 4 (`grade_menus`).
+(`strict_rise_of_law_iff`).
 -/
 
 set_option autoImplicit false
@@ -73,11 +71,5 @@ theorem strict_rise_of_law_iff {V : Type*} [PartialOrder V] {A B : Set V} :
   rw [disjoint_left]
   exact ⟨fun H v hA hB => lt_irrefl v (H (v, v) ⟨hA, hB⟩ le_rfl),
     fun H p hp hle => hle.lt_of_ne fun e => H hp.1 (e ▸ hp.2)⟩
-
-theorem grade_menus :
-    let A : Finset ℕ := {1, 3}
-    (A ×ˢ {2, 3, 4}).filter (fun p => ¬ p.1 ≤ p.2) = {(3, 2)} ∧
-      (A ×ˢ {2, 3, 4}).filter (fun p => p.1 = p.2) = {(3, 3)} ∧
-      (A ×ˢ {2, 4}).filter (fun p => ¬ p.1 < p.2) = {(3, 2)} := by decide
 
 end Cascade.Histories.Time

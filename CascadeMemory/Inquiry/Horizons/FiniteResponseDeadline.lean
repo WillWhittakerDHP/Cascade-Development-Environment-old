@@ -26,8 +26,8 @@ theorem preCtl_eq_P (W : Set S) : preCtl T W = P (rviabChoice { T with adm := Se
   Set.ext fun _ => (and_iff_right trivial).symm
 
 theorem mu_eq (G : Set S) : mu T G = OrderHom.lfp (toward (rviabChoice { T with adm := Set.univ }) G) := by
-  unfold mu OrderHom.lfp toward
-  simp only [preCtl_eq_P]; rfl
+  unfold mu muStep toward
+  simp only [preCtl_eq_P]
 
 theorem stage_eq (G : Set S) (n : ℕ) :
     stage T G n = within (rviabChoice { T with adm := Set.univ }) G (n + 1) := by
@@ -38,6 +38,9 @@ theorem stage_eq (G : Set S) (n : ℕ) :
     rintro s ⟨-, x, ⟨t, ht⟩, h⟩
     exact (h ht).elim
   | succ n ih => rw [within_succ, ← ih, ← preCtl_eq_P]; rfl
+
+theorem stage_mono (G : Set S) : Monotone (stage T G) := fun m n h => by
+  simpa only [stage_eq] using within_mono _ G (Nat.succ_le_succ h)
 
 theorem mu_eq_iUnion_stage_iff (G : Set S) :
     mu T G = ⋃ n, stage T G n ↔ preCtl T (⋃ n, stage T G n) ⊆ ⋃ n, stage T G n := by

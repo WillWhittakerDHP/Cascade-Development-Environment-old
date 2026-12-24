@@ -10,7 +10,7 @@ the local sets are compatible; with infinite local sets no countable family of w
 finite local sets is exactly realized iff on each finite set of constituents the traces of the windows can be ordered
 with running intersection, iff the graph of constituents that share a window has no induced cycle of length at least 4
 and any finitely many, at least two, constituents that share windows in pairs lie in one window. Boolean values are
-enough for this. Directed covering windows meet the condition (`FiniteLocalSets.extend_of_finite`).
+enough for this. Directed covering windows meet the condition (`ExactRealization.exact_of_finite`).
 -/
 
 set_option autoImplicit false

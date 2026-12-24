@@ -1,11 +1,11 @@
 import CascadeMemory.FutureTests.Calculus.Basic
-import CascadeMemory.Inquiry.Exclusion.Reopening
 import CascadeMemory.LawTransport.Descent.Basic
 
 /-!
 # What can be diagnosed about an exclusion
 
-Setting of `Exclusion.Reopening`: an inquiry admits `H ⊆ G`, with record `T` and target `q`.
+Histories `Ω`, record `T : Ω → τ`, target `q : Ω → α`.  An inquiry admits `H ⊆ G`.  `DeterminedAt T q F t` says that
+all histories of `F` with record `t` agree on `q`.
 
 * Tests cannot tell `H` from `G` iff `G` lies in the hull of `H` for those tests (`same_iff_subset_hull`); for all
   tests built from `T` this says that `H` and `G` have the same records (`same_preimages_iff`).
@@ -18,8 +18,8 @@ Setting of `Exclusion.Reopening`: an inquiry admits `H ⊆ G`, with record `T` a
   the whole set lies within a bound.  No exposed set confirms the exclusion, unless the bound is everything, and one
   refutes it iff some exposed difference lies outside the bound (`controls_one_sided`).
 * Dependence of a determined answer on the exclusion is seen from `H ∪ K` iff `K` keeps one history with the
-  same record and another value (`not_determinedAt_union_iff`, `retained_verdicts_iff`).  Failure of the exclusion is
-  shown, without any of `G \ H`, by a record outside `T '' H`, and by no record when the images agree (`never_refuted`).
+  same record and another value (`not_determinedAt_union_iff`, `retained_verdicts_iff`).  If at an admitted record `q`
+  is determined on `H` and not on `G`, some excluded history has that record and another value (`reopening_overturns`).
 * The verdicts depend only on the pairs of record and value that occur (`determinedAt_congr`).
 * An encoding can itself exclude histories: with two facts in one field each record determines the second, and with the
   facts separate none does, though the records are the same (`coupled_field`).  A law and its version with a
@@ -35,6 +35,16 @@ open FutureTests.Calculus (Same hull hull_greatest)
 open LawTransport (must)
 
 variable {Ω τ α : Type*} (T : Ω → τ) (q : Ω → α) {H G K : Set Ω}
+
+/-- All histories of `F` with record `t` agree on `q`. -/
+def DeterminedAt (F : Set Ω) (t : τ) : Prop :=
+  ∀ ω ∈ F, ∀ ω' ∈ F, T ω = t → T ω' = t → q ω = q ω'
+
+theorem survives_iff {H G : Set Ω} (hHG : H ⊆ G) (t : τ) (η : Ω) (hη : η ∈ H) (eη : T η = t) :
+    DeterminedAt T q G t ↔ ∀ g ∈ G, T g = t → q g = q η := by
+  constructor
+  · intro hD g hg eg; exact hD g hg η (hHG hη) eg eη
+  · intro h ω hω ω' hω' e e'; rw [h ω hω e, h ω' hω' e']
 
 theorem same_iff_subset_hull (S : Set (Set Ω)) (h : H ⊆ G) : Same S H G ↔ G ⊆ hull S H :=
   ⟨hull_greatest S H G, fun hG U hU =>
@@ -77,6 +87,15 @@ theorem not_determinedAt_union_iff {η : Ω} (hη : η ∈ H) (hH : DeterminedAt
   push Not
   exact ⟨fun ⟨g, hg, e, hn⟩ => ⟨g, hg.resolve_left fun h => hn (hH g h η hη e rfl), e, hn⟩,
     fun ⟨g, hg, h⟩ => ⟨g, .inr hg, h⟩⟩
+
+variable (T q) in
+theorem reopening_overturns {H G : Set Ω} (t : τ) (ht : ∃ η ∈ H, T η = t)
+    (hH : DeterminedAt T q H t) (hG : ¬ DeterminedAt T q G t) :
+    ∃ η ∈ H, ∃ g ∈ G, g ∉ H ∧ T η = t ∧ T g = t ∧ q η ≠ q g := by
+  obtain ⟨η, hη, rfl⟩ := ht
+  obtain ⟨g, hg, e, hn⟩ := (not_determinedAt_union_iff (K := G) hη hH).1
+    fun h => hG fun a ha b hb => h a (.inr ha) b (.inr hb)
+  exact ⟨η, hη, g, hg, fun h => hn (hH g h η hη e rfl), rfl, e, hn.symm⟩
 
 theorem retained_verdicts_iff (hHG : H ⊆ G) :
     (∀ η ∈ H, DeterminedAt T q H (T η) → (DeterminedAt T q (H ∪ K) (T η) ↔ DeterminedAt T q G (T η))) ↔
