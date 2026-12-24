@@ -8,7 +8,7 @@ The file holds identifiers only: no brief, no participant and no credential, so 
 from the repository like any other file. `write` takes the next free number of each series (`commission_status("list")`)
 on stdin: every number below it is a label. It adds the commission directories already public under any COMMISSIONS/
 directory (top level or inside the corpus), keeps every label the file already holds (a label is never dropped), and
-the two fixed names DESIGN §6 names (`COMMISSIONS`, `RECOVERIES`). `check` verifies shape and that nothing is lost.
+the two fixed names (`COMMISSIONS`, `RECOVERIES`). `check` verifies shape and that nothing is lost.
 
 Currency: a label registered after the file was generated is not in it. The file says when it was generated and how
 many labels it holds; regenerate it (the command above) whenever a commission opens, and CE-38's check should refuse a

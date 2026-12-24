@@ -244,6 +244,23 @@ async def op_sync(workspace: str, commission: str | None = None, participant_id:
     return await I.poll_workspace(who.name, workspace, work, main=main, commission=commission, participant_id=participant_id)
 
 
+GLOSSED = re.compile(r"/--(?:(?!-/).)*-/\s*(?:@\[[^\n]*\]\s*|(?:private|protected|nonrec)\s+)*(?:theorem|lemma)\s+([^\s:({\[]+)", re.S)
+
+
+def glossed_theorems(workspace, files):
+    """What the corpus refuses on a pull request (integrity.py, theorem_docs), said while the file is being written."""
+    found = {}
+    for f in files:
+        if f.startswith("CascadeMemory/"):
+            try:
+                found[f] = GLOSSED.findall(C.read_file(workspace, f))
+            except (C.GatewayError, OSError):
+                pass
+    found = {f: names for f, names in found.items() if names}
+    return {"theorem_docstrings": {"in": found, "what": "The corpus takes no docstring on a theorem or lemma: its statement says what it says. "
+                                   "Say what a reader needs in the module header or on a definition."}} if found else {}
+
+
 async def op_lean_check(workspace: str, files: list[str], connected: bool = False,
                         poll: bool = False, check_id: str | None = None, must_not_use: list[str] | None = None,
                         must_not_import: list[str] | None = None):
@@ -269,7 +286,7 @@ async def op_lean_check(workspace: str, files: list[str], connected: bool = Fals
         except Exception as e:  # noqa: BLE001 — a notice never costs anyone their check
             notice = {"not_looked_up": f"{type(e).__name__}: {e}"[:300]}
         return C.stamp_currency(workspace, {"job": rec, "report": report, **({"corpus": notice} if notice else {}),
-                                            "stderr_tail": err[-2000:]})
+                                            **(glossed_theorems(workspace, files) if not release else {}), "stderr_tail": err[-2000:]})
 
     if poll or check_id is not None:
         h = hashlib.sha256()
@@ -611,6 +628,10 @@ async def op_bank_find(topic: str | None = None, commission: str | None = None, 
                     remaining=bool(remaining), variants=bool(variants), random=not (topic or "").strip(),
                     **({"survey": survey} if survey else {}))
     res = await bank_call("/find", body)
+    if b.get("role") != "banker" and not C.ENGINEERING.get():
+        # which collections a curator put a case in can say what its answer is; a reader has the case, and the collection asked for
+        for r in res.get("results") or ():
+            r.pop("casebooks", None)
     if not b["commission"]:
         res["excluded_from"] = INFORMAL_READING
     return res
@@ -998,7 +1019,8 @@ async def existing(name: str | None = None, workspace: str | None = None, files:
     name. One question at a time: `name`, a declaration (or its last components): its copies, the families of equal
     and proved-equivalent declarations it belongs to, where each stands and its survivor, or the survivor of a deleted
     name; callers=true adds who uses them. `workspace` with `files`: every declaration of those files that the corpus
-    already holds (only they are elaborated). `family`, an id from another answer. residuals=true: the families
+    already holds (only they are elaborated; while that runs the answer is state=running: repeat the same call).
+    `family`, an id from another answer. residuals=true: the families
     the finder reports, filtered by `family_class` and `standing`. coverage=true: what the index covers and leaves out.
     Every answer names its revision and build. A name it does not hold may be unpublished, not compiled or newer than
     the index: that is not evidence that the mathematics is new."""
@@ -1006,8 +1028,12 @@ async def existing(name: str | None = None, workspace: str | None = None, files:
     if len(asked) != 1 or bool(files) != bool(workspace):
         raise C.GatewayError("ask one thing: name, workspace with files, family, residuals=true or coverage=true")
     if files:
-        res = await op_python(workspace, CO.SCRIPT, ["file", *files, "--summary"], 1800)
-        return {**res, "population": "the workspace's files against the index committed in its checkout"}
+        async def look():
+            res = await op_python(workspace, CO.SCRIPT, ["file", *files, "--summary"], 1800)
+            return {**res, "population": "the workspace's files against the index committed in its checkout"}
+        # a file changed since the last call is a new question
+        now = hashlib.sha256("\0".join(C.read_file(workspace, f) for f in files).encode()).hexdigest()
+        return await I.poll_workspace(me().name, workspace, look, files=files, stamp=now)
     C.require(me(), "inspect")
     limit, offset = str(min(max(limit, 1), 100)), str(max(offset, 0))
     if name:

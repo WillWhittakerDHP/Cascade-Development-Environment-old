@@ -1,5 +1,5 @@
 """The migration tool: which command each call becomes, that a call without apply changes nothing, and who may apply
-(gateway migrate.py; CE-39.7).      python3 CascadeServer/tests/migrate_test.py"""
+(gateway migrate.py).      python3 CascadeServer/tests/migrate_test.py"""
 import asyncio
 import os
 import sys
@@ -100,6 +100,24 @@ async def main():
     go.set()
     ok(await poll() == {"said": 2}, "then the result")
     ok(await poll() == {"said": 3}, "and a later call looks at the files again", starts)
+
+    # existing(workspace, files) is asked the same way
+    from cascade_gateway import app as A
+    text, asked, go = ["def a := 1"], [], asyncio.Event()
+
+    async def script(ws, path, args, timeout):
+        asked.append(args)
+        await go.wait()
+        return {"said": len(asked)}
+    import types
+    A.op_python, A.C.read_file, A.me, real = script, (lambda ws, f: text[0]), (lambda: types.SimpleNamespace(name="p")), (A.op_python, A.C.read_file, A.me)
+    first, again = [await A.existing(workspace="w", files=["A.lean"]) for _ in "12"]
+    ok(first["state"] == again["state"] == "running" and len(asked) == 1 and "stamp" not in first, "existing on a file answers while it runs", (first, asked))
+    text[0] = "def b := 1"
+    ok((await A.existing(workspace="w", files=["A.lean"]))["state"] == "running" and len(asked) == 2, "and a changed file is asked about anew", asked)
+    go.set()
+    ok((await A.existing(workspace="w", files=["A.lean"]))["said"] == 2, "then its result")
+    A.op_python, A.C.read_file, A.me = real
 
     async def bad():
         raise C.GatewayError("no such thing")

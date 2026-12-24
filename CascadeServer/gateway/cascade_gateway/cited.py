@@ -1,4 +1,4 @@
-"""Which declarations the server's records cite, for the integration check (DESIGN §14; CE-39.10).
+"""Which declarations the server's records cite, for the integration check.
 
 A pull request that makes a declaration vanish has to know whether a review, a Library record or an application of
 the bank stands on it.  `POST /status/cited {"names": […]}` answers for at most 500 names with those that are cited,

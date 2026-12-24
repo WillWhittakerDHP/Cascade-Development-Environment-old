@@ -1,4 +1,4 @@
-"""Residual questions: what a comparison could not settle, kept until somebody settles it (DESIGN §14; CE-39.11, .14).
+"""Residual questions: what a comparison could not settle, kept until somebody settles it.
 
 The comparison engine is the only producer (`assess.questions`).  A question is the declarations and the digest of its
 evidence, so the same question on unchanged evidence is one question however often it is raised.  It is kept here with

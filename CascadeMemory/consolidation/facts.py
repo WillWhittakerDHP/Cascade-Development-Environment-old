@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Facts and status over the whole corpus (DESIGN §9; CE-39.4): one row per declaration somebody wrote.
+"""Facts and status over the whole corpus: one row per declaration somebody wrote.
 
     facts.py build [--out DIR]     from the dump now present; writes facts.jsonl, wanted.json, headers.json and FACTS.json
     facts.py show NAME             one declaration's row

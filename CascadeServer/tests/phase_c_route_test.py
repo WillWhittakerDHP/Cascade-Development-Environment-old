@@ -1,4 +1,4 @@
-"""Phase C commissions at the gateway (CE-39.5): each opens on one revision of the corpus, reads that revision alone, and
+"""Phase C commissions at the gateway: each opens on one revision of the corpus, reads that revision alone, and
 writes nothing into the bank or the Library when it is a trial. The registry is a throwaway instance of the real service.
     python3 CascadeServer/tests/phase_c_route_test.py      (needs the gateway's requirements and PyYAML)
 """

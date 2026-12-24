@@ -1,4 +1,4 @@
-"""Ranked word search over the served edition's facts (DESIGN §4, decision 24; CE-39.5): search_theorems(match="words").
+"""Ranked word search over the served edition's facts (decision 24): search_theorems(match="words").
 
 A declaration is found by the words of its own name, its docstring, the names of the constants its statement mentions
 and the area it lives in, in that order of weight, and faintly by the opening comment of its file.  Names are split

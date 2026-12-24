@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""POST /status/cited (CE-39.10): which declarations the server's records cite, for a pull request's check.
+"""POST /status/cited: which declarations the server's records cite, for a pull request's check.
 Stores and edition are stand-ins. python3 -B CascadeServer/tests/cited_test.py"""
 import asyncio
 import json

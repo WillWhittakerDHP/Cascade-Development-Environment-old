@@ -57,7 +57,7 @@ def run(module, argv):
 
 
 class OrganizationTest(unittest.TestCase):
-    """`existing.py organization` (CE-38 step 1): the prospective organization of all of Cascade from the stored
+    """`existing.py organization`: the prospective organization of all of Cascade from the stored
     index, the foundation under its σ plan and the corpus under its final module root.  Lean-free: it reads the
     checked-in index."""
 

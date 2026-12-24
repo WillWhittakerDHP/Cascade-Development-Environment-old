@@ -1,4 +1,4 @@
-"""Mathematical orientation and the review of declarations through the gateway (DESIGN §4, §9; CE-39.5, CE-39.9).
+"""Mathematical orientation and the review of declarations through the gateway.
     python3 CascadeServer/tests/orientation_test.py
 Without a server: views and facts are built from a few rows by CascadeMemory/consolidation/views.py, the commissions
 are a throwaway instance of the real service, and calls go through the gateway's own dispatch, so what a reader with
@@ -275,7 +275,7 @@ async def main():
     ok("opening_leads" not in await call("lab_status", participant_id=j, **who), "nor does anyone during a first reading")
     ok("REFUSED" in str(await call("opening_leads", participant_id="architect-99", **who)), "an id nobody issued is refused")
 
-    # residual questions: raised by the served edition's comparison, kept until settled, sent once (CE-39.11, .14)
+    # residual questions: raised by the served edition's comparison, kept until settled, sent once
     eng = {"commission": "CE-90"}
     r = await call("commission_open", commission="CE-90", title="engineering", text="Repairs.")
     ok(not isinstance(r, str), "an engineering commission", r)

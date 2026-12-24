@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The shared resolver (DESIGN §12, Recovering a reference; CE-39.6): what a declaration cited earlier is now.
+"""The shared resolver: what a declaration cited earlier is now.
 
     resolver.py build [--facts DIR] [--out FILE]    the generated table, from the migration evidence and the facts
     resolver.py ask NAME [--module M | --file F] [--digest D] [--table FILE]

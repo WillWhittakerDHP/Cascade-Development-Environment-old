@@ -49,7 +49,10 @@ async def call(p: C.Principal, path, body=None, method="POST"):
 # ------------------------------------------------------------------------------------------- operations
 
 async def op_status(p):
-    return await call(p, "/status", method="GET")
+    res = await call(p, "/status", method="GET")
+    if (res.get("counts") or {}).get("bridge"):
+        res["counts"]["bridge"] = (await op_query(p, record_type="bridge", limit=1))["count"]
+    return res
 
 
 async def op_search(p, query: str, record_type: str | None = None, include_texts: bool = True, limit: int = 20):
@@ -160,15 +163,16 @@ def _says_nothing(r):
     return r["type"] == "bridge" and not r.get("lean") and not r.get("declarations")
 
 
-async def op_query(p, **filters):
-    res, f = await call(p, "/query", {k: v for k, v in filters.items() if v not in (None, False, [], "")}), F.served()
-    given = len(res["records"])
+async def op_query(p, limit=50, **filters):
+    # all of them, and then `limit`: which bridges say nothing is known here, not by the service
+    res, f = await call(p, "/query", {**{k: v for k, v in filters.items() if v not in (None, False, [], "")}, "limit": 500}), F.served()
+    given, limit = len(res["records"]), min(max(int(limit or 50), 1), 500)
     if res["view"] == "full":
-        records = [await asyncio.to_thread(_held, r, f) for r in res["records"]]
+        records = [await asyncio.to_thread(_held, r, f) if r["type"] == "bridge" else r for r in res["records"]]
     else:
         # the service's listing leaves out the Lean a record has of its own and what an obstruction says: they are looked up first
         records, ids = [], [r["id"] for r in res["records"] if r["type"] in JUDGES.values()]
-        full = {r["id"]: r for r in (await op_query(p, ids=ids, limit=len(ids)))["records"]} if ids else {}
+        full = {r["id"]: r for r in (await op_query(p, limit=500, ids=ids))["records"]} if ids else {}
         for r in res["records"]:
             if r["type"] in JUDGES.values():
                 if (whole := full.get(r["id"])) is None:
@@ -178,7 +182,10 @@ async def op_query(p, **filters):
                          **({"obstruction": whole["obstruction"]} if whole.get("obstruction") else {}))
             records.append(r)
     records = [r for r in records if not _says_nothing(r)]
-    return dict(res, records=records, count=res["count"] - given + len(records))
+    shown = records[:limit]
+    if res["view"] == "full":
+        shown = [r if r["type"] == "bridge" else await asyncio.to_thread(_held, r, f) for r in shown]
+    return dict(res, records=shown, count=res["count"] - given + len(records))
 
 
 async def bound(p, commission, participant_id, op):

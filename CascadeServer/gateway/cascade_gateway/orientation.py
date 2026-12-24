@@ -1,4 +1,4 @@
-"""Mathematical orientation from the served edition (DESIGN §4; CE-39.9): the landscape, one development, one declaration.
+"""Mathematical orientation from the served edition: the landscape, one development, one declaration.
 
 The first two are read from the edition's generated `views/` (CascadeMemory/consolidation/views.py) and the third is
 composed from its facts; nothing is described here, and every answer says which edition it is from and whether that is

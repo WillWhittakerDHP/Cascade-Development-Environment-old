@@ -1,4 +1,4 @@
-"""Reviews of declarations, and first readings of their statements (DESIGN §9; CE-39.5).
+"""Reviews of declarations, and first readings of their statements.
 
 The commission registry keeps them (`declaration-reviews/`, `first-readings/` beside the commissions). This module says
 what they mean today, by comparing the digests each was read at with the facts of the served edition:

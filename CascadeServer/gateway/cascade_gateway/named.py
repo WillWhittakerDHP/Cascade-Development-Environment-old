@@ -1,4 +1,4 @@
-"""Searching a workspace or a revision by name (DESIGN §4; CE-39.1).
+"""Searching a workspace or a revision by name.
 
     search_theorems(…, population="workspace:<name>")     the Lean that workspace has written or changed, as it is now
     search_theorems(…, population="revision:<commit>")    the corpus at that commit when its edition is kept, else the

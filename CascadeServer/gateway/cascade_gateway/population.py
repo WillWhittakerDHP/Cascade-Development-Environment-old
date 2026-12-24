@@ -1,4 +1,4 @@
-"""The one current population for structural search (CASCADE-POPULATION-1; DESIGN §4, CE-38 step 4).
+"""The one current population for structural search (CASCADE-POPULATION-1).
 
 `CascadeMemory/consolidation/population.py build` turns the consolidation dump's units (the adopted foundation's own
 modules, every compiling module of the research tree, the maintained subjects) into one directory:

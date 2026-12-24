@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The generated reference views (DESIGN §4; CE-39.5, CE-39.9): how the corpus reads, from facts.py alone.
+"""The generated reference views: how the corpus reads, from facts.py alone.
 
     views.py build [--facts DIR] [--out DIR]      write every view and VIEWS.json
     views.py check DIR [--facts DIR]              regenerate and refuse any difference, a hand edit included
@@ -353,7 +353,7 @@ def development(c, area, budget=None, group=None):
 
     wanted = [(n, None) for n in order if rows[n]["kind"] == "wanted"]
     if wanted:
-        text = "## Open statements\n\n" + "\n".join(open_entry(c, n) for n, _ in wanted) + "\n"
+        text = "## Statements without a proof here\n\n" + "\n".join(open_entry(c, n) for n, _ in wanted) + "\n"
         out.append(text)
         used += len(text)
     central = {n: i for i, n in enumerate(c.central(area))}
@@ -418,7 +418,7 @@ def open_entry(c, n):
 
 
 def open_md(c):
-    out = ["# Open statements\n", f"{len(c.wanted)} constants of type `Cascade.Wanted`. Only a proof or a refutation settles one.\n"]
+    out = ["# Statements without a proof here\n", f"{len(c.wanted)} constants of type `Cascade.Wanted`. Some are theorems of the literature, as their docstrings say. Only a proof or a refutation in the corpus settles one here.\n"]
     for state in ("open", "undecided", "proved", "refuted"):
         ns = sorted(n for n, w in c.wanted.items() if w["state"] == state)
         if ns:

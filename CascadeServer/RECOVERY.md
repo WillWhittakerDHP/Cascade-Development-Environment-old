@@ -68,7 +68,10 @@ sudo -u cascade-gw env CASCADE_ROOT=/srv/cascade CASCADE_REPO_SNAPSHOT=/opt/casc
 
 `<checkout>` is a tree of the release holding this step, readable by `cascade-gw`. For `workspaces`, exit 1 means that a Git store cannot be read; for `gateway`, that there is something to take out.
 `Git stores that cannot be read` lists them. Step 76 leaves each whole and marks it, and the gateway serves nothing from it.
-Mend it, or retire it. To mend it, with the gateway stopped and as `cascade-gw`, fetch everything again; without `--refetch` git
+The gateway mends them when it starts, from the server's mirror, and its journal says of each `whole again` or `not mended`.
+One that lacks something no branch of the mirror has stays marked (`beyond the mirror`): put its own commits back from the
+backup's workspace archive and run the command above with `workspaces --apply`, or retire it. To do by hand what the
+gateway does, with it stopped and as `cascade-gw`, fetch everything again; without `--refetch` git
 asks only for what its branches do not already claim to have, and reports success with the objects still missing:
 
 ```sh

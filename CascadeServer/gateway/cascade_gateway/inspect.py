@@ -1402,7 +1402,7 @@ async def _long_poll(key, make, running, once=False):
 async def poll_workspace(principal, workspace, make, **asked):
     """A plan, a change or an assessment of a workspace's mathematics, which can take longer than a client waits."""
     key = ("workspace", principal, workspace, json.dumps(asked, sort_keys=True))
-    return await _long_poll(key, make, {"workspace": workspace, **{k: v for k, v in asked.items() if v}}, once=True)
+    return await _long_poll(key, make, {"workspace": workspace, **{k: v for k, v in asked.items() if v and k != "stamp"}}, once=True)
 
 
 async def poll_experimental(principal, workspace, path, source, name):

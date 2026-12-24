@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""facts.py on a synthetic corpus: digests, references, roles, and what settles an open statement (CE-39.4).
+"""facts.py on a synthetic corpus: digests, references, roles, and what settles an open statement.
 
     python3 CascadeMemory/consolidation/tests/status_test.py           (needs the portable Lean of the tools)
 """

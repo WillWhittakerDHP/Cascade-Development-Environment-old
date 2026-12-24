@@ -1,4 +1,4 @@
-"""The notices of lean_check and workspace_publish (pointofuse.py; CE-39.8).
+"""The notices of lean_check and workspace_publish (pointofuse.py).
     python3 CascadeServer/tests/pointofuse_test.py      (needs the gateway's requirements)
 A report as sandbox/elab.py returns it goes in; what each recipient is told, once, comes out."""
 import hashlib, json, os, sys, tempfile

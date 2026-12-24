@@ -649,8 +649,9 @@ def hold_commits(ws, bare_dir=None):
     return len(loose)
 
 
-UNREADABLE = ("its Git store could not be read when the live stores were cut to present work, so it is not served. The server's "
-              "operator mends it (CascadeServer/RECOVERY.md) or retires it; nothing in it was changed")
+UNREADABLE = ("its Git store lacks objects it refers to, so it is not served. The server fetches them again when it starts; what no "
+              "branch here has, its operator restores (CascadeServer/RECOVERY.md) or retires the workspace; nothing in it was changed")
+BEYOND = "beyond the mirror"            # the mark of a store that a fetch of every branch did not make whole
 
 
 def cut(ws):
@@ -704,8 +705,47 @@ def cut_if_owed(ws):
 _CUTTING = {}
 
 
+def mend(ws):
+    """Make a store whole that lacks objects it refers to, from the server's mirror, and cut it like the rest. A store
+    whose `shallow` names a commit it lacks is fetched with that file aside, which goes back if this did not help.
+    False when something is missing that no branch of the mirror has: it stays marked, and is not tried again."""
+    def whole():
+        try:
+            git(ws, "rev-parse", "--verify", "HEAD^{commit}")
+            git(ws, "rev-list", "--objects", "--quiet", "--all", "HEAD")
+            return True
+        except GatewayError:
+            return False
+
+    def fetch():
+        git(ws, "-c", "protocol.file.allow=always", "fetch", "-q", "--refetch", "--no-tags", MIRROR.as_uri(), "+refs/heads/*:refs/mend/*", check=False)
+        for ref in git(ws, "for-each-ref", "--format=%(refname)", "refs/mend").split():
+            git(ws, "update-ref", "-d", ref)
+        return whole()
+    if at_work(ws):
+        return False
+    shallow = ws_gitdir(ws) / "shallow"
+    aside = shallow.with_name("shallow.aside")
+    if aside.exists() and not shallow.exists():
+        os.replace(aside, shallow)                         # a run that ended here
+    ok = whole() or fetch()
+    if not ok and shallow.exists():
+        os.replace(shallow, aside)
+        ok = fetch()
+        aside.unlink() if ok else os.replace(aside, shallow)
+    if not ok:
+        _mark(ws, unreadable=BEYOND)
+        return False
+    if not cut(ws):
+        return False
+    hold_commits(ws)
+    git(ws, "repack", "-adq")                              # without what the fetch brought and nothing refers to
+    drop_extracted(ws)
+    return True
+
+
 def cut_all_owed():
-    """At the gateway's start, once: every cut still owed."""
+    """At the gateway's start, once: every cut still owed, and every store that could not be read."""
     for f in sorted((STATE / "workspaces").glob("*.json")):
         try:
             m = json.loads(f.read_text())
@@ -713,6 +753,12 @@ def cut_all_owed():
             continue
         if m.get("cut_owed") and not m.get("retired_at"):
             cut_if_owed(f.stem)
+        elif m.get("unreadable") not in (None, BEYOND) and not m.get("retired_at"):
+            try:
+                with _CUTTING.setdefault(f.stem, threading.Lock()):
+                    print(f"{f.stem}: its store is {'whole again' if mend(f.stem) else 'not mended'}", flush=True)
+            except Exception as e:  # noqa: BLE001 — still marked, and tried again at the next start
+                print(f"{f.stem}: its store is not mended ({type(e).__name__})", flush=True)
 
 
 def _mark(ws, **fields):

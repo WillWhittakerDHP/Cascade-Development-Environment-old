@@ -6,7 +6,8 @@
   SessionStart    matcher compact: inject the stop notice. matcher startup: name the phase skill from the commission
                   number's letter, and say whether the commission is open and what waits for a specialist.
   PreToolUse      while this agent's marker exists, refuse everything except what is needed to stop properly. In a
-                  research commission (phases A to D and their trials), refuse reads of other sessions and artifacts.
+                  research commission (phases A to D and their trials), refuse reads of other sessions, artifacts,
+                  issues and other commissions' branches. This is a hook in Claude Code, not a wall.
 
 Engineering (CE) leads: before stopping, PreCompact saves the session's unfinished repository work (uncommitted edits,
 new files, deletions and unpushed commits) as one WIP commit on top of HEAD and pushes it to the session's branch (see
@@ -703,10 +704,23 @@ def phase_c_guard(inp):
 ELSEWHERE = re.compile(r"^mcp__(?!.*(?:calendar|commander)).*__(list_events|get_event|list_sessions|get_session"
                        r"|list_artifacts|read_artifact|read_shared_artifact)$", re.I)
 
+# The same reads from a shell: issues, and the commits and branches of other commissions.
+SHELL_ELSEWHERE = re.compile(r"\bgh\b[^|;&\n]*?(?:\bsearch\b|/(?:issues|branches|commits|git|compare)\b|\s(?:issue|browse)\s)"
+                             r"|\bgit\b[^|;&\n]*?(?:\bls-remote\b|\blab/([A-Za-z0-9._-]+))", re.I)
+
 
 def research_guard(inp):
     """Deny those reads in a research commission, whose investigators work from the mathematics, the evidence and the
-    question. A session may still read about itself, and talk with its specialists."""
+    question. A session may still read about itself and its own branch, and talk with its specialists."""
+    if inp.get("tool_name") == "Bash":
+        cid = (commission(inp) or "").lower()
+        found = SHELL_ELSEWHERE.finditer(str((inp.get("tool_input") or {}).get("command") or ""))
+        if phase(cid.upper()) in ("A", "B", "C", "D") and any(
+                not (x[1] and re.fullmatch(re.escape(cid) + r"(?:[._-].*)?", x[1].lower())) for x in found):
+            out({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                        "permissionDecisionReason": "A research commission does not read issues, or the branches and commits of other "
+                                                                    "work; the corpus, the case bank and your commission's own branch are what there is."}})
+        return
     m = ELSEWHERE.match(inp.get("tool_name") or "")
     if not m or phase(commission(inp) or "") not in ("A", "B", "C", "D"):
         return

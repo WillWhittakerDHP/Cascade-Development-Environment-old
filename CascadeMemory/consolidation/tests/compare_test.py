@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The comparison engine (CE-38 item 0): every acceptance bullet and boundary fixture of IMPLEMENTATION.md, and
-Release rule 1 under decision 72.  Test names say which bullet they are.
+"""The comparison engine (compare.py): its classes, composition and recovery, the external boundary, and
+Release rule 1 under decision 72.  Test names say what each establishes.
 
 The classification and composition tests use hand-written fact rows in the shape `Dump.lean` (facts, version 2)
 writes, so they run in a second without Lean.  `RecoveryLeanTest` and `DumpedPairLeanTest` compile tiny files and
@@ -97,7 +97,7 @@ def witness(old_row, new_row, direction="one_way", kind="theorem", transformatio
 
 
 class ComparisonTest(unittest.TestCase):
-    # ------------------------------------------------------------------ composition table (DESIGN §14)
+    # ------------------------------------------------------------------ composition table
 
     def test_composition_double_rename(self):
         a = facts(base_rows())
@@ -727,7 +727,7 @@ class ComparisonTest(unittest.TestCase):
 
 
 class ReleaseRuleOneTest(unittest.TestCase):
-    """Release rule 1 under decision 72 (IMPLEMENTATION.md, Verification results for the CE-38 brief)."""
+    """Release rule 1 under decision 72."""
 
     def test_rule1_pass(self):
         res = C.compare(facts(base_rows()), facts(base_rows()), None)
@@ -912,7 +912,7 @@ class RecoveryLeanTest(unittest.TestCase):
         self.assertIn("no proof of inequivalence", out["rejected"][0]["establishes"])
 
     def test_closed_premise_discharged_outright_but_not_from_a_non_binder_hypothesis(self):
-        """Owner's ruling (CE-38 step 3): a proof argument that uses no hypothesis of the adapter's context proves
+        """Owner's ruling: a proof argument that uses no hypothesis of the adapter's context proves
         the instantiated premise outright and is accepted, recorded as `discharged_outright`; one built from a
         local hypothesis that is not an old binder (here `hf`, introduced at the conclusion) is still refused."""
         out = self.run_requests([

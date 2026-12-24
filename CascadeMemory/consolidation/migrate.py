@@ -56,7 +56,7 @@ DATA = tree.DATA
 TREE_PREFIX = tree.TREE_PREFIX
 MIN_SIZE = 10
 MIN_SHARED = 3
-# Proof-dependency leads (CE-38 step 3).  A theorem copy whose proof uses a different set of constants from its
+# Proof-dependency leads.  A theorem copy whose proof uses a different set of constants from its
 # survivor's may be an independent argument worth keeping.  The sets are compared by canonical identity (a constant
 # and its copies count as one; proof-internal auxiliaries are left out), and a merge is listed as a lead when the two
 # sets differ in at least LEAD_MIN_DIFFERENT constants and their Jaccard distance |A △ B| / |A ∪ B| is at least
@@ -325,7 +325,7 @@ class Plan:
 
     def attrs_differ(self, c, s):
         """The consumer-relevant attributes (facts v2 `attrs`) in which a copy and its survivor differ: such members
-        are not duplicates to merge silently (DESIGN §12; a proof may work only because the copy is `@[simp]`).
+        are not duplicates to merge silently (a proof may work only because the copy is `@[simp]`).
         CASCADE_CONSOLIDATION_INJECT_IGNORE_ATTRS=1 turns the check off, only so that tests can inject that bad plan."""
         if os.environ.get("CASCADE_CONSOLIDATION_INJECT_IGNORE_ATTRS") == "1":
             return []
@@ -420,7 +420,7 @@ class Plan:
         for d in D:
             by_unit[d["unit"]].append(d)
         # an authored declaration written under a merged declaration's name (`Slot.inst` beside `Slot`) is a fact of
-        # its own (DESIGN §12, ownership): merged with it, or the merge is refused, never left behind to shadow the
+        # its own: merged with it, or the merge is refused, never left behind to shadow the
         # survivor's name or lose its dot-notation home
         under = collections.defaultdict(list)
         for _, c, _, _, _ in keep:
@@ -960,7 +960,7 @@ def merge_sigma(A, B, ledger):
 
 def certify(before, after, ledger, config=None, skip_modules=()):
     """The round's merges as σ (`merge_sigma`), and the comparison engine's verdict on the dumps before and after
-    under it (DESIGN §12, preservation under the intended renaming, for merges).  Certified when every declaration
+    under it (preservation under the intended renaming, for merges).  Certified when every declaration
     before is M0 or M1 under σ, attributes unchanged, no axiom gained (one lost is recorded), nothing is unresolved, and every declaration after
     is σ of one before (two only when it is a survivor its copies were merged into).  A digest match cannot do
     this: a reference that now reaches a different constant of the same structure (a shadowing alias, a substituted
@@ -1140,7 +1140,7 @@ def cmd_run(a):
         return [dl for urel, dl in all_dels if dl["c"] not in off and urel in deps]
 
     def take_back(rel, errors, why):
-        """Withdraw the live merges the failing declarations depend on (DESIGN §12, Withdrawals).  An error's position
+        """Withdraw the live merges the failing declarations depend on.  An error's position
         is mapped to the declaration in the rendered text that holds it; that declaration's recorded dependencies, and
         nothing else, are intersected with the live merges.  Names printed in the message (hypotheses of a goal
         display, the arguments of an ambiguous term) and bound names in its text establish nothing.  When no error can be
@@ -1306,7 +1306,7 @@ def cmd_run(a):
     tools = {n: tree.file_sha(HERE / n) for n in ("migrate.py", "tree.py", "families.py", "finder.py")}
 
     def basis_of(dl, w):
-        """The relevant inputs of a withdrawal (DESIGN §12, Withdrawals; decision 82): the copy, its survivor, the
+        """The relevant inputs of a withdrawal (decision 82): the copy, its survivor, the
         failing declaration and what it depends on, each with its facts, the names in the failing file that could
         shadow one of them, the engine and the build.  An unchanged basis means the same attempt would fail the
         same way; a change in any of them reopens the merge.  Unrelated edits in the same file do not."""

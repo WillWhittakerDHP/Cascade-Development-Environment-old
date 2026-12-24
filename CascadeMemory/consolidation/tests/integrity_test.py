@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Positive and negative controls of the corpus integrity checks (integrity.py, DESIGN §6, CE-38 step 6).
+"""Positive and negative controls of the corpus integrity checks (integrity.py).
 
     python3 CascadeMemory/consolidation/tests/integrity_test.py
 

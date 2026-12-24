@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bring a workspace up to the corpus head, when its investigator asks (DESIGN §14, Synchronization; CE-39.12).
+"""Bring a workspace up to the corpus head, when its investigator asks.
 
     sync.py plan --pin DIR --target DIR --files F.lean … [--deleted F.lean …] [--json]
     sync.py assess --pin DIR --files F.lean … [--deleted F.lean …]

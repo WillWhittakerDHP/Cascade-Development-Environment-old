@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What a change does to the mathematics that is already there, and whether it may be integrated (DESIGN §14; CE-39.10).
+"""What a change does to the mathematics that is already there, and whether it may be integrated.
 
     assess.py judge --a FACTS --b FACTS [--ledger-a DIR] [--ledger-b DIR] [--cited FILE | --cited-url URL] [--out DIR]
     assess.py pair --base COMMIT [--data DIR] [--cited-url URL] [--out DIR] [--summary FILE]

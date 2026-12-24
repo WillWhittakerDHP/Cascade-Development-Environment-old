@@ -1,5 +1,5 @@
 /-
-Checked directional recovery (CE-38, DESIGN §14 "M2 is directional", decision 75).
+Checked directional recovery (M2 is directional, decision 75).
 
 This file is not run on its own: `compare.py recover` writes one Lean file per batch of requests that imports the
 head revision's modules, then this file's body with the skeleton digests of `Dump.lean` inserted at `--@DIGESTS@`
@@ -91,7 +91,7 @@ partial def proofArg (forbidden : Array Name) (e : Expr) : FM Unit := do
   let e := e.consumeMData
   -- (b) a closed proof: it uses no hypothesis of the adapter's context (only binders it introduces itself, and
   -- the data binders that fix which proposition it proves), so it proves the instantiated premise outright.
-  -- Discharging a premise outright only strengthens the recovered use (Owner's ruling, CE-38 step 3).
+  -- Discharging a premise outright only strengthens the recovered use (Owner's ruling).
   if !e.isFVar then
     let e' ← instantiateMVars e
     let mut usesHyp := e'.hasMVar

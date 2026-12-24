@@ -1,4 +1,4 @@
-"""workspace_sync(main=…): the Git half of bringing a workspace up to the corpus (gateway sync.py; CE-39.12).
+"""workspace_sync(main=…): the Git half of bringing a workspace up to the corpus (gateway sync.py).
     python3 CascadeServer/tests/workspace_sync_test.py
 Real Git; the job is a stand-in that answers as CascadeMemory/consolidation/sync.py does (its own test runs Lean).
 """

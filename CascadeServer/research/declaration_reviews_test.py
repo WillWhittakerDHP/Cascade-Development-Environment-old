@@ -1,4 +1,4 @@
-"""Reviews of declarations and first readings in the commission registry (CE-39.5): evidence is written once, at
+"""Reviews of declarations and first readings in the commission registry: evidence is written once, at
 the digests given, beside the commissions; a reader's account comes before what it is compared with.
     python3 CascadeServer/research/declaration_reviews_test.py
 """

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One coherent edition of everything generated from the corpus (DESIGN §6; CE-39.2).
+"""One coherent edition of everything generated from the corpus.
 
     refresh.py build --out DIR --source-revision SHA [-j N] [--foundation-build ID]
                         build the tree, then make every stage below from that one build and dump; writes DIR

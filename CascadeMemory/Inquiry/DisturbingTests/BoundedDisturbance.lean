@@ -351,9 +351,9 @@ theorem locallyCertified_iff {Ans : Type*} (q : ℝ → Ans) :
     exact locallyCertified_of_answers hT hA
 
 theorem profile_not_compact {A : Set ℝ} {i : ℝ} (hi : i ∈ A) (h0 : 0 ≤ i) (h1 : i < 1) :
-    ¬ @IsCompact (A → ℝ) (@Pi.topologicalSpace A (fun _ => ℝ) (fun _ => ⊥))
-      ((fun θ (i : A) => V θ i) '' admitted) := by
-  intro hc
+    let t : TopologicalSpace (A → ℝ) := ⨅ a, .induced (fun f => f a) ⊥
+    ¬ IsCompact ((fun θ (i : A) => V θ i) '' admitted) := by
+  intro t hc
   letI : TopologicalSpace ℝ := ⊥
   haveI : DiscreteTopology ℝ := ⟨rfl⟩
   have hfin := (hc.image (continuous_apply (⟨i, hi⟩ : A))).finite_of_discrete

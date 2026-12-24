@@ -1,4 +1,4 @@
-"""The corpus's migration tools as one Lab tool (DESIGN §12; CE-39.7).
+"""The corpus's migration tools as one Lab tool.
 
 Merging what is equal, renaming and moving are done by CascadeMemory/consolidation (consolidate.py and relocate.py), in
 the workspace's sandbox and nowhere else. This module chooses the command, binds it to a commission and a participant,

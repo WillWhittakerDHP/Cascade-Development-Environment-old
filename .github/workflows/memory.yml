@@ -1,7 +1,7 @@
 name: The research corpus
 # Two jobs.  `memory` is cheap and runs on every change under CascadeMemory: what the files alone decide about the
 # corpus, and the consolidation tools' own behaviours.
-# `assessment` compares the whole corpus before and after the change (DESIGN §14): what vanished, changed or no longer
+# `assessment` compares the whole corpus before and after the change: what vanished, changed or no longer
 # compiles, whether anything outside the corpus cites it, and what the comparison could not settle; and checks the
 # integrity of the whole corpus as it then reads.
 # A push to a lab/* branch alone runs nothing here: such a branch is checked when it is proposed for main.

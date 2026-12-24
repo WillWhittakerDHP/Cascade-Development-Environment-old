@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synchronizing a workspace (sync.py; CE-39.12) on a small repository, with Lean and Git: a workspace pinned before a
+"""Synchronizing a workspace (sync.py) on a small repository, with Lean and Git: a workspace pinned before a
 rename, a merge of duplicates and a reuse of a name gets the right plan, nothing changes until it is applied, and the
 reused reference is reported, never rewritten.  Skips where there is no Lean.
 

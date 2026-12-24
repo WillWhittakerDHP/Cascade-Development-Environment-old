@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Has Lean published a stable release that Mathlib matches and VERSIONS.json does not have?  (CE-39.15; runbook Routine 6)
+"""Has Lean published a stable release that Mathlib matches and VERSIONS.json does not have?  (runbook Routine 6)
 
     python3 scripts/toolchain_watch.py            say what is there (nothing is written)
     python3 scripts/toolchain_watch.py --record   and open the issue that is the event, once for each pair

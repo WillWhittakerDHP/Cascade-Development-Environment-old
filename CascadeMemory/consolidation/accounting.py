@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The accounting of the adopted release's mathematics against the prospective whole body (CE-40.2; DESIGN §14).
+"""The accounting of the adopted release's mathematics against the prospective whole body.
 
     accounting.py run --dump DIR --out DIR [--tag-source CHECKOUT] [--unified DUMP]
     accounting.py recoveries --dump DIR --out DIR      try the merges proposed on the foundation candidate as checked
@@ -42,8 +42,8 @@ import relocate as R  # noqa: E402
 
 SCHEMA = "CASCADE-ACCOUNTING-1"
 EXCLUDED = ("Audit", "tests", "controls", "bench", "clients")          # decision 59
-EXECUTABLES = ("Main", "Docs")                                         # `lean_exe` roots: engineering (DESIGN §14)
-CORPUS_ROOT = {"CascadeMemory": "Cascade"}                             # DESIGN §14, transition, item 2
+EXECUTABLES = ("Main", "Docs")                                         # `lean_exe` roots: engineering
+CORPUS_ROOT = {"CascadeMemory": "Cascade"}                             # the corpus's temporary module root
 LISTS = ("tc", "vc", "tn", "vn")                                       # references a source rename carries
 STRINGS = ("ts", "vs")                                                 # constants a string prints
 COUNT = """import Lean

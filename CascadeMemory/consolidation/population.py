@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The one current population, for statement-pattern search (DESIGN §4; CE-38 step 4).
+"""The one current population, for statement-pattern search.
 
 The population is what the consolidation dump read: the adopted foundation's own modules, every compiling module
 of the research tree (`tree_root` in the settings) and the maintained subjects, at the revision and build the

@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -IB
-"""Keep everything generated from the corpus current (CE-39.2; DESIGN §6).
+"""Keep everything generated from the corpus current.
 
     cascade-corpus-refresh [--force]      bring the served edition and Loogle index up to the corpus head
     cascade-corpus-refresh --status       what is wanted, what is served and how the last run ended (JSON)

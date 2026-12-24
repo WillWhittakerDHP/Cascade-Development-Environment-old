@@ -1,4 +1,4 @@
-"""search_theorems over one workspace or one revision (gateway named.py; CE-39.1).
+"""search_theorems over one workspace or one revision (gateway named.py).
     python3 CascadeServer/tests/named_population_test.py
 Real Git; the jobs are stand-ins that answer as sync.py trace and elab.py trace-pinned do (their own tests run Lean)."""
 import asyncio

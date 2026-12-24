@@ -88,7 +88,7 @@ fresh = subprocess.run(["git", "-C", str(repo), "hash-object", "-w", "--stdin"],
 for name in ("broken", "busy"):
     where = T / f"workspaces/{name}/repo"
     where.parent.mkdir(parents=True)
-    subprocess.run(["git", "clone", "-q", f"--separate-git-dir={STATE / f'git/{name}.git'}", str(src), str(where)], check=True)
+    subprocess.run(["git", "clone", "-q", *(["--no-hardlinks"] if name == "broken" else []), f"--separate-git-dir={STATE / f'git/{name}.git'}", str(src), str(where)], check=True)
     put(STATE / f"workspaces/{name}.json", {"ws": name, "kind": "research", "branch": "main", "base": "main"})
 # one that stands on an earlier tree of main, which says of itself nothing about being served
 past = T / "workspaces/past/repo"
@@ -179,7 +179,7 @@ async def start():
     put(C.ADMISSION.FILE, {"jobs": []})
     async with A._lifespan(None):
         for _ in range(100):
-            if "cut_owed" not in C.get_ws("busy"):
+            if "cut_owed" not in C.get_ws("busy") and "unreadable" not in C.get_ws("broken"):
                 return
             await asyncio.sleep(0.1)
 
@@ -187,9 +187,9 @@ async def start():
 asyncio.run(start())
 ok(not at("cat-file", "-e", first) and "cut_owed" not in C.get_ws("busy"), "and at the next start, that job ended, it is cut")
 ok(left_in("busy") == MINE, "and its home holds no book", left_in("busy"))
-subprocess.run(["git", f"--git-dir={STATE / 'git/broken.git'}", "hash-object", "-w", str(src / "A.lean")], check=True, capture_output=True)
 code, r = run("workspaces", "--apply")
-ok(code == 0 and not r["Git stores that cannot be read"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(), "one that was mended is cut, and served again", r)
+ok(code == 0 and not r["Git stores that cannot be read"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(),
+   "the gateway itself fetches what a store lacks, cuts it and serves it again", r)
 ok(have(own) and have(base) and g(repo, "rev-parse", "HEAD") == own, "its own commit and the commit of main under it stay, by name")
 ok(not have(first) and not have(other), "main's past and another branch are not in its store")
 ok(not (repo / "RESEARCH/old.md").exists() and (repo / "RESEARCH/mine.md").read_text() == "changed here" and (repo / "B.lean").exists(),
@@ -216,16 +216,22 @@ for _, b in packs:
 (gd / "objects" / base_[:2] / base_[2:]).unlink()
 code, r = run("workspaces", "--apply")
 ok(r["Git stores that cannot be read"] == ["one (GatewayError)"], "a store without the commit it starts from is not readable", r)
-G = lambda *a: subprocess.run(["git", *a], cwd=gd, capture_output=True, text=True)  # noqa: E731
-mirror = str(T / "shared/mirror/repo.git")
-ok("unshallow" in G("fetch", "--unshallow", mirror, "main").stderr, "git stops at `unshallow` there")
-(gd / "shallow").rename(gd / "shallow.aside")
-f = G("fetch", "--refetch", mirror, "main")
-ok(f.returncode == 0 and G("rev-list", "--objects", "--quiet", "--all", "HEAD").returncode == 0, "with `shallow` aside, --refetch makes it whole", f.stderr)
-(gd / "shallow.aside").unlink()
+ok(json.loads(meta.read_text())["unreadable"] != C.BEYOND and C.mend("one") and (gd / "shallow").exists() and not (gd / "shallow.aside").exists()
+   and "unreadable" not in meta.read_text() and g(repo, "rev-parse", "HEAD") == own and have(base) and not have(first), "the gateway makes it whole and cuts it, its own commit in place")
+# what no branch has cannot be fetched
+packs = [p.read_bytes() for p in (gd / "objects/pack").glob("*.pack")]
+for p in list((gd / "objects/pack").iterdir()):
+    p.unlink()
+for b in packs:
+    subprocess.run(["git", f"--git-dir={gd}", "unpack-objects", "-q"], input=b, check=True)
+only = gd / "objects" / own[:2] / own[2:]
+kept, shallow = only.read_bytes(), (gd / "shallow").read_text()
+only.unlink()
+run("workspaces", "--apply")
+ok(C.mend("one") is False and json.loads(meta.read_text())["unreadable"] == C.BEYOND and (gd / "shallow").read_text() == shallow, "a commit of its own that is lost is not made up: it stays marked, as it was")
+only.write_bytes(kept)
 code, r = run("workspaces", "--apply")
-ok(code == 0 and not r["Git stores that cannot be read"] and (gd / "shallow").exists() and "unreadable" not in meta.read_text() and g(repo, "rev-parse", "HEAD") == own,
-   "and it is cut and served again, its own commit in place", r)
+ok(code == 0 and "unreadable" not in meta.read_text() and g(repo, "rev-parse", "HEAD") == own, "and put back by hand, it is served again", r)
 
 # the step itself, as a deploy runs it: root, systemd and the backup stand in
 opt, stub, said = T / "opt", T / "stub", T / "said"

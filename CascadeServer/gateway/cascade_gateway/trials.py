@@ -1,4 +1,4 @@
-"""Phase C and trial commissions that work on a corpus revision (CE-39.5; DESIGN §7).
+"""Phase C and trial commissions that work on a corpus revision.
 
 A Phase C commission (C001, CT-01) opens on one revision of the corpus:
 

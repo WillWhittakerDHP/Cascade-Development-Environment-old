@@ -2544,7 +2544,7 @@ def one_round(a, cp, state, T, sv, identity, whole):
     if lingering:
         raise Halt("stopped", f"round {n}: {len(lingering)} deleted name(s) are still there",
                    ["  " + ln for ln in sorted(set(lingering))[:8]])
-    # the declaration sets against the intended changes (DESIGN §12; step 3): every declaration read before the round
+    # the declaration sets against the intended changes: every declaration read before the round
     # is read after it, or is one of the deletions the ledger names.  Survivors that compile with unchanged digests
     # do not excuse a declaration that disappeared without a merge accounting for it.
     stage("checking the declaration sets against the intended deletions")
