@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bring the host to the configuration recorded at a repository commit.
-#   sudo /opt/cascade/src/CascadeServer/deploy/apply.sh [--by NAME] [--unmerged REASON] [--rollback REASON [--lift-cards-freeze]] COMMIT [STEP ...]
+#   sudo /opt/cascade/src/CascadeServer/deploy/apply.sh [--by NAME] [--unmerged REASON] [--rollback REASON] COMMIT [STEP ...]
 #   sudo /opt/cascade/src/CascadeServer/deploy/apply.sh --log [N]      the last N deploys (default 20)
 # Fetches COMMIT into /opt/cascade/src (root-owned), checks it out detached, then runs the named steps
 # (default: every numbered step from 20 on; 00/10 are one-time access steps run explicitly).
@@ -10,7 +10,6 @@
 #   * COMMIT must be on origin/main. Anything else needs --unmerged "REASON" (an emergency fix, a test).
 #   * COMMIT must contain the commit deployed now, so a deploy never silently removes someone else's change.
 #     Going back needs --rollback "REASON".
-#   * While the cards are frozen, a rollback whose files/cards.state would lift the freeze needs --lift-cards-freeze too.
 #   * Every attempt is appended to /var/log/cascade/deploy.log: time, who, commit, previous commit, steps,
 #     overrides and result. /etc/cascade/DEPLOYED_COMMIT records the commit only after every step succeeded.
 set -euo pipefail
@@ -21,12 +20,11 @@ install -d -m 755 "$(dirname "$LOG")"
 
 if [ "${1:-}" = --log ]; then tail -n "${2:-20}" "$LOG" 2>/dev/null || echo "(no deploys logged yet)"; exit 0; fi
 
-by=${SUDO_USER:-root}; unmerged=""; rollback=""; lift=""
+by=${SUDO_USER:-root}; unmerged=""; rollback="";
 while [ $# -gt 0 ]; do case "$1" in
   --by) by="$2 (${SUDO_USER:-root})"; shift 2 ;;
   --unmerged) unmerged=${2:?--unmerged needs a reason}; shift 2 ;;
   --rollback) rollback=${2:?--rollback needs a reason}; shift 2 ;;
-  --lift-cards-freeze) lift=yes; shift ;;
   --*) echo "unknown option $1" >&2; exit 1 ;;
   *) break ;;
 esac; done
@@ -72,26 +70,11 @@ if [ "$prev" != none ] && [ "$prev" != "$sha" ] && ! git -C "$src" merge-base --
 merge them, or pass --rollback \"REASON\""
 fi
 
-# Software rollback is not data restoration. A store a commit cannot read must be converted back first, by the commit
-# deployed now; each file below says what a commit can read.
-#   the commissions in a store of their own (CE-37)        files/commissions.state, store=separate
-#   a renewed commission registry (CE-40.6)                files/registry.state is there at all
-#   research cards that are frozen (CE-40.3)               files/cards.state: archived, or a commit that has step 74
-CMR="${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}"
-if [ -f "$CMR/ACTIVE" ] && ! git -C "$src" show "$sha:CascadeServer/deploy/files/commissions.state" 2>/dev/null | grep -x 'store=separate' >/dev/null; then
-  refuse "the commissions are in a store of their own and $sha cannot use it"
-fi
-if [ -f "$CMR/repo/REGISTRY.json" ] && ! git -C "$src" cat-file -e "$sha:CascadeServer/deploy/files/registry.state" 2>/dev/null; then
-  refuse "the commission registry is renewed and $sha cannot read it; put the earlier store back first (registry=inherited in deploy/files/registry.state, then step 77)"
-fi
-if [ -e "${CASCADE_MEMORY_ROOT:-/srv/cascade-research}/cards-frozen" ]; then
-  cards=$(git -C "$src" show "$sha:CascadeServer/deploy/files/cards.state" 2>/dev/null | sed -n 's/^cards=//p' | head -1) || cards=""
-  if [ -z "$cards" ] || { [ "$cards" != archived ] && ! git -C "$src" cat-file -e "$sha:CascadeServer/deploy/74-card-freeze.sh" 2>/dev/null; }; then
-    refuse "the research cards are frozen and $sha would write them"
-  fi
-  if [ -n "$rollback" ] && [ "$cards" = open ] && [ -z "$lift" ] && { [ ${#steps[@]} = 0 ] || [[ " ${steps[*]}" = *" 74"* ]]; }; then
-    refuse "the cards are frozen and rolling back to $sha would lift the freeze (its cards.state says open); leave step 74 out, or add --lift-cards-freeze"
-  fi
+# Software rollback is not data restoration: a commit from before the commission registry was renewed reads and writes
+# another store, and there is none here to put back.
+since=${CASCADE_REGISTRY_SINCE:-ecb903140ac27b32159af31bd008c1d096dd7236}
+if [ -f "${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}/repo/REGISTRY.json" ] && ! git -C "$src" merge-base --is-ancestor "$since" "$sha"; then
+  refuse "$sha is from before the commission registry was renewed and cannot read it"
 fi
 
 record started

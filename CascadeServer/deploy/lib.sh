@@ -17,8 +17,6 @@ CASCADE_ENV=/etc/cascade/server.env
 : "${CASCADE_LESSONS_HOSTNAME:=}"            # e.g. cascadelab.dev; empty = lessons built but not served
 : "${CASCADE_MEMORY_ROOT:=/srv/cascade-research}"   # the commission service's home and request journal (cascade-research only)
 : "${CASCADE_COMMISSIONS_ROOT:=/srv/cascade-commissions}"  # the commission registry (cascade-research only)
-: "${CASCADE_EDITIONS_ROOT:=/srv/cascade-research-editions}"
-: "${CASCADE_RECOVERY_ROOT:=/srv/cascade-recovery}"        # set aside for disaster recovery: root only, read by no service
 : "${CASCADE_RESEARCH_MEM:=8G}"              # whole research slice; tune to the host (see README capacity)
 : "${CASCADE_JOB_MEM:=6G}"                   # per job ceiling
 : "${CASCADE_JOB_CPU:=400%}"

@@ -5,7 +5,6 @@
 . "$(dirname "$0")/lib.sh"; need_root
 id cascade-research >/dev/null 2>&1 || die "run step 30-identities first"
 R="$CASCADE_MEMORY_ROOT"; CM="$CASCADE_COMMISSIONS_ROOT"
-[ ! -e "$CM/swapping" ] || die "a change of stores was cut short: run step 77 first, which undoes it"
 python3 -I -c "import yaml" 2>/dev/null || apt-get -y -qq install python3-yaml >/dev/null
 
 # Its other instances, if any still run: stopped, their files left where they are.
@@ -16,7 +15,7 @@ rm -f /etc/cascade/research-edition-*.env /etc/cascade/research-pilot.env
 
 log "code"
 rm -rf "$CASCADE_OPT/research"; install -d -m 755 "$CASCADE_OPT/research"
-install -m 644 "$SERVER_DIR/research/cascade_research_service.py" "$SERVER_DIR/research/registry_renew.py" "$CASCADE_OPT/research/"
+install -m 644 "$SERVER_DIR/research/cascade_research_service.py" "$CASCADE_OPT/research/"
 
 log "configuration"
 cat > /etc/cascade/research.env.new <<ENV

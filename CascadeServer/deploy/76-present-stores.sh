@@ -3,7 +3,7 @@
 # gateway's or the Library's records, as after either is restored from an archive older than this step, a copy of the
 # foundation, books included, that an earlier Lab made in a workspace's home, or a live research workspace, not of an
 # engineering (CE-) commission, that stands on a commit of main investigators are not served. Goes after 60-services and 66-library (the code
-# that no longer writes or serves it) and 70-backups (the command that seals), before 77-registry. In order, and nothing before the originals are sealed and read back:
+# that no longer writes or serves it) and 70-backups (the command that seals), before 77-one-registry. In order, and nothing before the originals are sealed and read back:
 #   1. the gateway and the Library stop, so that nothing is written after the seal that is not in it (minutes, all of 2-4)
 #   2. commits of a workspace that nothing refers to are bundled into the gateway's state; then cascade-backup
 #      seal-before-present: the originals as they now stand, as a further archive of the backup kind

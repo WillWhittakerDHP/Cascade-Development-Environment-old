@@ -21,7 +21,7 @@ For [`cascade-migration-assistant`](../agents/cascade-migration-assistant.md), a
 - **The corpus travels with the foundation.** The maintained research corpus is built against the foundation, so every Lean or Mathlib change ports it too. Check the full comparison before calling a port a build-only change. Show reviews whose statement, definition closure or glosses changed as outrun.
 - **One comparison engine.** Every comparison in this runbook comes from it: between two revisions, two builds, or the last edition and a candidate. It gives each declaration a class (M0 identical, M1 verified migration, M2 checked restatement or strengthening, M3 changed or removed) or an unresolved status with its reason, and the composed migration map σ. Never assemble a comparison by hand where the engine gives it. A changed digest is not a demonstrated change of meaning, and an unresolved item is neither preservation nor loss.
 - **Until the edition arrangements are activated**, every routine below keeps the existing Owner authority boundary: a change to adopted mathematics goes through a candidate. After activation, such a change is an ordinary change to the current mathematics, and an edition is a tag of `main` (Routine 9).
-- **The inherited store** is sealed for disaster recovery only. No routine here reads, ports, sweeps or regenerates it. The server's restore drill checks its bundle.
+
 - **Deploys** go through `ops_deploy` and cover commits merged to `main` only, one at a time, followed by e2e. Read `ops_deploy_log` first, because other agents deploy too.
 
 ## Release rule 1: when a check passes (Owner, CE-02)
@@ -63,7 +63,7 @@ Steps, and what triggers each:
 | 70 | backups | `sbin/cascade-backup`, backup units, schedule, layout or `70-backups.sh` |
 | 73 | corpus refresh | `73-corpus-refresh.sh`, `sbin/cascade-corpus-refresh`, its units |
 | 76 | free text out of the live stores, once | After 60, 66 and 70. Later runs find nothing to do. |
-| 77 | commission registry | `deploy/files/registry.state`. After 65, 70 and 76. |
+| 77 | the stores before the registry, deleted once | After 65 and 70. Later runs find nothing to do. |
 
 Check the full merged diff from the last verified revision of each affected component and read the step scripts. Table order is not execution order. Run 65 before 60 when the gateway depends on a new memory endpoint.
 
@@ -145,7 +145,7 @@ After an adoption, list workspaces with `current_build: false` (`workspace_list`
 
 ## Routine 5: the backup drill
 
-Monthly by timer, once at the start of an engineering commission, and once when the inherited store is frozen (Owner, 23 Dec 2026), with `ops_backup_drill` (then `ops_status`). Run it at no other time, except as part of an actual recovery or host move ([RECOVERY](../../CascadeServer/RECOVERY.md)); `backup_drill_test.sh` checks a change to `cascade-backup`. A failing check goes in the report with its detail. Stale archives or a broken off-server copy are engineering to fix. The Owner is not asked to test his key or run any drill (decision of 19 Dec 2026): do not make one a precondition of anything.
+Monthly by timer, once at the start of an engineering commission, and once when a store is frozen for a cutover (Owner, 23 Dec 2026), with `ops_backup_drill` (then `ops_status`). Run it at no other time, except as part of an actual recovery or host move ([RECOVERY](../../CascadeServer/RECOVERY.md)); `backup_drill_test.sh` checks a change to `cascade-backup`. A failing check goes in the report with its detail. Stale archives or a broken off-server copy are engineering to fix. The Owner is not asked to test his key or run any drill (decision of 19 Dec 2026): do not make one a precondition of anything.
 
 ## Routine 6: watching upstream
 
