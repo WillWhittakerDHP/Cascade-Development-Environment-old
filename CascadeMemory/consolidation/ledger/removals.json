@@ -15,11 +15,47 @@
   },
   {
    "names": [
+    "Cascade.DutyAssignment.Services.WarrantedComparison.WarrantedViolation"
+   ],
+   "kind": "duplicate",
+   "by": [
+    "Cascade.Answer.Polar.Statuses.Excluded"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.DutyAssignment.Services.WarrantedComparison.located_by_elimination"
+   ],
+   "kind": "consequence",
+   "by": [
+    "Cascade.DutyAssignment.Services.Division.located_by_elimination_iff"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
     "Cascade.Histories.Records.Consequences.derivation_preserves_families_iff"
    ],
    "kind": "replaced",
    "by": [
     "Cascade.Inquiry.Revision.Justification.derivation_preserves_families_iff"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Inquiry.Issues.MentionSome.pairwiseWitnessed_iff"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Inquiry.Issues.ObstructionBreaking.pairwiseWitnessed_iff"
    ],
    "authority": {
     "commission": "CE-40"
@@ -45,6 +81,41 @@
    "by": [
     "Cascade.Histories.JointReturns.DeterministicComposition.BShared"
    ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Inquiry.WarrantedDates.diagonal_fixed"
+   ],
+   "kind": "consequence",
+   "by": [
+    "Cascade.Inquiry.WarrantedDates.warranted"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Inquiry.WarrantedDates.warranted_persists"
+   ],
+   "kind": "consequence",
+   "by": [
+    "Cascade.Inquiry.WarrantedDates.warranted_anti"
+   ],
+   "authority": {
+    "commission": "CE-40"
+   }
+  },
+  {
+   "names": [
+    "Cascade.Observation.Views.JointImageMarginals.St",
+    "Preservation.Basis.Snap"
+   ],
+   "kind": "unused",
+   "by": [],
    "authority": {
     "commission": "CE-40"
    }
@@ -117,17 +188,6 @@
    "by": [
     "Cascade.Settling.Remedies.Examples.TwoSwitchParity.oneWay_settles_two"
    ],
-   "authority": {
-    "commission": "CE-40"
-   }
-  },
-  {
-   "names": [
-    "Cascade.Observation.Views.JointImageMarginals.St",
-    "Preservation.Basis.Snap"
-   ],
-   "kind": "unused",
-   "by": [],
    "authority": {
     "commission": "CE-40"
    }
