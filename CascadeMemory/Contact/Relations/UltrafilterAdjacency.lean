@@ -18,8 +18,10 @@ every nonempty region to itself, is symmetric, or interpolates (`IsPrecontact.ul
 
 These are, for the Boolean algebra of all regions of a set of cells, statements of SRC-0179 (Dimov and Vakarelov, arXiv
 1508.02220v4), which treats every Boolean algebra: `IsPrecontact` is Definition 2.1 (p. 4), `ultraAdj` Definition 3.3
-(p. 9), the results on `ultraAdj` parts (a), (d), (e) and (f) of Lemma 3.5 (p. 9), and the representations Theorem 2.6
-(p. 7), credited there to Düntsch and Vakarelov.
+(p. 9), and the results on `ultraAdj` are parts (a), (d), (e) and (f) of Lemma 3.5 (p. 9).  In
+`isPrecontact_iff_exists` and `isContact_iff_exists` the adjacency exists by Theorem 2.6 (p. 7), and what an adjacency
+generates is a precontact, or a contact when the adjacency is reflexive and symmetric, by parts (a) and (b) of
+Proposition 2.5 (p. 7); both are credited there to Düntsch and Vakarelov.
 -/
 
 set_option autoImplicit false

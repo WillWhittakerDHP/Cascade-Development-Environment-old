@@ -21,8 +21,9 @@ When `U φ` consists of the sets of sentences that imply `φ`, the grounds are t
 function and the operations are the kernel contractions of the belief base `C`; completeness holds by compactness
 (`minComplete_of_compact`).  In this case `kernel_contraction_iff` is the characterization of Hansson, *Kernel
 contraction* (SRC-0105), as reported by Booth, Meyer, Varzinczak and Wassermann (arXiv 1401.3902, Definitions 16–18 and
-Theorem 5, p. 40), and `exists_incision_not_partial_meet` is Example 3 there: the elements `0`, `1`, `2` stand for `p`,
-`p ∨ q` and `p ↔ q`, and the demand is `p ∧ q`.
+Theorem 5, p. 40).  `exists_incision_not_partial_meet` is Example 3 on the same page, credited there to Hansson's
+textbook of 1999 and not to *Kernel contraction*: the elements `0`, `1`, `2` stand for `p`, `p ∨ q` and `p ↔ q`, and the
+demand is `p ∧ q`.
 -/
 
 set_option autoImplicit false

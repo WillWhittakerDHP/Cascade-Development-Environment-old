@@ -7,16 +7,22 @@ import Mathlib.SetTheory.Cardinal.Finite
 # Counting homomorphisms determines a finite interpretation
 
 Two finite interpretations that receive equally many homomorphisms from every finite interpretation are isomorphic
-(`iso_iff_card_hom_eq`, after Lovász).  The tests may be restricted to any class that contains both and is closed under
+(`iso_iff_card_hom_eq`).  The tests may be restricted to any class that contains both and is closed under
 images of maps, such as the visible interpretations.  Whether a homomorphism exists, in place of their number,
 determines an interpretation only up to homomorphic equivalence (`Hom.id` and `Hom.comp`; `isolated_addition_counted`
 separates the two relations).  Injective homomorphisms both ways between finite interpretations are isomorphisms
 (`iso_of_injective_homs`); with `f = g` this says that an injective endomorphism is an automorphism.
 
+For graphs, as interpretations of one relation symbol, `iso_iff_card_hom_eq` with every interpretation as a test is the
+theorem of Lovász, *Operations with structures* (SRC-0089), as reported by Dell, Grohe and Rattan (arXiv 1802.08876v2,
+p. 1).  Tests that are not graphs add nothing there: each has no homomorphism to a graph, or the same ones as some
+graph.
+
 A finite interpretation is a **core** when each of its endomorphisms is injective (`IsCore`).  Every finite
 interpretation retracts onto a core (`exists_retract_isCore`), and two are homomorphically equivalent iff their cores
-are isomorphic (`homEquiv_iff_cores_iso`), so the core is determined up to isomorphism.  Cores of graphs are the
-subject of SRC-0090 (Hell and Nešetřil, *The core of a graph*).
+are isomorphic (`homEquiv_iff_cores_iso`), so the core is determined up to isomorphism.  On graphs
+`IsCore` is the notion of Hell and Nešetřil, *The core of a graph* (SRC-0090), as reported by Čertík, Feldmann, Nešetřil
+and Rzążewski (arXiv 2511.23099v1, p. 5): no endomorphism fails to be surjective.
 -/
 
 set_option autoImplicit false

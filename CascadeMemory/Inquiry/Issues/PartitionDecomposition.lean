@@ -22,8 +22,9 @@ import CascadeMemory.Inquiry.Issues.MentionSome
   team `Γ`, for `Nonempty A` (`resolves_iff_inqImp`), which is needed when there are no situations but some outcome
   (`Limits.PartitionDecomposition.resolves_iff_inqImp_needs_hyp`).
 * **Conditional questions.** "If `p`, then `q`?" is `inqImp {s | s ⊆ p} (partIssue q)`.  It is an issue
-  (`isIssue_inqImp`), and a partition issue only if `p` holds everywhere or already settles `q`
-  (`conditional_partition_iff`).
+  whenever `partIssue q` is one (`isIssue_inqImp`), which is so iff there is some answer (`isIssue_mentionSome_iff`);
+  with no answers, and so no situations, no state belongs to it.  It is a partition issue iff `p` holds everywhere or
+  already settles `q` (`conditional_partition_iff`).
 * **Gilmore.** Gilmore's criterion for `mentionSome R`, with `Finite M` and `Nonempty A`
   (`pairwiseWitnessed_mentionSome_iff_gilmore`).  `Finite M` is needed from right to left
   (`ltRel_gilmore_not_pairwiseWitnessed`); over any `M` the condition gives the finite states

@@ -16,9 +16,9 @@ p. 8) in the form (iii) of Proposition 2.5.  It is symmetric, and holds whenever
   separoid axioms P3, P4 and P5 of Definition 2.1 there.  Theorem 2.7 (p. 9) asserts them for variation independence,
   its P5 printed with the weaker conclusion that `x` is independent of `y` given `w` and `z`.
 * **The common part.** For interfaces `z k` that `y` determines, `x` is independent of `y` given each iff it is so
-  given their join `⨆ k, z k`, the information common to all of them (`mvd_iSup_iff`).  From left to right, for two
-  interfaces, this is the axiom P6 of a strong separoid (Definition 2.2, p. 4), which SRC-0061 states for variation
-  independence after Theorem 2.7 without proof.
+  given their join `⨆ k, z k`, the information common to all of them (`mvd_iSup_iff`).  From each to the
+  join, for two interfaces, this is the axiom P6 of a strong separoid (Definition 2.2, p. 4), which SRC-0061 states for
+  variation independence after Theorem 2.7 without proof.
 * **Limits.** `y` must determine the interfaces: two interfaces can each give independence and their join not
   (`mvd_sup_needs_le`).  The intersection property that drops the common part fails: `x` can be independent of `y`
   given `w` and of `w` given `y` without being independent of the two together (`mvd_intersection_fails`).
