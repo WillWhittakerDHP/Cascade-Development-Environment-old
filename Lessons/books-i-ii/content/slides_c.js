@@ -32,26 +32,13 @@ S({ id: 'ledger', act: 'end', title: 'Ledger: what is proved, supplied, or open'
   <tr><td>The heater, the valves, the pipes, the chase, the listing table: the numbers and names.</td><td>${chip('e')}</td></tr>
   <tr><td>Which “reach”, which lift, which classification is faithful to a real house.</td><td>${chip('s')}</td></tr>
   <tr><td>Quantities, time, identity over time, probabilities, domain meaning from words.</td><td>${chip('o')}</td></tr>
-  <tr><td>Claims about unnamed leaves with negation (the one named gap).</td><td>${chip('o')}</td></tr>
-  <tr><td>My readings of the six bank cases.</td><td>${chip('m')}</td></tr></table>`,
+  <tr><td>Claims about unnamed leaves with negation (the one named gap).</td><td>${chip('o')}</td></tr></table>`,
   deeper: src(['Book I §16.1 common grammar · §16.2 conditions of use · §16.3 what is not established · §16.4 what is handed forward', 'Book II Scope and limits']) });
 
-S({ id: 'build', act: 'end', title: 'What future Cascade work can legitimately build on', kicker: 'Judging a claim',
-  html: `<div class="cols"><div><h3>May build on</h3><ul><li>Restriction, expansion with coverage, projection, views, the bracket theorem, bounds, readings and supports, with their stated preservation theorems (Book I §16.4).</li><li>The sandwich evaluation of partial presentations, within its class.</li><li>Organization: incidence, constituency vs membership, perspectives and cells, the four lifts, redescription with its licensing premises.</li></ul></div>
-  <div><h3>Must supply itself</h3><ul><li>Its own situations and questions; its settings as values.</li><li>A proof that its added vocabulary is conservative over the questions it does not read.</li><li>Whatever meanings its questions need: structure, laws, types, time.</li></ul></div></div>
-  <div class="board"><h3>Cannot claim from these books</h3><ul><li>Quantities, units, tolerances, probabilities.</li><li>State and change; identity over time.</li><li>Efficiency: coverage is not tractability.</li><li>Procedures for unnamed leaves with negation (the named gap).</li><li>That a supplied meaning is faithful to the domain.</li></ul></div>
-  ${P('B1', 'A future note says: “by Book I, the deck passes the hot tub check.” Is that something the books license?', [
-    { t: 'Yes: Book I proves exact answers.', why: 'It proves exact answers <i>about the family the record admits</i>, with supplied meanings. It does not supply a stress model.' },
-    { t: 'No: it needs quantities and a supplied load model, which the books do not establish.', ok: 1, why: 'The books give you the discipline for asking which parts a check covers, not the check.' }])}`,
-  deeper: src(['Book I §16.2 Conditions of use', '§16.3', '§16.4']) });
-
-S({ id: 'draw-more', act: 'end', title: 'Draw another, and the return record', kicker: 'Case bank',
+S({ id: 'draw-more', act: 'end', title: 'Where the cases came from', kicker: 'Case bank',
   html: `<p>The six cases in this lesson came from two fixed draws. The rule and seed were set before any original was opened.</p>
   <table class="tbl"><tr><th>Draw</th><th>Seed</th><th>Cases (family)</th></tr>
   <tr><td>LESSON-BI-II-D1</td><td><code>CascadeLesson-BooksI-II-VersionN-2026-12-01</code></td><td>CP03-C2-001, CP03-C2-009, CP04-D1-012, CP03-C1-018</td></tr>
   <tr><td>LESSON-BI-II-D2</td><td><code>…-D2</code></td><td>CP10-R1-004, CP03-C5-018</td></tr></table>
-  <p class="muted">This offline lesson cannot draw from the full bank. The bank’s <code>select</code> and <code>open-batch</code> commands do that, under the same rules: fix the rule and seed first, keep adverse, out-of-scope and indeterminate cases, and return batch and opening records.</p>
-  <p>Replay the transfer exercises any time: the rounds have a retake button, and your notes are kept in this browser.</p>
-  ${claim('m', 'My readings are hand-translated from the books’ definitions. I did not run the Lean library, so none of them is output of <code>Cascade.ask</code>.')}`,
-  deeper: '<p>The return record (collection hash, rule, seeds, batch and family IDs, original hashes, readings and outcomes) ships alongside this lesson as <code>RETURN_RECORD.md</code> in the ZIP and as a Markdown file in the chat.</p>' });
+  <p>Replay the transfer exercises any time: the rounds have a retake button, and your notes are kept in this browser.</p>` });
 })();

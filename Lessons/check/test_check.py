@@ -41,7 +41,7 @@ with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
     decls = f.name
 
 code, bad, rep = run(lambda d: None, decls)
-check(code == 0 and not bad and rep["stations_run"] == 66, "the lesson as it stands passes", bad)
+check(code == 0 and not bad and rep["stations_run"] == 65, "the lesson as it stands passes", bad)
 
 code, bad, _ = run(edit("content/slides2.js", "<code>Cascade.inquire</code>", "<code>Cascade.inquireNope</code>"), decls)
 check(code == 1 and any("Cascade.inquireNope" in x for x in bad.get("answers", [])), "an unknown declaration fails at its station", bad)

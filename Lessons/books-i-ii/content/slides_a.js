@@ -117,7 +117,7 @@ S({ id: 'round1', act: 'rec', title: 'Round 1', kicker: 'Quiz',
         { t: 'No admissible situation', ok: 1, why: 'No situation satisfies all three. The family is empty. That is not “no”: it certifies nothing, and it is a fact about the record, not the pipes.' },
         { t: 'Refused', why: 'The question is well-formed; the family is merely empty.' }],
       explain: 'This is the case where evidence collides with a closed candidate list. The empty family says <i>the record is inconsistent</i>.', revisit: 'An empty family is not a certain “no”; it is a flag on the record (§2.1).' },
-    { kind: 'transfer to a real case', transfer: 'CP03-C2-001', lead: 'Now a case drawn fresh from the bank by a rule and seed fixed before any original was opened. Read the original, write down what follows, what is open, and a rival. Then compare with my reading.' }] }) });
+    { kind: 'transfer to a real case', transfer: 'CP03-C2-001', lead: 'Now a case drawn fresh from the bank by a rule and seed fixed before any original was opened. Read the original, write down what follows, what is open, and a rival.' }] }) });
 
 /* ================= ACT I: HOW THE FAMILY MOVES ================= */
 S({ id: 'restrict', act: 'alg', title: 'Accepting evidence shrinks the family', kicker: '§4.1 · §4.2',
