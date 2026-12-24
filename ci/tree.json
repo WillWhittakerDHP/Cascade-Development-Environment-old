@@ -32,8 +32,7 @@
   "CascadeServer/deploy/files/sudoers-cascade-gw",
   "CascadeServer/deploy/files/Caddyfile.tmpl", "CascadeServer/deploy/files/lessons.caddy.tmpl",
   "CascadeServer/gateway/requirements.txt",
-  "CascadeServer/proposals/mathematical-memory/DECISIONS.md", "CascadeServer/proposals/mathematical-memory/DESIGN.md",
-  "CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md", "CascadeServer/proposals/mathematical-memory/INVENTORY.md",
+  "CascadeServer/proposals/mathematical-memory/DECISIONS.md", "CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md",
   "CascadeServer/proposals/release-workspaces/DESIGN.md",
   "CascadeServer/sandbox/gitconfig",
   "CascadeServer/sbin/cascade-admin", "CascadeServer/sbin/cascade-backup", "CascadeServer/sbin/cascade-capacity",
@@ -111,7 +110,7 @@
   {"path": "CascadeServer/sandbox/", "class": "engineering", "readers": ["CascadeServer/deploy/60-services.sh"], "holds": "what a sandboxed job runs"},
   {"path": "CascadeServer/sbin/", "class": "engineering", "readers": ["CascadeServer/deploy/60-services.sh"], "holds": "commands installed on the server"},
   {"path": "CascadeServer/tests/", "class": "engineering", "readers": [".github/workflows/gateway-retrieval.yml"], "holds": "its tests"},
-  {"path": "CascadeServer/proposals/mathematical-memory/", "class": "engineering", "readers": ["ENGINEERING.md"], "holds": "the decisions, design, plan and component inventory of the corpus and its tools"},
+  {"path": "CascadeServer/proposals/mathematical-memory/", "class": "engineering", "readers": ["ENGINEERING.md"], "holds": "the decisions on the corpus and its tools, and the plan of what remains"},
   {"path": "CascadeServer/proposals/release-workspaces/", "class": "engineering", "readers": ["CascadeServer/gateway/cascade_gateway/release.py"], "holds": "the design of release workspaces"}
  ]
 }

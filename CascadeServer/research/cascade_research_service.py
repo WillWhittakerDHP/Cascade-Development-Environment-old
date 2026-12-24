@@ -296,7 +296,7 @@ def chain(cid):
     return seen or [cid]
 
 
-# ---------------------------------------------------------------- reviews of declarations (DESIGN §9; CE-39.5)
+# ---------------------------------------------------------------- reviews of declarations
 # Evidence about the mathematics, kept beside the commissions that produced it and not with the cards: one file per
 # review, never edited. A review names each declaration it judged with the digests it was read at: its statement, the
 # closure of definitions the statement unfolds through, and the glosses of its primitives. The service stores and

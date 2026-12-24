@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The corpus integrity checks of DESIGN §6, over the whole research Lean corpus (CE-38 step 6).
+"""The corpus integrity checks, over the whole research Lean corpus.
 
     integrity.py check [--dump DIR] [--enforce] [--json] [--report-out FILE]
                                      with --dump, every check, from a fresh dump of the current sources; without it,

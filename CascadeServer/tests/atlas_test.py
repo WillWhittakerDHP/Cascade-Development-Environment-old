@@ -189,7 +189,7 @@ try:
     check(client.get(f"/atlas/preview/{other}/").status_code == 400, "a workspace not made from atlas has no preview")
     info = run(AT.info())
     check(info["source"]["page"] == "Atlas/app/index.html" and "atlas_accept" in info["source"]["edit"], "atlas_info", info)
-    # --- the Lean corpus on the same page (CE-39.5): its data is the served corpus edition -------------
+    # --- the Lean corpus on the same page: its data is the served corpus edition -------------
     check(client.get("/atlas/lean/data/latest").status_code == 400, "no corpus edition: the map says so")
     sys.path.insert(0, str(REPO / "CascadeMemory/consolidation"))
     import views as V

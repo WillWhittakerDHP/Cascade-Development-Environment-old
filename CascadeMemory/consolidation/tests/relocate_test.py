@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rename and relocation (CE-38 step 1) on fixture trees: tiny core-Lean files in a temporary repository are built
+"""Rename and relocation on fixture trees: tiny core-Lean files in a temporary repository are built
 with tree.py (with Lean's reference data), dumped with the real dump tool, relocated with relocate.py and certified
 by the comparison engine.  The Lean-backed tests skip cleanly where there is no Lean; the final-name and plan checks
 need none.
@@ -366,7 +366,7 @@ class RelocationTest(unittest.TestCase):
                             n == "Mac._aux_CascadeMemory_Successor_M_Mac___macroRules_Mac_termTwice!__1"
                             for o, n in decls), decls)
 
-    # σ over scopes, unreferenced names and notation (the CE-38 σ plan's undecided sites)
+    # σ over scopes, unreferenced names and notation
     def test_sigma_reopens_namespaces_and_rewrites_unreferenced_names(self):
         f = self.fixture(SCOPES)
         S = "CascadeMemory/Successor/"

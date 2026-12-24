@@ -24,7 +24,7 @@ Principles enforced here, not just documented:
     mathematics (stated.py), when the record is written and when it is read.
   * A bridge or formalization cites existing declarations wherever they establish it (`declarations`, kept as
     Name@statement digest), and names Lean of its own only for mathematics nothing else states. Citations are never
-    rewritten: what each is now comes from the corpus's shared resolver, read from the served edition (CE-39.6).
+    rewritten: what each is now comes from the corpus's shared resolver, read from the served edition.
 
 The gateway passes the authenticated caller as `_caller` = {principal, scopes, owner}; the socket's group
 permission is what makes that trustworthy. Endpoints (JSON over HTTP/1.1): GET /status; POST /register, /search,

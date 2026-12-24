@@ -1,4 +1,4 @@
-"""lean_check's boundary: a transfer that must not rest on, or import, what it was carried over from (acceptance F, CE-39.7).
+"""lean_check's boundary: a transfer that must not rest on, or import, what it was carried over from.
     CASCADE_FOUNDATION=<a compiled Lake project> python3 CascadeServer/tests/boundary_test.py
 Real Lean on small files; needs the toolchain and a foundation project, and says so and passes over where there is none."""
 import importlib.util, json, os, shutil, sys, tempfile

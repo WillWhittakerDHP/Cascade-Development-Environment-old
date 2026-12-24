@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The successor tree as one library: module names, local imports, an incremental build (CE-36, design §12).
+"""The successor tree as one library: module names, local imports, an incremental build (CE-36).
 
     tree.py normalize              move the case-colliding top directories, then rewrite every local import to the
                                    one module name its file has in the tree (run once on the verbatim baseline)

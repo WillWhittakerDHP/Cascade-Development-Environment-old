@@ -1839,9 +1839,9 @@ class SigmaTest(unittest.TestCase):
         self.assertIn("S.Sub.use_twice", json.dumps(cert["problems"]), cert)
         self.assertEqual(co.read("T/W.lean"), before)
 
-# Step 3 (IMPLEMENTATION, CE-38): preserve the original use through a chain of changes.  `A_noPersp` was renamed and
-# generalized into `A persp`; `A False` recovers the old use, `A True` imposes the withdrawn condition (DESIGN §12,
-# Recovering a reference).  The comparison engine's checked recovery (compare.recover, M2) is the witness.
+# Preserve the original use through a chain of changes.  `A_noPersp` was renamed and
+# generalized into `A persp`; `A False` recovers the old use, `A True` imposes the withdrawn condition.
+# The comparison engine's checked recovery (compare.recover, M2) is the witness.
 NOPERSP_OLD = """
 namespace H
 /-- The account without a perspective condition. -/

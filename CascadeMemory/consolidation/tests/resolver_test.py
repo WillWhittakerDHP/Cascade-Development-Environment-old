@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The shared resolver (CE-39.6): a synthetic table for each kind of answer, then the retained evidence itself.
+"""The shared resolver: a synthetic table for each kind of answer, then the retained evidence itself.
 
     python3 CascadeMemory/consolidation/tests/resolver_test.py        (no Lean)
 """

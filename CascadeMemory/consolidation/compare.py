@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The comparison engine (CE-38, DESIGN §14): what is the relationship between two revisions of the mathematics?
+"""The comparison engine: what is the relationship between two revisions of the mathematics?
 
     compare.py run --a FACTS --b FACTS [--evidence LEDGER ...] [--legacy DIR] [--config FILE] [--out DIR] [--json]
     compare.py verify-relocation --a FACTS --b FACTS --sigma FILE [--out DIR] [--json]
@@ -44,7 +44,7 @@ SYNC_SCHEMA = "CASCADE-SYNCHRONIZATION-PLAN-1"
 CHECK_SCHEMA = "CASCADE-CHECK-1"
 ENTRY_KINDS = ("rename", "move", "merge", "split", "restate", "remove", "reintroduce")
 
-# Why a declaration is unresolved (DESIGN §14).  The kind is the actual obstruction; `question` says whose
+# Why a declaration is unresolved.  The kind is the actual obstruction; `question` says whose
 # expertise a requirement of authorized work would need, and confers nothing.
 REASONS = {
     "extraction_failed": ("The facts of this declaration could not be read.", "Migration Assistant"),
@@ -96,7 +96,7 @@ DEFAULT_CONFIG = {
     # "report": it is reported and the declaration stays unresolved; "off": no proposals.
     "proposals": "verify",
     # dependents of a change that carries a both-ways witness: "unresolved" (recovery at the dependent's own scope
-    # is required evidence: a dependency's class is never propagated blindly, DESIGN §14) or "M2" (accept the
+    # is required evidence: a dependency's class is never propagated blindly) or "M2" (accept the
     # upstream witness for its dependents; each such record says `own_scope_checked: false`).
     "interchangeable_upstream": "unresolved",
     # an external definition whose body changed under the same name and type: "require_evidence" leaves affected
@@ -2423,7 +2423,7 @@ def recover(requests, a, b, evidence=None, imports=(), env=None, lean="lean", wo
 # ------------------------------------------------------------------------------------ applications
 
 def verify_relocation(a, b, sigma, config=None):
-    """The engine restricted to M0 and M1 (DESIGN §12, preservation under the intended renaming).  Certified only
+    """The engine restricted to M0 and M1 (preservation under the intended renaming).  Certified only
     when B's declarations are exactly σ of A's (authored, private and generated alike), every type, value,
     constructor and field is equal under σ by name, attributes are equal under σ and axioms are unchanged.
     Anything else is a refusal naming the declarations.  `sigma` is a mapping, a plan or ledger entries; no
@@ -2488,7 +2488,7 @@ def verify_relocation(a, b, sigma, config=None):
 
 
 def synchronization_plan(pin, workspace, target, evidence=None, config=None):
-    """What bringing a workspace pinned at `pin` up to `target` would do (DESIGN §14, Synchronization): σ composed
+    """What bringing a workspace pinned at `pin` up to `target` would do: σ composed
     from the pin, what it rewrites in the workspace's own declarations, and what it cannot: references to names
     removed, changed or reused since, the workspace's new names that main has since taken, and declarations both
     sides changed.  The plan is bound to its three inputs, changes nothing and grants no authority."""

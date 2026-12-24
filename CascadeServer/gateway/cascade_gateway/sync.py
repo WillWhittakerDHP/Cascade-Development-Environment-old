@@ -1,4 +1,4 @@
-"""Bringing a workspace up to the corpus head, when its investigator asks (DESIGN §14; CE-39.12, #455).
+"""Bringing a workspace up to the corpus head, when its investigator asks (#455).
 
 A workspace stays on the revision it started from. `workspace_sync(main="plan")` says what coming up to the served
 corpus would do to its own files, and changes nothing; `main="<plan id>"` does that plan. The mathematics is

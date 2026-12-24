@@ -1,5 +1,5 @@
 """The migration tool: which command each call becomes, that a call without apply changes nothing, and who may apply
-(gateway migrate.py; CE-39.7).      python3 CascadeServer/tests/migrate_test.py"""
+(gateway migrate.py).      python3 CascadeServer/tests/migrate_test.py"""
 import asyncio
 import os
 import sys

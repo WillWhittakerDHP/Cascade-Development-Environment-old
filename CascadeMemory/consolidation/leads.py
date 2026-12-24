@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What an Architect or a Lexicographer might look at first, read off the corpus mechanically (DESIGN §5; CE-39.8).
+"""What an Architect or a Lexicographer might look at first, read off the corpus mechanically.
 
     leads.py build [--index DIR] [--facts DIR] [--resolver FILE] [--dump DIR] [--out FILE]
 

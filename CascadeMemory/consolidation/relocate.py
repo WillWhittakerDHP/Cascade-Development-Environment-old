@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rename and relocation (CE-38 step 1, DESIGN §12 "Permanent mechanisms"): carry a source tree from A to σ(A) for a
+"""Rename and relocation: carry a source tree from A to σ(A) for a
 batch mapping σ over declarations, namespaces and module paths, and prove that nothing but names changed.
 
     relocate.py plan  (--sigma FILE | --decl OLD NEW | --namespace OLD NEW | --module OLD NEW | --module-prefix OLD NEW)...
@@ -281,7 +281,7 @@ def spec_digest(spec, to_layout=None):
 
 
 class Expansion:
-    """σ expanded over the declarations of A to declaration level (DESIGN §12): explicit entries first, then the
+    """σ expanded over the declarations of A to declaration level: explicit entries first, then the
     generated children of a mapped parent, then predicted names of auto-named instances, then namespace rules
     (the longest prefix among the row's file rules and the global rules; a file rule wins a tie), with private
     names following their module.  Deterministic: a function of the spec and the
@@ -1112,7 +1112,7 @@ class Planner:
         return path.relative_to(st.repo).as_posix()
 
     def _ownership(self):
-        """DESIGN §12 "Ownership and survival": an authored declaration named under a parent that moves stays with
+        """Ownership: an authored declaration named under a parent that moves stays with
         it or is accounted for; a retained name must not stay behind its moved parent."""
         ex = self.ex
         authored_children = {}
@@ -2443,7 +2443,7 @@ def declared_unread(state):
 
 
 def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=None):
-    """Take files out of the population, verbatim (DESIGN §14; lead's ruling, CE-38): history, scratch and negative
+    """Take files out of the population, verbatim: history, scratch and negative
     controls to directories the build leaves out; tooling to a compiled directory (compiled
     when imported, never edited).  One step, all or nothing.  Its check: the remaining population's facts are
     M0 under the identity (a compiled file whose module name changes is moved by the module map, and its importers'
@@ -2719,7 +2719,7 @@ def _rows_of(x, tiers=None):
 
 
 def final_name_check(corpus_facts, foundation_facts, plan, corpus_sigma=None):
-    """DESIGN §14 item 3: map each corpus module and declaration to its final name (module root `CascadeMemory` →
+    """Map each corpus module and declaration to its final name (module root `CascadeMemory` →
     `Cascade`; declarations under corpus σ, which should already be final) and each foundation module and
     declaration to its planned final name (the plan), and refuse any collision: module vs module, declaration vs
     declaration (generated children included), and two names σ sends to one where no merge is declared."""
@@ -2737,7 +2737,7 @@ def final_name_check(corpus_facts, foundation_facts, plan, corpus_sigma=None):
             decls.setdefault(ex.new[r["name"]], []).append((side, r["name"], r["module"], r["own"], r["parent"]))
         for m in sorted({r["module"] for r in rows}):
             final = ex.module(m)
-            if side == "corpus":           # the corpus's temporary root: its final path takes `Cascade` (DESIGN §14)
+            if side == "corpus":           # the corpus's temporary root: its final path takes `Cascade`
                 final = swap_prefix(final, "CascadeMemory", "Cascade") or final
             mods.setdefault(final, []).append((side, m))
     for final, srcs in sorted(mods.items()):

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Everything generated from the corpus (CE-39.2): the job that keeps it current, its timer, and a first run now.
+# Everything generated from the corpus: the job that keeps it current, its timer, and a first run now.
 #   shared/corpus/            the served edition: families and index, the searched population (sbin/cascade-corpus-refresh)
 #   shared/loogle/corpus/     Loogle's index of the same corpus, read by search_theorems(match="loogle")
 # The timer looks every ten minutes for a new corpus head, foundation build, tool or setting, and does nothing when

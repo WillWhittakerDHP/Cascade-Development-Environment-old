@@ -251,7 +251,7 @@ check(r3["view"] == "full" and "events" in r3["records"][0], "naming ids returns
 c, r4 = call("/query", {"record_type": "source"})
 check(all("passages" in x and "held" in x for x in r4["records"]), "source briefs keep the delivery restriction")
 c, r5 = call("/query", {"record_type": "bridge", "view": "summary"}); check(c == 400, "view is brief or full")
-# CE-39.5–6: a proposal needs no Lean; a bridge cites existing declarations; an assessment stands for the mathematics it judged
+# a proposal needs no Lean; a bridge cites existing declarations; an assessment stands for the mathematics it judged
 eps = [{"ref": "FRM-0001", "revision": "bbb222b"}, {"ref": "FRM-0001", "revision": "ccc333c"}]
 P0 = {"kind": "correspondence", "endpoints": eps}
 der = lambda i: call("/query", {"ids": [i]})[1]["records"][0]["derived"]
