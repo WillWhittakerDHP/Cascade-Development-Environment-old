@@ -14,6 +14,10 @@ vertex covers (`isObstruction_edges_iff`), so over finitely many vertices the wi
 minimal vertex cover (`kWitnessed_edges_iff`).  These are
 the complements of the maximal independent sets (`minimal_isVertexCover_iff`).  `large_minimal_cover_hard` states that
 set cover reduces to asking for a minimal vertex cover of at least a given size.
+
+By complementation `Cascade.Inquiry.Issues.AvoidedResponses.large_minimal_cover_hard` is the hardness of the minimum
+independent dominating set, NP-complete already for bipartite graphs by Corneil and Perl (SRC-0285) as reported by
+SRC-0150 (arXiv 1009.1381v1, p. 2). It is stated for all graphs, as a reduction from set cover.
 -/
 
 set_option autoImplicit false

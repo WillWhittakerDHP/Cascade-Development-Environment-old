@@ -179,8 +179,8 @@ generates nothing. -/
 def sameStep (c : Cfg) (ext : Sig → Bool) : Cfg :=
   move c (fun ev => ext ev || gen c ext ev)
 
-/-- The **next-step convention** of STATEMATE (Harel–Naamad 1996): a status is a configuration with pending events; a
-step senses the external and pending events and passes on what it generates. -/
+/-- The **next-step convention** of STATEMATE (Harel–Naamad 1996; SRC-0039, not read here): a status is a
+configuration with pending events; a step senses the external and pending events and passes on what it generates. -/
 def nextStep (st : Cfg × (Sig → Bool)) (ext : Sig → Bool) : Cfg × (Sig → Bool) :=
   let sensed := fun ev => ext ev || st.2 ev
   (move st.1 sensed, gen st.1 sensed)
@@ -217,7 +217,7 @@ def leave (st : Status) : Status := (none, (st.1.getD st.2))
 /-- Enter `D` by its default (`s₁`). -/
 def enterDefault (st : Status) : Status := (some .s₁, st.2)
 
-/-- Enter `D` by Harel's history connector `H` (Harel 1987). -/
+/-- Enter `D` by Harel's history connector `H` (Harel 1987; SRC-0038, not read here). -/
 def enterHist (st : Status) : Status := (some st.2, st.2)
 
 def a : Status := leave (some .s₁, .s₁)

@@ -5,14 +5,18 @@ import CascadeMemory.Observation.Recovery.LinearRecovery
 
 A linear observation of an unrestricted vector space resolves a linear target iff the kernel of the observation lies in
 the kernel of the target (`resolves_univ_iff_ker_le`), and then a linear recovery map exists
-(`exists_linear_recovery_iff`, in `Observation.Recovery.LinearRecovery`).  This is the kernel form of the criterion for
-functional observability of Montanari, Duan, Aguirre and Motter (2022), PNAS 119 e2113750119, Eq. 3.  Both are the case
-`P = ⊤` of the criteria on a subspace (`resolves_submodule_iff`, `exists_linear_recovery_on_iff`).
+(`exists_linear_recovery_iff`, in `Observation.Recovery.LinearRecovery`).  Applied to a history of readings,
+`Cascade.Observation.Recovery.LinearCriterion.resolves_univ_iff_ker_le` is the kernel form of the criterion for
+functional observability of Montanari, Duan, Aguirre and Motter (2022), PNAS 119 e2113750119, Eq. 3 (read in arXiv
+2201.07256v1, p. 2).  Both are the case `P = ⊤` of the criteria on a subspace (`resolves_submodule_iff`,
+`exists_linear_recovery_on_iff`).
 
 * Two readings can recover a target (`history_resolves`) while no history recovers the full state
   (`state_never_resolved`).
-* The generalized PBH test can hold while no history recovers the target (`jordan_pbh_holds`,
-  `jordan_not_recoverable`): Example 2 of Montanari, Duan and Motter (2025), Automatica 174 112122.
+* The generalized PBH test can hold while no history recovers the target
+  (`Cascade.Observation.Recovery.LinearCriterion.jordan_pbh_holds`,
+  `Cascade.Observation.Recovery.LinearCriterion.jordan_not_recoverable`): Example 2 of SRC-0196 (Montanari, Duan and
+  Motter 2025, arXiv 2402.03245v2, p. 5), whole and over any field.
 * On a family that is not a subspace, exact recovery can hold with no affine recovery map
   (`AffineSecants.Examples.TriangleSecants`).
 -/

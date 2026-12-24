@@ -12,9 +12,10 @@ root-only model).
 * `diff a b`  : the coordinates where `b` departs from `a`.
 * `patch a b S` : `b` on `S`, `a` elsewhere (a sub-edit of `b` when `S ⊆ diff a b`).
 * `MinimalDefeatingEdit f a b` : `¬ f b`, and every strict sub-edit keeps `f`.
-* `UpdatedCause`, `OriginalCause`, `ModifiedCause` : this file's reading of Halpern's (2015) updated,
-  original and modified singleton definitions specialised to root-only models (restoring `Z` to its
-  actual values is a no-op there).  These are readings, not a general structural-equation semantics.
+* `Cascade.Causation.Actual.MinimalEdits.UpdatedCause`, `Cascade.Causation.Actual.MinimalEdits.OriginalCause` and
+  `Cascade.Causation.Actual.MinimalEdits.ModifiedCause` read the updated, original and modified definitions in SRC-0251
+  (Halpern 2015, arXiv 1505.00162v1, Definition 2.1, pp. 3-4) for single variables in root-only models (restoring `Z` to
+  its actual values is a no-op there).  These are readings, not a general structural-equation semantics.
 
 Results:
 1. `updatedCause_iff_mem_minimalDefeatingEdit`.

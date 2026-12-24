@@ -14,10 +14,12 @@ drops below `‖v‖` (`no_gain_defeats_unstable_hidden_mode`).
 
 **3. Functional observers.**  If `F A = N F + J C` and `H = F B`, the observer `z_{k+1} = N z_k + J y_k + H u_k` has
 error `z_k - F x_k = N^k (z_0 - F x_0)` (`functional_observer_error`).  Such `N, J` exist iff
-`ker F ⊓ ker C ≤ ker (F A)` (`functional_closure_iff`), that is, iff `(F x, C x)` resolves `F (A x)`.  With the next
-reading `C A x` as well this is the kernel form of Darouach's existence condition (PNAS 2022, Eq. 4;
-`darouach_closure_iff`).  The history of length `dim V` satisfies the closure condition (`history_closure`); a target
-that two readings recover need not (`shift_target_recoverable`, `closure_needs_augmentation`).
+`ker F ⊓ ker C ≤ ker (F A)` (`functional_closure_iff`), that is, iff `(F x, C x)` resolves `F (A x)`.  With the next reading `C A x` as well
+this is the kernel form of Darouach's existence condition (`darouach_closure_iff`):
+`Cascade.Observation.Recovery.Observers.darouach_closure_iff` is Eq. 4 of Montanari, Duan, Aguirre and Motter, PNAS 119
+(2022) e2113750119 (read in arXiv 2201.07256v1, p. 3), credited there to Darouach; the detectability condition, Eq. 5,
+is not stated here.  The history of length `dim V` satisfies the closure condition (`history_closure`); a target that
+two readings recover need not (`shift_target_recoverable`, `closure_needs_augmentation`).
 -/
 
 namespace Cascade.Observation.Recovery.Observers

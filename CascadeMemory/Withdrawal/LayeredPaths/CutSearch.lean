@@ -17,8 +17,9 @@ and a code `enc` of the values in `c` bits, injective at internal layers, `Nat.c
 `Nat.clog 2 n * (Nat.clog 2 k + 1) + Nat.clog 2 β` of `Layered.availFormula`.
 
 For any property `f` of withdrawals of a nonempty set of reports, an exchange of at most `d` bits finds a report in `W`
-and not in `Z` whenever `f W` and `¬ f Z` exactly when `f` has a monotone formula of depth at most `d` (Karchmer and
-Wigderson; `exists_monotoneFormula_iff_exchange`).
+and not in `Z` whenever `f W` and `¬ f Z` exactly when `f` has a monotone formula of depth at most `d` (M. Karchmer and
+A. Wigderson, *Monotone circuits for connectivity require super-logarithmic depth*, SIAM J. Discrete Math. 3 (1990),
+255-265, not read here; `Cascade.Withdrawal.LayeredPaths.exists_monotoneFormula_iff_exchange`).
 -/
 
 set_option autoImplicit false

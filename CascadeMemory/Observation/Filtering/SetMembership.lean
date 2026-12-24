@@ -7,7 +7,8 @@ import Mathlib.Tactic
 
 A step relation `R` and an observation relation `Obs` on an arbitrary carrier.  The successor family of `Γ` is the
 existential image `Organization.Incidence.exImg R Γ`: the states some member of `Γ` steps to.  The recursion is the
-filtering case of Bertsekas & Rhodes (1971), IEEE TAC 16, 117–128, with instantaneous constraints.
+filtering case of Bertsekas & Rhodes (1971), IEEE TAC 16, 117–128, with instantaneous constraints (SRC-0299, not read
+here).
 
 * `consistent_eq_filt`: the states at time `k` reached by a trajectory that starts in the initial family, takes admitted
   steps and is compatible with the readings up to `k` are computed by alternating successor and restriction.

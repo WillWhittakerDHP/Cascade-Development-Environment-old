@@ -16,6 +16,11 @@ import CascadeMemory.Observation.Calibration.Sufficiency
   strategy meets it (`no_weakest_of_failure`), for instance failure with probability at most `δ < 1/2` in every mode
   (`no_weakest_of_failure_le`).
 * Two noisy calibrations need not have a strongest common garbling (`garbling_not_lattice`).
+
+`Cascade.Observation.Calibration.garbles_iff_forall_loss` is the finite case of Blackwell's theorem (SRC-0212), as
+reported by SRC-0296 (arXiv 1401.3146v1, Theorem 4(1), p. 3), where it is also credited to Sherman and Stein.
+`Cascade.Observation.Calibration.garbling_not_lattice` is the case of four modes, for greatest lower bounds, of
+Theorem 19 of SRC-0296 (p. 9), which has every number of modes above two and least upper bounds as well.
 -/
 
 set_option autoImplicit false

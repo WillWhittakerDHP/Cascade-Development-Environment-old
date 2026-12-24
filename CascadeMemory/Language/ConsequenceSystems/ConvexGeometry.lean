@@ -10,9 +10,10 @@ are the meet-distributive ones (`meetDistributive_iff_closedSets_antiExchange`).
 the interval below an element down to the meet of the elements it covers is complemented as well as distributive, that
 is, Boolean (`meetDistributive_iff_boolean`).
 
-The correspondence with meet-distributive lattices is due to P. H. Edelman, *Meet-distributive lattices and the
-anti-exchange closure* (1980); convex geometries are developed in P. H. Edelman and R. E. Jamison, *The theory of
-convex geometries* (1985).
+`Cascade.Language.ConsequenceSystems.meetDistributive_iff_closedSets_antiExchange` is Theorem 3.3 of P. H. Edelman,
+*Meet-distributive lattices and the anti-exchange closure*, Algebra Universalis 10 (1980), 290-299, as reported, for the
+dual lattices, by arXiv 1210.3376v1 (pp. 4-5).  Convex geometries are developed in P. H. Edelman and R. E. Jamison,
+*The theory of convex geometries* (1985; SRC-0193, not read here).
 -/
 
 set_option autoImplicit false

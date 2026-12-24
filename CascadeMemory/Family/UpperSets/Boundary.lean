@@ -33,6 +33,10 @@ import CascadeMemory.Support.Comparisons.Menus
 * `R₈_eq_interval`, `determinesIn_R₈_iff`: the class `R₈` of upper families on `Finset (Fin 3)` omitting `∅` and
   containing every pair (`Cascade.Support.Comparisons.R₈`) is an interval class, and a set determines a member within
   the class iff it contains the three singletons.
+
+On the subsets of a finite set, `Cascade.Family.UpperSets.Boundary.blocker_blocker` is the identity `X** = X` for the
+Alexander dual `X* = {σ | V \ σ ∉ X}` of a simplicial complex, in SRC-0139 (arXiv 0710.1172v3, §1, p. 1). The duality
+of homology and cohomology proved there is not stated here.
 -/
 
 namespace Cascade.Family.UpperSets.Boundary

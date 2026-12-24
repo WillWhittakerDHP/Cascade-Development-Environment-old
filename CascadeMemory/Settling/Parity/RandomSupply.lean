@@ -18,9 +18,10 @@ within `r * (1 - r) / (m * δ ^ 2)` of `0` or `1` (`parity_unread_threshold`).  
 of the `m` switches on, one of them is read with chance `1 - r ^ w` and settles OR at once, and otherwise again at most
 `b` may be left unread (`chance_or_unread`); with none on, OR has the chance parity has.
 
-`symmetric_supply_sharp` states the sharp threshold theorem of Friedgut and Kalai (1996) without its rate: for an
-upper set of sets of tests whose symmetries take any test to any other, the interval of `p` on which its chance lies
-between `ε` and `1 - ε` has width at most `δ` once the number of tests exceeds a bound depending only on `ε` and `δ`.
+`Cascade.Settling.Parity.symmetric_supply_sharp` states the sharp threshold theorem of Friedgut and Kalai (SRC-0315), as
+reported by arXiv 1608.03314v5, Proposition 2.3 (p. 4), without its rate `log (1 / 2ε) / log n`: for an upper set of
+sets of tests whose symmetries take any test to any other, the interval of `p` on which its chance lies between `ε` and
+`1 - ε` has width at most `δ` once the number of tests exceeds a bound depending only on `ε` and `δ`.
 -/
 
 set_option autoImplicit false

@@ -20,6 +20,11 @@ The windows and `Glue` are those of `Form.Glue.Windows.JoinDependency`, the hull
    realization, and the diagonal has both (`Examples.Triangle.univ_jd_not_free`, `Examples.Triangle.diag_jd_and_free`).
 3. The family `W` of all finite windows covers (`W_cover`).  On a countable type gluing at these windows is the join
    dependency (`Form.Glue.Windows.Cofinality.glue_iff_jd_of_cofinal`).
+
+`Cascade.Agreement.Rejoining.Factorization.exists_realized_iff_canon`, with `S` everything, is the case of relations
+of Proposition 5.1 of SRC-0060 (Abramsky and Carù, arXiv 1911.03521v1, p. 15): local valuations agree globally iff
+their combination projects back to each of them. That the combination is then the most informative is
+`Cascade.Agreement.Rejoining.Factorization.field_subset_iff_subset_canon`.
 -/
 
 set_option autoImplicit false

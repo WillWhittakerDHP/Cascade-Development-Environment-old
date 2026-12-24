@@ -8,6 +8,10 @@ A downward-closed issue is `k`-witnessed iff every unresolved state has such a c
 (`kWitnessed_iff_certificates`).  For a graph on finitely many vertices, every independent set has a certificate of
 independence with at most `k` vertices iff every minimal vertex cover has at most `k` vertices
 (`certificates_isIndepSet_iff`).
+
+`Cascade.Inquiry.Issues.UnresolvedCertificates.certifies_isIndepSet_iff`, at the empty set, is the step in the proof
+of Theorem 1 of SRC-0153 (arXiv 1310.3673v3, p. 5) that identifies the certificates of value `0` at the all-zero input
+of a monotone 2-DNF with the vertex covers of its graph. The hardness result proved there is not stated here.
 -/
 
 set_option autoImplicit false
