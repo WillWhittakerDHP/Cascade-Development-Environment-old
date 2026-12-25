@@ -20,10 +20,10 @@ least `N` blobs, so blobs that no reading names are free.
   what the key entails, by two other components of that bearer, or, the only way another bearer matters, by a
   member of the whole against a component of it or the reverse (`settles_false_iff`).  So findings about other
   wholes never bear on it.  Over arbitrary suppliers a finding settles only itself (`settles_supplier_iff`).
-* **What an inquiry must ask.**  Whatever has been found, if it leaves the question open then every adaptive
-  inquiry that answers it for all organizations fitting the findings asks, on some of them, that very question,
-  or the one equivalent to it, where constituency is reaching in `0` steps (`exists_asks`).  The laws can settle
-  a question by a lucky reading and never by a plan that avoids it.
+* **What an inquiry must ask** is stated for readings made in several states (`Modes.exists_asks`).  With one state:
+  if the findings leave a question open, every adaptive plan that answers it for all organizations fitting them asks,
+  on some of them, that very question or the one equivalent to it, where constituency is reaching in `0` steps.  The
+  laws can settle a question by a lucky reading and never by a plan that avoids it.
 
 The keys do not speak of containment between wholes, and every law is about one whole.
 -/
@@ -357,7 +357,7 @@ theorem settles_supplier_iff {r : List ((Key × ℕ) × Bool)} (h : ∃ A, Fits 
   rw [Atoms.holds_ofHolds] at this
   cases v <;> simp at this
 
-/-! ## What an inquiry must ask -/
+/-! ## The questions a plan can put -/
 
 theorem exists_list_path {Θ D A : Type*} (g : Θ → D → Bool) :
     ∀ T : Tree D Bool A, ∃ S : List D, ∀ θ, ∀ d ∈ T.path g θ, d ∈ S
@@ -371,86 +371,5 @@ theorem exists_list_path {Θ D A : Type*} (g : Θ → D → Bool) :
     · refine List.mem_cons_of_mem _ (List.mem_append.2 ?_)
       cases hd : g θ d <;> rw [hd] at he
       exacts [.inr (hS' θ e he), .inl (hS θ e he)]
-
-theorem exists_asks {r : List ((Key × ℕ) × Bool)} {k : Key} {b : ℕ} (h : ∀ v, ¬ Conflict (((k, b), v) :: r))
-    (N : ℕ) {T : Tree (Key × ℕ) Bool Bool}
-    (hT : T.Answers (fun O : Org => fun e => O.decider.test e.1 e.2)
-      {O | O.wellFormed = true ∧ N ≤ O.n ∧ Fits O.atoms r} fun O => O.decider.test k b) :
-    ∃ O : Org, (O.wellFormed = true ∧ N ≤ O.n ∧ Fits O.atoms r) ∧
-      ∃ k', (Entails k k' ∧ Entails k' k) ∧ (k', b) ∈ T.path (fun O : Org => fun e => O.decider.test e.1 e.2) O := by
-  classical
-  by_contra hno
-  push Not at hno
-  obtain ⟨S, hS⟩ := exists_list_path (fun O : Org => fun e => O.decider.test e.1 e.2) T
-  -- the answers given to the rest of the plan: what the findings and `k` entail, and nothing else
-  let V : Key × ℕ → Prop := fun e => ∃ k₀, ((k₀, e.2), true) ∈ ((k, b), true) :: r ∧ Entails k₀ e.1
-  let S' := (S.filter fun e => ¬ (e.2 = b ∧ Entails k e.1 ∧ Entails e.1 k)).map fun e => (e, decide (V e))
-  have memS : ∀ {e v}, (e, v) ∈ S' → ¬ (e.2 = b ∧ Entails k e.1 ∧ Entails e.1 k) ∧ decide (V e) = v := by
-    intro e v he
-    obtain ⟨e', he', hv⟩ := List.mem_map.1 he
-    cases hv
-    exact ⟨of_decide_eq_true (List.mem_filter.1 he').2, rfl⟩
-  have key : ∀ v, ¬ Conflict (((k, b), v) :: (r ++ S')) := by
-    intro v
-    have yes : ∀ {e}, (e, true) ∈ ((k, b), v) :: (r ++ S') → V e := by
-      intro e he
-      rcases List.mem_cons.1 he with e' | he
-      · cases e'; exact ⟨k, List.mem_cons_self, Entails.refl k⟩
-      rcases List.mem_append.1 he with he | he
-      · exact ⟨e.1, List.mem_cons_of_mem _ he, Entails.refl _⟩
-      · exact of_decide_eq_true (memS he).2
-    rintro (⟨⟨⟨k₁, b₁⟩, v₁⟩, he, ⟨⟨k₂, b₂⟩, v₂⟩, he', ⟨rfl, rfl⟩, hb, hE⟩ |
-      ⟨⟨⟨k₁, b₁⟩, v₁⟩, he, ⟨⟨k₂, b₂⟩, v₂⟩, he', ⟨rfl, rfl⟩, hX⟩ |
-      ⟨⟨⟨k₁, b₁⟩, v₁⟩, he, ⟨⟨k₂, b₂⟩, v₂⟩, he', ⟨⟨k₃, b₃⟩, v₃⟩, he'', ⟨rfl, rfl, rfl⟩, ⟨hb, hb'⟩, hC⟩)
-    · obtain rfl : b₁ = b₂ := hb
-      obtain ⟨k₀, hk₀, e₀⟩ := yes he
-      rcases List.mem_cons.1 he' with e' | he'
-      · -- the question itself, answered no
-        cases e'
-        rcases List.mem_cons.1 he with e | he
-        · cases e
-        have old : ∀ {k₀}, ((k₀, b), true) ∈ r → ¬ Entails k₀ k := fun hk e =>
-          h false (.inl ⟨_, List.mem_cons_of_mem _ hk, _, List.mem_cons_self, ⟨rfl, rfl⟩, rfl, e⟩)
-        rcases List.mem_append.1 he with he | he
-        · exact old he hE
-        rcases List.mem_cons.1 hk₀ with e | hk₀
-        · cases e; exact (memS he).1 ⟨rfl, e₀, hE⟩
-        · exact old hk₀ (e₀.trans hE)
-      rcases List.mem_append.1 he' with he' | he'
-      · exact h true (.inl ⟨_, hk₀, _, List.mem_cons_of_mem _ he', ⟨rfl, rfl⟩, rfl, e₀.trans hE⟩)
-      · exact of_decide_eq_false (memS he').2 ⟨k₀, hk₀, e₀.trans hE⟩
-    · obtain ⟨k₀, hk₀, e₀⟩ := yes he
-      obtain ⟨k₀', hk₀', e₀'⟩ := yes he'
-      obtain rfl := hX.eq_of_entails e₀
-      obtain rfl := hX.symm.eq_of_entails e₀'
-      exact h true (.inr (.inl ⟨_, hk₀, _, hk₀', ⟨rfl, rfl⟩, hX⟩))
-    · obtain rfl : b₁ = b₂ := hb
-      obtain rfl : b₁ = b₃ := hb'
-      obtain ⟨k₀, hk₀, e₀⟩ := yes he
-      obtain ⟨k₀', hk₀', e₀'⟩ := yes he'
-      obtain ⟨k₀'', hk₀'', e₀''⟩ := yes he''
-      obtain rfl := hC.eq_of_entails e₀
-      obtain rfl := hC.swap.eq_of_entails e₀'
-      obtain rfl := hC.rotate.eq_of_entails e₀''
-      exact h true (.inr (.inr ⟨_, hk₀, _, hk₀', _, hk₀'', ⟨rfl, rfl, rfl⟩, ⟨rfl, rfl⟩, hC⟩))
-  have ex : ∀ v, ∃ O : Org, (O.wellFormed = true ∧ N ≤ O.n ∧ Fits O.atoms r) ∧ O.decider.test k b = v ∧
-      ∀ e ∈ S, ¬ (e.2 = b ∧ Entails k e.1 ∧ Entails e.1 k) → O.decider.test e.1 e.2 = decide (V e) := by
-    intro v
-    obtain ⟨O, hO, hN, hf⟩ := (exists_fits_iff_not_conflict _ N).2 (key v)
-    have dec := Org.decider_decides O (O.acyclic_of_wellFormed hO)
-    have test : ∀ {e v}, (e, v) ∈ ((k, b), v) :: (r ++ S') ∨ (e, v) ∈ S' → (O.atoms.holds e.1 e.2 ↔ v = true) →
-        O.decider.test e.1 e.2 = v := fun _ hv => Bool.eq_iff_iff.2 ((dec _ _).trans hv)
-    refine ⟨O, ⟨hO, hN, fun e he => hf e (List.mem_cons_of_mem _ (List.mem_append_left _ he))⟩,
-      test (.inl List.mem_cons_self) (hf _ List.mem_cons_self), fun e he hn => ?_⟩
-    have hm : (e, decide (V e)) ∈ S' := List.mem_map.2 ⟨e, List.mem_filter.2 ⟨he, decide_eq_true hn⟩, rfl⟩
-    exact test (.inr hm) (hf _ (List.mem_cons_of_mem _ (List.mem_append_right _ hm)))
-  obtain ⟨O, hO, h1, hs⟩ := ex true
-  obtain ⟨O', hO', h0, hs'⟩ := ex false
-  have hrun := (T.run_eq_of_agree _ (θ := O) (θ' := O') fun e he => by
-    have hn : ¬ (e.2 = b ∧ Entails k e.1 ∧ Entails e.1 k) := by
-      rintro ⟨rfl, h2, h3⟩; exact hno O hO e.1 ⟨h2, h3⟩ he
-    exact (hs' e (hS O e he) hn).trans (hs e (hS O e he) hn).symm).1
-  rw [hT O hO, hT O' hO'] at hrun
-  exact Bool.false_ne_true (h0.symm.trans (hrun.trans h1))
 
 end Cascade.Organization.Supplier.Readings
