@@ -16,11 +16,13 @@ CE-41 through CE-44 can investigate and make changes in parallel while CE-40 fin
 
 ## Exploratory genealogy
 
-Continue exploration throughout. Start with History. Decompose Inquiry into candidate prerequisites including observation, attribution and conditional assertion. Test what Inquiry and Existence together contribute to Organization, then examine State, transitions, History and Stress. Challenge every proposed root and relationship. Namespaces and current proof dependencies alone cannot establish mathematical ancestry.
+Continue exploratory research throughout, beginning with History. Investigate how observation, attribution and conditional assertion might contribute to Inquiry. Decompose each in turn. Test what Inquiry and Existence jointly supply to Organization and what else Organization requires. Examine inquiries over organizations and their states, transitions, History and Stress. Permit alternative roots, missing members and competing orders. Namespaces, locations and one proof’s dependencies cannot settle ancestry.
 
-Use pinned Lean revisions and isolated trials. Feed examples from B075, compression studies and matcher trials into CE-43 and CE-44. Try improvements as they become available. Where a general capability would materially improve an expensive search, develop it before expanding that part of the search. Use ordinary mathematical briefs for research, including the mathematical work in CE-45.
+Use ordinary mathematical briefs for research, including CE-45, with pinned Lean revisions and isolated trials. Feed B075, compression studies and matcher trials into CE-43 and CE-44. Try improvements as they become available. Develop a general capability before expanding an expensive search when it would materially improve that search.
 
-**When the genealogy is required.** CE-45 must establish the relevant part of the hypothesis before CE-46 builds on it or any later commission relies on it for organization, application or consolidation. Require a Lean construction from explicit prerequisites and check that the proposed ancestor does not assume the conclusion. Preserve alternative constructions and open obligations. Independent engineering can proceed while unrelated branches remain open.
+**Responsibility for composition.** The lead decides which differences, reverse dependencies, apparent repetitions and failed constructions deserve further work. For a consequential objection, pursue the strongest nearby construction and identify what would make it possible. Bound the attempt by its mathematical promise and cost. If work stops, distinguish a defeated claim, an obstacle to one route, a missing instrument and an unanswered question. Apply equal scrutiny to a success that may have assumed its conclusion.
+
+**When ancestry may be used.** CE-45 must establish each relationship before CE-46 or later work relies on it for organization, application or consolidation. Require a Lean construction from explicit prerequisites. Inspect definitions, instances and supplied structures for the target or a disguised reconstruction of it. Show how to supply the prerequisites independently and check that the assumptions admit the intended cases. A conditional theorem remains usable wherever its premises hold. Keep its conditions visible and preserve alternative constructions. Independent work can proceed while unrelated branches remain open.
 
 ## CE-41 · Environment names
 
@@ -32,40 +34,50 @@ Compare runbooks with actual deployments, tools and server state. Where recurrin
 
 Check that the integration path enforces assessment before integration and refresh afterwards. Measure archive growth during a real end-to-end run and limit retained checkouts per slot to the recent ones needed.
 
+Observe repeated steps in CE-43 and CE-44 trials. Where investigators repeatedly assemble the same calls, expose the useful operation through existing interfaces. Candidates include tracing consumers of an open proposition, comparing alternative premises and repeating a weakening experiment. CE-44 owns mathematical behavior and validation. Avoid duplicate implementations and keep CE-42 off the critical path to CE-45.
+
 ## CE-43 · Specialists
 
-Identify responsibilities already automated, decisions requiring specialist judgment and obstacles to independent discovery. Improve access, instructions and dispatch using ordinary assignments. Test independent reconstruction before disclosing local compositions, then the whole hypothesis. Ask a second investigator to overcome proposed obstructions and challenge successful constructions for hidden assumptions.
+Across Phases A, B and C and mathematical work in engineering, compare what specialists can do with what leads request, receive and use. Check whether Phase A can dispatch the Architect effectively. Try clearer assignments and cooperation among existing roles before adding a role. Identify judgments that still need a specialist.
 
-Distinguish opportunity, delivery, use and benefit. Test methods alongside CE-44. Revisit roles with Will after the first unified Phase C return and an ordinary post-transition A or B return. Keep no archive of past answers.
+Run small, comparable trials alongside CE-44. Begin with ordinary instructions as a control. Vary one factor at a time where practical. Compare independent reconstruction with organizational cues reduced, an explicit request for common constructions, immediate disclosure of the full hypothesis and staged disclosure from independent reading to local proposal to whole genealogy. Use fresh investigators where exposure would contaminate a comparison. Record any cues that could not be hidden.
+
+Give a second investigator a serious obstruction to overcome. Give another a successful construction to challenge for hidden premises, lost cases or an easier route. Include a plausible but false proposed ancestry and a genuine separation. A method that increases assent while overlooking these controls has failed.
+
+Compare similar work with equivalent revisions, access and effort. Distinguish opportunities available, delivered, used and beneficial. Look for verified reuse, preserved exceptions, new constructions, premature dismissals, unsupported acceptance and cost. Check consequential differences on a fresh example. Revisit roles with Will after the first unified Phase C return and an ordinary post-transition A or B return. Keep no archive of past answers.
 
 ## CE-44 · Mathematical tools
 
-Build capabilities useful across competing genealogies. Check existing structural sweeps, families, unfolding, dependency inspection, statement and shape search, and Lean verification before extending them.
+Start with structural sweeps, opening leads, families, unfolding, statement and shape search, dependency inspection, Wanted analysis and Lean verification. Compare candidate improvements with existing search on the same examples. Show coverage, stale inputs, omissions and fallback behavior.
 
-- Detect arguments reconstructed inside proofs. Look for common constructions, factorizations, weaker hypotheses and missing lemmas. Compare suggestions with existing search on the same examples.
-- Test proposed compositions and specializations in Lean. Weaken a law to locate what a proof uses. A failed proof alone leaves the theorem open.
-- Reconstruct candidate dependencies from current Lean. Show premises, alternatives, open obligations and proofs progressively. Identify any missing coverage or search fallback.
+- Separate references in statements from uses in proofs. Look for arguments independently reconstructed inside proofs, including cases where statements differ. Suggest common constructions, factorizations, weaker hypotheses and missing lemmas.
+- Group jointly required premises by construction. Keep alternative sufficient sets separate. Test translations, specializations and recovery of exceptions in Lean. Weakening can break a particular proof. Establish necessity separately at the claimed scope.
+- Trace a `Wanted` to its consumers, assumptions of either sign, exact settlements, conditional results and equivalences. Seek shared or weaker premises, routes around them and consequences of either settlement. With background A fixed, if W suffices for H, test whether H implies W. Proving both directions characterizes the gap under A. Check proposed discharges independently of usage counts.
+- Generate candidate ancestries and questions from current Lean before seeing the proposed genealogy. Compare them with ordinary search. Separate discoveries made by the tools from suggestions supplied by investigators and constructions the tools only verified. Reveal premises, alternatives, obligations and proofs progressively.
 
-**Ready for CE-45.** On a worked example, an independent investigator using CE-43 methods can inspect a proposed relationship, verify reuse and isolate an exceptional case. Distinguish what the tools discovered from what they checked after an investigator supplied the idea. Neither complete automation nor completion of CE-41 and CE-42 is required.
+**Ready for CE-45.** On a worked example, a fresh investigator using CE-43 methods can inspect a proposed relationship, verify reuse, recover an exceptional case and identify what remains open. Demonstrate that the same procedure can reject a misleading proposal. Identify where invention was needed. Complete automation and completion of CE-41 or CE-42 are unnecessary.
 
 ## CE-45 · Root genealogy
 
-Reconstruct History systematically, then test the proposed ancestry across independent developments. Verify search population, revision, adopted build, index freshness and omissions. Give a fresh investigator only the resulting statements and ask them to extend the development again.
+Reconstruct History systematically, then test the proposed ancestry across independent developments. Verify the search population, revision, adopted build, index freshness and omissions. Use five complementary approaches where informative.
 
-For a reverse dependency, isolate the result consumed and try deriving it earlier. For a special case, extract the common construction and recover the distinction separately. State precisely what a counterexample defeats, the strongest construction that survives and any remaining obligation as a typed `Wanted` where possible. An open obligation supplies no proof.
+1. Construct forward from proposed ancestors and isolate each prerequisite’s contribution.
+2. Decompose backward from existing results and recover the earliest sufficient assumptions found.
+3. Compare across developments for independently reconstructed arguments and common ancestors.
+4. Withhold a proposed ancestor in an isolated trial and see what must be rebuilt. Repeated reinvention suggests a candidate. Prove the relationship separately.
+5. Give a fresh investigator only the resulting statements and a new objective. Test whether the mathematics composes again.
 
-Evaluate four outcomes on the same examples.
+For a reverse dependency, isolate the consumed result, attempt an earlier derivation and examine alternative factorizations. For a special case, extract the common argument and recover the distinction. Check names and homes against mathematical content. Challenge every proposed root.
 
-1. Composition of whole developments and the contribution of each prerequisite.
-2. Elimination of repeated reasoning, distinguishing proof size, declaration count and dependencies recovered.
-3. Reproducibility from current Lean and the points that require mathematical invention.
-4. The ancestry, alternatives and open questions useful at investigation launch.
+For a serious objection, identify the precise claim and the evidence against it, the strongest surviving construction found and the remaining obstacle. Name a useful, precise open proposition as a `Cascade.Wanted`. Prove the conditional result where worthwhile and seek weaker or alternative premises. Only a proof of the statement or its negation settles it. Keep questions that cannot yet be formalized in the investigation.
+
+Distinguish derivability from independent construction. Does the proposed ancestor merely move the work into a premise, isolate a reusable part, simplify the proof or generate a further development? Check whether a prerequisite is necessary within the stated scope. Measure proof size, declaration count and recovered dependencies separately. Count verified simplification even if all declarations survive. Consolidate equivalences at their proved scope.
 
 ## CE-46 · Genealogy in the environment
 
-Use the relationships established in CE-45 to improve navigation, composition, consolidation and mathematical organization. For example, CE-44 can propose several factorizations of History. CE-46 tests which verified constructions help a new investigator extend History.
+Reconstruct relevant ancestry at launch from current Lean. Show established routes, jointly required premises, alternatives and unresolved questions progressively. Keep conjectural suggestions distinguishable from verified constructions. Protect independent first readings from premature disclosure. Recompute affected relationships when sources change.
 
-Reconstruct relevant ancestry at launch from current Lean. Expose alternative routes, conditions and unresolved questions progressively. Recompute affected relationships when sources change. Test on fresh work before reorganizing anything. Return mathematical questions to CE-45 and general tool gaps to CE-44.
+Compare ordinary opening leads with the proposed disclosure on fresh work. Test whether investigators recover more valid reuse, recognize misleading suggestions and extend the mathematics with reasonable effort. Use the results to improve navigation, composition, consolidation and organization. Test before reorganizing. Return mathematical questions to CE-45 and general tool gaps to CE-44. Maintain no parallel authored genealogy or archive of investigative reasoning.
 
 ## CE-47 · Phase D readiness
 
@@ -76,7 +88,7 @@ After review, verify links, digests, protections, registration and session suppo
 ## Rules for every commission
 
 - **Authority.** [ENGINEERING.md §5](../../../ENGINEERING.md#5-standing-authority). Approving a commission authorizes its implementation, verified merges and deployment. Will keeps what §5 lists: what Cascade asserts, consequential losses, edition adoption and exceptions, activating the edition arrangements, and new financial commitments. Nothing else waits for him.
-- **Proportion.** [ENGINEERING.md §2](../../../ENGINEERING.md#2-how-to-work-here): the cost of a precaution matches the realistic risk. Use fixtures and negative controls for each mechanism, and let the real work exercise it. No harness, controlled study or repeated demonstration. Reuse builds and evidence. No model calls in infrastructure that organizes, examines or exposes the mathematics.
+- **Proportion.** [ENGINEERING.md §2](../../../ENGINEERING.md#2-how-to-work-here): the cost of a precaution matches the realistic risk. Use fixtures and negative controls for each mechanism, and let the real work exercise it. When the question concerns the effectiveness of an investigative method, use the smallest fair comparison that can answer it. Avoid permanent test infrastructure and routine repetitions for that purpose. Reuse builds and evidence. No model calls in infrastructure that organizes, examines or exposes the mathematics.
 - **Results**. Every operation's result keeps apart whether it ran, what it established and what action is warranted under whose authority. Record inputs, revisions, tool digests, coverage and exclusions with the evidence. Bind plans to their inputs and refuse stale applications. A plan grants no authority. Retry only recoverable execution failures. A completed check that finds incompatibility has succeeded.
 
   | Release rule 1 | Meaning |
@@ -133,7 +145,7 @@ A route none of them can close is reported as remaining exposure, not covered by
 CE-48 builds this into the ordinary preparation of **every candidate**, including the first unified edition. The Migration Assistant starts the pass before final comparison, numbering and Phase C review. No separate commission or Owner prompt is needed. Carry the procedure into the permanent release runbook and server checks so it continues after CE-48.
 
 1. **Search the whole candidate.** Pin the source tree, dependencies, build and tool versions. Refresh the complete declaration population, family index and structural sweep. Run the whole-tree consolidation plan. Compare old with old, new with old and new with new across module boundaries, including adopted mathematics and recovered material. Reuse verified results where all inputs still match. Include leads already shown to investigators. A list of recent changes or unread notices cannot establish coverage.
-2. **Investigate the relationships.** Group related findings and route substantive questions to mathematical investigators within preparation. Check identity after unfolding abbreviations, proved and possible equivalences, special cases, common generalizations, repeated constructions and shared proofs. Look for results that settle open statements, unnecessary hypotheses and counterexamples that establish limits. Use related, shape and pattern searches, Loogle and Mathlib where relevant. Examine whether common constructions belong together. Require Lean evidence for a mathematical change. Preserve meaningful differences, independent arguments and separating witnesses. A similarity score alone never justifies a merge.
+2. **Investigate the relationships.** Group related findings and refer substantive questions to mathematical investigators. Use related, shape and pattern searches, Loogle and Mathlib where relevant. Check identity after unfolding abbreviations, equivalences, special cases, common generalizations, repeated constructions, shared proofs, unnecessary hypotheses, settlements and counterexamples. Apply the composition methods tested in CE-43 through CE-45. Recover shared work across differences, check exceptional cases and test whether premises conceal the target. Require Lean evidence for each change. Preserve independent arguments and separating witnesses. A similarity score alone never justifies a merge.
 3. **Consolidate and verify.** Apply supported merges in the candidate, complete warranted migrations by hand where necessary, redirect every affected caller and remove redundant definitions and obsolete bridges. Rebuild, check preservation and rerun discovery across the resulting tree until no actionable consolidation remains within scope. Keep changes requiring separate authority distinct. Recompute the comparison, migration package and edition number against the final tree. Adoption remains Will's decision.
 4. **Check completion mechanically.** Use the existing manifest and generated comparison evidence to show coverage, before-and-after counts, verified migrations, retained distinctions and open or blocked families. Keep identifiers, digests, status codes and witness references only. No investigative narratives or historical search. Refuse readiness for missing, partial or stale coverage, skipped review of a substantive family, a failed migration or an outstanding required consolidation. An examined conjecture may remain open. No quota for discoveries or reductions applies.
 
