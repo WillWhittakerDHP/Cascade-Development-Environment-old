@@ -4,9 +4,9 @@ import CascadeMemory.Inquiry.Issues.ObstructionBreaking
 /-!
 # Failure to settle shows in few cases
 
-If every state without a common acceptable response has a part of at most `m` cases without one, and at most `k` tests
-are accessible at any time, then every state that cannot be settled by `n` tests has a part of at most `m * k ^ n` cases
-that cannot (`kWitnessed_settleableFrom`; for one fixed access, `kWitnessed_settleable`).  At each stage every
+If every state without a common acceptable response has a part of at most `m` cases without one, and at most `k ≥ 1`
+tests are accessible at any time, then every state that cannot be settled by `n` tests has a part of at most `m * k ^ n`
+cases that cannot (`kWitnessed_settleableFrom`; for one fixed access, `kWitnessed_settleable`).  At each stage every
 accessible test leaves some cell unsettled, and one cell for each test is enough.  With `m` responses in all the first
 condition holds (`kWitnessed_mentionSome_natCard`).
 -/

@@ -11,9 +11,9 @@ holds with the links that are in effect in its own state and in those of all ear
 states generate an upper set (`imposed`), and upper sets are ordered so that one is below another when it contains it.
 
 * **What a strategy must ask** (`exists_asks_imposed`). If findings leave open whether a key held of the bearer in
-  state `j`, every strategy that settles it asks, on some organization fitting the findings, a key equivalent to it at
-  a moment when the upper set of the states imposed is equivalent to the states above `j` (`Modes.EntailsAt`, both
-  ways).
+  state `j`, every strategy that settles it asks, on some organization fitting the findings, a key equivalent to it, and
+  for a reach within `ℓ > 0` steps asks it at a moment when the upper set of the states imposed is that of the states
+  above `j` (`Modes.EntailsAt`, both ways). For the other keys the state does not matter.
 * **When a past reach is settled** (`settles_reach_tfae`). Some strategy settles whether the bearer reached the whole
   within `ℓ > 0` steps in state `j` iff some test reads that very key in a state at or above `j`, and that test or one
   that loses links imposes a state equivalent to `j`. Then a list of at most two tests settles it. So for a reach

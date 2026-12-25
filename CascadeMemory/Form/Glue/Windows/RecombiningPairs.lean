@@ -1,4 +1,5 @@
 import CascadeMemory.Form.Glue.Windows.AcyclicWindows
+import CascadeMemory.Form.Glue.Windows.RecombinationSteps
 import CascadeMemory.Form.Splits.Hull.LocalHull
 
 /-!
@@ -19,7 +20,7 @@ set_option autoImplicit false
 
 namespace Cascade.Form.Glue.Windows.RecombiningPairs
 
-open Set JoinDependency Splits.LocalHull Histories.JointReturns.PossibleRecords
+open Set JoinDependency RecombinationSteps Splits.LocalHull Histories.JointReturns.PossibleRecords
 
 variable {P ι : Type} {V : P → Type} {U : ι → Set P}
 
@@ -50,69 +51,23 @@ theorem pairClosed_iff_dependencies (hcov : ∀ p, ∃ i, p ∈ U i) (S : Set (�
     · rintro p (hp | hp) <;> obtain ⟨i, hi⟩ := hcov p <;> rcases hz i with k | k
       exacts [(k p hi).trans hp, k p hi, (hp (k p hi)).elim, k p hi]
 
-private theorem exists_splice {n : ℕ} {U : Fin n → Set P} (hU : RunningIntersection U) {s t : ∀ p, V p} (k : Fin n)
-    (hst : ∀ p ∈ U k, (∃ j < k, p ∈ U j) → s p = t p) :
-    ∃ w ∈ H U {s, t}, (∀ j < k, AgreeOn (U j) w s) ∧ AgreeOn (U k) w t := by
-  classical
-  have step : ∀ l, k.val < l → l ≤ n → ∃ w : ∀ p, V p, (∀ j < k, AgreeOn (U j) w s) ∧ AgreeOn (U k) w t ∧
-      ∀ j : Fin n, j.val < l → AgreeOn (U j) w s ∨ AgreeOn (U j) w t := by
-    intro l hl
-    induction l, hl using Nat.le_induction with
-    | base =>
-      intro _
-      have h1 : ∀ j < k, AgreeOn (U j) (fun p => if p ∈ U k then t p else s p) s := fun j hj p hp => by
-        by_cases h : p ∈ U k
-        exacts [(ite_eq_left h).trans (hst p h ⟨j, hj, hp⟩).symm, ite_eq_right h]
-      have h2 : AgreeOn (U k) (fun p => if p ∈ U k then t p else s p) t := fun p hp => ite_eq_left hp
-      refine ⟨_, h1, h2, fun j hj => ?_⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
-      · exact .inl (h1 j hj)
-      · obtain rfl := Fin.ext hj
-        exact .inr h2
-    | succ l hl ih =>
-      intro hln
-      obtain ⟨g, hs, ht, hg⟩ := ih (by omega)
-      obtain ⟨m, hm, hml⟩ := hU ⟨l, hln⟩ (by simp; omega)
-      have main : ∀ r : ∀ p, V p, AgreeOn (U m) g r → (r = s ∨ r = t) → ∃ w : ∀ p, V p, (∀ j < k, AgreeOn (U j) w s) ∧
-          AgreeOn (U k) w t ∧ ∀ j : Fin n, j.val < l + 1 → AgreeOn (U j) w s ∨ AgreeOn (U j) w t := by
-        intro r hr hrst
-        have same : ∀ j : Fin n, j.val < l → AgreeOn (U j) (fun p => if p ∈ U ⟨l, hln⟩ then r p else g p) g := by
-          intro j hj p hp
-          by_cases h : p ∈ U ⟨l, hln⟩
-          exacts [(ite_eq_left h).trans (hr p (hml p h ⟨j, hj, hp⟩)).symm, ite_eq_right h]
-        refine ⟨_, fun j hj p hp => (same j (by have : j.val < k.val := hj; omega) p hp).trans (hs j hj p hp),
-          fun p hp => (same k (by omega) p hp).trans (ht p hp), fun j hj => ?_⟩
-        rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
-        · exact (hg j hj).imp (fun h p hp => (same j hj p hp).trans (h p hp)) fun h p hp =>
-            (same j hj p hp).trans (h p hp)
-        · obtain rfl : j = ⟨l, hln⟩ := Fin.ext hj
-          rcases hrst with rfl | rfl
-          exacts [.inl fun p hp => ite_eq_left hp, .inr fun p hp => ite_eq_left hp]
-      rcases hg m hm with h | h
-      exacts [main s h (.inl rfl), main t h (.inr rfl)]
-  obtain ⟨w, h1, h2, h3⟩ := step n k.isLt le_rfl
-  exact ⟨w, mem_hull_pair_iff.2 fun j => h3 j j.isLt, h1, h2⟩
-
 theorem hull_subset_of_pairClosed {n : ℕ} {U : Fin n → Set P} (hU : RunningIntersection U) {S : Set (∀ p, V p)}
     (hne : S.Nonempty) (hS : PairClosed U S) : H U S ⊆ S := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · obtain ⟨s, hs⟩ := hne
+    exact fun x _ => hS s hs s hs fun i => i.elim0
+  have : NeZero n := ⟨hn.ne'⟩
+  have jd (T : Set (∀ p, V p)) : JD (H U T) U := fun g hg => ⟨g, fun i => by
+    obtain ⟨s, hs, h⟩ := mem_field_iff.1 (hg i)
+    obtain ⟨d, hd, h'⟩ := hs i
+    exact ⟨d, hd, fun p hp => (h p hp).symm.trans (h' p hp)⟩, fun _ _ => rfl⟩
+  have h : JD S U := (jd_iff_steps hU).2 fun k hk s hs t ht hst =>
+    let ⟨w, hw, h⟩ := (jd_iff_steps hU).1 (jd {s, t}) k hk s (subset_hull U _ (.inl rfl)) t
+      (subset_hull U _ (.inr rfl)) hst
+    ⟨w, hS s hs t ht hw, h⟩
   intro x hx
-  have step : ∀ l ≤ n, ∃ s ∈ S, ∀ j : Fin n, j.val < l → AgreeOn (U j) x s := by
-    intro l
-    induction l with
-    | zero => exact fun _ => hne.imp fun s hs => ⟨hs, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-    | succ l ih =>
-      intro hl
-      obtain ⟨s, hs, h⟩ := ih (by omega)
-      obtain ⟨t, ht, h'⟩ := hx ⟨l, hl⟩
-      obtain ⟨w, hw, h1, h2⟩ := exists_splice hU (s := s) (t := t) ⟨l, hl⟩ fun p hp ⟨j, hj, hj'⟩ =>
-        (h j hj p hj').symm.trans (h' p hp)
-      refine ⟨w, hS s hs t ht hw, fun j hj p hp => ?_⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
-      · exact (h j hj p hp).trans (h1 j hj p hp).symm
-      · obtain rfl : j = ⟨l, hl⟩ := Fin.ext hj
-        exact (h' p hp).trans (h2 p hp).symm
-  obtain ⟨s, hs, h⟩ := step n le_rfl
-  exact hS s hs s hs (mem_hull_pair_iff.2 fun j => .inl (h j j.isLt))
+  obtain ⟨s, hs, e⟩ := h x fun i => mem_field_iff.2 ((hx i).imp fun d hd => ⟨hd.1, fun p hp => (hd.2 p hp).symm⟩)
+  exact hS s hs s hs fun i => ⟨s, .inl rfl, fun p hp => (e p ⟨i, hp⟩).symm⟩
 
 private theorem exists_not_closed_of_parts [∀ p, Nontrivial (V p)] {K : Type} {B : K → Set P}
     (hne : ∀ a, (B a).Nonempty)

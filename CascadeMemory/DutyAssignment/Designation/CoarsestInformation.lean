@@ -8,8 +8,9 @@ import CascadeMemory.Inquiry.Menus.SufficientPartitions
 A refinement of the information is judged on the successes alone, the histories in `L ∩ G`.  For finitely many
 successes, each carried by some route, there is a coarsest refinement that permits a clearing designation iff any two
 routes that carry a common success have, in its fibre of `info`, a route carrying all that either carries
-(`exists_coarsest_clearingRefinement_iff`).  For any number of successes there is one iff each success `x` has a route
-that carries every success which has the same `info` as `x` and shares some route with it
+(`exists_coarsest_clearingRefinement_iff`).  For any number of successes, each carried by some route,
+there is one iff each success `x` has a route that carries every success which has the same `info` as `x` and shares
+some route with it
 (`exists_coarsest_clearingRefinement_iff_sharing`).
 With three successes, one route carrying the first two and one the last
 two, there is none (`no_coarsest_clearingRefinement`).
