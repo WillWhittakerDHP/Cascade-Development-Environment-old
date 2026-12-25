@@ -13,7 +13,8 @@ least `N` blobs, so blobs that no reading names are free.
   readings at each whole and bearer fit some organization, and no whole has both a member and a bearer in a
   component (`exists_fits_iff`).
 * **Where a change was.**  Such readings are also fitted by an organization that agrees with a given one at every
-  key and bearer of each of its wholes that they do not name (`exists_org_change`).
+  key and bearer of each of its wholes that they do not name (`exists_org_change`).  This keeps the readings of
+  the unnamed wholes, not which sets of links can be in effect.
 * **Which findings bear on a question.**  A finding settles that a key holds of a bearer only by entailing it: it
   is a true reading of the same whole and the same bearer (`settles_true_iff`).  It settles that the key fails by
   what the key entails, by two other components of that bearer, or, the only way another bearer matters, by a

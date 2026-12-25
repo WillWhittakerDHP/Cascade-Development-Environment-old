@@ -6,7 +6,9 @@ import Mathlib.Data.List.Sublists
 # Verdicts over every well-formed organization
 
 The family is every well-formed organization with at least `N` blobs, not a list of alternatives; blobs beyond
-those a question names are free, and an organization with a known number of blobs obeys further laws.
+those a question names are free, and an organization with a known number of blobs obeys further laws.  A change
+of organization confined to the wholes some readings name (`Readings.exists_org_change`) keeps the readings of
+the other wholes, not which sets of links can be in effect.
 
 * The verdict of a polar question over the family is the verdict over the suppliers with the laws of
   `Organizational` (`semanticAnswerOver_organizations`).
