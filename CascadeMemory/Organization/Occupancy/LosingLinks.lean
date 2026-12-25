@@ -64,11 +64,12 @@ def family (I : Type) [Preorder I] (B : Set ℕ) : Set (Links I × ℕ) :=
 
 theorem reaches_none {O : Org} {X ℓ b : ℕ} :
     (inEffect O ∅).holds (.reaches X ℓ) b ↔ O.atoms.constituent X b := by
+  classical
   constructor
   · rintro ⟨h, y, a, h1, h2, h3, k, -, w⟩
     cases w with
     | nil => exact ⟨h, y, h3, h1, h2⟩
-    | snoc _ he => simp at he
+    | snoc _ he => exact absurd (Finset.mem_filter.1 (Finset.mem_toList.1 he)).2 (Set.notMem_empty _)
   · rintro ⟨h, y, h3, h1, h2⟩
     exact ⟨h, y, _, h1, h2, h3, 0, Nat.zero_le _, .nil _⟩
 
@@ -375,10 +376,11 @@ theorem small_constituent (c : Bool) (S : Set (Fin 3 × Fin 3)) :
 
 theorem small_reaches (c : Bool) {S : Set (Fin 3 × Fin 3)} (h : (2, 1) ∈ S) :
     (inEffect (small c) S).holds (.reaches 1 1) 0 := by
+  classical
   refine ⟨show 1 < 3 by decide, (2 : Fin 3), (2 : Fin 3), rfl, show 0 ∈ [0] by simp, .refl, 1, le_rfl,
     .snoc (.nil _) ?_⟩
-  simp only [Finset.mem_toList, Finset.mem_filter, Finset.mem_univ, true_and]
-  exact h
+  change ((2, 1) : Fin 3 × Fin 3) ∈ (Finset.univ.filter (· ∈ S)).toList
+  exact Finset.mem_toList.2 (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
 
 theorem small_not_reaches (c : Bool) : ¬ (inEffect (small c) ∅).holds (.reaches 1 1) 0 := by
   rw [reaches_none]

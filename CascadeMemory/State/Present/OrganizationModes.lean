@@ -1,5 +1,5 @@
 import CascadeMemory.Organization.Supplier.Modes
-import CascadeMemory.State.Present.FreeBeyondOrganization
+import CascadeMemory.State.Present.Routes
 
 /-!
 # The modes of an organization as presents
@@ -78,20 +78,16 @@ theorem reach_freeOf_iff (O : Org) (b X : ℕ) :
       (∃ ℓ, O.atoms.reaches b X ℓ) ∧ ¬ O.atoms.constituent X b := by
   have all : (∃ ℓ, O.atoms.reaches b X ℓ) ↔ Joins O b X (present O fun _ _ => true) :=
     exists_reaches_iff (E := O.H.edge) (p := present O fun _ _ => true) fun _ _ => and_iff_left rfl
-  constructor
-  · rintro ⟨p, hp, p', hp', -, hne⟩
-    have up : ∀ {p : Present (Fin O.n)}, p.org = ⟨fun a b => (a, b) ∈ O.H.edge⟩ → Joins O b X p →
-        ∃ ℓ, O.atoms.reaches b X ℓ := fun {p} hp ⟨hX, a, ha, h⟩ => all.2 ⟨hX, a, ha,
-      ReflTransGen.mono (fun x y k => ⟨by have := k.1; rw [hp] at this; exact this, rfl⟩) _ _ h⟩
-    refine ⟨?_, fun ⟨hX, hc⟩ => hne ?_⟩
-    · by_contra hn
-      exact hne (propext (iff_of_false (fun h => hn (up hp h)) fun h => hn (up hp' h)))
-    · exact propext (iff_of_true ⟨hX, _, hc, .refl⟩ ⟨hX, _, hc, .refl⟩)
-  · rintro ⟨hr, hc⟩
-    refine ⟨present O fun _ _ => true, rfl, present O fun _ _ => false, rfl, rfl, fun e => hc ?_⟩
-    have h : Joins O b X (present O fun _ _ => false) := e ▸ all.1 hr
-    obtain ⟨ℓ, h⟩ := (exists_reaches_iff (E := []) fun _ _ => by simp [effective, present]).2 h
-    exact constituent_of_reaches_nil h
+  by_cases hX : X < O.n
+  · have e : Joins O b X = fun p => ∃ a ∈ {a | ConstituentOf O.H O.μ a b}, ReflTransGen (effective p) a ⟨X, hX⟩ :=
+      funext fun _ => propext ⟨fun h => h.2, fun h => ⟨hX, h⟩⟩
+    rw [e, routes_freeOf_iff, all]
+    exact and_congr
+      ⟨fun ⟨a, ha, h⟩ => ⟨hX, a, ha, ReflTransGen.mono (fun _ _ k => ⟨k, rfl⟩) _ _ h⟩,
+        fun ⟨_, a, ha, h⟩ => ⟨a, ha, ReflTransGen.mono (fun _ _ k => k.1) _ _ h⟩⟩
+      (not_congr ⟨fun h => ⟨hX, h⟩, fun h => h.2⟩)
+  · exact iff_of_false (fun ⟨_, _, _, _, _, hne⟩ => hne (propext (iff_of_false (fun h => hX h.1) fun h => hX h.1)))
+      fun h => hX (all.1 h.1).1
 
 theorem reach_freeOf_unknown_iff (r : List ((Key × ℕ) × Bool)) (b X ℓ N : ℕ) :
     FreeOf {m : Σ O : Org, List (Fin O.n × Fin O.n) | m.1.wellFormed = true ∧ N ≤ m.1.n ∧ Fits m.1.atoms r ∧

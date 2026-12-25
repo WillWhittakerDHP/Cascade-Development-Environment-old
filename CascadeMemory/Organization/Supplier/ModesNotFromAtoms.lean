@@ -1,15 +1,15 @@
-import Organization.ProductMeaning
 import CascadeMemory.Organization.Supplier.Modes
+import Organization.ProductMeaning
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 
 /-!
 # The structural relations do not tell which modes there are
 
-A mode of an organization puts some of its edges in effect.  Two well-formed organizations can agree on every
-structural relation to a whole, at every bearer, component and length, while some mode of one connects one bearer to
-the whole and not another, and no mode of the other does (`modes_not_from_atoms`).  In the one the two bearers stand in
-two blobs, in the other in one.
+A mode of an organization puts some of its edges in effect (`Modes.inMode`).  Two well-formed organizations can agree on
+every structural relation to a whole, at every bearer, component and length, while some mode of one connects one bearer
+to the whole and not another, and no mode of the other does (`modes_not_from_atoms`).  In the one the two bearers stand
+in two blobs, in the other in one.
 -/
 
 set_option autoImplicit false
@@ -17,7 +17,7 @@ set_option autoImplicit false
 namespace Cascade.Organization.Supplier.ModesNotFromAtoms
 
 open Cascade Cascade.Reference Cascade.FinHigraph
-open Cascade.Organization.Supplier.Modes (inMode)
+open Modes (inMode)
 
 /-- Atomic blobs with the given bearers and edges. -/
 def flat (n : ℕ) (μ : Fin n → List ℕ) (E : List (Fin n × Fin n)) : Org := ⟨n, ⟨fun _ => [], fun _ _ => 0, E⟩, μ⟩
@@ -80,11 +80,12 @@ theorem modes_not_from_atoms :
     let pooled := flat 2 ![[], [0, 1]] [(1, 0)]
     let apart := flat 3 ![[], [0], [1]] [(1, 0), (2, 0)]
     (pooled.wellFormed = true ∧ apart.wellFormed = true) ∧
-      (∀ k : Key, k.whole = 0 → ∀ b,
-        (pooled.atoms.holds k b ↔ apart.atoms.holds k b)) ∧
-      (∀ E ⊆ pooled.H.edge, ∀ ℓ, ((inMode pooled E).atoms.reaches 0 0 ℓ ↔ (inMode pooled E).atoms.reaches 1 0 ℓ)) ∧
+      (∀ k : Key, k.whole = 0 → ∀ b, (pooled.atoms.holds k b ↔ apart.atoms.holds k b)) ∧
+      (∀ E ⊆ pooled.H.edge, ∀ ℓ,
+        ((inMode pooled E).atoms.reaches 0 0 ℓ ↔ (inMode pooled E).atoms.reaches 1 0 ℓ)) ∧
       ∃ E ⊆ apart.H.edge, (inMode apart E).atoms.reaches 0 0 1 ∧ ¬ (inMode apart E).atoms.reaches 1 0 1 := by
-  refine ⟨⟨by decide, by decide⟩, fun k hk b => ?_, fun E hE ℓ => ?_, ([(1, 0)] : List (Fin 3 × Fin 3)), ?_, ?_, ?_⟩
+  refine ⟨⟨by decide, by decide⟩, fun k hk b => ?_, fun E hE ℓ => ?_,
+    ([(1, 0)] : List (Fin 3 × Fin 3)), ?_, ?_, ?_⟩
   · refine (flat_holds (n := 1) rfl (by decide) k hk b).trans
       (Iff.trans ?_ (flat_holds (n := 2) rfl (by decide) k hk b).symm)
     simp
@@ -93,8 +94,10 @@ theorem modes_not_from_atoms :
     refine (h 0).trans (Iff.trans ?_ (h 1).symm)
     refine and_congr_right fun _ => exists_congr fun a => and_congr_right fun _ => ?_
     fin_cases a <;> simp
-  · exact fun e he => List.mem_singleton.1 he ▸ List.mem_cons_self
-  · exact (flat_reaches (n := 2) rfl (by decide) 0 1).2 (by decide)
-  · exact fun h => absurd ((flat_reaches (n := 2) rfl (by decide) 1 1).1 h) (by decide)
+  · show ([(1, 0)] : List (Fin 3 × Fin 3)) ⊆ [(1, 0), (2, 0)]
+    simp
+  · exact (flat_reaches (n := 2) (μ := ![[], [0], [1]]) (E := [(1, 0)]) rfl (by decide) 0 1).2 (by decide)
+  · exact fun h => absurd ((flat_reaches (n := 2) (μ := ![[], [0], [1]]) (E := [(1, 0)]) rfl (by decide) 1 1).1 h)
+      (by decide)
 
 end Cascade.Organization.Supplier.ModesNotFromAtoms
