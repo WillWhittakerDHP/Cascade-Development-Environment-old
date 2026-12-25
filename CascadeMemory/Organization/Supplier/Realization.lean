@@ -21,6 +21,9 @@ blob may stand in one component itself and in another below a subblob.
 The construction (`Blob.org`) puts one atomic blob per bearer below the wholes; a blob with two components
 around it makes the bearer a constituent that is no member, and places it in a second component; a chain of
 blobs leads to each whole, the `j`-th holding the bearers that reach it within `j` steps.
+
+When the supplier holds of finitely many bearers and gains nothing beyond some length, the agreement is at
+every key of the first `N` wholes and every bearer, with a known number of blobs (`exists_org_eq`).
 -/
 
 namespace Cascade.Organization.Supplier.Realization
@@ -156,6 +159,15 @@ theorem organizational_atoms {O : Org} (h : O.wellFormed = true) : Organizationa
     · exact .inl (key m₁ m₂ p₁ p₂)
     · exact .inl (key m₁ m₂ p₁ p₂)
 
+theorem exists_mem_of_holds {O : Org} (h : O.wellFormed = true) {k : Key} {b : ℕ} (hk : O.atoms.holds k b) :
+    ∃ y, b ∈ O.μ y := by
+  cases k with
+  | constituent X => obtain ⟨_, a, _, _, hb⟩ := hk; exact ⟨a, hb⟩
+  | member X =>
+    obtain ⟨_, a, _, _, hb⟩ := (organizational_atoms h).constituent_of_member X b hk; exact ⟨a, hb⟩
+  | inComponent X c => obtain ⟨_, _, _, _, a, _, _, hb⟩ := hk; exact ⟨a, hb⟩
+  | reaches X ℓ => obtain ⟨_, y, _, _, hb, _⟩ := hk; exact ⟨y, hb⟩
+
 theorem componentsDisjoint_atoms {O : Org} (h : O.wellFormed = true) (hs : O.H.disjointStar = true) :
     ComponentsDisjoint O.atoms := by
   rintro X b c₁ c₂ ⟨hX, -, y₁, h₁, a₁, s₁, t₁, b₁⟩ ⟨_, -, y₂, h₂, a₂, s₂, t₂, b₂⟩
@@ -183,6 +195,26 @@ inductive Inner (M L R : ℕ)
   | pad (b : Fin R)
   | fill (t : Bool)
   deriving DecidableEq, Fintype
+
+theorem card_inner (M L R : ℕ) : Fintype.card (Inner M L R) = M * L + 3 * R + 2 := by
+  let e : Inner M L R ≃ (Fin M × Fin L) ⊕ (Fin R ⊕ (Fin R ⊕ (Fin R ⊕ Bool))) :=
+    { toFun := fun
+        | .node X j => .inl (X, j)
+        | .atom b => .inr (.inl b)
+        | .wrap b => .inr (.inr (.inl b))
+        | .pad b => .inr (.inr (.inr (.inl b)))
+        | .fill t => .inr (.inr (.inr (.inr t)))
+      invFun := fun
+        | .inl p => .node p.1 p.2
+        | .inr (.inl b) => .atom b
+        | .inr (.inr (.inl b)) => .wrap b
+        | .inr (.inr (.inr (.inl b))) => .pad b
+        | .inr (.inr (.inr (.inr t))) => .fill t
+      left_inv := by rintro (_ | _ | _ | _ | _) <;> rfl
+      right_inv := by rintro (⟨_, _⟩ | _ | _ | _ | _) <;> rfl }
+  rw [Fintype.card_congr e]
+  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]
+  ring
 
 abbrev Blob (M L R : ℕ) := Fin M ⊕ Inner M L R
 
@@ -469,6 +501,25 @@ theorem reach_port (h : Organizational A) (hc : ∀ X b, (∃ c, A.inComponent X
     obtain ⟨y, h3, h1, h2⟩ := (hl hx).2 hr
     exact ⟨y, _, h1, h2, h3, ℓ, le_rfl, walk_of_lvl A c₁ c₂ (X := X) (m := 0) rfl (by simpa using hx)⟩
 
+theorem reach_port_beyond {X : Fin M} {ℓ : ℕ} (hℓ : L ≤ ℓ) (b : ℕ) :
+    (∃ y a : Fin (O).n, (O).H.sub y = [] ∧ b ∈ (O).μ y ∧ (O).H.SubStar a y ∧
+      ∃ k ≤ ℓ, (O).H.Walk k a (ι (.inl X))) ↔
+    ∃ y a : Fin (O).n, (O).H.sub y = [] ∧ b ∈ (O).μ y ∧ (O).H.SubStar a y ∧
+      ∃ k ≤ L, (O).H.Walk k a (ι (.inl X)) := by
+  constructor
+  · rintro ⟨y, a, h1, h2, h3, k, -, hw⟩
+    obtain ⟨x, rfl⟩ := (ι).surjective a
+    have := lvl_le (lvl_of_walk A c₁ c₂ hw (X := X) (m := 0) rfl)
+    exact ⟨y, _, h1, h2, h3, k, by omega, hw⟩
+  · rintro ⟨y, a, h1, h2, h3, k, hk, hw⟩
+    exact ⟨y, a, h1, h2, h3, k, hk.trans hℓ, hw⟩
+
+theorem lt_of_mem_mu {y : Fin (O).n} {b : ℕ} (h : b ∈ (O).μ y) : b < R := by
+  obtain ⟨y, rfl⟩ := (ι).surjective y
+  rw [mu_eq] at h
+  rcases y with y | (y | y | y | y | y) <;> simp [mu] at h
+  omega
+
 theorem acyclic : (O).H.acyclicCheck = true := by
   let r : Blob M L R → ℕ
     | .inl _ => 2
@@ -570,10 +621,12 @@ theorem star (hc : ∀ X b, c₁ X b = c₂ X b) : (O).H.disjointStar = true := 
 
 end Blob
 
-theorem exists_org_agree {A : Atoms} (h : Organizational A) (keys : List Key) (bearers : List ℕ) (N : ℕ) :
-    ∃ O : Org, O.wellFormed = true ∧ N ≤ O.n ∧ (ComponentsDisjoint A → O.H.disjointStar = true) ∧
-      ∀ k ∈ keys, ∀ b ∈ bearers, (O.atoms.holds k b ↔ A.holds k b) := by
-  classical
+theorem exists_org_eq {A : Atoms} (h : Organizational A) {N L R : ℕ}
+    (hR : ∀ k b, k.whole < N → A.holds k b → b < R)
+    (hL : ∀ X b ℓ, X < N → A.reaches b X ℓ → A.reaches b X L) :
+    ∃ O : Org, O.wellFormed = true ∧ O.n = N + (N * L + 3 * R + 2) ∧
+      (ComponentsDisjoint A → O.H.disjointStar = true) ∧
+      ∀ k, k.whole < N → ∀ b, (O.atoms.holds k b ↔ A.holds k b) := by
   -- the two components of a bearer
   have hex : ∀ X b, ∃ p : ℕ × ℕ, ((∃ c, A.inComponent X c b) →
       ∀ c, A.inComponent X c b ↔ c = p.1 ∨ c = p.2) ∧ (ComponentsDisjoint A → p.1 = p.2) := by
@@ -594,28 +647,20 @@ theorem exists_org_agree {A : Atoms} (h : Organizational A) (keys : List Key) (b
         exact ⟨(c, c), fun _ d => ⟨fun hd => .inl (h1 d hd), fun e => (or_self_iff.1 e) ▸ hc⟩, fun _ => rfl⟩
     · exact ⟨(0, 0), fun h => absurd h h0, fun _ => rfl⟩
   choose p hp hd using hex
-  let len : Key → ℕ := fun k => match k with | .reaches _ ℓ => ℓ | _ => 0
-  let M := N + (keys.map Key.whole).sum + 1
-  let L := (keys.map len).sum
-  let R := bearers.sum + 1
-  have hM : ∀ k ∈ keys, k.whole < M := fun k hk => by
-    have := List.single_le_sum (by simp) _ (List.mem_map_of_mem (f := Key.whole) hk); omega
-  have hL : ∀ k ∈ keys, len k ≤ L := fun k hk =>
-    List.single_le_sum (by simp) _ (List.mem_map_of_mem (f := len) hk)
-  have hR : ∀ b ∈ bearers, b < R := fun b hb => by
-    have := List.single_le_sum (by simp) _ hb; omega
   let c₁ := fun X b => (p X b).1
   let c₂ := fun X b => (p X b).2
-  have key : ∀ (X : ℕ) (hX : X < M) (hX' : X < (Blob.org M L R A c₁ c₂).n),
-      (⟨X, hX'⟩ : Fin (Blob.org M L R A c₁ c₂).n) = Blob.ox A c₁ c₂ (.inl ⟨X, hX⟩) :=
+  have key : ∀ (X : ℕ) (hX : X < N) (hX' : X < (Blob.org N L R A c₁ c₂).n),
+      (⟨X, hX'⟩ : Fin (Blob.org N L R A c₁ c₂).n) = Blob.ox A c₁ c₂ (.inl ⟨X, hX⟩) :=
     fun X hX hX' => Fin.ext (Blob.ix_inl ⟨X, hX⟩).symm
-  refine ⟨Blob.org M L R A c₁ c₂, Blob.wellFormed A c₁ c₂, ?_, fun hs => Blob.star A c₁ c₂ fun X b => hd X b hs, ?_⟩
-  · show N ≤ M + _; omega
-  intro k hk b hb
-  have hX := hM k hk
-  have hX' : k.whole < (Blob.org M L R A c₁ c₂).n := Nat.lt_of_lt_of_le hX (Nat.le_add_right _ _)
-  have hℓ := hL k hk
-  have hbR := hR b hb
+  refine ⟨Blob.org N L R A c₁ c₂, Blob.wellFormed A c₁ c₂, congrArg (N + ·) (card_inner N L R),
+    fun hs => Blob.star A c₁ c₂ fun X b => hd X b hs, ?_⟩
+  intro k hX b
+  by_cases hbR : b < R
+  swap
+  · refine iff_of_false (fun ho => ?_) fun ha => hbR (hR k b hX ha)
+    obtain ⟨y, hy⟩ := exists_mem_of_holds (Blob.wellFormed A c₁ c₂) ho
+    exact hbR (Blob.lt_of_mem_mu A c₁ c₂ hy)
+  have hX' : k.whole < (Blob.org N L R A c₁ c₂).n := Nat.lt_of_lt_of_le hX (Nat.le_add_right _ _)
   cases k with
   | constituent X =>
     simp only [Atoms.holds, Org.atoms, Key.whole] at *
@@ -632,6 +677,44 @@ theorem exists_org_agree {A : Atoms} (h : Organizational A) (keys : List Key) (b
   | reaches X ℓ =>
     simp only [Atoms.holds, Org.atoms, Key.whole] at *
     rw [exists_prop_of_true hX', key X hX hX']
-    exact Blob.reach_port A c₁ c₂ h hp ⟨X, hX⟩ hℓ ⟨b, hbR⟩
+    rcases Nat.le_total ℓ L with hℓ | hℓ
+    · exact Blob.reach_port A c₁ c₂ h hp ⟨X, hX⟩ hℓ ⟨b, hbR⟩
+    · exact (Blob.reach_port_beyond A c₁ c₂ hℓ b).trans
+        ((Blob.reach_port A c₁ c₂ h hp ⟨X, hX⟩ le_rfl ⟨b, hbR⟩).trans
+          ⟨reaches_mono h hℓ, hL X b ℓ hX⟩)
+
+theorem exists_org_agree {A : Atoms} (h : Organizational A) (keys : List Key) (bearers : List ℕ) (N : ℕ) :
+    ∃ O : Org, O.wellFormed = true ∧ N ≤ O.n ∧ (ComponentsDisjoint A → O.H.disjointStar = true) ∧
+      ∀ k ∈ keys, ∀ b ∈ bearers, (O.atoms.holds k b ↔ A.holds k b) := by
+  let len : Key → ℕ := fun k => match k with | .reaches _ ℓ => ℓ | _ => 0
+  let M := N + (keys.map Key.whole).sum + 1
+  let L := (keys.map len).sum
+  -- `A` at the listed bearers, with every length beyond `L` read as `L`
+  let B : Atoms := ⟨fun X b => b ∈ bearers ∧ A.constituent X b, fun X b => b ∈ bearers ∧ A.member X b,
+    fun X c b => b ∈ bearers ∧ A.inComponent X c b, fun b X ℓ => b ∈ bearers ∧ A.reaches b X (min ℓ L)⟩
+  have hB : Organizational B := by
+    refine ⟨fun X b => ?_, fun X b ℓ h' => ⟨h'.1, reaches_mono h (by omega) h'.2⟩,
+      fun X b h' => ⟨h'.1, h.constituent_of_member X b h'.2⟩, ?_,
+      fun X b c₁ c₂ c₃ h₁ h₂ h₃ => h.overlap X b _ _ _ h₁.2 h₂.2 h₃.2⟩
+    · simp only [B, Nat.zero_min, h.reaches_zero]
+    · rintro X ⟨c, b₀, -, hc⟩ b
+      have := h.components X ⟨c, b₀, hc⟩ b
+      refine ⟨fun h' => this.1 h'.2, fun h' => ?_, fun ⟨c', h'⟩ => ⟨h'.1, this.2.2 ⟨c', h'.2⟩⟩⟩
+      obtain ⟨c', hc'⟩ := this.2.1 h'.2
+      exact ⟨c', h'.1, hc'⟩
+  obtain ⟨O, hO, hn, hs, hag⟩ := exists_org_eq hB (N := M) (L := L) (R := bearers.sum + 1)
+    (fun k b _ hk => by
+      have hb : b ∈ bearers := by cases k <;> exact hk.1
+      have := List.single_le_sum (by simp) _ hb; omega)
+    (fun X b ℓ _ h' => ⟨h'.1, reaches_mono h (by omega) h'.2⟩)
+  refine ⟨O, hO, ?_, fun hd => hs fun X b c₁ c₂ h₁ h₂ => hd X b _ _ h₁.2 h₂.2, fun k hk b hb => ?_⟩
+  · rw [hn]; exact (show N ≤ M by omega).trans (Nat.le_add_right _ _)
+  have hM : k.whole < M := by
+    have := List.single_le_sum (by simp) _ (List.mem_map_of_mem (f := Key.whole) hk); omega
+  have hl : len k ≤ L := List.single_le_sum (by simp) _ (List.mem_map_of_mem (f := len) hk)
+  refine (hag k hM b).trans ?_
+  cases k with
+  | reaches X ℓ => simp only [len] at hl; simp only [Atoms.holds, B, hb, true_and, Nat.min_eq_left hl]
+  | _ => simp only [Atoms.holds, B, hb, true_and]
 
 end Cascade.Organization.Supplier.Realization
