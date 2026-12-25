@@ -28,7 +28,8 @@ from cascade_gateway import atlas as AT, edition as ED, leads as LE, lessons as 
 SURFACE = json.loads((REPO / "CascadeServer/config/surface.json").read_text())
 CORPUS = "reads an index of compiled Lean, which nothing makes here"
 UNANSWERED = {**dict.fromkeys(("compare_unfolded", "development", "fetch", "inspect_definition", "landscape", "trace_dependencies"), CORPUS),
-              "inspect_experimental": "elaborates Lean", "library_read": "the Library here holds records and no text"}
+              "inspect_experimental": "elaborates Lean", "library_read": "the Library here holds records and no text",
+              "ops_scheduler_status": "runs the Scheduler's own command, which only the server has"}
 WIDE = C.Principal("t2", "engineering", [*SCOPES, "ops", "release", "lessons"], True)
 SENTENCE = re.compile(r"zqsaid(\d{5})")
 RECORD = root / "srv/state/usage"                    # the record of the call: searched, but written by every tool
@@ -303,6 +304,7 @@ async def accepted(head):
         "workspace_create": [plain(ws, True)], "workspace_publish": [plain(ws, True)], "workspace_sync": [plain(ws, True)], "workspace_retire": [page],
         "release_workspace_create": [probe], "release_check": [plain(fixed=True, workspace=checked["workspace"])], "release_publish": [release],
         "ops_backup_drill": [bare()], "ops_connect_code": [bare(note="Ken")], "ops_deploy": [bare(commit=commit, steps=["60"])], "ops_e2e": [bare(steps=["auth"])], "ops_native_check": [bare(build="1.0.1+lean4.36.0")],
+        "ops_scheduler_deploy": [bare(commit="a" * 40)],
     }, {"workspace": ws["workspace"], "path": own, "query": "gauge", "source": "SRC-0001", "request_id": drawn["request_id_to_retry_with"], "batch_or_request_id": drawn["request_id_to_retry_with"],
         "name": "T.main", "a": "T.main", "b": "T.other", "id": "decl:T.main", "module_or_path": "T", "code": "#check own", "expression": "1", "line": 1, "column": 1, **me}
 
