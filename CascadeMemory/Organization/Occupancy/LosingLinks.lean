@@ -1,5 +1,6 @@
 import CascadeMemory.Inquiry.DisturbingTests.PresentQuestions
 import CascadeMemory.Reorganization.Refinement.Subhierarchy
+import Mathlib.Logic.Encodable.Basic
 import Organization.Supplier
 
 /-!
@@ -11,8 +12,11 @@ It may also be a test in which every link not in effect in that state is lost fo
 that were in effect in the state of the test remain.  The family is every well-formed organization with such links.
 
 * **What lasts never needs choice** (`lasting_fixed_iff`).  For finitely many tests and a thing that stays among
-  finitely many bearers, a downward-closed issue is settled lastingly by some strategy exactly when by some fixed list.
-  The family is infinite, and the readings of a list depend on finitely many facts about an organization.
+  finitely many bearers, on any part of the family that the tests do not leave, a downward-closed issue is settled
+  lastingly by some strategy exactly when by some fixed list.  The family is infinite, and the readings of a list depend
+  on finitely many facts about an organization.  Tests that alter organizations in other ways can depend on infinitely
+  many, and then three tests at one bearer can need choice for a question that they preserve
+  (`Pending.altering_adaptive_not_fixed`).
 * **What was the case at first may need it** (`original_fixed_iff`).  If any two states have a common upper one, then
   fixed lists settle every question about the original links that strategies do, for all finite sets of losing tests,
   exactly when any two states are comparable.  With comparable states one goes from the highest state down.
@@ -115,13 +119,14 @@ theorem finite_runs [Finite ε] (hB : B.Finite) (hcl : ∀ e r, ∀ b ∈ B, mov
     simp only [preset, Model.run, hr, next]
 
 theorem lasting_fixed_iff [Finite ε] (hB : B.Finite) (hcl : ∀ e r, ∀ b ∈ B, move e r b ∈ B)
+    {F : Set (Links I × ℕ)} (hF : F ⊆ family I B) (hF' : ∀ e, ∀ x ∈ F, (probing st key move loses).effect e x ∈ F)
     {J : Issue (Links I × ℕ)} (hJ : ∀ s t : Set (Links I × ℕ), t ⊆ s → s ∈ J → t ∈ J) :
-    (∃ t, (probing st key move loses).SettlesPresent (family I B)
-        (lasting (probing st key move loses).effect J) t) ↔
-      ∃ w : List ε, (probing st key move loses).SettlesPresent (family I B)
-        (lasting (probing st key move loses).effect J) (preset w) := by
-  have h := Model.settlesPresent_tfae_of_finite_records (finite_runs (st := st) (key := key) (loses := loses) hB hcl)
-    (effect_mem hcl) (lasting_down hJ) preserved_lasting
+    (∃ t, (probing st key move loses).SettlesPresent F (lasting (probing st key move loses).effect J) t) ↔
+      ∃ w : List ε, (probing st key move loses).SettlesPresent F (lasting (probing st key move loses).effect J)
+        (preset w) := by
+  have h := Model.settlesPresent_tfae_of_finite_records
+    ((finite_runs (st := st) (key := key) (loses := loses) hB hcl).subset (Set.image_mono hF))
+    hF' (lasting_down hJ) preserved_lasting
   exact h _ (.tail _ (.head _)) _ (.tail _ (.tail _ (.head _)))
 
 /-! ### What a strategy must impose -/
@@ -484,5 +489,148 @@ theorem original_fixed_iff [Preorder I] (hI : ∀ i j : I, ∃ u, i ≤ u ∧ j 
         · have : g' = !g := by cases g <;> cases g' <;> simp_all
           exact hne g (ha.2 _ (hg p _ hpe (by rw [this]))).2.2
       rw [off, off]
+
+/-! ### Alterations that depend on what no test reads -/
+
+namespace Pending
+
+/-- A list of modes, the first in force, and a bit.  `none` reads the mode in force; `some i` reads the bit in mode `i`
+and in the other mode shows nothing and removes the mode in force. -/
+def model : Model (List Bool × Bool) (Option Bool) Prop where
+  read
+    | none, x => x.1.headD false = true
+    | some i, x => x.1.headD false = i ∧ x.2 = true
+  effect
+    | none, x => x
+    | some i, x => if x.1.headD false = i then x else (x.1.tail, x.2)
+
+theorem effect_snd (e : Option Bool) (x : List Bool × Bool) : (model.effect e x).2 = x.2 := by
+  cases e with
+  | none => rfl
+  | some i => simp only [model]; split_ifs <;> rfl
+
+open Classical in
+theorem adaptive_not_fixed :
+    (∃ t, model.SettlesPresent Set.univ (partIssue Prod.snd) t) ∧
+      ¬ ∃ w, model.SettlesPresent Set.univ (partIssue Prod.snd) (preset w) := by
+  have hf (w : List (Option Bool)) (x : List Bool × Bool) : (model.final w x).2 = x.2 := by
+    induction w generalizing x with
+    | nil => rfl
+    | cons e w ih => rw [Model.final_cons, ih, effect_snd]
+  simp only [Model.settlesPresent_partIssue_iff, hf, Set.mem_univ, true_implies]
+  constructor
+  · refine ⟨.ask none fun m => .ask (some (decide m)) fun _ => .done (), ?_⟩
+    rintro ⟨l, b⟩ ⟨l', b'⟩ h
+    simp only [Model.run, model, List.cons.injEq, eq_iff_iff, and_true] at h
+    obtain ⟨h1, h2⟩ := h
+    cases hl : l.headD false <;> cases hl' : l'.headD false <;> simp_all
+  · rintro ⟨w, hw⟩
+    have key : ∃ l, model.run (preset w) (l, true) = model.run (preset w) (l, false) := by
+      clear hw
+      induction w with
+      | nil => exact ⟨[], rfl⟩
+      | cons e w ih =>
+        obtain ⟨l, hl⟩ := ih
+        cases e with
+        | none => exact ⟨l, congrArg (List.cons _) hl⟩
+        | some i =>
+          refine ⟨(!i) :: l, ?_⟩
+          have hi : (!i) ≠ i := by cases i <;> decide
+          simpa [Model.run, preset, model, hi] using hl
+    obtain ⟨l, hl⟩ := key
+    exact Bool.noConfusion (hw _ _ hl)
+
+/-- What shows in the wholes `0`, `1`, `2`: the mode in force, and the bit in the whole of that mode. -/
+def shows (x : List Bool × Bool) : ℕ → Bool
+  | 0 => x.1.headD false
+  | 1 => x.1.headD false == false && x.2
+  | _ => x.1.headD false == true && x.2
+
+/-- An organization holding the bearer `0` in blob `3`, with the wholes `0`, `1`, `2` containing it when `shows` says
+so.  The bearer of blob `4`, which nothing else contains, differs for every `x`. -/
+def org (x : List Bool × Bool) : Org :=
+  ⟨5, ⟨fun X => if X.1 < 3 ∧ shows x X.1 = true then [3] else [], fun _ _ => 0, []⟩,
+    fun X => if X.1 = 3 then [0] else if X.1 = 4 then [Encodable.encode x + 1] else []⟩
+
+theorem org_injective : Function.Injective org := by
+  intro x y h
+  have h' := congrArg (fun O : Org => if h : 4 < O.n then O.μ ⟨4, h⟩ else []) h
+  simpa [org] using h'
+
+theorem org_wellFormed (x : List Bool × Bool) : (org x).wellFormed = true := by
+  refine (Reorganization.Refinement.wellFormed_iff _).2 ⟨?_, fun _ _ _ _ _ h => (h rfl).elim, ?_⟩
+  · refine FinHigraph.acyclic_of_rank _ (r := fun X => if X.1 < 3 then 1 else 0) ?_
+    intro X Y h
+    change Y ∈ (if X.1 < 3 ∧ shows x X.1 = true then [(3 : Fin 5)] else []) at h
+    split_ifs at h with hX
+    · obtain rfl := List.mem_singleton.1 h
+      simp [hX.1]
+    · cases h
+  · intro X Y b _ _ h h'
+    change b ∈ (if X.1 = 3 then [0] else if X.1 = 4 then [Encodable.encode x + 1] else []) at h
+    change b ∈ (if Y.1 = 3 then [0] else if Y.1 = 4 then [Encodable.encode x + 1] else []) at h'
+    apply Fin.ext
+    split_ifs at h h' <;> simp_all
+
+theorem holds_org_iff (x : List Bool × Bool) {X : ℕ} (hX : X < 3) :
+    (org x).atoms.holds (.constituent X) 0 ↔ shows x X = true := by
+  constructor
+  · rintro ⟨h, a, ha, -, hb⟩
+    obtain rfl | ⟨c, hc, -⟩ := Relation.ReflTransGen.cases_head ha
+    · change 0 ∈ (if X = 3 then [0] else if X = 4 then [Encodable.encode x + 1] else []) at hb
+      rw [ite_eq_right (by omega), ite_eq_right (by omega)] at hb
+      cases hb
+    · change c ∈ (if X < 3 ∧ shows x X = true then [(3 : Fin 5)] else []) at hc
+      split_ifs at hc with hs
+      · exact hs.2
+      · cases hc
+  · intro hs
+    refine ⟨show X < 5 by omega, (3 : Fin 5), .single ?_, rfl, show 0 ∈ [0] by decide⟩
+    change (3 : Fin 5) ∈ (if X < 3 ∧ shows x X = true then [(3 : Fin 5)] else [])
+    rw [ite_eq_left ⟨hX, hs⟩]
+    exact List.mem_singleton.2 rfl
+
+/-- The relation each test reads. -/
+def key : Option Bool → Key
+  | none => .constituent 0
+  | some false => .constituent 1
+  | some true => .constituent 2
+
+/-- The tests of `Pending.model` made on `org`, at the thing's bearer; the organization is altered and the thing stays
+where it is. -/
+noncomputable def altering : Model (Org × ℕ) (Option Bool) Prop where
+  read e x := x.1.atoms.holds (key e) x.2
+  effect e x := (org (model.effect e (Function.invFun org x.1)), x.2)
+
+theorem altering_adaptive_not_fixed :
+    (∀ x ∈ Set.range fun s => (org s, 0),
+      x.1.wellFormed = true ∧ ∀ e, altering.effect e x ∈ Set.range fun s => (org s, 0)) ∧
+      ∃ q : Org → Bool, Preserved altering.effect (partIssue (fun x => q x.1)) ∧
+        (∃ t, altering.SettlesPresent (Set.range fun s => (org s, 0)) (partIssue fun x => q x.1) t) ∧
+          ¬ ∃ w, altering.SettlesPresent (Set.range fun s => (org s, 0)) (partIssue fun x => q x.1) (preset w) := by
+  have hinv := Function.leftInverse_invFun org_injective
+  have hr (e : Option Bool) (s : List Bool × Bool) : altering.read e (org s, 0) = model.read e s := by
+    apply propext
+    rcases e with _ | _ | _
+    · exact holds_org_iff s (by decide)
+    · exact (holds_org_iff s (by decide)).trans (by simp [shows, model])
+    · exact (holds_org_iff s (by decide)).trans (by simp [shows, model])
+  have he (e : Option Bool) (s : List Bool × Bool) : altering.effect e (org s, 0) = (org (model.effect e s), 0) := by
+    simp only [altering, hinv s]
+  have hq : (fun x : Org × ℕ => (Function.invFun org x.1).2) ∘ (fun s => (org s, 0)) = Prod.snd :=
+    funext fun s => congrArg Prod.snd (hinv s)
+  refine ⟨?_, fun O => (Function.invFun org O).2, ?_, ?_⟩
+  · rintro _ ⟨s, rfl⟩
+    exact ⟨org_wellFormed s, fun e => ⟨_, (he e s).symm⟩⟩
+  · rintro e S ⟨a, ha⟩
+    refine ⟨a, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    change (Function.invFun org (org _)).2 = a
+    rw [hinv, effect_snd]
+    exact ha x hx
+  · simp only [← Set.image_univ, Model.settlesPresent_map_iff (M := model) hr he, hq]
+    exact adaptive_not_fixed
+
+end Pending
 
 end Cascade.Organization.Occupancy.LosingLinks

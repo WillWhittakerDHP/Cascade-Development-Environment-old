@@ -1,6 +1,7 @@
 import CascadeMemory.Inquiry.DisturbingTests.PointwiseCourses
 import CascadeMemory.Inquiry.DisturbingTests.HarmlessTests
 import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
+import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 import Organization.Incidence
 
 /-!
@@ -19,8 +20,10 @@ still be settled, then one list settles all.
   times what the strategies need on a single state (`exists_settlesPresent_length_le`).
 * What lasts (`exists_lasting_iff`).  On such a family, settling a downward-closed issue for the present and every
   later state never requires choice.  When states are grouped into wholes that may overlap, the tests preserve "all in
-  one whole" exactly when they carry each whole into some whole (`preserved_mentionSome_iff`).  For the classes of a function this is decided by pairs of states, with a bound on the length
-  (`exists_lasting_partIssue_iff_pairs`, `exists_lasting_partIssue_length_le`).
+  one whole" exactly when they carry each whole into some whole (`preserved_mentionSome_iff`).  For the classes of a
+  function, a nonempty set is settled lastingly when its states are future-equivalent (`EntryLedger.Fut`) in pairs
+  (`mem_lasting_partIssue_iff`), and whether a list can settle this is decided by pairs of states, with a bound on the
+  length (`exists_lasting_partIssue_iff_pairs`, `exists_lasting_partIssue_length_le`).
 * The original (`exists_lost_of_not_fixed`).  If each state has its strategy and no fixed list settles, some tests,
   once done, put the answer for some state beyond every continuation.  When every test can be undone, some fixed list
   tells apart all that any strategy does (`exists_greatest_of_undo`).
@@ -28,9 +31,6 @@ still be settled, then one list settles all.
 A question about the original is one about the present of a state that carries its original along
 (`carried_settlesPresent_iff`); the tests always preserve it (`preserved_carried`), but leave the family on which
 original and present agree.
-
-For the identity of the present state, the comparison with pairs is the classical argument for homing sequences of
-finite machines.
 -/
 
 set_option autoImplicit false
@@ -38,6 +38,7 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
 
 open _root_.Inquiry.Resolution (Issue partIssue mentionSome)
+open Withdrawal.Ledgers.EntryLedger (Fut)
 
 theorem exists_list_of_never_lost {A E : Type*} {good : List E → A → Prop}
     (mono : ∀ w v a, good w a → good (w ++ v) a) {n : ℕ∞} {S : Set A} (hS : S.Finite)
@@ -93,6 +94,19 @@ theorem lasting_partIssue {A : Type} (f : X → A) :
   simp only [lasting, partIssue, Set.mem_ofPred_eq, Set.forall_mem_image]
   exact ⟨fun h => ⟨fun w => (h w).choose, fun x hx => funext fun w => (h w).choose_spec hx⟩,
     fun ⟨a, ha⟩ w => ⟨a w, fun x hx => congrFun (ha x hx) w⟩⟩
+
+theorem fut_iff_after {A : Type} {f : X → A} {x y : X} :
+    Fut (fun z e => eff e z) f Set.univ x y ↔ ∀ u, f (after eff u x) = f (after eff u y) :=
+  ⟨fun h u => h u fun _ _ => trivial, fun h u _ => h u⟩
+
+theorem mem_lasting_partIssue_iff {A : Type} {f : X → A} {S : Set X} (hS : S.Nonempty) :
+    S ∈ lasting eff (partIssue f) ↔ ∀ x ∈ S, ∀ y ∈ S, Fut (fun z e => eff e z) f Set.univ x y := by
+  simp only [lasting_partIssue, fut_iff_after]
+  constructor
+  · rintro ⟨a, ha⟩ x hx y hy u
+    exact congrFun ((ha x hx).trans (ha y hy).symm) u
+  · obtain ⟨y, hy⟩ := hS
+    exact fun h => ⟨fun u => f (after eff u y), fun x hx => funext (h x hx y hy)⟩
 
 theorem preserved_mentionSome_iff {G : Type} (R : X → G → Prop) :
     Preserved eff (mentionSome R) ↔
@@ -239,7 +253,7 @@ theorem finite_records {Z : Type} {π : X → Z} (hπ : (π '' F).Finite)
   rintro _ ⟨x, hx, rfl⟩
   have hz : ∃ y ∈ F, π y = π x := ⟨x, hx, rfl⟩
   refine ⟨π x, ⟨x, hx, rfl⟩, ?_⟩
-  simp only [g, dif_pos hz]
+  simp only [g, dite_eq_left hz]
   exact funext fun w => h _ hz.choose_spec.1 _ hx hz.choose_spec.2 w
 
 theorem settlesPresent_map_iff {X' A : Type} {M' : Model X' E Y} {j : X → X'}
@@ -263,11 +277,17 @@ theorem exists_lasting_iff (hF : F.Finite) (hcl : ∀ e, ∀ x ∈ F, M.effect e
   exact h _ (.tail _ (.head _)) _ (.tail _ (.tail _ (.head _)))
 
 /-- The list `v` tells the two states apart, or leaves them alike for `f` whatever is done later. -/
-def PairDone (M : Model X E Y) {A : Type} (f : X → A) (v : List E) (p : X × X) : Prop :=
+private def PairDone (M : Model X E Y) {A : Type} (f : X → A) (v : List E) (p : X × X) : Prop :=
   M.run (preset v) p.1 = M.run (preset v) p.2 → ∀ u, f (M.final (v ++ u) p.1) = f (M.final (v ++ u) p.2)
 
 section pairs
 variable {A : Type} {f : X → A}
+
+private theorem pairDone_iff {v : List E} {x x' : X} : M.PairDone f v (x, x') ↔
+    (M.run (preset v) x = M.run (preset v) x' →
+      Fut (fun z e => M.effect e z) f Set.univ (M.final v x) (M.final v x')) := by
+  simp only [PairDone, final_append, fut_iff_after]
+  rfl
 
 private theorem pairDone_append {w v : List E} {p : X × X} :
     M.PairDone f (w ++ v) p ↔
@@ -318,21 +338,23 @@ private theorem exists_short_pairDone (hcl : ∀ e, ∀ x ∈ F, M.effect e x �
   rwa [Set.encard_prod] at hc
 
 theorem exists_lasting_partIssue_length_le (hF : F.Finite) (hcl : ∀ e, ∀ x ∈ F, M.effect e x ∈ F)
-    (h : ∀ x ∈ F, ∀ x' ∈ F, ∃ v, M.PairDone f v (x, x')) :
+    (h : ∀ x ∈ F, ∀ x' ∈ F, ∃ v, M.run (preset v) x = M.run (preset v) x' →
+      Fut (fun z e => M.effect e z) f Set.univ (M.final v x) (M.final v x')) :
     ∃ w : List E, (w.length : ℕ∞) ≤ F.encard * F.encard * (F.encard * F.encard) ∧
       M.SettlesPresent F (lasting M.effect (partIssue f)) (preset w) := by
   obtain ⟨w, hl, hw⟩ := exists_list_of_never_lost (good := M.PairDone f) (fun _ v _ h => h.append v)
     (hF.prod hF) (n := F.encard * F.encard) fun w p hp => by
       have hq : (M.final w p.1, M.final w p.2) ∈ F ×ˢ F := ⟨final_mem hcl w _ hp.1, final_mem hcl w _ hp.2⟩
-      obtain ⟨v, hv, hd⟩ := exists_short_pairDone hcl hq (h _ hq.1 _ hq.2)
+      obtain ⟨v, hv, hd⟩ := exists_short_pairDone hcl hq ((h _ hq.1 _ hq.2).imp fun _ => pairDone_iff.2)
       exact ⟨v, hv, pairDone_append.2 fun _ => hd⟩
   exact ⟨w, by rwa [Set.encard_prod] at hl, settles_iff_pairDone.2 hw⟩
 
 theorem exists_lasting_partIssue_iff_pairs (hF : F.Finite) (hcl : ∀ e, ∀ x ∈ F, M.effect e x ∈ F) :
     (∃ t, M.SettlesPresent F (lasting M.effect (partIssue f)) t) ↔
-      ∀ x ∈ F, ∀ x' ∈ F, ∃ v, M.PairDone f v (x, x') := by
+      ∀ x ∈ F, ∀ x' ∈ F, ∃ v, M.run (preset v) x = M.run (preset v) x' →
+        Fut (fun z e => M.effect e z) f Set.univ (M.final v x) (M.final v x') := by
   rw [exists_lasting_iff hF hcl (RestrictionFutures.partIssue_down f)]
-  exact ⟨fun ⟨w, hw⟩ x hx x' hx' => ⟨w, settles_iff_pairDone.1 hw _ ⟨hx, hx'⟩⟩,
+  exact ⟨fun ⟨w, hw⟩ x hx x' hx' => ⟨w, pairDone_iff.1 (settles_iff_pairDone.1 hw _ ⟨hx, hx'⟩)⟩,
     fun h => (exists_lasting_partIssue_length_le hF hcl h).imp fun _ h => h.2⟩
 
 end pairs

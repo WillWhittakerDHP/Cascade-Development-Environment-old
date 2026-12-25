@@ -10,8 +10,8 @@ the beginning exactly when for every two beginnings some word leads them to one 
 and then one does so within the fourth power of the number of states.  The same holds when only the class of the state
 under a function `f` is wanted, at the end of the word and ever after (`exists_forgetting_class_iff`).
 
-This is the case, without readings, of settling the present by a fixed list of tests.  For the state itself it is the
-classical criterion for synchronizing words; the bound is not the best known.
+This is the case, without readings, of settling the present lastingly by a fixed list of tests
+(`Model.exists_lasting_partIssue_length_le`).
 -/
 
 set_option autoImplicit false
@@ -32,7 +32,8 @@ theorem exists_forgetting_class_iff [Finite S] (act : A → S → S) (f : S → 
     | nil => rfl
     | cons a w ih => exact congrArg (List.cons ()) (ih _ _)
   obtain ⟨w, hl, hw⟩ := Model.exists_lasting_partIssue_length_le (M := M) (f := f) Set.finite_univ
-    (fun _ _ _ => trivial) fun s _ s' _ => (h s s').imp fun _ hv _ => hv
+    (fun _ _ _ => trivial) fun s _ s' _ => (h s s').imp fun v hv _ => fut_iff_after.2 fun u => by
+      simpa only [Model.final, after, List.foldl_append] using hv u
   refine ⟨w, ?_, fun s s' u => ?_⟩
   · rw [Set.encard_univ, ENat.card_eq_coe_natCard] at hl
     have : w.length ≤ Nat.card S * Nat.card S * (Nat.card S * Nat.card S) := by exact_mod_cast hl
