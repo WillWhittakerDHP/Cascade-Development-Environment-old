@@ -227,13 +227,20 @@ with tempfile.TemporaryDirectory() as tmp:
             for f in ("Lessons/b.html", "Lessons/NOTES.md", "Research/a.json", "NOTES.md"):
                 (where / f).parent.mkdir(exist_ok=True); (where / f).write_text("x\n")
             assert C.publish(who, ws, push=False, bound=bound)["files"] == want, bound
-        # The workspace of a commission that has ended, or of none, is archived whole once idle, whatever is in it.
+        # Only a confirmed end of the current holder skips idle time.
         (repo / "Mine.lean").write_text("PLANTED-NOTE")
-        refused(lambda: make("cascade-research-3", two, ended=True), "used by other work")
+        ws = "cascade-research-3"
+        refused(lambda: make(ws, two, ended="B009"), "used by other work")
+        refused(lambda: make(ws, two, missing="B001"), "used by other work")
+        job = type("Job", (), {"ws": ws})()
+        for queue, jobs in (("running", {"job": job}), ("waiting", [job])):
+            with patch.object(C.ADMISSION, queue, jobs):
+                refused(lambda: make(ws, two, ended="B001"), "in use")
+        assert make(ws, two, ended="B001")["commission"] == "B002" and not (repo / "Unfinished.lean").exists()
+        assert (C.WS_ROOT / "retired-cascade-research-3/repo/Mine.lean").read_text() == "PLANTED-NOTE"
+        alone = make("cascade-research-6", None)
+        refused(lambda: make("cascade-research-6", two), "used by other work")
         with patch.object(C, "HAND_ON_IDLE_SECS", 0):
-            refused(lambda: make("cascade-research-3", two), "not published")
-            assert make("cascade-research-3", two, ended=True)["commission"] == "B002" and not (repo / "Unfinished.lean").exists()
-            alone = make("cascade-research-6", None)
             (C.WS_ROOT / "cascade-research-6/repo/Loose.lean").write_text("PLANTED-NOTE")
             assert make("cascade-research-6", two)["commission"] == "B002" and not (C.WS_ROOT / "cascade-research-6/repo/Loose.lean").exists()
             # So is a damaged one, which its own commission, still open, is told of.
@@ -241,11 +248,11 @@ with tempfile.TemporaryDirectory() as tmp:
             refused(lambda: make("cascade-research-6", two), "lacks objects")
             refused(lambda: make("cascade-research-6", one), "lacks objects")
             with C._CUTTING.setdefault("cascade-research-6", threading.Lock()):
-                refused(lambda: make("cascade-research-6", one, ended=True), "being repaired")
+                refused(lambda: make("cascade-research-6", one, ended="B002"), "being repaired")
             before = len(list((C.STATE / "handed-on/cascade-research-6").iterdir()))
-            refused(lambda: make("cascade-research-6", two, ended=True), "lacks objects")
+            refused(lambda: make("cascade-research-6", two, ended="B002"), "lacks objects")
             (C.WS_ROOT / "retired-cascade-research-6").rename(root / "handed-on-6")
-            assert make("cascade-research-6", {"commission": "B003", "participant_id": "lead"}, ended=True)["commission"] == "B003" and "unreadable" not in C.get_ws("cascade-research-6")
+            assert make("cascade-research-6", {"commission": "B003", "participant_id": "lead"}, ended="B002")["commission"] == "B003" and "unreadable" not in C.get_ws("cascade-research-6")
             assert len(list((C.STATE / "handed-on/cascade-research-6").iterdir())) == before + 1
             (C.WS_ROOT / "retired-cascade-research-6").rename(root / "handed-on-6b")
             # What an open commission could never publish does not hold its workspace for good.

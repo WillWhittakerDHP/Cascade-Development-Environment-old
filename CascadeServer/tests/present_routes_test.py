@@ -414,10 +414,10 @@ async def work_without_a_commission(names, tools):
     await call("file_write", {"workspace": "cascade-research-8", "path": "Own.lean", "content": f"-- {said}\n", **ended})
     done, r = await call("workspace_create", {"workspace": "cascade-research-8", **two})
     ok(not done and "not published" in r, "an open commission's unpublished Lean keeps its workspace", r)
+    C.HAND_ON_IDLE_SECS = kept
     await call("commission_stop", {"commission": "B9-A77"})
     done, r = await call("workspace_create", {"workspace": "cascade-research-8", **two})
     ok(done and not (C.WS_ROOT / "cascade-research-8/repo/Own.lean").exists(), "and gives it up once the commission has stopped", r)
-    C.HAND_ON_IDLE_SECS = kept
 
     # an earlier tree of main is served to nobody, whoever names it
     now_, early = sorted(C.on_main(), key=C.served, reverse=True)
