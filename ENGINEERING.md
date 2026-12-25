@@ -122,7 +122,7 @@ Follow each PR through integration within §5. Verify CI, merge when authorized 
 
 ## 7. Known traps
 
-**Different revisions.** The gateway reports its step 60 commit. Check `ops_deploy_log` for other steps. Search and the views answer from the last corpus edition built, which `lab_status` names and which can trail `main` by one refresh. A workspace carries its own files, including its own version of the consolidation tools. A session retains the tools and specialist definitions loaded at launch. Start a fresh session on the intended branch when these change.
+**Different revisions.** The gateway reports its step 60 commit. Check `ops_deploy_log` for other steps. Search and the views answer from the last corpus edition built, which `lab_status` names and which can trail `main` by one refresh. A workspace carries its own files, including its own version of the consolidation tools. `workspace_sync(main=…)`, `migrate(action="assess")` and the search of one workspace use the served corpus's. A session retains the tools and specialist definitions loaded at launch. Start a fresh session on the intended branch when these change.
 
 **Continuation.** Use full commit SHAs. A research checkout can start from a deploy-refreshed mirror or resume an existing branch. An explicit pin protects the base. Sync only fast-forwards to the workspace’s own branch. Compare the result with the intended SHA. Confirm a successful push before relying on publication. Preserve unpublished changes and refer superseded builds to the Migration Assistant. Keep the corpus revision, experimental citation and release probe distinct.
 

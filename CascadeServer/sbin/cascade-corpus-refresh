@@ -223,14 +223,24 @@ def serve_edition(key, keep):
     prune_tools()
 
 
+def name_revision(key, rev):
+    """An edition names a commit of the corpus branch: when the one it was made at is not on it, the head, whose corpus is the same."""
+    f = CORPUS / "editions" / key / "EDITION.json"
+    doc = read(f)
+    try:
+        git("merge-base", "--is-ancestor", doc["revision"], rev)
+    except subprocess.CalledProcessError:
+        write(f, {**doc, "revision": rev})
+
+
 def keep_reading(rev, build):
     """Keep what a comparison needs of this revision when its edition is dropped: a workspace pinned here is brought up
     to a later corpus from it (CascadeMemory/consolidation/sync.py). About 10 MB each; the latest KEPT_READINGS stay."""
     src, home = CORPUS / "current/comparison", CORPUS / "readings"
     edition = served_edition()                 # one for each edition: a later head with the same corpus and tools has it
-    if not (src / "reading.json.gz").is_file() or any((read(p) or {}).get("edition") == edition for p in home.glob("*/READING.json")):
-        return
     rev = (read(CORPUS / "current/EDITION.json") or {}).get("revision") or rev
+    if not (src / "reading.json.gz").is_file() or (read(home / rev / "READING.json") or {}).get("edition") == edition:
+        return
     home.mkdir(exist_ok=True)
     tmp = home / (rev + ".tmp")
     shutil.rmtree(tmp, ignore_errors=True)
@@ -309,6 +319,7 @@ def refresh(force=False):
         (LCORPUS / want["loogle"] / "index.json").is_file()
         and (LCORPUS / want["loogle"] / "CascadeLoogle.loogle-index").is_file())
     if have_edition:
+        name_revision(want["edition"], rev)
         serve_edition(want["edition"], cfg["keep_editions"])
         keep_reading(rev, build)
     if have_loogle and "loogle" in want:

@@ -104,9 +104,7 @@ async def _corpus(src, files):
     if not src["ws"]:
         return [], [{"file": f, "state": "not read", "why": "no edition of the corpus is kept for this revision; open it in a workspace and name that"}
                     for f in files]
-    if not (C.WS_ROOT / src["ws"] / "repo" / TOOLS / "sync.py").is_file():
-        return [], [{"file": f, "state": "not read", "why": "this workspace began before its corpus files could be read this way"} for f in files]
-    rec, out, err = await C.run_job(src["ws"], "python", [TOOLS + "sync.py", "trace", "--files", *files], timeout=3600)
+    rec, out, err = await C.run_job(src["ws"], "sync", ["trace", "--files", *files], timeout=3600)
     line = next((x for x in reversed(out.splitlines()) if x.startswith("SYNC-RESULT ")), None)
     doc = json.loads(line.removeprefix("SYNC-RESULT ")) if line else {"stopped": (out + err)[-300:] or "no answer"}
     if "stopped" in doc:

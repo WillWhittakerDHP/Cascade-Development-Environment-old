@@ -48,7 +48,7 @@ jobs:
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/consolidation_test.py'
       - name: Workspace discovery, checkout, synchronization and publication retry
         run: |
-          for test in workspace_list workspace_checkout workspace_continuity workspace_sync migrate; do
+          for test in workspace_list workspace_checkout workspace_continuity workspace_sync served_tools migrate; do
             "$RUNNER_TEMP/gw/bin/python" "CascadeServer/tests/${test}_test.py"
           done
       - name: Search over the adopted index and the current population

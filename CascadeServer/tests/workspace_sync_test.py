@@ -43,7 +43,7 @@ def commit(files, at=up):
 
 
 A, B, MINE = "CascadeMemory/Pan/A.lean", "CascadeMemory/Pan/B.lean", "CascadeMemory/Pan/Mine.lean"
-pin = commit({A: "def lid := 1\n", B: "def b := 1\n", SY.SCRIPT: "# tool\n"})
+pin = commit({A: "def lid := 1\n", B: "def b := 1\n"})
 later = commit({"notes.md": "no Lean changed\n"})
 C.WS_ROOT, C.MIRROR = T / "ws", T / "mirror.git"
 # as on the server, where a deploy makes the mirror as root: git refuses another user's repository unless told to trust it
@@ -79,11 +79,12 @@ CALLS, APPLY = [], {"stopped": "Mine.lean no longer compiles"}
 
 
 async def job(w, profile, args, timeout=0, readings=()):
+    assert profile == "sync", profile
     CALLS.append(args)
-    if args[1] == "plan":
+    if args[0] == "plan":
         doc = {"id": "plan1", "edits": [1], "imports": [], "rewrites": {"lid": {"to": "cover"}}, "cannot_rewrite": [], "conflicting_edits": [],
                "name_conflicts": [], "did_not_compile": [], "main_since_the_pin": {"classes": {"M0": 1, "M1": 1, "M2": 0, "M3": 0}, "unresolved": 0}}
-    elif args[1] == "assess":
+    elif args[0] == "assess":
         doc = {"key": "k", "execution": {"status": "completed"}, "verdict": "refused", "refused": [], "questions": [
             {"key": "a" * 16, "kind": "build_failed", "asks": "Migration Assistant", "what": "It fails.", "declarations": ["x"], "count": 1, "modules": ["M"], "evidence": {}}]}
     else:
@@ -110,7 +111,7 @@ async def main():
     kept(pin, SY.lean_digest(ws, later))
     r = await SY.examine(ws, "plan", b)
     ok(r["plan"] == "plan1" and r["from"] == later and r["to"] == target and r["your_files"] == [MINE], "a plan, on the reading of a revision with the same Lean", r)
-    ok(CALLS[-1][2:6] == ["--pin", "/lab/corpus/readings/" + pin, "--target", "/lab/corpus/readings/" + target], "and what the job was given", CALLS)
+    ok(CALLS[-1][1:5] == ["--pin", "/lab/corpus/readings/" + pin, "--target", "/lab/corpus/readings/" + target], "and what the job was given", CALLS)
     ok(C.git(ws, "rev-parse", "HEAD").strip() == head and not C.git(ws, "status", "--porcelain"), "it changed nothing")
     ok("not this workspace's last plan" in await refused(SY.apply(who, ws, "other", b)), "another plan is refused")
     ok("back at" in await refused(SY.apply(who, ws, "plan1", b)) and C.git(ws, "rev-parse", "HEAD").strip() == head

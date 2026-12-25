@@ -26,5 +26,5 @@ jobs:
           for test in commissions declaration_reviews; do
             echo "== $test"; python3 -B "CascadeServer/research/${test}_test.py"
           done
-      - name: A commit from before the registry was renewed is refused
-        run: python3 -B CascadeServer/research/registry_since_test.py
+      - name: What a deploy takes and refuses
+        run: python3 -B CascadeServer/research/deploy_guard_test.py

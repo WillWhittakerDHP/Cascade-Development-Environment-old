@@ -9,7 +9,8 @@
 #   * One deploy at a time: a second apply.sh while one runs is refused, never queued.
 #   * COMMIT must be on origin/main. Anything else needs --unmerged "REASON" (an emergency fix, a test).
 #   * COMMIT must contain the commit deployed now, so a deploy never silently removes someone else's change.
-#     Going back needs --rollback "REASON".
+#     Going back needs --rollback "REASON". Where main has no history in common with the commit deployed now, COMMIT
+#     must be main's tip.
 #   * Every attempt is appended to /var/log/cascade/deploy.log: time, who, commit, previous commit, steps,
 #     overrides and result. /etc/cascade/DEPLOYED_COMMIT records the commit only after every step succeeded.
 set -euo pipefail
@@ -66,15 +67,21 @@ if ! git -C "$src" merge-base --is-ancestor "$sha" origin/main; then
   [ -n "$unmerged" ] || refuse "$sha is not on origin/main; merge it first, or pass --unmerged \"REASON\""
 fi
 if [ "$prev" != none ] && [ "$prev" != "$sha" ] && ! git -C "$src" merge-base --is-ancestor "$prev" "$sha" 2>/dev/null; then
-  [ -n "$rollback" ] || refuse "$sha does not contain the deployed commit $prev (deploying it would remove changes); \
+  common=0; git -C "$src" merge-base "$prev" origin/main >/dev/null 2>&1 || common=$?        # 1: none; more: git cannot tell
+  if [ "$common" = 1 ]; then
+    [ -n "$rollback" ] || [ "$sha" = "$(git -C "$src" rev-parse origin/main)" ] || refuse "main has no history in common \
+with the deployed commit $prev, and $sha is not main's tip; deploy the tip, or pass --rollback \"REASON\""
+  else
+    [ -n "$rollback" ] || refuse "$sha does not contain the deployed commit $prev (deploying it would remove changes); \
 merge them, or pass --rollback \"REASON\""
+  fi
 fi
 
-# Software rollback is not data restoration: a commit from before the commission registry was renewed reads and writes
-# another store, and there is none here to put back.
-since=${CASCADE_REGISTRY_SINCE:-ecb903140ac27b32159af31bd008c1d096dd7236}
-if [ -f "${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}/repo/REGISTRY.json" ] && ! git -C "$src" merge-base --is-ancestor "$since" "$sha"; then
-  refuse "$sha is from before the commission registry was renewed and cannot read it"
+# Software rollback is not data restoration: a commit whose commission service does not keep this registry reads and
+# writes another store, and there is none here to put back.
+if [ -f "${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}/repo/REGISTRY.json" ] \
+   && ! git -C "$src" grep -qF REGISTRY.json "$sha" -- CascadeServer/research/cascade_research_service.py; then
+  refuse "the commission service of $sha does not read the commission registry this host holds"
 fi
 
 record started

@@ -312,6 +312,9 @@ def accept(principal: C.Principal, ws: str):
     if C.git(ws, "rev-parse", "HEAD").strip() == C.git(ws, "rev-parse", tip).strip():
         return {"accepted": False, "note": "nothing to accept: the draft is the page as it is"}
     rebased = False
+    if not C.git(ws, "merge-base", "HEAD", tip, check=False).strip():
+        raise C.GatewayError("this draft and the atlas branch have no history in common; start a fresh draft "
+                             "(workspace_create base=\"atlas\") and redo the edit there")
     if _not_ancestor(ws, tip):
         # The branch moved since the draft began (someone else accepted, or Claude Code pushed): replay the draft.
         p = C.git(ws, "-c", "user.name=Cascade Lab", "-c", "user.email=cascade-lab@users.noreply.github.com",

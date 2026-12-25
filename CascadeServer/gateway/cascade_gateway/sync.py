@@ -1,9 +1,9 @@
 """Bringing a workspace up to the corpus head, when its investigator asks (#455).
 
 A workspace stays on the revision it started from. `workspace_sync(main="plan")` says what coming up to the served
-corpus would do to its own files, and changes nothing; `main="<plan id>"` does that plan. The mathematics is
-CascadeMemory/consolidation/sync.py, run in the workspace's sandbox on the readings the refresh keeps. Here are the
-Git half and the promise that goes with it: whatever fails, the workspace is put back at the commit it was on.
+corpus would do to its own files, and changes nothing; `main="<plan id>"` does that plan. The mathematics is the
+served corpus's own CascadeMemory/consolidation/sync.py, run in the workspace's sandbox (cascade-job, profile `sync`) on
+the readings the refresh keeps. Here are the Git half and the promise that goes with it: whatever fails, the workspace is put back at the commit it was on.
 """
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ import re
 
 from . import core as C, edition as ED, questions as Q
 
-SCRIPT = "CascadeMemory/consolidation/sync.py"
 TOOLS = "CascadeMemory/consolidation/"
 SEEN = "/lab/corpus/readings/"                 # the same directory, as a job sees it
 PLANS = C.STATE / "sync"
@@ -47,9 +46,6 @@ def _where(ws):
     m = C.get_ws(ws)
     if (m.get("kind") or "research") != "research":
         raise C.GatewayError(f"{ws} is a {m['kind']} workspace; only a research workspace is brought up to the corpus")
-    if not (C.WS_ROOT / ws / "repo" / SCRIPT).is_file():
-        raise C.GatewayError("this workspace began before a corpus could be compared with its own start, so no plan can be made for it. "
-                             "Open a new workspace, bring your files over")
     d, doc = ED.served()
     target = doc.get("revision") if d else None
     if not target or not (_readings() / target / "READING.json").is_file():
@@ -91,7 +87,7 @@ def _changed(ws, pin):
 
 async def _job(ws, *args):
     seen = tuple(dict.fromkeys(a.removeprefix(SEEN) for a in args if a.startswith(SEEN)))
-    rec, out, err = await C.run_job(ws, "python", [SCRIPT, *args], timeout=3600, readings=seen)
+    rec, out, err = await C.run_job(ws, "sync", list(args), timeout=3600, readings=seen)
     line = next((x for x in reversed(out.splitlines()) if x.startswith("SYNC-RESULT ")), None)
     if line is None:
         raise C.GatewayError(f"the comparison did not finish (job {rec['job']}, exit {rec['exit']}): " + (out + err)[-1200:])

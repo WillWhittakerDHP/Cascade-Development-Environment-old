@@ -178,6 +178,12 @@ ED.PIN.set(trial)
 check(ED.stamp(BID)["current"], "later production editions do not prune it", ED.stamp(BID))
 ED.PIN.set(None)
 
+run(); key, was = ED.key(), ED.served()[1]["revision"]
+root = git("commit-tree", "HEAD^{tree}", "-m", "the same files, in a history of their own"); git("reset", "-q", "--hard", root); code, out = run()
+reading = lambda r: json.loads((CORPUS / "readings" / r / "READING.json").read_text())  # noqa: E731
+check(code == 0 and ED.key() == key and ED.served()[1]["revision"] == root and {**reading(was), "at": 0} == {**reading(root), "at": 0, "revision": was}
+      and (CORPUS / "readings" / root / "reading.json.gz").is_file(), "an edition and its reading name a commit of the branch, whatever the history they were made in", (out, ED.served()[1]))
+
 st = ED.stamp("another-build")
 check(st["current"] is False and "not the active another-build" in st["why"], "another active foundation build: not current", st)
 shutil.move(UP, T / "gone")

@@ -437,6 +437,16 @@ def publish(principal: C.Principal, ws: str, message: str) -> dict:
     return res
 
 
+def _history(url, env):
+    """The commits of the default branch at `url`, without their files."""
+    with tempfile.TemporaryDirectory(dir=C.STATE) as d:
+        for args in (("init", "-q", "--bare"), ("fetch", "-q", "--no-tags", "--filter=tree:0", url, "HEAD")):
+            p = subprocess.run(["git", f"--git-dir={d}", *args], env=env, capture_output=True, text=True, timeout=300)
+            if p.returncode:
+                raise C.GatewayError(f"Cascade's default branch could not be read, so nothing was pushed: {p.stderr[-300:]}")
+        return set(subprocess.run(["git", f"--git-dir={d}", "rev-list", "FETCH_HEAD"], env=env, capture_output=True, text=True, check=True).stdout.split())
+
+
 def push(ws: str, branch: str) -> dict:
     _refuse_probe(C.get_ws(ws))
     if not BRANCH_RE.match(branch):
@@ -448,10 +458,13 @@ def push(ws: str, branch: str) -> dict:
     ssh = (f"ssh -i {key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "
            f"-o UserKnownHostsFile={C.STATE}/secrets/known_hosts")
     url = RELEASE_REPO_URL.replace("https://github.com/", "git@github.com:") + ".git"
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(C.STATE), "GIT_SSH_COMMAND": ssh, "GIT_TERMINAL_PROMPT": "0"}
+    if first := C.first_commits(ws):
+        if not first <= _history(url, env):
+            raise C.GatewayError(f"{ws} does not stand on the history of Cascade's default branch, so nothing was pushed; "
+                                 "make a new release workspace and bring your files over")
     p = subprocess.run(["git", f"--git-dir={C.ws_gitdir(ws)}", "-c", "core.hooksPath=/dev/null", "push", url,
-                        f"HEAD:refs/heads/{branch}"],
-                       env={"PATH": "/usr/bin:/bin", "HOME": str(C.STATE), "GIT_SSH_COMMAND": ssh,
-                            "GIT_TERMINAL_PROMPT": "0"}, capture_output=True, text=True, timeout=300)
+                        f"HEAD:refs/heads/{branch}"], env=env, capture_output=True, text=True, timeout=300)
     return {"pushed": p.returncode == 0, "detail": (p.stderr or p.stdout)[-600:],
             "compare": f"{RELEASE_REPO_URL}/compare/main...{branch}" if p.returncode == 0 else None}
 
