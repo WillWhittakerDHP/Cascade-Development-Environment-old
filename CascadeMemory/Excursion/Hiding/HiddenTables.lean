@@ -4,7 +4,9 @@ import CascadeMemory.Excursion.Hiding.PortTable
 # Tables of passages with hidden intermediates
 
 Cutting a walk at its visible vertices replaces it, weight for weight, by passages whose intermediate vertices are
-all hidden (`wsteps_iff_through`).  For a part with positive weights, the table of the least weights up to `L` of such
+all hidden (`wsteps_iff_through`).  So a relation between lengths that contains `(0, 0)` and is closed under addition
+carries over from the passages of length at most `L` to the walks of length at most `L` (`transport_through`).
+For a part with positive weights, the table of the least weights up to `L` of such
 passages, closed under walks, gives the bounded port observations up to `L` (`portBound_iff_table`), but not the exact
 lengths: with edges `0 → 1`, `0 → 2 → 1` and `2` hidden, the table holds only the direct edge and misses the walk of
 length two (`exact_length_lost`).  When edges change in time, the table on dated vertices is exact in the same sense
@@ -55,6 +57,11 @@ private theorem capped {F : WRel V} {L k : ℕ} {a b : V} (w : WSteps F k a b) (
   induction w with
   | nil a => exact .nil a
   | cons e _ ih => exact .cons ⟨e, by omega⟩ (ih (by omega))
+
+theorem transport_through (M : AddSubmonoid (ℕ × ℕ)) {F : WRel V} {L : ℕ}
+    (h : ∀ j x y, j ≤ L → Through P Vis j x y → ∃ j', (j, j') ∈ M ∧ WSteps F j' x y) {k : ℕ} {s t : V}
+    (hs : Vis s) (ht : Vis t) (hk : k ≤ L) (w : WSteps P k s t) : ∃ k', (k, k') ∈ M ∧ WSteps F k' s t :=
+  transport M (fun j x y e => h j x y e.2 e.1) (capped ((wsteps_iff_through hs ht).1 w) hk)
 
 theorem portBound_iff_table (hP : Pos P) {L : ℕ} {s t : V} (hs : Vis s) (ht : Vis t) :
     portBound P Vis s t L ↔ ∃ w, 1 ≤ w ∧ w ≤ L ∧ WSteps (table P Vis L) w s t := by

@@ -1,4 +1,5 @@
 import CascadeMemory.DutyAssignment.Designation.Advance
+import CascadeMemory.Inquiry.Menus.CoarsestPartitions
 import CascadeMemory.Inquiry.Menus.SufficientPartitions
 
 /-!
@@ -7,7 +8,11 @@ import CascadeMemory.Inquiry.Menus.SufficientPartitions
 A refinement of the information is judged on the successes alone, the histories in `L ∩ G`.  For finitely many
 successes, each carried by some route, there is a coarsest refinement that permits a clearing designation iff any two
 routes that carry a common success have, in its fibre of `info`, a route carrying all that either carries
-(`exists_coarsest_clearingRefinement_iff`).  With three successes, one route carrying the first two and one the last
+(`exists_coarsest_clearingRefinement_iff`).  For any number of successes, each carried by some route,
+there is one iff each success `x` has a route that carries every success which has the same `info` as `x` and shares
+some route with it
+(`exists_coarsest_clearingRefinement_iff_sharing`).
+With three successes, one route carrying the first two and one the last
 two, there is none (`no_coarsest_clearingRefinement`).
 -/
 
@@ -38,6 +43,24 @@ theorem clearingRefinement_iff {info : H → I} {duty : R → Set H} {L G : Set 
     · obtain ⟨x, rfl⟩ := i.exists_rep
       obtain ⟨p, hp⟩ := h x
       exact ⟨p.2, fun y _ hy => (hp (s.symm (Quotient.exact hy))).2⟩
+
+theorem exists_coarsest_clearingRefinement_iff_sharing {info : H → I} {duty : R → Set H} {L G : Set H}
+    (hc : ∀ h ∈ L ∩ G, ∃ r, h ∈ duty r) :
+    (∃ s, IsGreatest {s | ClearingRefinement info duty L G s} s) ↔
+      ∀ x ∈ L ∩ G, ∃ r, ∀ y ∈ L ∩ G, info y = info x → (∃ r', x ∈ duty r' ∧ y ∈ duty r') → y ∈ duty r := by
+  simp only [clearingRefinement_iff]
+  refine (SufficientPartitions.exists_coarsest_iff_offers_sharing fun x => ?_).trans ?_
+  · obtain ⟨r, hr⟩ := hc x x.2
+    exact ⟨(info x, r), rfl, hr⟩
+  constructor
+  · intro h x hx
+    obtain ⟨p, hp⟩ := h ⟨x, hx⟩
+    exact ⟨p.2, fun y hy e ⟨r', h1, h2⟩ => (hp (a := ⟨y, hy⟩) ⟨(info x, r'), ⟨rfl, h1⟩, e, h2⟩).2⟩
+  · rintro h ⟨x, hx⟩
+    obtain ⟨r, hr⟩ := h x hx
+    refine ⟨(info x, r), ?_⟩
+    rintro y ⟨⟨i, r'⟩, ⟨rfl, h1⟩, e, h2⟩
+    exact ⟨e, hr y y.2 e ⟨r', h1, h2⟩⟩
 
 theorem exists_coarsest_clearingRefinement_iff {info : H → I} {duty : R → Set H} {L G : Set H}
     [Finite ↥(L ∩ G)] (hc : ∀ h ∈ L ∩ G, ∃ r, h ∈ duty r) :

@@ -9,7 +9,8 @@ For any tests `S`, the hull over `S` contains the closure in the topology they g
 that closure is the hull over their finite intersections, which are the tests on which nonemptiness after admissions of
 members of `S` depends (`closure_eq_hull_admit`, `mem_tests_admit_iff`).  The hull over `S` itself is the closure, for
 every family, exactly when each finite intersection of tests, the whole set included, is a union of tests
-(`hull_eq_closure_iff`).  Closure of `S` under
+(`hull_eq_closure_iff`), and it is the closure of no topology otherwise (`exists_hull_eq_closure_iff`).
+Closure of `S` under
 intersection, with the whole set in `S`, suffices for this (`hull_eq_closure`) and is not necessary: the finite-window
 cells reconstruct the closure in the product of discrete topologies (`hull_windows_eq_closure`), although two of them
 may be disjoint and the empty set is not one of them.  So from the sequences of finite support finite windows
@@ -70,6 +71,17 @@ theorem hull_eq_closure_iff (S : Set (Set X)) :
     obtain ⟨T, hT, hxT, hs⟩ := h F hF hf x hxF
     obtain ⟨y, hy, hyT⟩ := hx T hT hxT
     exact ⟨y, hs hyT, hy⟩
+
+theorem exists_hull_eq_closure_iff (S : Set (Set X)) :
+    (∃ t : TopologicalSpace X, ∀ D, hull S D = @closure X t D) ↔ ∀ F ⊆ S, F.Finite → Covered S (⋂₀ F) := by
+  refine Iff.trans ⟨fun ⟨t, h⟩ D => ?_, fun h => ⟨generateFrom S, h⟩⟩ (hull_eq_closure_iff S)
+  refine Set.Subset.antisymm ?_ (closure_subset_hull S D)
+  have le : t ≤ generateFrom S := le_generateFrom fun T hT => by
+    refine (@isClosed_compl_iff X t T).1 (@isClosed_of_closure_subset X t _ (h _ ▸ fun x hx hxT => ?_))
+    obtain ⟨y, hy, hy'⟩ := hx T hT hxT
+    exact hy hy'
+  rw [h]
+  exact closure.mono le
 
 theorem hull_eq_closure (S : Set (Set X)) (huniv : Set.univ ∈ S)
     (hinter : ∀ T ∈ S, ∀ U ∈ S, T ∩ U ∈ S) (D : Set X) :

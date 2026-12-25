@@ -6,7 +6,8 @@ import CascadeMemory.Settling.Obstructions.BlockSensitivity
 # Listing the minimal supplies by asking which supplies suffice
 
 Every upper family of supplies is the family that suffice, beside one held test, for some two-valued demand
-(`isUpperSet_iff_exists_sufficient`).  A procedure that asks "does `B` suffice?" and names the minimal sufficient
+(`isUpperSet_iff_exists_sufficient`), and no such test is needed (`isUpperSet_iff_exists_sufficient_tests`).
+A procedure that asks "does `B` suffice?" and names the minimal sufficient
 supplies of every upper family asks, on each family, about every maximal insufficient supply; the same holds of the
 upper sets of any partial order (`maximal_mem_branch`).  With `m` pairs of tests and a supply sufficient when it
 contains a pair, there are `m` minimal supplies and at least `2 ^ m` questions (`pairs_two_pow_le_queries`).
@@ -46,6 +47,30 @@ theorem isUpperSet_iff_exists_sufficient {F : Set (Set ι)} :
   · rintro ⟨X, O, q, t, rfl⟩ B B' h hB
     exact sufficient_mono (mentionSome_down fun x a => q x = a)
       (Set.union_subset_union_right _ (Set.image_mono h)) hB
+
+theorem isUpperSet_iff_exists_sufficient_tests {F : Set (Set ι)} :
+    IsUpperSet F ↔ ∃ (X O : Type) (q : X → Bool) (t : ι → X → O),
+      F = {B | Sufficient (partIssue q) t B Set.univ} := by
+  classical
+  constructor
+  · intro hF
+    refine ⟨{M // M ∉ F} × Bool, Set ι × Option Bool, Prod.snd,
+      fun i x => (x.1.1, if i ∈ x.1.1 then none else some x.2), Set.ext fun B => ?_⟩
+    refine Iff.trans ?_ (sufficient_partIssue_iff _).symm
+    constructor
+    · rintro hB ⟨⟨M, hM⟩, b⟩ - ⟨⟨M', hM'⟩, b'⟩ - hb
+      obtain ⟨i, hi, hiM⟩ := Set.not_subset.1 fun h => hM (hF h hB)
+      refine ⟨i, hi, fun e => ?_⟩
+      simp only [Prod.mk.injEq] at e
+      obtain ⟨rfl, e⟩ := e
+      simp only [hiM, ite_false, Option.some.injEq] at e
+      exact hb e
+    · intro h
+      by_contra hB
+      obtain ⟨i, hi, hne⟩ := h (⟨B, hB⟩, true) trivial (⟨B, hB⟩, false) trivial (by simp)
+      exact hne (by simp [hi])
+  · rintro ⟨X, O, q, t, rfl⟩ B B' h hB
+    exact sufficient_mono (mentionSome_down fun x a => q x = a) h hB
 
 /-- A procedure `σ` that names the minimal members of every upper family by asking whether single sets belong to it. -/
 def ListsMinimal (σ : Tree (Set ι) Prop (Set (Set ι))) : Prop :=

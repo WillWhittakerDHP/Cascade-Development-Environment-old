@@ -21,6 +21,9 @@ that were in effect in the state of the test remain.  The family is every well-f
 * **What was the case at first may need it** (`original_fixed_iff`).  If any two states have a common upper one, then
   fixed lists settle every question about the original links that strategies do, for all finite sets of losing tests,
   exactly when any two states are comparable.  With comparable states one goes from the highest state down.
+* **Two states that cannot be compared** (`losing_realizes_mode`).  Under a common upper state there are four organizations
+  told apart by a mode, which the upper state always shows, and a bit.  Of the two states only the one that the mode
+  names shows the bit, and only until the other has been tested.
 * **What knowledge costs.**  A strategy that settles whether a thing reaches a whole in state `j` puts every
   organization where it does, unless by being its constituent, in some state at or below `j` (`imposes_of_original`).
   One that settles it lastingly puts every organization that would still reach after the losing test `e` in some state
@@ -390,6 +393,42 @@ theorem small_not_reaches (c : Bool) : ¬ (inEffect (small c) ∅).holds (.reach
   · change d ∈ (if (1 : Fin 3) = 0 ∧ c = true then [(2 : Fin 3)] else []) at hd
     rw [ite_eq_right fun h => absurd h.1 (by decide)] at hd
     cases hd
+
+theorem losing_realizes_mode [Preorder I] {u : I} (two : Bool → I) (hu : ∀ g, two g ≤ u)
+    (hne : ∀ g, ¬ two (!g) ≤ two g) : ∃ (key : Option Bool → Key) (x : Bool → Bool → Links I × ℕ),
+      let M := losing (fun e => e.elim u two) key
+      (∀ m v, x m v ∈ family I {0}) ∧ ∀ (w : List (Option Bool)) (m v : Bool),
+        (M.read none (M.final w (x m v)) ↔ m = true) ∧
+          ∀ g, M.read (some g) (M.final w (x m v)) ↔ g = m ∧ v = true ∧ some (!g) ∉ w := by
+  refine ⟨fun e => e.elim (.constituent 0) fun _ => .reaches 1 1,
+    fun m v => (⟨small m, fun k => {a | a = ((2 : Fin 3), (1 : Fin 3)) ∧ v = true ∧ two m ≤ k}⟩, 0),
+    fun m v => ⟨show (small m).wellFormed = true by cases m <;> decide +kernel,
+      fun _ _ h _ ha => ⟨ha.1, ha.2.1, ha.2.2.trans h⟩, rfl⟩, fun w m v => ⟨?_, fun g => ?_⟩⟩
+  · rw [read_losing]
+    exact small_constituent _ _
+  rw [read_losing]
+  let on (k : I) : Set (Fin 3 × Fin 3) := {a | a = ((2 : Fin 3), (1 : Fin 3)) ∧ v = true ∧ two m ≤ k}
+  change (inEffect (small m) {a | a ∈ on (two g) ∧ ∀ e ∈ w, a ∈ on (e.elim u two)}).holds (.reaches 1 1) 0 ↔ _
+  have other {g : Bool} (hg : two m ≤ two g) : g = m := by
+    by_contra h
+    exact hne g (by rwa [← Bool.eq_not.2 (Ne.symm h)])
+  constructor
+  · intro h
+    by_contra hn
+    refine small_not_reaches m ?_
+    convert h using 2
+    refine (Set.eq_empty_iff_forall_notMem.2 fun a ha => hn ?_).symm
+    obtain rfl := other ha.1.2.2
+    exact ⟨rfl, ha.1.2.1, fun hw => hne (!g) (by rw [Bool.not_not]; exact (ha.2 _ hw).2.2)⟩
+  · rintro ⟨rfl, hv, hw⟩
+    refine small_reaches g ⟨⟨rfl, hv, le_rfl⟩, fun e he => ⟨rfl, hv, ?_⟩⟩
+    cases e with
+    | none => exact hu g
+    | some b =>
+      obtain rfl : b = g := by
+        by_contra hb
+        exact hw (by rwa [← Bool.eq_not.2 hb])
+      exact le_rfl
 
 theorem original_fixed_iff [Preorder I] (hI : ∀ i j : I, ∃ u, i ≤ u ∧ j ≤ u) :
     (∀ (ε : Type) [Finite ε] (st : ε → I) (key : ε → Key) (b : ℕ) (A : Type) (q : Links I → A),
