@@ -74,9 +74,14 @@ with tempfile.TemporaryDirectory() as tmp:
     (store / build / "identity.json").write_text(json.dumps({"source": {k: source[k] for k in (
         "archive", "archive_sha256", "native_manifest_sha256")}}))
     lay = [sys.executable, "-I", str(REPO / "CascadeServer/deploy/source_manifests.py"), str(REPO), str(store)]
+    other = store / "0.0.9+lean4.0.0-abcdef"               # in the store, not registered, its source not in the repository
+    (other / "project").mkdir(parents=True)
+    (other / "identity.json").write_text(json.dumps({"source": {"archive": "sources/none.zip", "archive_sha256": "0" * 64,
+                                                                "native_manifest_sha256": "0" * 64}}))
     first, second = (subprocess.run(lay, capture_output=True, text=True) for _ in range(2))
     check(first.returncode == 0 and build in first.stdout and (second.returncode, second.stdout) == (0, ""),
           "the deploy step lays the manifest beside a build once", (first, second))
+    check(other.name not in first.stdout and not (other / "NATIVE_MANIFEST.sha256").exists(), "and passes over a build that is not registered", first)
 
     ld = importlib.machinery.SourceFileLoader("cascade_job", str(REPO / "CascadeServer/sbin/cascade-job"))
     J = importlib.util.module_from_spec(importlib.util.spec_from_loader("cascade_job", ld)); ld.exec_module(J)

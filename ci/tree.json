@@ -73,7 +73,7 @@
   {"path": "CascadeLab/INPUTS/", "class": "engineering", "readers": ["CascadeLab/cascadelab/bank/workflow.py"], "holds": "the bank sampler"},
   {"path": "CascadeLab/bin/", "class": "engineering", "readers": ["scripts/env.sh"], "holds": "its command"},
   {"path": "CascadeLab/cascadelab/", "class": "engineering", "readers": ["CascadeLab/bin/cascadelab"], "holds": "its instruments"},
-  {"path": "CascadeLab/contracts/", "class": "evidence", "readers": ["CascadeLab/cascadelab/contracts.py"], "holds": "the contract snapshot of the foundation and the review of its last move"},
+  {"path": "CascadeLab/contracts/", "class": "evidence", "readers": ["CascadeLab/cascadelab/contracts.py"], "holds": "the contract snapshot of the foundation"},
   {"path": "CascadeLab/docs/", "class": "guidance", "readers": ["CascadeLab/START_HERE.md"], "holds": "manuals of its reviewer, ledger and trials"},
   {"path": "CascadeLab/examples/", "class": "test fixture", "readers": ["CascadeLab/tests/run_tests.py"], "holds": "inputs its self-test runs"},
   {"path": "CascadeLab/receipts/", "class": "evidence", "readers": ["CascadeLab/cascadelab/receipts.py"], "holds": "measurements of its instruments on each foundation"},

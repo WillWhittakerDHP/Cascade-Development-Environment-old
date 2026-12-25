@@ -172,11 +172,15 @@ fixture of each role and each way of settling.
 A citation may name its declaration otherwise than the corpus does now. `resolver.py build` makes one table from the facts,
 and `resolver.py ask NAME [--digest D]` answers from it:
 
-- `identity`: the declaration of that name, or, with the digest it was cited at, the one that states the same under
-  another name. `statement` says whether a cited digest is still the present one; a review or an examination stands only
-  at the digest it examined.
-- `unresolved`, with the reason and any candidates: an ambiguous name, a name nothing declares, a digest several state. A
-  caller that protects independence treats it as a possible match.
+- `identity`: the one declaration with the closure digest it was cited at, under that name or another; where none has
+  it, the declaration of that name. The closure digest holds no names. The statement digest holds those of the constants
+  it uses, so nothing is followed by it. `statement` says whether what is found is still what was cited; a review or an
+  examination stands only at the digest it examined.
+- `unresolved`, with the reason and any candidates: a name nothing declares, a closure digest that several have and none
+  of them under the cited name. A caller that protects independence treats it as a possible match.
+
+One declaration with the digest need not be the cited one: another with the same content may have stood beside it. The
+table cannot show that, so `assess.py` refuses the change that would leave only the other.
 
 ### Opening leads (`leads.py`)
 
@@ -320,18 +324,20 @@ Every pull request that touches Lean is compared with the base it would join (`m
 It refuses a change when:
 
 - a file that compiled before no longer does;
-- a declaration that a Laboratory instrument names is gone or renamed, or one that a review or a bank application cites is gone. If the server can't say whether it is cited, that is refused too;
+- a declaration that a Laboratory instrument names is gone or renamed;
+- what a review or a bank application cites could no longer be found, by its name or its closure digest. That covers a declaration cited under an earlier name and now restated. If the server can't say what is cited, that is refused too;
+- a cited declaration goes, or is restated, while another with the same content stood beside it. The citation would pass to that other, so no commit message allows this: remove the uncited one instead;
 - the comparison of the change itself is unresolved;
 - it changes adopted mathematics outside a candidate (M2 or M3), until the edition arrangements are activated;
 - it brings in an axiom the corpus doesn't accept.
 
-Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Renames, moves and merges are found by comparing the two revisions. What that cannot tell, a commit message of the change says, on lines of their own: `Removed: NAME` for a cited declaration that is meant to go, and `Moved: OLD=NEW` where more than one declaration could be the one OLD became.
+Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Every theorem that leaves is named, however many there are. One whose statement another theorem keeps with a proof of its own is among them: its proof goes. Renames, moves and merges are found by comparing the two revisions. What that cannot tell, a commit message of the change says, on lines of their own: `Removed: NAME` for a cited declaration that is meant to go, and `Moved: OLD=NEW` where more than one declaration could be the one OLD became.
 
 `relocate.py` renames declarations where they stand and moves whole modules. To move one declaration into another existing module, move it by hand and build: the comparison finds the same statement under the new name, and shows a changed proof.
 
 `assess.py pair --base COMMIT [-j N]` runs the same check here. `judge` compares two dumps, or two files made by `compare.py pack`. What the comparison could not settle becomes a question with a key and the expertise it asks for. The key stays the same while the evidence does.
 
-The server answers one thing for this check, without a token: `POST /status/cited {"names": […]}` returns those names that a record cites, and nothing about which record.
+The server answers one thing for this check, without a token: `POST /status/cited {"names": […], "closures": […]}` returns every citation of one of those names or closure digests, as `{"name", "closure"}`, and nothing about which record makes it.
 
 `assess.py published` makes the comparisons an edition carries: against the edition before it, and of the whole corpus against the adopted release.
 

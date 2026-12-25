@@ -179,6 +179,8 @@ def slim(row, intern=sys.intern):
                 d["v" + short] = tuple(intern(c) for c in v[key])
     kind, parent, by = _own(row)
     d["own"], d["parent"], d["by"] = kind, intern(parent) if parent else None, by
+    if row.get("closure"):
+        d["closure"] = row["closure"]              # what a citation is followed by (`pack`)
     d["private"] = bool(row.get("private")) or name.startswith("_private.")
     attrs = row.get("attrs")
     if attrs is None and "reducibility" in row:    # a dump from before facts version 2: what it does record
@@ -338,10 +340,12 @@ COMPARED = ("name", "module", "kind", "failed", "own", "auxiliary", "parent", "p
 
 def pack(directory, out, identity=None):
     """A dump as one compressed file holding only what is compared, with the dump's own facts digest: a comparison
-    with it is the comparison with the dump."""
+    with it is the comparison with the dump.  Each declaration carries its closure digest, by which assess.py follows
+    what cites it."""
+    import families
     directory, got = pathlib.Path(directory), load_facts(directory, identity)
     index = json.loads((directory / "INDEX.json").read_text(encoding="utf-8"))
-    rows = []
+    rows, closure = [], families.closures(directory)
     for uid, u in sorted(index["units"].items()):
         if u.get("state") != "ok" or not u.get("dump"):
             continue
@@ -353,6 +357,8 @@ def pack(directory, out, identity=None):
                 for part in ("type", "value"):
                     if r.get(part):
                         row[part] = {k: r[part][k] for k in ("d", "c", "nl", "sl", "ns") if r[part].get(k)}
+                if (uid, r["name"]) in closure:
+                    row["closure"] = closure[uid, r["name"]]
                 rows.append(row)
     doc = {"schema": "CASCADE-COMPARISON-FACTS-1", "facts_digest": got.facts_digest, "identity": got.identity,
            "adopted": sorted(got.adopted), "externals": None if got.externals is None else list(got.externals.values()),

@@ -4,14 +4,20 @@
     resolver.py build [--facts DIR] [--out FILE]    the generated table, from the facts
     resolver.py ask NAME [--digest D] [--table FILE]
 
-A citation is a declaration's name, and where it was recorded also a digest of its statement or of its definition
-closure. It is answered from the corpus as it is:
+A citation is a declaration's name, and where it was recorded also the digest of its statement and of its definition
+closure. The closure digest holds no names, so a citation is followed by it alone; the statement digest names the
+constants a statement uses, so it says only whether the declaration of the cited name is still what was cited. The
+answer comes from the corpus as it is:
 
-    identity      the declaration of that name; or, where there is none, the one declaration that has the cited digest
-    unresolved    everything else, with the reason
+    identity      the one declaration that has the cited closure digest, under the cited name or another; where none
+                  has it, the declaration of the cited name
+    unresolved    everything else, with the reason: several have the closure digest and none of them the cited name
 
-`statement` compares a cited digest with the present one (`same`, `changed`, `unknown`). A review, examination or
-conclusion stands at the digest it examined: `identity` with `changed` never carries it over.
+That a single declaration has the digest does not show that it is the cited one: another with the same content may have
+stood beside it. The check before a change joins main (assess.py) refuses the change that would leave only that other.
+
+`statement` says whether the declaration found is what was cited (`same`, `changed`, `unknown`). A review, examination
+or conclusion stands at the digest it examined: `identity` with `changed` never carries it over.
 
 `same(a, b)` is the question exposure and eligibility ask: True or False when both are settled, None when either is
 not. A name whose cited digest is not its present one may have been given to other mathematics, so it never settles
@@ -37,14 +43,15 @@ class Resolver:
         doc = table if isinstance(table, dict) else json.loads(pathlib.Path(table).read_text(encoding="utf-8"))
         if doc.get("schema") != SCHEMA:
             raise ValueError(f"not a resolver table ({doc.get('schema')})")
-        self.present, self.having = doc["present"], {}
+        self.present, self.having = doc["present"], {}       # `having`: closure digest -> the names that have it
         for name, rows in self.present.items():
             for r in rows:
-                for d in {r[2], r[3]} - {None}:
-                    self.having.setdefault(d, set()).add(name)
+                if r[3]:
+                    self.having.setdefault(r[3], set()).add(name)
 
     def _here(self, name, given):
-        """The present declaration(s) of a name, and how a cited digest compares."""
+        """The present declaration(s) of a name, and how the cited digests compare. The same closure is the same
+        mathematics whatever its constants are called; with no closure cited, the statement has to be as it was."""
         rows = self.present[name]
         out = {"name": name}
         if len(rows) == 1:
@@ -52,26 +59,27 @@ class Resolver:
             out.update(module=module, file=file, digests={"statement": statement, "closure": closure, "gloss": gloss})
         else:
             out["modules"] = [r[0] for r in rows]
-        known = {d for r in rows for d in (r[2], r[3]) if d}
-        out["statement"] = "unknown" if not given or not known else "same" if given & known else "changed"
+        known = any(r[2] or r[3] for r in rows)
+        same = any(r[3] in given or given <= {r[2]} for r in rows)
+        out["statement"] = "unknown" if not given or not known else "same" if same else "changed"
         return out
 
     def resolve(self, name, digests=None):
-        """What the cited declaration is now. `digests`: any of its statement or closure digests as cited."""
+        """What the cited declaration is now. `digests`: its statement and closure digests as cited, those there are."""
         given = {d for d in ([digests] if isinstance(digests, str) else digests or ()) if d}
         asked = {"name": name}
         if not isinstance(name, str) or not name or re.search(r"[\s*{},]", name):
             return {"asked": asked, "status": "unresolved", "why": "a list or a pattern names no one declaration"}
-        if name in self.present:
-            return {"asked": asked, "status": "identity", "now": self._here(name, given)}
         having = sorted({n for d in given for n in self.having.get(d, ())})
+        if name in having or name in self.present and not having:
+            return {"asked": asked, "status": "identity", "now": self._here(name, given)}
         if len(having) == 1:
-            return {"asked": asked, "status": "identity", "now": self._here(having[0], given), "by": "the cited digest"}
+            return {"asked": asked, "status": "identity", "now": self._here(having[0], given), "by": "the cited closure digest"}
         if having:
             return {"asked": asked, "status": "unresolved", "candidates": having[:12],
-                    "why": "no declaration has this name, and several have the cited digest"}
+                    "why": "several declarations have the cited closure digest, and none of them this name"}
         return {"asked": asked, "status": "unresolved", "why": "no declaration of the served corpus has this name"
-                + (" or the cited digest" if given else "")}
+                + (" or a cited closure digest" if given else "")}
 
     def known(self, name, digests=None):
         """ValueError where the citation names no declaration of the corpus."""

@@ -32,28 +32,38 @@ class TableTest(unittest.TestCase):
         self.assertEqual(self.r.resolve("A.kept", digests="x")["now"]["statement"], "changed")
         self.assertEqual(self.r.resolve("A.kept")["now"]["statement"], "unknown")
 
-    def test_a_name_that_is_gone_is_found_by_what_it_said(self):
-        for d in ("s-kept", "c-kept"):
-            got = self.r.resolve("B.moved", digests=[d])
-            self.assertEqual((got["status"], got["now"]["name"], got["now"]["statement"]), ("identity", "A.kept", "same"))
-        self.assertEqual(self.r.resolve("B.moved", digests="s-twin")["candidates"], ["A.copy", "A.twin"])
+    def test_a_name_that_is_gone_is_found_by_its_closure_digest_and_nothing_else(self):
+        # the constants its statement names have other names too, so its statement digest is no longer there
+        got = self.r.resolve("B.moved", digests=["s-then", "c-kept"])
+        self.assertEqual((got["status"], got["now"]["name"], got["now"]["statement"]), ("identity", "A.kept", "same"))
+        self.assertEqual(self.r.resolve("B.moved", digests="s-kept")["status"], "unresolved")
+        self.assertEqual(self.r.resolve("B.moved", digests="c-twin")["candidates"], ["A.copy", "A.twin"])
         self.assertEqual(self.r.resolve("B.moved")["status"], "unresolved")
         self.assertEqual(self.r.resolve("B.moved", digests="x")["status"], "unresolved")
         for name in ("A.{a,b}", "A.*", "", "one or two"):
             self.assertEqual(self.r.resolve(name)["status"], "unresolved", name)
 
+    def test_the_closure_digest_wins_over_the_name(self):
+        """The name was given to something else, and what was cited has another one now."""
+        got = self.r.resolve("A.other", digests=["s-kept", "c-kept"])
+        self.assertEqual((got["now"]["name"], got["now"]["statement"]), ("A.kept", "same"))
+        self.assertEqual(self.r.resolve("A.other", digests=["s", "c-twin"])["status"], "unresolved")
+        self.assertEqual(self.r.resolve("A.twin", digests=["s-twin", "c-twin"])["now"]["name"], "A.twin")
+        got = self.r.resolve("A.kept", digests=["s-kept", "c-then"])         # a definition under it changed
+        self.assertEqual((got["now"]["name"], got["now"]["statement"]), ("A.kept", "changed"))
+
     def test_a_citation_names_one_declaration(self):
         self.assertEqual(self.r.cite("A.kept"), "A.kept@s-kept")
         self.assertIsNone(self.r.known("A.kept", ["x"]))
-        self.assertIsNone(self.r.known("B.moved", ["s-kept"]))
+        self.assertIsNone(self.r.known("B.moved", ["s-then", "c-kept"]))
         for f, a in ((self.r.cite, ("A.two",)), (self.r.cite, ("B.moved",)), (self.r.known, ("B.moved",)),
-                     (self.r.known, ("B.moved", ["s-twin"]))):
+                     (self.r.known, ("B.moved", ["s-kept"])), (self.r.known, ("B.moved", ["c-twin"]))):
             with self.assertRaises(ValueError):
                 f(*a)
 
     def test_same_is_settled_or_says_it_is_not(self):
         cited = lambda n, d: {"name": n, "digests": [d]}  # noqa: E731
-        self.assertIs(self.r.same("A.kept", cited("B.moved", "s-kept")), True)
+        self.assertIs(self.r.same("A.kept", cited("B.moved", "c-kept")), True)
         self.assertIs(self.r.same("A.kept", "A.other"), False)
         self.assertIs(self.r.same(cited("A.kept", "s-kept"), cited("A.other", "s-other")), False)
         self.assertIs(self.r.same(cited("A.kept", "x"), cited("A.kept", "s-kept")), True)

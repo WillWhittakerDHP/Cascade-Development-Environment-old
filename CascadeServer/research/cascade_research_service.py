@@ -553,10 +553,10 @@ def application_reviews(b):
 
 
 def decl_cites():
-    """The names reviews and recorded first readings stand on: names alone, for the integration check."""
-    out = {d["name"] for r in _store(DECL_REVIEWS) for d in r["declarations"]}
-    out |= {r["digests"]["name"] for r in _store(READINGS) if r.get("recorded_at")}
-    return {"names": sorted(out)}
+    """What reviews and recorded first readings stand on, {"name", "closure"} and nothing else: for the integration check."""
+    out = {(d["name"], d["closure"]) for r in _store(DECL_REVIEWS) for d in r["declarations"]}
+    out |= {(r["digests"]["name"], r["digests"]["closure"]) for r in _store(READINGS) if r.get("recorded_at")}
+    return {"citations": [{"name": n, "closure": c} for n, c in sorted(out)]}
 
 
 def independent_of(reviews, own):

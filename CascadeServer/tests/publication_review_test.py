@@ -125,6 +125,16 @@ async def main():
     ok(v is None, "renamed and changed, it is another declaration, and the review is not shown there", v)
     ROWS["T.main"] = copy.deepcopy(keep["T.main"])
     ok(await seen(b, "T.now") is None and (await seen(b))["state"] == "current", "unless its own name still has the statement it judged")
+    ROWS["T.now"] = dict(copy.deepcopy(keep["T.main"]), name="T.now")
+    ROWS["T.main"]["digests"] = {k: "f" * 32 for k in ("statement", "closure", "gloss")}
+    v = await seen(n, "T.now")
+    ok(v["declarations"][0]["name"] == "T.now" and v["unanswered_objection"] and await seen(n) is None,
+       "where the name was given to something else, an objection stays with what it was made to", v)
+    done, r = await review(answers=[n])
+    ok(not done and "another name now" in r, "and a review of what has the name now does not answer it", r)
+    ROWS["T.twin"] = dict(copy.deepcopy(keep["T.main"]), name="T.twin")
+    v = await seen(n, "T.now")
+    ok(v["declarations"] == [{"state": "unsettled", "among": ["T.now", "T.twin"]}] and v["state"] == "outrun", "and with two that say the same, it is said of neither", v)
     ROWS.clear(); ROWS.update(keep)
     ROWS["T.main"]["digests"] = {k: "f" * 32 for k in ("statement", "closure", "gloss")}
     ok((await seen(a))["state"] == "outrun", "a changed statement under the same name outruns it too")

@@ -1,18 +1,18 @@
 {
  "runtime": "CascadeRuntime",
- "runtime_version": "1.0.0",
- "note": "Separately versioned execution resources for exact Cascade Version N. Not mathematics; not a dependency of the canonical books.",
+ "runtime_version": "1.1.0",
+ "note": "1.0.1 source profile (Lean 4.36.0, Mathlib fc4f59e5); artifact bytes built from the exact source by scripts/publish-foundation.py in release cascade-1.0.1-foundation-1.",
  "lean": {
-  "version": "4.35.0",
-  "commit": "eb6cafb7290e8bd5f2937522d8d804f58f02bafc",
+  "version": "4.36.0",
+  "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "target": "x86_64-unknown-linux-gnu",
-  "lake_version_prefix": "Lake version 5.0.0-src+eb6cafb (Lean version 4.35.0)",
-  "dist_name": "lean-4.35.0-linux",
-  "official_file": "lean-4.35.0-linux.tar.zst",
-  "official_url": "https://github.com/leanprover/lean4/releases/download/v4.35.0/lean-4.35.0-linux.tar.zst",
-  "official_sha256": "7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d",
-  "official_bytes": 594481375,
-  "sha256_provenance": "recorded by CL-02 on 2026-12-01 from the GitHub release asset; Lean publishes no checksum file (404 for SHA256SUMS); identity also checked by --githash"
+  "lake_version_prefix": "Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+  "dist_name": "lean-4.36.0-linux",
+  "official_file": "lean-4.36.0-linux.tar.zst",
+  "official_url": "https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst",
+  "official_sha256": "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb",
+  "sha256_provenance": "VERSIONS.json toolchains.lean4.36.0.release_tarball_sha256 (recorded for the server's step 40; matched independently by the 4.36 port thread, 4 Dec 2026); the generator refuses any other bytes",
+  "official_bytes": 607649028
  },
  "platform": {
   "os": "linux",
@@ -21,88 +21,108 @@
   "observed_host_glibc": "2.39"
  },
  "mathlib": {
-  "rev": "56a005855ea17e0b0958f73ec801ae140b0a1679",
-  "cache_files": 9031
+  "rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+  "cache_files": 9117
  },
  "packages": [
   {
    "name": "mathlib",
    "url": "https://github.com/leanprover-community/mathlib4",
-   "rev": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   "rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
   },
   {
    "name": "plausible",
    "url": "https://github.com/leanprover-community/plausible",
-   "rev": "dfa4f38190d07c37e315953e08b90fe2d95b3c24"
+   "rev": "054b228ce0ac61d767c6e71ba73a24728f191b72"
   },
   {
    "name": "LeanSearchClient",
    "url": "https://github.com/leanprover-community/LeanSearchClient",
-   "rev": "d6b4c7be5be75ec4917c873ac50c756dc1436372"
+   "rev": "4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9"
   },
   {
    "name": "importGraph",
    "url": "https://github.com/leanprover-community/import-graph",
-   "rev": "a41f0e9a4dea23188ea9cc1c41ac9f8bbafe0b93"
+   "rev": "8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0"
   },
   {
    "name": "proofwidgets",
    "url": "https://github.com/leanprover-community/ProofWidgets4",
-   "rev": "df72b022e558978a1c50264cfc4d7fec86fa8e04"
+   "rev": "2f0f3520daeac2d9310ff25b7a877a0e5cdaa203"
   },
   {
    "name": "aesop",
    "url": "https://github.com/leanprover-community/aesop",
-   "rev": "4a174c490d8707121c4a9290800489f105d85e07"
+   "rev": "66ff77cf0c4c898799e4b94d14db55f7a02d0c5a"
   },
   {
    "name": "Qq",
    "url": "https://github.com/leanprover-community/quote4",
-   "rev": "dce0ad79c486cb1fb504af04f953c3466b0c6db8"
+   "rev": "ff055a2fcc835935e0ae607339b455a5f5896b4b"
   },
   {
    "name": "batteries",
    "url": "https://github.com/leanprover-community/batteries",
-   "rev": "66e469188fe07963e5cf666c7d4433f45b8131c5"
+   "rev": "b4b25a3886a16daacaf6615c2eea7170a6e8f458"
   },
   {
    "name": "Cli",
    "url": "https://github.com/leanprover/lean4-cli",
-   "rev": "c24fe6078c630e89b489bffe59b3e20ac30d12c8"
+   "rev": "50810f72af7618bee62fe9800dc26e806c188703"
   }
  ],
  "n": {
-  "archive_sha256": "023f045e45a3603fd3925efcbc02cd70dac1260d7e9bbb3f71edf159da025e91",
-  "manifest_sha256": "554151c131ae7bf823ec2376f4d99ca79223685dcffcee4654b50722497934d2",
-  "files": 374,
+  "archive_sha256": "aef6620e96a7dbc78199450a1b856832f9192e8dc6952d851bb476fb7e968bf2",
+  "manifest_sha256": "385de38018e0bcf059cffccc200704bda87460ff3b932054d06386cabc6188e6",
+  "files": 379,
   "lean_dir": "NATIVE/LEAN"
  },
  "artifacts": {
   "deps-src": {
    "file": "deps-src.tar.gz",
-   "sha256": "fae61071a5b09c9fa3af6120f30d34977130b8d49800a15cbfdcd35693a7bbb2",
-   "bytes": 78684745
+   "sha256": "ea5324611547cb95bbe2030eaab5064b23b831792cb510fe92e6ca331b311c46",
+   "bytes": 81719819,
+   "origin": {
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "tag": "cascade-1.0.1-foundation-1"
+   }
   },
   "mathlib-cache": {
    "file": "mathlib-cache.tar",
-   "sha256": "6e20bc7556cd02f08713227837a14d951ad59fd304ed7d76d12635b8c3970124",
-   "bytes": 471572480
-  },
-  "n-build": {
-   "file": "n-build-b599a8bacccffdd4.tar.gz",
-   "sha256": "325a03115373d14f832f7b93b3c2454f270ceaf70b85549b3d4d67a693f323bf",
-   "bytes": 168779961,
-   "key": "b599a8bacccffdd454ea34c8cc960a74ac23d491ff33377bd058aecbcea9d695"
+   "sha256": "d17dc4d8e3d6130c5f84f3806ed3b5c9570c28d262796dbc9d5aaf67f80bdbf5",
+   "bytes": 477347840,
+   "origin": {
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "tag": "cascade-1.0.1-foundation-1"
+   }
   },
   "deps-native": {
    "file": "deps-native.tar.gz",
-   "sha256": "3588d2a4c48a618e196ee8ab9c2c8f04326748b5632bfcc867905796bda776ea",
-   "bytes": 21779462
+   "sha256": "2a348609c46e691ffe45f7ac4339f225f2a2ecb86f2a8986c940058d5dae37ac",
+   "bytes": 22122428,
+   "origin": {
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "tag": "cascade-1.0.1-foundation-1"
+   }
   },
   "closure": {
    "file": "closure.tar.gz",
-   "sha256": "08a4f27f560fdb86c146738764c2c978e7e5e02089077445439a1f494b2929e4",
-   "bytes": 269590106
+   "sha256": "13c62e0c62560718bdd61bafee061ccba0de121b28d72eb81d2efac47cbd7a8c",
+   "bytes": 274229495,
+   "origin": {
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "tag": "cascade-1.0.1-foundation-1"
+   }
+  },
+  "n-build": {
+   "file": "n-build-4d236f2ee8f25343.tar.gz",
+   "sha256": "cbb29b816fa476efa1dab980ec138a5338e0e51abd3709220100ed4c762fbd6a",
+   "bytes": 168543943,
+   "key": "4d236f2ee8f25343e8aa28c3a62ff28853ed5ebe76327e95203d4f49c7f28907",
+   "origin": {
+    "repository": "WillWhittakerDHP/Cascade-Development-Environment",
+    "tag": "cascade-1.0.1-foundation-1"
+   }
   }
  }
 }

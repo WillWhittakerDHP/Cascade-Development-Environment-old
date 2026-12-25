@@ -23,6 +23,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
 RT = KIT / "bin" / "cascade-runtime"
+LEAN = json.loads((KIT / "RUNTIME_LOCK.json").read_text())["lean"]
 FX = KIT / "tests" / "fixtures"
 RESULTS = []
 
@@ -208,7 +209,7 @@ def main():
         r = sh([RT, "--home", home, "--bundle", bdir, "provision"], base_env(home, t))
         j = js(r) or {}
         record("T3", "corrupted bundle part (one byte flipped): refused before extraction", "exit 1; no toolchain installed",
-               r, r["exit"] == 1 and not (home / "toolchains" / "lean-4.35.0-linux").exists(), why=j.get("why"))
+               r, r["exit"] == 1 and not (home / "toolchains" / LEAN["dist_name"]).exists(), why=j.get("why"))
         part.unlink()
         r = sh([RT, "--home", home, "--bundle", bdir, "provision"], base_env(home, t))
         j = js(r) or {}
@@ -222,8 +223,8 @@ def main():
         cases = [
             ("T5a", "wrong version on CASCADE_RUNTIME_LEAN_BIN", ("Lean (version 4.34.0, x86_64-unknown-linux-gnu, commit 1111111111111111111111111111111111111111, Release)",
                                                                    "1111111111111111111111111111111111111111", "Lake version 5.0.0-src+1111111 (Lean version 4.34.0)", False)),
-            ("T5b", "right version string, wrong commit", ("Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit 2222222222222222222222222222222222222222, Release)",
-                                                           "2222222222222222222222222222222222222222", "Lake version 5.0.0-src+eb6cafb (Lean version 4.35.0)", False)),
+            ("T5b", "right version string, wrong commit", (f"Lean (version {LEAN['version']}, x86_64-unknown-linux-gnu, commit 2222222222222222222222222222222222222222, Release)",
+                                                           "2222222222222222222222222222222222222222", LEAN["lake_version_prefix"], False)),
             ("T5c", "toolchain whose `lean` fails to execute (failed command)", ("x", "y", "z", True)),
         ]
         for tid, desc, (v, g, l, fail) in cases:

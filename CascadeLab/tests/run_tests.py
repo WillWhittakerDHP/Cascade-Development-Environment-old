@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """CascadeLab tests.  `python3 -I tests/run_tests.py` (pure Python), add `--lean` for foundation-backed tests.
 
-Lean-backed tests run against the SELECTED foundation (VERSIONS.json adopted; `cascadelab --foundation N selftest
---lean` for original N) and need its built scratch source (`scripts/provision-session.sh`, or `cascadelab up`) and
+Lean-backed tests run against the SELECTED foundation (the source of the active release) and need its built scratch source (`scripts/provision-session.sh`, or `cascadelab up`) and
 the Lean of its runtime lock or server build.  Without them they are SKIPPED and reported as unperformed — never passed.
 """
 import copy
@@ -3282,7 +3281,7 @@ class CL03Directory(unittest.TestCase):
             self.assertIn("provisional", r["records"][1]["assembly"])
             u = self.q.used_by("Cascade.Sufficiency.suffOn_mono", ixs)
             self.assertIn("LaterBookFixture.probe_restrict", [x["name"] for x in u["used_by"]])
-            for reserved in {"N", FID}:                          # foundation ids are reserved for native indexes
+            for reserved in {FID}:                          # foundation ids are reserved for native indexes
                 with self.assertRaises(SystemExit):
                     build.build_assembly(reserved, "canonical", fx, ["LaterBookFixture.Probe"], ["LaterBookFixture"], od,
                                          out=Path(td) / "x", register=False)
@@ -4023,11 +4022,29 @@ class CL02ParseAuthority(unittest.TestCase):
 
 
 class CL02Environment(unittest.TestCase):
+    @unittest.skipUnless(foundation.resolver(), INAPPLICABLE + "standalone Lab: no repository registry")
+    def test_a_standalone_copy_works_with_the_active_release(self):
+        """The Lab's own constants and the runtime kit's own lock are what a copy with no repository beside it goes by."""
+        from unittest.mock import patch
+        there = foundation.resolver().resolve(foundation.resolver().load(foundation.repo())["cascade"]["releases"][
+            foundation.resolver().load(foundation.repo())["cascade"]["active_release"]]["source"])
+        with patch.object(foundation, "resolver", lambda: None), patch.object(foundation, "_EXPLICIT", None), \
+                patch.dict(foundation._CACHE, clear=True), patch.dict(env._LEAN_OK, clear=True):
+            here, lean = foundation.current(), env.expected_lean()
+        self.assertEqual([here[k] for k in ("id", "archive_sha256", "native_manifest_sha256", "native_files")],
+                         [there[k] for k in ("id", "archive_sha256", "native_manifest_sha256", "native_files")])
+        self.assertTrue(here["archive_path"].endswith(there["archive"]))
+        self.assertEqual([lean[k] for k in ("version", "commit", "mathlib")],
+                         [there[k] for k in ("lean_version", "lean_commit", "mathlib_rev")])
+        kit = foundation.repo() / "CascadeRuntime"
+        if kit.is_dir():                                     # not in a workspace's checkout
+            self.assertEqual((kit / "RUNTIME_LOCK.json").read_bytes(), Path(there["lock_path"]).read_bytes())
+
     def test_wrong_commit_toolchain_refused(self):
         # a fake toolchain that prints the right version but a different commit must not be accepted
         with tempfile.TemporaryDirectory() as td:
             b = Path(td)
-            (b / "lean").write_text('#!/bin/sh\ncase "$1" in --version) echo "Lean (version 4.35.0, x86_64-unknown-linux-gnu, '
+            (b / "lean").write_text('#!/bin/sh\ncase "$1" in --version) echo "Lean (version 4.36.0, x86_64-unknown-linux-gnu, '
                                     'commit 0000000000000000000000000000000000000000, Release)";; --githash) echo 0000000000000000000000000000000000000000;; esac\n')
             (b / "lake").write_text("#!/bin/sh\necho lake\n")
             for f in ("lean", "lake"):

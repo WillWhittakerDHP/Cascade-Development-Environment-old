@@ -157,15 +157,33 @@ def record(wd, case_id, declarations, participant_id, commission, relation="appl
                              "name: a case used with a result is not independent evidence for it"}
 
 
+def _stored(wd, e):
+    raw = (wd / e["stored"]).read_bytes()
+    if W.sha_bytes(raw) != e["stored_sha256"]:
+        raise SystemExit(f"application {e['application_id']}: the stored record does not match the ledger")
+    return json.loads(raw)
+
+
+def cites(wd):
+    """Every citation the applications make, [{"declaration", "closure"}]: the reference and the closure digest it was
+    cited at, None where none was recorded."""
+    with W._session(wd) as (wd, L):
+        out = {(r, (then.get(r) or {}).get("closure")) for _, e in W.state(L)["applications"]
+               for then in [_stored(wd, e).get("digests") or {}] for r in e["declarations"]}
+    return [{"declaration": r, "closure": c} for r, c in sorted(out, key=lambda x: (x[0], x[1] or ""))]
+
+
 def standing(ref, then):
     """What a cited declaration is now, and whether what was assessed is what now stands."""
-    r = C.now(ref)
+    r = C.now(ref, (then or {}).get("closure"))
     new = ((r.get("now") or {}).get("digests") or {}) if r["status"] == "identity" else {}
     names = {"statement": "its statement", "closure": "a definition it rests on", "gloss": "its gloss"}
     if not new:
         verdict = "unsettled: this declaration cannot be identified with a present one, so nothing assessed carries over"
     else:
         old = dict(then or {}, statement=C.parse(ref)["digests"][0])
+        if old.get("closure") and old["closure"] == new.get("closure"):
+            del old["statement"]           # it differs only by what the constants it names are called
         moved = [w for k, w in names.items() if (k in old) and old.get(k) != new.get(k)]
         verdict = (f"changed since: {', '.join(moved)}; the assessment stands only for what it examined" if moved
                    else "current")
@@ -192,10 +210,7 @@ def read(wd, commission, participant_id, purpose=None, declaration=None, case_id
             return {"applications": len(hits), "withheld": WITHHELD}
         shown = []
         for e in list(reversed(hits))[:limit]:
-            raw = (wd / e["stored"]).read_bytes()
-            if W.sha_bytes(raw) != e["stored_sha256"]:
-                raise SystemExit(f"application {e['application_id']}: the stored record does not match the ledger")
-            a = json.loads(raw)
+            a = _stored(wd, e)
             then = a.pop("digests", {})
             for x in a["declarations"]:
                 x.update(standing(x["declaration"], then.get(x["declaration"])))
@@ -224,7 +239,9 @@ def cited(wd, application_id, commission, participant_id):
         known = _known(s, participant_id, commission)
         e = next((e for e in _visible(wd, L, s, participant_id, commission)
                   if e["application_id"] == application_id and e["family"] in known), None)
+        then = _stored(wd, e).get("digests") or {} if e else {}
     if e is None:
         raise SystemExit(f"application: {participant_id} has read no present application of that id under {commission} "
                          "(bank_applications shows them; one that was replaced is reviewed under its later id)")
-    return {"application_id": application_id, "declarations": [{"declaration": r, "now": C.now(r)} for r in e["declarations"]]}
+    return {"application_id": application_id, "declarations": [
+        {"declaration": r, "now": C.now(r, (then.get(r) or {}).get("closure"))} for r in e["declarations"]]}

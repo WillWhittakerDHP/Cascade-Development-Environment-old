@@ -35,7 +35,7 @@ CAPABILITIES = [
      "tests": ["FoundationSelection", "CL02Environment"], "files": ["cascadelab/env.py", "cascadelab/foundation.py"],
      "purpose": "setup", "name": "One-command start (N + Lean + Mathlib via CascadeRuntime)", "entry": "cascadelab up [--bundle DIR] [--network] [--minimal]",
      "example": None, "expect": None, "needs": "python",
-     "inputs": "the selected foundation's archive (VERSIONS.json; standalone: `sources/N/` beside the Lab); a CascadeRuntime kit (../CascadeRuntime or $CASCADE_RUNTIME_KIT); its bundles or --network",
+     "inputs": "the selected foundation's archive (VERSIONS.json; standalone: the same path beside the Lab); a CascadeRuntime kit (../CascadeRuntime or $CASCADE_RUNTIME_KIT); its bundles or --network",
      "outputs": "verified scratch N, verified toolchain, restored caches, readiness report (exit 0 = ready)",
      "versions": "CascadeRuntime kit 1.1.1 (separately versioned); the lock of the selected foundation", "independent": "-", "bound": "offline from bundles ≈2.5 min, 12 GB peak (full); ≈45 s, 5.3 GB (--minimal)",
      "lean_boundary": "cached oleans are accepted by Lake's trace check; N's proofs are not re-checked unless `cascade-runtime provision --fresh` or `verify --replay`",

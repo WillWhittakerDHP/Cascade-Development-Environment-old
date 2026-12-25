@@ -59,7 +59,7 @@ The Teacher and Migration assistant have separate remits.
 
 `Wanted` is the only maintained form of open mathematics. The corpus holds neither `sorry` nor an axiom beyond the standard three, and its check refuses them.
 
-**Not yet recordable is a result.** Some findings cannot yet be stated as mathematics. Say so in your answer, with the obstruction. A useful partial formulation can go in as declarations. Never put prose in the corpus, or manufacture a declaration, to have something to place.
+**Not yet recordable is a result.** Some findings cannot yet be stated as mathematics. Say so in your answer, with the obstruction. A useful partial formulation can go in as declarations. Never put prose in the corpus, or manufacture a declaration, to have something to place. A declaration, a `Wanted`, a comment or a gloss is never a container for how someone thought.
 
 **Glosses.** A docstring says only what the Lean cannot: the reference of a primitive symbol that faces the world, a modelling convention stated once at the primitive it governs, or a one-line reading where a primitive’s name misleads. It never carries an argument, a justification of a definition or a claim beyond the statement. A theorem carries no docstring, and the corpus check refuses one: its meaning is its statement, and its reading is generated. Proof comments that help someone follow a difficult proof are ordinary Lean craft.
 
@@ -71,7 +71,7 @@ A checked proof establishes its formal statement under its hypotheses. Evidence 
 
 ## What a change reaches
 
-Connections between declarations are their actual dependencies. A connection worth asserting is a theorem with distinct content: an equivalence, a useful specialization, a limit. A connection to a source, a case, a review or a Laboratory result is recorded in that store, citing the declaration by name and digest.
+Connections between declarations are their actual dependencies. A connection worth asserting is a theorem with distinct content: an equivalence, a useful specialization, a limit. No declaration is created merely to record a relationship to existing mathematics. A connection to a source, a case, a review or a Laboratory result is recorded in that store, citing the declaration by name and digest.
 
 Changing a statement, a definition or a gloss reaches further than the line edited. The revision computes that reach and shows the uses it breaks. Reviews of digests that moved are shown as outrun, kept and never carried forward. A `Wanted` may become settled or unsettled, and a limit may stop defeating what it defeated. Leave a settled declaration as it stands and take a late finding about it to the lead. Permission to contribute a result never authorizes indirect rewriting of what it uses.
 

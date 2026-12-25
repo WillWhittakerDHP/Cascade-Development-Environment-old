@@ -51,7 +51,8 @@ from cascade_gateway import app as A, core as C, facts as F  # noqa: E402
 
 
 class Facts:
-    closures = property(lambda self: {r["digests"]["closure"]: [n] for n, r in ROWS.items()})
+    closures = property(lambda self: {r["digests"]["closure"]: [m for m, x in ROWS.items() if x["digests"]["closure"] == r["digests"]["closure"]]
+                                      for r in ROWS.values()})
     get = staticmethod(lambda n: ROWS.get(n))
     stated_with = staticmethod(lambda d: [n for n, r in ROWS.items() if r["digests"]["statement"] == d])
 

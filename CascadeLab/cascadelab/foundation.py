@@ -2,9 +2,9 @@
 
 Inside the Cascade repository the Lab asks the repository's resolver (`scripts/foundation.py`, which reads
 VERSIONS.json): by default the source of `cascade.active_release`; `cascadelab --foundation ID ...` (or $CASCADE_FOUNDATION) selects
-another registered one explicitly, e.g. original N for historical reproduction.  A standalone copy of the Lab, with
-no repository beside it, names original N and holds no archive of it: its archive is looked for at `sources/N/` beside
-the Lab.
+another registered one explicitly.  A standalone copy of the Lab, with no repository beside it, names the release it
+was made for (`cascadelab/__init__.py`) and holds no archive of it: that is looked for beside the Lab, at the path the
+repository keeps it at.
 
 Everything source-dependent in the Lab reads this context: the scratch source location, native verification, the
 Lean client's project, the runtime lock passed to CascadeRuntime, directory identities and experiment records.
@@ -15,7 +15,7 @@ import importlib.util
 import os
 from pathlib import Path
 
-from . import N_ARCHIVE, N_ARCHIVE_SHA256, N_MANIFEST_SHA256, N_NATIVE_FILES
+from . import FOUNDATION_ARCHIVE, FOUNDATION_ARCHIVE_SHA256, FOUNDATION_ID, FOUNDATION_MANIFEST_SHA256, FOUNDATION_NATIVE_FILES
 
 LAB_ROOT = Path(__file__).resolve().parent.parent
 REPO = LAB_ROOT.parent
@@ -69,12 +69,12 @@ def current():
         return _CACHE["ctx"]
     fnd = resolver()
     if fnd is None:
-        if _EXPLICIT and _EXPLICIT != "N":
-            raise FoundationUnavailable(f"foundation {_EXPLICIT}: this standalone Lab only carries original N")
-        ctx = {"id": "N", "label": "Cascade Books I and II, canonical Version N", "standing": "standalone Lab default",
+        if _EXPLICIT and _EXPLICIT != FOUNDATION_ID:
+            raise FoundationUnavailable(f"foundation {_EXPLICIT}: this standalone Lab works with {FOUNDATION_ID} alone")
+        ctx = {"id": FOUNDATION_ID, "label": f"Cascade {FOUNDATION_ID}", "standing": "standalone Lab default",
                "adopted": None, "is_adopted": None, "selected_by": "standalone Lab (no repository VERSIONS.json)",
-               "archive_path": str(REPO / "sources" / "N" / N_ARCHIVE), "archive_sha256": N_ARCHIVE_SHA256,
-               "native_manifest_sha256": N_MANIFEST_SHA256, "native_files": N_NATIVE_FILES, "lock_path": None,
+               "archive_path": str(REPO / FOUNDATION_ARCHIVE), "archive_sha256": FOUNDATION_ARCHIVE_SHA256,
+               "native_manifest_sha256": FOUNDATION_MANIFEST_SHA256, "native_files": FOUNDATION_NATIVE_FILES, "lock_path": None,
                "build_key": None, "receipt": None}
     else:
         try:

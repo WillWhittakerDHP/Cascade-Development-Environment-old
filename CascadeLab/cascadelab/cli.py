@@ -47,7 +47,7 @@ def cmd_up(a):
     kit = _runtime_kit(a.runtime_kit)
     if kit:
         lock = foundation.current().get("lock_path")
-        if not lock and foundation.current()["id"] != "N":
+        if not lock and foundation.resolver():
             rep["status"] = "no runtime lock is registered for this foundation; nothing was substituted"
             _p(rep); return 3
         cmd = [str(kit / "bin" / "cascade-runtime")] + (["--lock", lock] if lock else []) + \
@@ -753,8 +753,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="cascadelab", description=f"{LAB_ID}: research instruments over an exact Cascade "
                                  "foundation (default: the source of VERSIONS.json cascade.active_release)")
     ap.add_argument("--version", action="version", version=LAB_ID)
-    ap.add_argument("--foundation", help="registered foundation id for this command, e.g. N for historical "
-                                         "reproduction (default: VERSIONS.json adopted)")
+    ap.add_argument("--foundation", help="registered foundation id for this command "
+                                         "(default: the source of the active release)")
     sp = ap.add_subparsers(dest="cmd", required=True)
     s = sp.add_parser("status", help="selected foundation, toolchain, scratch source, Lab identity"); s.set_defaults(f=cmd_status)
     s = sp.add_parser("up", help="ONE COMMAND: extract+verify the selected foundation, provision Lean/Mathlib/its build via CascadeRuntime, report readiness")

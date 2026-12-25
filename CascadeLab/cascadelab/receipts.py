@@ -107,7 +107,7 @@ def tested_digest(entry, root=LAB_ROOT):
 def build_identity():
     """The exact build this run used.  In a server job, $CASCADE_BUILD_ID (registered name + server hash);
     elsewhere the registered build whose release has this foundation as source and whose toolchain is the Lean in use;
-    a foundation with no registered build (original N) gets `<id>+lean<ver>`, marked unregistered."""
+    a foundation with no registered build gets `<id>+lean<ver>`, marked unregistered."""
     from .env import expected_lean
     c, e = foundation.current(), expected_lean()
     exact = os.environ.get("CASCADE_BUILD_ID") or None

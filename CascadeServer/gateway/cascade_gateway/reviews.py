@@ -6,9 +6,11 @@ what they mean today, by comparing the digests each was read at with the facts o
     current   the closure and the gloss of every declaration it judged are what they were
     outrun    one of them changed; the review is kept and shown as outrun, with its verdict, never carried forward
     gone      no declaration here has that name or that closure
+    unsettled several have that closure, and none of them that name
 
 A review follows a rename by itself: the closure digest does not contain names, so a statement whose definitions only
-moved or were renamed is found again and still judged. Filing is atomic against the digests the reviewer read: if the
+moved or were renamed is found again and still judged. The digest wins over the name: where the name now belongs to
+something else, the review is of the one declaration that still has the closure. Filing is atomic against the digests the reviewer read: if the
 statement changed since, the review is refused, or kept for exactly the older version when the reviewer says so.
 Its hypotheses are looked up in the version it judged, once, when it is filed (stated.mark).
 
@@ -75,15 +77,15 @@ def standing(review, f):
     """How a review stands against the facts now: its state, and each declaration's own."""
     rows, state = [], "current"
     for d in review["declarations"]:
-        now = f.get(d["name"])
-        if now is None or now["digests"]["closure"] != d["closure"]:
-            same = [n for n in f.closures.get(d["closure"], ()) if n != d["name"]]
-        else:
-            same = []
-        if now and now["digests"]["closure"] == d["closure"]:
+        now, same = f.get(d["name"]), f.closures.get(d["closure"], ())
+        if d["name"] in same:
             here, name = now, d["name"]
+        elif len(same) == 1:
+            here, name = f.get(same[0]), same[0]
         elif same:
-            here, name = f.get(sorted(same)[0]), sorted(same)[0]
+            rows.append({"state": "unsettled", "among": sorted(same)[:12]})
+            state = "outrun"
+            continue
         else:
             rows.append({"name": d["name"], "state": "outrun", "changed": ["statement or a definition under it"]} if now else {"state": "gone"})
             state = "outrun"
@@ -223,6 +225,12 @@ async def _shown(r, f, named=True, library=None):
         "revision": r.get("revision")}.items() if v not in (None, [], "")}
 
 
+def bears_on(r, names, closures, f):
+    """Whether a review is of one of these: it judged this content, or what it judged is found under this name."""
+    return any(d["closure"] in closures or now.get("name") in names
+               for d, now in zip(r["declarations"], standing(r, f)["declarations"]))
+
+
 async def of(principal, names):
     """Reviews bearing on these declarations, objections nobody answered first; None when the caller may not read
     them or the store cannot be reached (a note never fails an inspection)."""
@@ -237,7 +245,7 @@ async def of(principal, names):
     except Exception:  # noqa: BLE001
         return None
     closures = {r["digests"]["closure"] for r in rows}
-    reviews = [r for r in res["reviews"] if any(d["name"] in names or d["closure"] in closures for d in r["declarations"])]
+    reviews = [r for r in res["reviews"] if bears_on(r, names, closures, f)]
     named, held = await R.known(principal), await texts_of(reviews)
     out = [await _shown(r, f, named, held) for r in reviews]
     out.sort(key=lambda r: (not r.get("unanswered_objection"), r["state"] != "current", r["id"]))
@@ -289,6 +297,11 @@ async def file(principal, declarations, verdict, grounds, commission, participan
                              f"statement does not have is stated by a declaration of its own{why}")
     if any(g["kind"] == "intended_claim" and publication(g["name"]) and g["name"] != claim_source for g in grounds or ()):
         raise C.GatewayError("grounds: a publication as the intended claim is the one `claim_source` names")
+    if isinstance(answers, list) and answers and not application:
+        about = {d["name"] for d in want}, {d["closure"] for d in want}
+        res = await R.call(principal, "/decl/reviews", {"names": sorted(about[0]), "closures": sorted(filter(None, about[1])), "viewer": commission})
+        if other := [r["id"] for r in res["reviews"] if r["id"] in answers and not bears_on(r, *about, f)]:
+            raise C.GatewayError(f"answers: {', '.join(other)} is about a declaration that has another name now, not about this one")
     source = await looked_up(claim_source, f)
     stamp = ED.stamp()
     res = await R.call(principal, "/decl/review", {
