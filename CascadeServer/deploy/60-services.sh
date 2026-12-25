@@ -64,15 +64,6 @@ if [ -e "$CASCADE_BANK_ROOT/wd/LEDGER.json" ]; then
   else log "bank code unchanged: bank left running"; fi
 fi
 gateway_jobs_note
-# With the gateway stopped, workspaces come onto a main that has no history in common with the deployed one (new_root.py),
-# whose objects the mirror keeps until then. The gateway starts whatever comes of it, and the step fails at its end.
-git -C "$CASCADE_ROOT/shared/mirror/repo.git" config gc.auto 0
-trap 'systemctl start cascade-gateway' EXIT
-systemctl stop cascade-gateway
-crossed=yes
-sudo -u cascade-gw env CASCADE_ROOT="$CASCADE_ROOT" CASCADE_REPO_SNAPSHOT="$CASCADE_OPT/src" PYTHONDONTWRITEBYTECODE=1 \
-  "$CASCADE_OPT/venv/bin/python" - "$(cat /etc/cascade/DEPLOYED_COMMIT 2>/dev/null || echo none)" < "$SERVER_DIR/deploy/new_root.py" || crossed=no
-trap - EXIT
 systemctl enable --now cascade-gateway >/dev/null; systemctl restart cascade-gateway
 
 log "HTTPS"
@@ -87,4 +78,3 @@ else
 fi
 sleep 2
 curl -fsS http://127.0.0.1:8471/healthz >/dev/null && log "gateway healthy" || die "gateway not healthy (journalctl -u cascade-gateway)"
-[ "$crossed" = yes ] || die "some workspaces do not stand on main yet (named above); run this step again"
