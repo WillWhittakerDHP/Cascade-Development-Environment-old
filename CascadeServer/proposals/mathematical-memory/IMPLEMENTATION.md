@@ -7,6 +7,21 @@ The one operative plan for the remaining engineering. How the corpus tools work 
 | [CE-41](#ce-41--edition-machinery) | One mathematical package in `Cascade` and whole-corpus discovery and consolidation in every edition | See its start condition. Not issued |
 | Phase C | Judges the unifying edition | CE-41 machinery. Not issued |
 
+## Parallel investigation of mathematical genealogy
+
+While CE-40 finishes, investigate how developments can be constructed from simpler mathematics. Work from a pinned Lean revision in isolation. Start with History. Decompose Inquiry itself, test what Inquiry and Existence can construct together, and examine the further prerequisites of Organization, State, transitions and Stress. Every proposed root and edge is open to challenge. Namespaces, locations and dependencies of current proofs describe the implementation. They do not settle mathematical ancestry.
+
+First reconstruct prerequisites independently, then disclose local compositions, then the larger hypothesis. Challenge both successes and objections. For a reverse dependency, isolate the exact result consumed and try to derive it earlier. For a special case, extract the common construction and recover the distinction separately. Check whether a proposed ancestor assumes the conclusion. Give the strongest construction established in Lean, the precise scope of any counterexample and the remaining obligations as typed `Wanted` statements where possible. An open obligation supplies no proof.
+
+Test four ambitions on the same examples.
+
+- Compose whole developments and identify what each contributes.
+- Expose reasoning repeated inside proofs, including savings with no change in declaration count. Account separately for proof size, declarations, shared arguments and recovered dependencies.
+- Test how much of the reconstruction existing tools can repeat from the current Lean alone, and identify where mathematical invention enters.
+- Test what ancestry, alternatives and open questions would help at the start of an investigation, and how to disclose them progressively down to Lean.
+
+Use disposable trials. Keep the findings separate from CE-40's acceptance and the edition checks. This plan authorizes no corpus reorganization, permanent genealogy index, new investigator surface or change to adopted mathematics. Apply the existing rules on historical thinking. Recheck affected findings against the settled corpus.
+
 ## Rules for every commission
 
 These are stated once here. Each commission section assumes them.
@@ -60,7 +75,9 @@ A route none of them can close is reported as remaining exposure, not covered by
 - Workspaces as `Cascade` checkouts, keeping the present provisioning (the current tree only), and provisioned from the server's refreshed build of `main` so that no workspace rebuilds the mathematics.
 - The activation step that ends the transition gate.
 
-**Starts when** Will issues it. What it needs is [already there](#what-ce-41-builds-on), and the structural checks listed there apply to everything it builds.
+**Before issuing CE-41**, reconcile CE-40's closing return and the B075 comparison with the [existing machinery](#what-ce-41-builds-on). Verify which repositories, revisions, integration path and workspace source will be used. Account for outstanding mathematics and migrations affected by the move. Distinguish settled choices from work explicitly left open, including the foundation families below. Check whether the first genealogy findings change discovery, consolidation or what evidence must survive.
+
+Issue once the transition is settled for the proposed scope and the work can proceed without assuming a particular genealogy. Separate any affected decisions from independent edition work in the brief. The entire genealogy need not be settled. Will retains activation and adoption separately. The structural checks above apply throughout.
 
 ### Discovery and consolidation for every edition
 
@@ -268,21 +285,24 @@ A specialist answers with one label (deterministic remedy, judgment-dependent, p
 
 ## After CE-41
 
-No engineering is planned. Each item below is taken up only if real work shows a need, by an ordinary brief.
+Reassess the working environment against ordinary work after the transition and edition engineering. Inspect what the tools and runbooks now do, what can be retired, what remains manual and which mathematical opportunities are still missed. Use the genealogy trials to inform this judgment. The following labels preserve possible purposes. Combine, reorder or drop work as the evidence warrants. None is issued or a prerequisite for ordinary mathematics or adoption.
 
 <a name="workspace-reassessment"></a><a name="the-operations-commission"></a>
 
-- **Operations**. Callable operations for reconciliation, deploy planning, upstream and pin checks, and assembling candidate evidence. Adopt one only for recurring work that still costs effort. It binds its plan to input digests, refuses a stale application, and checks authority separately at execution.
+- **CE-42 · Operations.** Compare declared and observed state through shared checks. Reuse evidence bound to the revision and tool digests. Derive affected callers mechanically. Where reliable operations can take over routine deployment and reconciliation, return the Migration Assistant’s attention to mathematics affected by change. Consider callable operations for reconciliation, deploy planning, upstream and pin checks, and assembling candidate evidence. Adopt one only for recurring work that still costs effort. It binds its plan to input digests, refuses a stale application, and checks authority separately at execution.
 
 <a name="coordinated-environment-renaming-after-ce-41"></a>
 
-- **Environment names**. Rename surviving components where a change is actually warranted. Generate the affected-callers list at the time, from the served surface and the rename itself, and keep no inventory of old and new names by hand. Verify that callers, workspaces and citations still resolve. This may precede the unifying edition.
+- **CE-43 · Environment names.** Coordinate warranted changes across repositories, commands, connectors, services and guidance. Compare use by equivalent function across splits and combinations. Rename surviving components where a change is actually warranted. Generate the affected-callers list at the time, from the served surface and the rename itself, and keep no inventory of old and new names by hand. Verify that callers, workspaces and citations still resolve. This may precede the unifying edition.
 
 <a name="deferred-specialist-review"></a>
 
-- **Specialists**. A later change of roles follows from a need met in actual work. No comparison of past answers is made, and none are kept for one.
+- **CE-44 · Specialist capabilities and discovery.** Use the first edition review and ordinary A or B work to examine which judgments require specialist expertise, which calculations can be shared, and what mathematics becomes possible. Test how invitations, prior verdicts and progressive disclosure affect independent discovery and challenges to proposed compositions. Distinguish opportunity, delivery, use and benefit. Change roles only where actual work warrants it. Keep no archive of past answers.
 
 <a name="phase-d-readiness"></a>
 
-- **Phase D.** Before opening Phase D, check what the Laboratory's facilities and the bank's application protections actually support against Phase D's own requirements. Report an actionable gap or recommend no build. Opening Phase D is Will's decision.
+- **CE-45 · Phase D readiness.** Check observations, competing implementations and reproducible trials in ToolBox and Bench. Trace one permitted application from case evidence to premises, unresolved questions and Lean declarations by name and digest. Keep the link in the bank, preserve blind exclusions and isolate trials. Separate missing engineering from investigator guidance. Before opening Phase D, check what the Laboratory's facilities and the bank's application protections actually support against Phase D's own requirements. Report an actionable gap or recommend no build. Opening Phase D is Will's decision.
+
+### Other operational work
+
 - **Archives of end-to-end slots.** Each e2e run leaves about five retired checkouts with their Git directories. Keep the last few archives of each `e2e-pool-*` slot and delete older ones, after measuring one real run.
