@@ -22,7 +22,7 @@ issued participant: --commission B3-A14 --participant critic-2, or CASCADE_COMMI
                         [--casebook ID]
   cascade-lab bank catalogue | bank status | bank close BATCH OUTCOME [PARTICIPANT]
 """
-import json, os, sys, urllib.error, urllib.request, uuid
+import json, os, sys, time, urllib.error, urllib.request, uuid
 
 
 def call(op, **args):
@@ -83,7 +83,13 @@ def main(a):
         content = sys.stdin.read() if src == "-" else open(src, encoding="utf-8").read()
         res = call("file_write", workspace=r[0], path=r[1], content=content, **bind)
     elif c == "check":
-        conn = flag(r, "--connected"); res = call("lean_check", workspace=r[0], files=r[1:], connected=conn)
+        conn, ident = flag(r, "--connected"), None
+        while True:                                          # one check, asked after by its id until it is complete
+            res = call("lean_check", workspace=r[0], files=r[1:], connected=conn, check_id=ident)
+            got = res.get("result") or {}
+            if not res.get("ok") or got.get("state") not in ("queued", "running"):
+                break
+            ident = got["check_id"]; time.sleep(got.get("poll_after_seconds", 1))
     elif c == "snippet": res = call("lean_snippet", workspace=r[0], code=sys.stdin.read())
     elif c == "beam": res = call("beam", workspace=r[0], tool=r[1], arguments=json.loads(r[2]) if len(r) > 2 else {})
     elif c == "beam-tools": res = call("beam_tools", workspace=r[0])
