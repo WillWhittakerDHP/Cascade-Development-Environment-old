@@ -78,11 +78,12 @@ jobs:
         run: |
           case "$GITHUB_EVENT_NAME" in
             pull_request) base=$(git rev-parse HEAD^1); extra=;;
-            push) base=${{ github.event.before }}; extra=--reader;;
+            push) base=${{ github.event.before }}; extra=--reader
+                  git cat-file -e "$base^{commit}" 2>/dev/null || base=;;      # a branch's first push has none before it
             *) base=$(git merge-base HEAD origin/main); extra=;;
           esac
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then          # asked for by hand: read and compare whatever changed
+          echo "base=${base:-HEAD}" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ -z "$base" ]; then     # asked for by hand, or nothing to compare with: read it all
             echo "needs=true" | tee -a "$GITHUB_OUTPUT"
           else
             python3 -I -B CascadeMemory/consolidation/assess.py plan --base "$base" $extra | tee -a "$GITHUB_OUTPUT"

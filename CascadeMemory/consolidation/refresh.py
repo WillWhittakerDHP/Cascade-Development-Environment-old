@@ -13,7 +13,8 @@ DIR then holds one subdirectory per artifact and EDITION.json, which is written 
     resolver/    each declaration by its name and by its digests, for what cites one (resolver.py)
     views/       the landscape and one page per development, rendered from the facts (views.py)
     leads/       what an Architect or a Lexicographer might look at first (leads.py)
-    reader/      this code and the key of the compiled reader (`tool/`): what a Lean check uses to look up what it accepted
+    reader/      this code and the key of the compiled reader (`tool/`): what a Lean check uses to look up what it accepted, and
+                 what brings a workspace up to this corpus (sync.py)
 
 EDITION.json names the source revision and foundation build, and for each stage the digests of the code and settings
 that made it, the digest of what it read, its time and whether an earlier result was reused.  Nothing in DIR is an
@@ -145,6 +146,13 @@ def not_the_sources(status):
     return bad
 
 
+def copy_tools(to):
+    to.mkdir(parents=True)
+    for p in HERE.iterdir():
+        if p.suffix in (".py", ".lean", ".json"):
+            shutil.copyfile(p, to / p.name)
+
+
 def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a, flush=True), stop_after=None,
           previous=None):
     out = pathlib.Path(out).resolve()
@@ -237,10 +245,7 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     shutil.copytree(comparison, out / "comparison")
     # what a finished check needs to look its declarations up here (`existing.py compiled`): the code that made the
     # digests, and the compiled reader, whose key the server uses to keep one copy for all editions
-    reader = out / "reader" / TOOLS
-    reader.mkdir(parents=True)
-    for p in [*HERE.glob("*.py"), HERE / "Dump.lean", HERE / "settings.json"]:
-        shutil.copyfile(p, reader / p.name)
+    copy_tools(out / "reader" / TOOLS)
     if (REPO / "VERSIONS.json").is_file():
         shutil.copyfile(REPO / "VERSIONS.json", out / "reader" / "VERSIONS.json")
     (out / "reader" / "TOOL").write_text(dump["tool"] + "\n")

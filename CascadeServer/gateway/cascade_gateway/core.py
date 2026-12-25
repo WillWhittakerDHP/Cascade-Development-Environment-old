@@ -520,11 +520,11 @@ def leave_out_prose(ws, lessons=False, page=False):
     git(ws, "config", "core.sparseCheckoutCone", "false")
 
 
-def on_main():
-    """The commits of the development repository's main, from the server's mirror ({} when there is none)."""
+def on_main(branch="main"):
+    """The commits of the development repository's main, or of another branch, from the server's mirror ({} when there is none)."""
     if not MIRROR.is_dir():
         return set()
-    out = git("mirror", "-c", f"safe.directory={MIRROR}", "rev-list", "refs/heads/main", bare_dir=MIRROR, check=False)
+    out = git("mirror", "-c", f"safe.directory={MIRROR}", "rev-list", f"refs/heads/{branch}", bare_dir=MIRROR, check=False)
     return set(out.split())
 
 
@@ -577,6 +577,8 @@ def renew(ws, m):
     stood = main_base(ws, "HEAD")
     if served(stood):
         return
+    if stood is None:
+        raise GatewayError(f"{ws} stands on no commit of main, so its own work cannot be told from main's; nothing was changed")
     git(ws, "-c", "protocol.file.allow=always", "fetch", "-q", "--depth=1", "--no-tags", MIRROR.as_uri(), "+refs/heads/main:refs/remotes/origin/main")
     main = git(ws, "rev-parse", "refs/remotes/origin/main").strip()
     if not served(main):
@@ -584,7 +586,7 @@ def renew(ws, m):
     git(ws, "add", "-A", "--sparse")
     was = git(ws, "-c", "user.name=Cascade Lab", "-c", "user.email=cascade-lab@users.noreply.github.com", "commit-tree",
               git(ws, "write-tree").strip(), "-p", "HEAD", "-m", "The workspace before it was renewed").strip()
-    tip, _ = bring_forward(ws, was, stood, main, m["branch"]) if stood else (main, [])
+    tip, _ = bring_forward(ws, was, stood, main, m["branch"])
     branch = m["branch"] + "-current"
     git(ws, "checkout", "-q", "-f", "-B", branch, tip)
     git(ws, "update-ref", "-d", "refs/heads/" + m["branch"])
@@ -1625,12 +1627,22 @@ def publish(principal, ws, push: bool = True, bound: dict | None = None):
     return res
 
 
+def first_commits(ws, head="HEAD"):
+    """The commits without a parent in a history to be pushed. One where the store was cut is not among them: its parent
+    is named in it, and a repository that lacks that commit refuses the push itself."""
+    return {c for c in git(ws, "rev-list", "--max-parents=0", head).split()
+            if "\nparent " not in git(ws, "cat-file", "commit", c).split("\n\n", 1)[0]}
+
+
 def push_branch(ws, branch, head="HEAD"):
     if branch in PROTECTED_BRANCHES:
         raise Forbidden("refusing to push to a protected branch")
     key = STATE / "secrets/github-deploy-key"
     if not key.exists():
         return {"pushed": False, "why": "no GitHub credential installed on the server (Owner action)"}
+    if first_commits(ws, head) - on_main("atlas" if branch == "atlas" else "main"):
+        raise GatewayError(f"{ws} stands on a history that is not the repository's, so nothing was pushed; "
+                           "bring your files over to a new workspace")
     ssh = f"ssh -i {key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile={STATE}/secrets/known_hosts"
     url = REPO_URL.replace("https://github.com/", "git@github.com:") + ".git"
     try:

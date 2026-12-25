@@ -167,11 +167,20 @@ lab)
 decl)
   api decl_lookup '{"query":"Cascade.Reference","limit":3}' | tee /tmp/e2e-decl.json | jqok 'd["ok"] and d["result"]["results"]'; ok $? "declaration lookup (Cascade)"; show 'd' 400 < /tmp/e2e-decl.json
   api decl_lookup '{"query":"Nat.add_comm","limit":2}' | jqok 'd["ok"] and d["result"]["results"]'; ok $? "declaration lookup (Mathlib/core)"
-  pin=exp:8546faa9be8b9f79b3d6de5fb8cf73017e8df4bd
-  path=COMMISSIONS/B3-A09/inquiry/LinearRecovery.lean
-  name=B3A09.LinearRecovery.pbh_necessary
-  api inspect_experimental "{\"workspace\":\"$WA\",\"source\":\"$pin\",\"path\":\"$path\",\"name\":\"$name\"}" | jqok 'not d["ok"]'; ok $? "a commit of another commission is not read by an investigator's token"
-  # Engineering reruns the declaration at the commit its receipt names, and gets Lean's answer.
+  # The shortest file of the deployed corpus that states a theorem over the foundation alone, at the deployed commit.
+  read -r pin path name sha < <(python3 -I - "$SRC/../.." <<'PY'
+import hashlib, pathlib, re, subprocess, sys
+root, found = pathlib.Path(sys.argv[1]).resolve(), []
+for p in (root / "CascadeMemory").rglob("*.lean"):
+    text, rel = p.read_text(), p.relative_to(root)
+    space, stated = re.findall(r"^namespace (\S+)$", text, re.M), re.search(r"^theorem (\S+)", text, re.M)
+    if stated and len(space) < 2 and rel.parts[1] not in ("consolidation", "Controls") and all(i.startswith(("Mathlib", "Cascade.")) for i in re.findall(r"^import (\S+)", text, re.M)):
+        found.append((len(text), str(rel), ".".join([*space, stated[1]]), hashlib.sha256(p.read_bytes()).hexdigest()))
+print("exp:" + subprocess.check_output(["git", "-c", "safe.directory=*", "-C", str(root), "rev-parse", "HEAD"], text=True).strip(), *min(found)[1:])
+PY
+)
+  api inspect_experimental "{\"workspace\":\"$WA\",\"source\":\"$pin\",\"path\":\"$path\",\"name\":\"$name\"}" | jqok 'not d["ok"]'; ok $? "a commit its commission was not given is not read by an investigator's token"
+  # Engineering reruns the declaration at that commit, and gets Lean's answer.
   E=$(cascade-admin token create e2e-release research,release | grep '^cgw_')
   EH=$(hf e "$E"); en() { curl -sS -m 900 -H @"$EH" -H 'Content-Type: application/json' -X POST "$U/api/v1/$1" -d "$2"; }
   for attempt in $(seq 180); do
@@ -179,9 +188,9 @@ decl)
     jqok 'd.get("result",{}).get("state") == "running"' < /tmp/e2e-exp-decl.json || break
     sleep 10
   done
-  jqok 'd["ok"] and d["result"]["kind"] == "theorem" and d["result"]["name"] == "B3A09.LinearRecovery.pbh_necessary" and d["result"]["state"] == "complete" and d["result"]["modules"][-1]["sha256"] == "731a2ee4750d5a31a31c13afa6ca58957bb02f91c04dda2188666536d3d34b40" and "sorryAx" not in d["result"]["axioms"]' < /tmp/e2e-exp-decl.json
-  ok $? "pinned A09 theorem compiled and inspected" "$(show 'd.get("error","")' 1100 < /tmp/e2e-exp-decl.json)"
-  en source_read "{\"source\":\"$pin\",\"path\":\"$path\"}" | jqok 'not d["ok"]'; ok $? "and not the old file"
+  jqok 'd["ok"] and d["result"]["kind"] == "theorem" and d["result"]["name"] == "'"$name"'" and d["result"]["state"] == "complete" and d["result"]["modules"][-1]["sha256"] == "'"$sha"'" and "sorryAx" not in d["result"]["axioms"]' < /tmp/e2e-exp-decl.json
+  ok $? "a theorem at a commit compiled and inspected" "$(show 'd.get("error","")' 1100 < /tmp/e2e-exp-decl.json)"
+  en source_read "{\"source\":\"$pin\",\"path\":\"$path\"}" | jqok 'not d["ok"]'; ok $? "and does not read the file there"
   tid=$(cascade-admin token list | awk '/e2e-release/ && !/REVOKED/{print $1}' | tail -1); cascade-admin token revoke "$tid" >/dev/null ;;
 deps)
   # Proof-level dependencies (decision sheet B1, Dec 2026): known answers on the ordinary build, then the gateway

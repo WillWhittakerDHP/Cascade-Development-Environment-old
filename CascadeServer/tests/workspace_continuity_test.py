@@ -46,6 +46,9 @@ with tempfile.TemporaryDirectory() as tmp:
     (author / ".gitignore").write_text("generated.txt\n")
     shell_git("add", ".gitignore", cwd=author)
     first = change("Proof.lean", "theorem original : True := trivial\n")
+    shell_git("push", "origin", "HEAD:refs/heads/main", cwd=author)
+    C.MIRROR = root / "mirror.git"
+    shell_git("clone", "--mirror", str(origin), str(C.MIRROR), cwd=root)
     shell_git("clone", "--separate-git-dir", str(C.ws_gitdir(ws)), "-b", branch, str(origin), str(repo), cwd=root)
     C.REPO_URL = str(origin.with_suffix(""))
     m = {"ws": ws, "branch": branch, "base": "main", "head_at_creation": first, "build_id": "fixture",
@@ -130,7 +133,13 @@ with tempfile.TemporaryDirectory() as tmp:
         (repo / "Local.lean").write_text("theorem checkpointed : True := trivial\n")
         local = publish(push=False)
         assert local["committed"] and "push" not in local, local
-        with patch.object(C.subprocess, "run", side_effect=subprocess.TimeoutExpired("git push", 300)):
+        run = subprocess.run
+
+        def push_times_out(argv, **kw):
+            if "push" in argv:
+                raise subprocess.TimeoutExpired("git push", 300)
+            return run(argv, **kw)
+        with patch.object(C.subprocess, "run", push_times_out):
             timeout = C.push_branch(ws, branch, local["commit"])
         assert not timeout["pushed"] and "outcome unknown" in timeout["why"], timeout
         sent = publish()

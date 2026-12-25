@@ -24,6 +24,8 @@ Profiles (argv is fixed here; ARGs are passed to the fixed program, never interp
   beam     lean-beam-mcp                            Beam MCP stdio for this workspace
   lab      python3 /work/CascadeLab/bin/cascadelab ARG…
   python   python3 /work/SCRIPT ARG…               a script inside the workspace
+  sync     CascadeMemory/consolidation/sync.py ARG…  over the workspace's files, with the tools of the served corpus
+                                                    (its edition's reader/) mounted read-only where the workspace keeps its own
   lake     lake ARG…                                in /lab/foundation (the workspace's overlay)
   loogle   KEY MAX                                  the staged Loogle binary (shared/loogle/current.json), Mathlib index
                                                     (step 47) or, for a corpus-- KEY, Cascade's corpus index (corpus refresh)
@@ -46,7 +48,7 @@ SHELF_RE = re.compile(r"^lean4\.[0-9]+\.[0-9]+(-rc[0-9]+)?--[0-9a-f]{40}$")
 LOOGLE_KEY_RE = re.compile(r"^lean4\.[0-9]+\.[0-9]+(-rc[0-9]+)?--[0-9a-f]{40}--loogle-[0-9a-f]{12}$")
 # The Cascade corpus index (corpus refresh): corpus--<build id>--<digest of its sources, 12>--loogle-<commit 12>
 LOOGLE_CORPUS_KEY_RE = re.compile(r"^corpus--[0-9A-Za-z.+_-]{1,80}-[0-9a-f]{16}--[0-9a-f]{12}--loogle-[0-9a-f]{12}$")
-PROFILES = ("elab", "beam", "lab", "python", "lake", "loogle")
+PROFILES = ("elab", "beam", "lab", "python", "sync", "lake", "loogle")
 DIRECT = os.environ.get("CASCADE_JOB_DIRECT") == "1"   # tests without systemd only; refused when sudo'ed
 
 
@@ -330,6 +332,18 @@ def corpus_binds(edition=None, readings=()):
     return a
 
 
+TOOLS = "CascadeMemory/consolidation"
+
+
+def served_tools():
+    """The tools the served corpus was made with, over the workspace's copy of them: they read what the server keeps."""
+    home = SHARED / "corpus"
+    current = home / "editions" / Path(os.readlink(home / "current")).name if (home / "current").is_symlink() else None
+    if current is None or not (current / "reader" / TOOLS / "sync.py").is_file():
+        die("no corpus edition is served whose tools could be used")
+    return ["--ro-bind", str(current / "reader" / TOOLS), f"/work/{TOOLS}"]
+
+
 def bwrap_argv(ws, ident, merged, cwd, corpus=()):
     base = WS_ROOT / ws
     if ident.get("kind") == "release":
@@ -473,7 +487,7 @@ def run(job, ws, profile, args, readings=()):
     if len(args) > 256 or any(len(x) > 4096 or "\0" in x for x in args):
         die("arguments too long")
     p, ident, merged = ensure_overlay(ws)
-    env = []
+    env, tools = [], []
     if profile == "elab":
         argv, cwd = ["python3", "-I", "-B", "/opt/sandbox/elab.py", *args], "/work"
     elif profile == "beam":
@@ -488,12 +502,16 @@ def run(job, ws, profile, args, readings=()):
         if not args or not re.match(r"^[A-Za-z0-9_./-]+\.py$", args[0]) or ".." in args[0].split("/"):
             die("python profile needs a workspace-relative .py path")
         argv, cwd = ["python3", "-I", "-B", "/work/" + args[0].lstrip("/"), *args[1:]], "/work"
+    elif profile == "sync":
+        if ident.get("kind") == "release":
+            die("sync runs in a research workspace")
+        argv, cwd, tools = ["python3", "-I", "-B", f"/work/{TOOLS}/sync.py", *args], "/work", served_tools()
     elif profile == "loogle":
         (argv, env), cwd = loogle_argv(ident, merged, args), "/lab/foundation"
     else:
         argv, cwd = ["lake", *args], "/lab/foundation"
     look = args[2] if profile == "elab" and args[1:2] == ["--corpus"] and len(args) > 2 else None
-    sandbox = bwrap_argv(ws, ident, merged, cwd, corpus_binds(look, readings)) + env + ["--", *argv]
+    sandbox = bwrap_argv(ws, ident, merged, cwd, corpus_binds(look, readings) + tools) + env + ["--", *argv]
     L = limits(release=ident.get("kind") == "release")
     u = ws_user(ws)
     if DIRECT:
