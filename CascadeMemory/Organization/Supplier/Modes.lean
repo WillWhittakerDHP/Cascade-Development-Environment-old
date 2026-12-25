@@ -13,6 +13,8 @@ one that nobody reads (`WithTop`).
 * **Realization** (`exists_org_modes`).  Lawful suppliers that share constituents, members and components, with a reach
   that grows with the state, are at finitely many states, keys and bearers one well-formed organization in nested modes.
   The edges in effect both in `i` and in `j` are in effect in any `m` above every listed state that is below both.
+  A mode satisfies the reflexive disjointness clause exactly when the organization does (`inMode_disjointStar`), and the
+  organization can be taken to satisfy it when no bearer is in two components of a whole.
 * **When readings fit** (`nonempty_fitting_iff`).  Some organization in nested modes fits a list of readings, each made
   in a state, exactly when the list has none of these conflicts (`ConflictInModes`).
   - A key read true in `i` and one it entails read false of the same bearer in `j`, where the first key entails being a
@@ -70,14 +72,30 @@ theorem inMode_atoms (O : Org) (E : List (Fin O.n × Fin O.n)) :
   show (⟨_, (inMode O E).atoms.member, _, _⟩ : Atoms) = _
   rw [hm]; rfl
 
+theorem inMode_acyclic {O : Org} (w : O.wellFormed = true) (E : List (Fin O.n × Fin O.n)) :
+    (inMode O E).H.acyclicCheck = true :=
+  (inMode O E).H.check_of_acyclic fun x hx => O.H.acyclic_of_check (O.acyclic_of_wellFormed w) x hx
+
+theorem mem_desc_inMode {O : Org} (w : O.wellFormed = true) (E : List (Fin O.n × Fin O.n)) (x a : Fin O.n) :
+    a ∈ (inMode O E).H.desc x ↔ a ∈ O.H.desc x :=
+  ((inMode O E).H.mem_desc_iff (inMode_acyclic w E) x a).trans
+    (O.H.mem_desc_iff (O.acyclic_of_wellFormed w) x a).symm
+
 theorem inMode_wellFormed {O : Org} (w : O.wellFormed = true) (E : List (Fin O.n × Fin O.n)) :
     (inMode O E).wellFormed = true := by
-  have hc : (inMode O E).H.acyclicCheck = true :=
-    (inMode O E).H.check_of_acyclic fun x hx => O.H.acyclic_of_check (O.acyclic_of_wellFormed w) x hx
-  have hd (x a : Fin O.n) : a ∈ (inMode O E).H.desc x ↔ a ∈ O.H.desc x :=
-    ((inMode O E).H.mem_desc_iff hc x a).trans (O.H.mem_desc_iff (O.acyclic_of_wellFormed w) x a).symm
+  have hc := inMode_acyclic w E
+  have hd := mem_desc_inMode w E
   simp only [Org.wellFormed, Bool.and_eq_true, disjointSource, decide_eq_true_eq] at w ⊢
   exact ⟨⟨hc, fun x y hy z hz hne a ha ha' => w.1.2 x y hy z hz hne a ((hd y a).1 ha) ((hd z a).1 ha')⟩, w.2⟩
+
+theorem inMode_disjointStar {O : Org} (w : O.wellFormed = true) (E : List (Fin O.n × Fin O.n)) :
+    (inMode O E).H.disjointStar = true ↔ O.H.disjointStar = true := by
+  have hd (x a : Fin O.n) : a ∈ x :: (inMode O E).H.desc x ↔ a ∈ x :: O.H.desc x :=
+    List.mem_cons.trans ((or_congr_right (mem_desc_inMode w E x a)).trans List.mem_cons.symm)
+  simp only [disjointStar, decide_eq_true_eq]
+  exact forall_congr' fun x => forall_congr' fun y => forall_congr' fun _ => forall_congr' fun z =>
+    forall_congr' fun _ => forall_congr' fun _ => forall_congr' fun a =>
+      imp_congr (hd y a) (not_congr (hd z a))
 
 theorem reaches_of_subset {O : Org} {E E' : List (Fin O.n × Fin O.n)} (hE : E ⊆ E') {b X ℓ : ℕ}
     (h : (inMode O E).atoms.reaches b X ℓ) : (inMode O E').atoms.reaches b X ℓ := by
@@ -190,8 +208,8 @@ variable {I : Type} [Preorder I]
 theorem exists_org_modes [OrderTop I] {A : Atoms} {r : I → ℕ → ℕ → ℕ → Prop}
     (hr : ∀ i, Organizational (withReach A (r i))) (hmono : ∀ i j, i ≤ j → ∀ b X ℓ, r i b X ℓ → r j b X ℓ)
     (states : List I) (keys : List Key) (bearers : List ℕ) (N : ℕ) :
-    ∃ (O : Org) (E : I → List (Fin O.n × Fin O.n)), O.wellFormed = true ∧ N ≤ O.n ∧ E ⊤ = O.H.edge ∧
-      (∀ i j, i ≤ j → E i ⊆ E j) ∧
+    ∃ (O : Org) (E : I → List (Fin O.n × Fin O.n)), O.wellFormed = true ∧ N ≤ O.n ∧
+      (ComponentsDisjoint A → O.H.disjointStar = true) ∧ E ⊤ = O.H.edge ∧ (∀ i j, i ≤ j → E i ⊆ E j) ∧
       (∀ i j m, (∀ k ∈ states, k ≤ i → k ≤ j → k ≤ m) → ∀ e, e ∈ E i → e ∈ E j → e ∈ E m) ∧
       ∀ i ∈ states, ∀ k ∈ keys, ∀ b ∈ bearers,
         ((inMode O (E i)).atoms.holds k b ↔ (withReach A (r i)).holds k b) := by
@@ -230,7 +248,7 @@ theorem exists_org_modes [OrderTop I] {A : Atoms} {r : I → ℕ → ℕ → ℕ
     rintro (⟨-, h'⟩ | ⟨X', j, m, e, -⟩)
     · exact (hc.2.1 h').elim fun c' h' => ⟨c', hX, h'⟩
     · have := hge X' j m; omega
-  obtain ⟨O, w, hN, -, ag⟩ := exists_org_agree hB (keys ++ (List.range T).map .constituent) bearers (N + T)
+  obtain ⟨O, w, hN, hs, ag⟩ := exists_org_agree hB (keys ++ (List.range T).map .constituent) bearers (N + T)
   have agc : ∀ {Y b}, Y < T → b ∈ bearers → (O.atoms.constituent Y b ↔ S Y b) := fun hY hb =>
     ag (.constituent _) (List.mem_append_right _ (List.mem_map.2 ⟨_, List.mem_range.2 hY, rfl⟩)) _ hb
   have port : ∀ {X b}, X < M → b ∈ bearers → (O.atoms.constituent X b ↔ A.constituent X b) := fun {X b} hX hb => by
@@ -245,8 +263,9 @@ theorem exists_org_modes [OrderTop I] {A : Atoms} {r : I → ℕ → ℕ → ℕ
     · have := hge X j m; omega
     · obtain ⟨rfl, rfl, rfl⟩ := inj e; exact h
   let E : I → List (Fin O.n × Fin O.n) := fun i => edges code M L O fun j => j.1 ≤ i
-  refine ⟨inMode O (E ⊤), E, inMode_wellFormed w _, ?_, rfl, fun i j hij e he => ?_, fun i j m h e he he' => ?_,
-    fun i hi k hk b hb => ?_⟩
+  refine ⟨inMode O (E ⊤), E, inMode_wellFormed w _, ?_, fun hd =>
+    (inMode_disjointStar w _).2 (hs fun X b _ _ h₁ h₂ => hd X b _ _ h₁.2 h₂.2), rfl,
+    fun i j hij e he => ?_, fun i j m h e he he' => ?_, fun i hi k hk b hb => ?_⟩
   · show N ≤ O.n; omega
   · obtain ⟨X, j', m, h1, h2, h3, h4⟩ := mem_edges.1 he
     exact mem_edges.2 ⟨X, j', m, h1, h2, h3.trans hij, h4⟩
@@ -375,7 +394,7 @@ theorem nonempty_fitting_iff [OrderTop I] (r : List (I × (Key × ℕ) × Bool))
     · exact h
     · obtain rfl : ℓ = 0 := by omega
       exact (law.reaches_zero X b).1 ((f₀ _ (mem_s.2 ⟨⟨j, h⟩, .inr ⟨rfl, rfl⟩⟩)).2 rfl)
-  obtain ⟨O, E, w, hN, htop, hm, -, ag⟩ := exists_org_modes hρ
+  obtain ⟨O, E, w, hN, -, htop, hm, -, ag⟩ := exists_org_modes hρ
     (fun i i' hi b X ℓ => Or.imp_right fun ⟨j, ℓ', h, hj, hℓ⟩ => ⟨j, ℓ', h, hj.trans hi, hℓ⟩)
     (r.map (·.1)) (r.map (·.2.1.1)) (r.map (·.2.1.2)) N
   refine ⟨⟨O, E⟩, w, hN, htop, hm, ?_⟩

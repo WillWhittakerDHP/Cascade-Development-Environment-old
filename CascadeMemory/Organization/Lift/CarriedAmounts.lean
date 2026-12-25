@@ -1,3 +1,4 @@
+import Cascade.Observation
 import CascadeMemory.Organization.Lift.Passage
 
 /-!
@@ -14,6 +15,10 @@ outside the middle are nonempty.
   for states exactly when the law relates every state to every state (`state_of_member_iff`).
 * Two capacities can allow a transfer of a positive amount between the same pairs and differ on the amount 2
   (`same_passage_different_transfer`).
+* Transfers of the amounts in `D` tell a capacity known to be in `Γ` exactly when between any two capacities in `Γ` some
+  amount in `D` is above the smaller and not above the larger (`capacity_told_iff`).  So the amounts up to `K` tell it
+  exactly when at most one capacity in `Γ` is `K` or more (`capacity_told_upTo_iff`): what exceeds all amounts tried is
+  known only from elsewhere.
 -/
 
 set_option autoImplicit false
@@ -68,6 +73,44 @@ theorem withinCapacity_iff_const {Q : Type} [PartialOrder Q] [Nonempty A] [Nonem
     exact fun m hm m' hm' n hn n' hn' => (le m hm m' hm' n hn n' hn').antisymm (le n hn n' hn' m hm m' hm')
   · rintro h p hp q hq - ⟨m, m', hm, hm', e, l⟩
     exact ⟨e, l.trans_eq (h m hm.1 m' hm'.1 p.1 hp.1 q.1 hq.1)⟩
+
+open Observation (Resolves) in
+theorem capacity_told_iff {Q : Type} [LinearOrder Q] (Γ D : Set Q) :
+    Resolves Γ (fun c (s : D) => withinCapacity (fun _ _ : Unit => c) ((), s.1) ((), s.1)) id ↔
+      ∀ c ∈ Γ, ∀ c' ∈ Γ, c < c' → ∃ s ∈ D, c < s ∧ s ≤ c' := by
+  simp only [Resolves, withinCapacity, true_and, id, funext_iff, eq_iff_iff]
+  constructor
+  · intro h c hc c' hc' l
+    by_contra hn
+    push Not at hn
+    exact l.ne (h c hc c' hc' fun s =>
+      ⟨fun hs => hs.trans l.le, fun hs => le_of_not_gt fun hl => (hn _ s.2 hl).not_ge hs⟩)
+  · intro h c hc c' hc' e
+    rcases lt_trichotomy c c' with l | l | l
+    · obtain ⟨s, hs, h1, h2⟩ := h c hc c' hc' l
+      exact absurd ((e ⟨s, hs⟩).2 h2) h1.not_ge
+    · exact l
+    · obtain ⟨s, hs, h1, h2⟩ := h c' hc' c hc l
+      exact absurd ((e ⟨s, hs⟩).1 h2) h1.not_ge
+
+open Observation (Resolves) in
+theorem capacity_told_upTo_iff (Γ : Set ℕ) (K : ℕ) :
+    Resolves Γ (fun c (s : Set.Iic K) => withinCapacity (fun _ _ : Unit => c) ((), s.1) ((), s.1)) id ↔
+      ∀ c ∈ Γ, ∀ c' ∈ Γ, K ≤ c → K ≤ c' → c = c' := by
+  rw [capacity_told_iff]
+  constructor
+  · intro h c hc c' hc' l l'
+    rcases lt_trichotomy c c' with e | e | e
+    · obtain ⟨s, hs, h1, -⟩ := h c hc c' hc' e
+      exact absurd (h1.trans_le hs) l.not_gt
+    · exact e
+    · obtain ⟨s, hs, h1, -⟩ := h c' hc' c hc e
+      exact absurd (h1.trans_le hs) l'.not_gt
+  · intro h c hc c' hc' l
+    refine ⟨c + 1, ?_, Nat.lt_succ_self c, l⟩
+    by_contra hn
+    have : K ≤ c := by simpa [Nat.lt_succ_iff] using hn
+    exact l.ne (h c hc c' hc' this (this.trans l.le))
 
 theorem same_passage_different_transfer :
     let T (k : ℕ) : Unit × ℕ → Unit × ℕ → Prop := withinCapacity fun _ _ => k

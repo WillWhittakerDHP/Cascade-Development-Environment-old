@@ -27,7 +27,8 @@ every key of the first `N` wholes and every bearer, with a known number of blobs
 
 Two things the laws do not see.  Each is about one whole, and containment between wholes is no key, so nothing
 here says which whole lies in which.  And blobs that no key names are free: with their number bounded there are
-further laws (one blob alone has no constituent that is not a member).
+further laws.  With fewer than three blobs no bearer is in a component (`three_le_of_inComponent`) and every constituent
+is a member (`three_le_of_constituent_not_member`).  Three blobs suffice for both to fail (`three_blobs`).
 -/
 
 namespace Cascade.Organization.Supplier.Realization
@@ -88,6 +89,22 @@ theorem partitioned_iff (x : Fin n) :
     rw [List.card_toFinset]; rfl
   rw [partitioned, decide_eq_true_iff, this, ← Nat.lt_iff_add_one_le, Finset.one_lt_card]
   simp
+
+theorem three_le_of_partitioned (hc : H.acyclicCheck = true) {x : Fin n} (h : H.partitioned x = true) : 3 ≤ n := by
+  obtain ⟨y, hy, z, hz, hne⟩ := (partitioned_iff H x).1 h
+  have ne {w} (hw : w ∈ H.sub x) : x ≠ w := by
+    rintro rfl
+    exact H.acyclic_of_check hc _ (.single hw)
+  have hyz : y ≠ z := fun e => hne (by rw [e])
+  have := Finset.card_le_univ {x, y, z}
+  rwa [Finset.card_eq_three.2 ⟨_, _, _, ne hy, ne hz, hyz, rfl⟩, Fintype.card_fin] at this
+
+theorem ordMeans_of_constituentOf (hp : ∀ x, H.partitioned x = false) {x : Fin n} {b : ℕ}
+    (h : ConstituentOf H μ x b) : OrdMeans H μ x (.atom b) := by
+  obtain ⟨a, ha, h1, h2⟩ := h
+  induction ha using Relation.ReflTransGen.head_induction_on with
+  | refl => exact .atom h1 h2
+  | head hy _ ih => exact (ordMeans_atom_iff H μ _ _).2 (.inr ⟨hp _, _, hy, ih⟩)
 
 theorem subPlus_iff (x a : Fin n) :
     H.SubPlus x a ↔ ∃ y ∈ H.sub x, y = a ∨ H.SubPlus y a := by
@@ -184,6 +201,27 @@ theorem componentsDisjoint_atoms {O : Org} (h : O.wellFormed = true) (hs : O.H.d
   by_contra hne
   exact hs _ _ m₁ _ m₂ hne a₁ ((O.H.subStar_iff_mem_desc hc _ _).1 s₁)
     ((O.H.subStar_iff_mem_desc hc _ _).1 s₂)
+
+theorem three_le_of_inComponent {O : Org} (hc : O.H.acyclicCheck = true) {X c b : ℕ}
+    (h : O.atoms.inComponent X c b) : 3 ≤ O.n :=
+  three_le_of_partitioned _ hc h.2.1
+
+theorem three_le_of_constituent_not_member {O : Org} (hc : O.H.acyclicCheck = true) {X b : ℕ}
+    (h : O.atoms.constituent X b) (h' : ¬ O.atoms.member X b) : 3 ≤ O.n := by
+  by_contra hn
+  exact h' ⟨h.1, ordMeans_of_constituentOf _ _ (fun x => by
+    by_contra hp
+    exact hn (three_le_of_partitioned _ hc (by simpa using hp))) h.2⟩
+
+theorem three_blobs : ∃ O : Org, O.wellFormed = true ∧ O.n = 3 ∧ O.atoms.inComponent 0 0 0 ∧
+    O.atoms.constituent 0 0 ∧ ¬ O.atoms.member 0 0 := by
+  let O : Org := ⟨3, ⟨fun x => if x = 0 then [1, 2] else [], fun _ y => if y = 1 then 0 else 1, []⟩,
+    fun x => if x = 1 then [0] else []⟩
+  have w : O.wellFormed = true := by decide
+  have hc : O.atoms.inComponent 0 0 0 :=
+    ⟨by decide, by decide, (1 : Fin 3), by decide, (1 : Fin 3), .refl, by decide, by decide⟩
+  have := (organizational_atoms w).components 0 ⟨_, _, hc⟩ 0
+  exact ⟨O, w, rfl, hc, this.2.2 ⟨_, hc⟩, this.1⟩
 
 end General
 
