@@ -35,6 +35,14 @@ Record one with `bank_apply(…, concludes=true, evidence=[request ids of draws]
 
 A changed declaration, a failing review or a replacement makes it provisional again. `bank_applications` shows the standing and what is missing. The server checks that the draws and the review exist and are independent. Whether they engage the claim stays a judgment for people.
 
+## Responsibility for composition
+
+A specialist can answer the assigned question while a valuable construction remains unexplored. The lead decides which opportunities to pursue within scope. Weigh the likely mathematical gain against the effort. For a consequential objection, try to recover the strongest nearby result. A counterexample can defeat one claim, a missing premise can block one route, and an inadequate search can leave the question open. Say what the evidence warrants.
+
+Test a success as carefully. Inspect definitions, instances and structures for the target in disguise. For example, deriving H from A and a supplied proof of A → H leaves the work of producing that proof untouched. Show how the premises can be supplied independently and which work the construction saves or makes reusable. A fresh application can demonstrate that it generates more mathematics.
+
+A `Cascade.Wanted` names a proposition worth settling. Its mathematical standing, a specialist’s review and a decision about a commitment answer different questions. A useful idea can still be too early to state precisely.
+
 ## Equivalences
 
 An equivalence anyone finds or proves is an instruction to consolidate within its established scope. Choose one construction and one name, migrate every supported consumer, delete the duplicates and obsolete bridges, and rebuild affected dependents. The investigator can carry out the migration directly or assign it to the [Lexicographer](../.claude/agents/cascade-lexicographer.md). The lead integrates it. [Composing mathematics](PHASE_A.md#composing-mathematics) says how to read an equivalence's scope.

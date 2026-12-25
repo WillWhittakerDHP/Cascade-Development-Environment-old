@@ -34,7 +34,7 @@ In a [corpus revision](CORPUS.md) the mathematics carries most of what a message
 
 | When this happens | What a colleague can supply |
 | --- | --- |
-| The Architect sees the same construction inside two proofs | The Formalizer can establish the translation. The Archivist can show which declarations and applications rely on the difference. Once an equivalence stands, the investigator or the Lexicographer consolidates the copies. |
+| A difference separates two uses | The Architect can look for the argument they share. The Archivist can trace consumers, and the Formalizer can recover both cases. The lead decides which further work matters. Consolidate established equivalences at their proved scope. |
 | The Banker finds several possible diagnoses | The Critic can ask whether the diagnoses exclude one another in the situation or only in a proposed classification. |
 | A new interpretation appears to invalidate a result | The Lexicographer can identify which inference actually uses that interpretation, and whether a gloss or a separating limit settles it. |
 | The Librarian finds a construction with a hidden assumption | A Formalizer or experimental reader can exhibit the first failing input. |
@@ -44,7 +44,7 @@ Continue an exchange when there is a new premise, witness, argument, revision or
 
 ## Independent judgment
 
-Be candid about what you helped construct, what evidence you have seen and which claims you can examine independently. An author can be an excellent witness. A fresh reader should examine the disputed step independently.
+Disclose what you helped construct and which evidence you have seen. Where independence matters, let a fresh reader reconstruct from the statements before revealing a local proposal or the wider hypothesis. Invite a challenge to a serious obstruction and scrutiny of a promising success. Preserve the independence required for formal review.
 
 For independent criticism, start with the claim, scope and necessary sources. The author’s defense and others’ verdicts are withheld. For sealed examination, follow the Banker’s blind procedure in its own run. Keep the proposal, predictions, other readings and identifying hints out of the blind materials. Share relevant findings only after the protected stage permits it. Never circulate reader packets or compacted transcripts.
 

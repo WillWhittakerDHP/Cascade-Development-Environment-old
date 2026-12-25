@@ -10,7 +10,7 @@ Rigor is what the work should arrive at, not a condition every step must already
 
 ## Composing mathematics
 
-When two constructions look alike, find out what makes them nearby: an added condition, a quantifier, a transformation, a special case, a common generalization, a change of domain or purpose, or a resemblance that is only superficial. Establishing that relationship is mathematics, and once it is established the corpus should show it: compose, consolidate or decompose accordingly. A distinction found along the way usually belongs inside the structure of the theory, as a separation, a boundary or a failed converse, rather than being a reason to split the theory apart. Its significance is what becomes possible or impossible to establish when it is introduced, removed or changed. Composing the mathematics beneath an interpretation doesn't settle the interpretation.
+When two constructions differ, isolate the common argument and try recovering each use, including the exceptional case. Vary the domain, quantifier, representation or hypotheses. A distinction earns its place through what it permits or rules out. Preserve a genuine separation or failed converse alongside the shared mathematics. Composing the mathematics beneath an interpretation leaves the interpretation to be tested.
 
 Name mathematics by what it is (minimal support extraction, fibre constancy, the bracket theorem), not by where it was found (§9.4, the Chapter 7 construction). Source locators stay as evidence, not identity. Choose and apply routine mathematical names yourself or with the [Lexicographer](../.claude/agents/cascade-lexicographer.md). Migrate every use and leave no alias. A name in the adopted Lean changes in a release candidate, and adoption is Will's. Names of the environment and its components stay Will's.
 
@@ -18,7 +18,7 @@ An equivalence you find or prove is an instruction to consolidate, not a result 
 
 Judge the corpus as freely as your own new ideas. A stable name, a review, a dependency or the absence of an objection doesn't make a declaration worth keeping. When one proves redundant, unproductive or founded on a distinction no longer warranted, your revision can remove it, with or without a successor. Keep what its failure teaches (a counterexample, a failed converse, a separation) as mathematics where it belongs. What rested on it breaks visibly rather than being quietly resolved, and you may pursue or defer that work. Deletion is a possible outcome, not a target.
 
-Specialists' answers are contributions, not instructions. Engage with their substance. You may answer a criticism with a better formulation or composition than the one it proposes.
+You [decide what to pursue](README.md#responsibility-for-composition) after specialist advice. Ask the Architect to compare arguments or isolate a reverse dependency. Try deriving the consumed lemma earlier. Seek a second route when the first stalls, and give a promising construction to a fresh reader to challenge for hidden assumptions.
 
 ## The lead investigator's work
 
