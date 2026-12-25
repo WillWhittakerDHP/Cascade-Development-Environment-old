@@ -546,26 +546,30 @@ CARRIED = re.compile(r"(?!Lessons/)(?:.*\.(?:lean|py|sql)|(?!(?:" + "|".join(map
 
 
 def bring_forward(ws, tip, stood, main, branch, bare_dir=None):
-    """A commit on `main` with the CARRIED files that work standing on the commit `stood` of main wrote or changed. A file
-    that main itself has changed or removed since stays as main has it. Returns the commit and those files."""
+    """A commit on `main` with the CARRIED files that work standing on the commit `stood` of main wrote or changed. What
+    main has changed since is merged with it, in the file's place on main if main moved it; where the two overlap, or main
+    removed the file, main's stands. Returns the commit and the files left so."""
     def run(*args, **kw):
         return git(ws, *args, bare_dir=bare_dir, **kw)
 
     def tree(c):
         return {p: e.split() for e, p in (x.split("\t", 1) for x in run("ls-tree", "-rz", c).split("\0") if x)}
 
-    was, own, now_ = tree(stood), tree(tip), tree(main)
-    mine = {p: e for p, e in own.items() if e != was.get(p) and e != now_.get(p) and e[1] == "blob" and e[0] != "120000" and CARRIED.fullmatch(p)}
-    left = sorted(p for p in mine if was.get(p) != now_.get(p))
+    merged, *clash = run("-c", "merge.directoryRenames=false", "merge-tree", "--write-tree", "--no-messages", "-z",
+                         f"--merge-base={stood}", main, tip, check=False).split("\0")
+    if not re.fullmatch(r"[0-9a-f]{40}", merged):
+        raise GatewayError(f"{branch} could not be merged with main; nothing was changed")
+    clash, now_ = {x.split("\t", 1)[1] for x in clash if x}, tree(main)
+    mine = {p: e for p, e in tree(merged).items() if p not in clash and e != now_.get(p) and e[1] == "blob" and e[0] != "120000" and CARRIED.fullmatch(p)}
+    left = sorted(p for p in clash if CARRIED.fullmatch(p))
     index = {"GIT_INDEX_FILE": str(Path(bare_dir or ws_gitdir(ws)) / "forward.index")}
     try:
         run("read-tree", main, env_extra=index)
-        run("update-index", "-z", "--add", "--index-info", env_extra=index,
-            input="".join(f"{e[0]} {e[2]}\t{p}\0" for p, e in mine.items() if p not in left))
+        run("update-index", "-z", "--add", "--index-info", env_extra=index, input="".join(f"{e[0]} {e[2]}\t{p}\0" for p, e in mine.items()))
         made = run("write-tree", env_extra=index).strip()
     finally:
         Path(index["GIT_INDEX_FILE"]).unlink(missing_ok=True)
-    if len(mine) == len(left):
+    if not mine:
         return main, left
     return run("-c", "user.name=Cascade Lab", "-c", "user.email=cascade-lab@users.noreply.github.com", "commit-tree", made, "-p", main,
                "-m", f"Bring {branch} to the current corpus").strip(), left
@@ -573,7 +577,8 @@ def bring_forward(ws, tip, stood, main, branch, bare_dir=None):
 
 def renew(ws, m):
     """A live workspace that stands on a commit of main investigators are not served, put on the current one in place, with
-    what is not committed too. The tree it had is bundled first (`hold_commits`)."""
+    what is not committed too. The tree it had is bundled first (`hold_commits`); `workspace_status` names the files left
+    as main has them."""
     stood = main_base(ws, "HEAD")
     if served(stood):
         return
@@ -586,13 +591,13 @@ def renew(ws, m):
     git(ws, "add", "-A", "--sparse")
     was = git(ws, "-c", "user.name=Cascade Lab", "-c", "user.email=cascade-lab@users.noreply.github.com", "commit-tree",
               git(ws, "write-tree").strip(), "-p", "HEAD", "-m", "The workspace before it was renewed").strip()
-    tip, _ = bring_forward(ws, was, stood, main, m["branch"])
+    tip, left = bring_forward(ws, was, stood, main, m["branch"])
     branch = m["branch"] + "-current"
     git(ws, "checkout", "-q", "-f", "-B", branch, tip)
     git(ws, "update-ref", "-d", "refs/heads/" + m["branch"])
     git(ws, "reflog", "expire", "--expire=now", "--all", check=False)
     hold_commits(ws)
-    _mark(ws, branch=branch, base="main", head_at_creation=main)
+    _mark(ws, branch=branch, base="main", head_at_creation=main, changed_on_main_since=left or None)
 
 
 HELD = STATE / "held-commits"             # bundles: what a cut would have destroyed, with nothing serving it
@@ -1541,6 +1546,8 @@ def workspace_status(principal, ws):
                                     "release", "foundation", "build_id", "toolchain")}
     result.update(kind=m.get("kind") or "research", repository=m.get("repository") or REPO_URL,
                   head=head, dirty=dirty, last_known_upstream=last_known_upstream(ws, m["branch"]))
+    if m.get("changed_on_main_since"):
+        result["changed_on_main_since"] = m["changed_on_main_since"]
     if cur := build_currency(m):
         result["build_currency"] = cur
     return result

@@ -837,7 +837,8 @@ def workspace_list(commission: str | None = None, participant_id: str | None = N
 def workspace_status(workspace: str, commission: str | None = None, participant_id: str | None = None) -> dict:
     """Read one workspace's repository, branch, requested base, checkout commit at creation, current HEAD, build
     and uncommitted-change flag. `last_known_upstream` is the locally cached commit for its remote branch (null
-    if never recorded). This call uses local Git state, so it can be used offline. Ignored files are omitted from
+    if never recorded). `changed_on_main_since` names files of yours that main changed too and that stand here as main
+    has them. This call uses local Git state, so it can be used offline. Ignored files are omitted from
     the uncommitted-change flag. Requires lean permission."""
     return C.workspace_status(me(), workspace)
 
