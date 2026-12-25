@@ -24,6 +24,10 @@ blobs leads to each whole, the `j`-th holding the bearers that reach it within `
 
 When the supplier holds of finitely many bearers and gains nothing beyond some length, the agreement is at
 every key of the first `N` wholes and every bearer, with a known number of blobs (`exists_org_eq`).
+
+Two things the laws do not see.  Each is about one whole, and containment between wholes is no key, so nothing
+here says which whole lies in which.  And blobs that no key names are free: with their number bounded there are
+further laws (one blob alone has no constituent that is not a member).
 -/
 
 namespace Cascade.Organization.Supplier.Realization
