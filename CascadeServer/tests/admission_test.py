@@ -54,6 +54,11 @@ async def main():
     assert order.index("ws-b") < order.index("e2e-a") and order[-1] == "e2e-a", order
     assert adm.snapshot()["running"] == 0 and adm.snapshot()["queued"] == 0
 
+    # a job that is not running is not said to have been stopped (cascade-job cancel exits 0 and prints ok: false)
+    real, C.job_cmd = C.job_cmd, lambda *a: ["echo", f'{{"ok": {"true" if a[1] == "there" else "false"}}}']
+    assert (await C.cancel_job("there"))["stopped"] is True and (await C.cancel_job("nowhere"))["stopped"] is False
+    C.job_cmd = real
+
     # 2. never more than `slots` running at once
     adm = C.ADMISSION = C.Admission(2)
     peak = 0

@@ -33,6 +33,8 @@ jobs:
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/kept_words_test.py'
       - name: A research checkout and its jobs hold the foundation's Lean and no book
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/lab_source_test.py'
+      - name: Queued jobs wait their turn, and a job is said to be stopped only when it was
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/admission_test.py'
       - name: Every write names an open commission and an issued participant
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/commission_binding_test.py'
       - name: lab_status, inspect_definition and search_theorems point into the committed consolidation index

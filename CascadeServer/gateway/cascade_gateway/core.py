@@ -1492,7 +1492,8 @@ async def cancel_job(job):
     proc = JOBS.get(job)
     if proc and proc.returncode is None:
         proc.kill()
-    return {"job": job, "stopped": p.returncode == 0}
+    done = p.returncode == 0 and (parse_json_tail(p.stdout) or {}).get("ok") is True      # it exits 0 for a job it does not know
+    return {"job": job, "stopped": done, **({} if done else {"note": "no such job is running"})}
 
 
 def parse_json_tail(out: str):
