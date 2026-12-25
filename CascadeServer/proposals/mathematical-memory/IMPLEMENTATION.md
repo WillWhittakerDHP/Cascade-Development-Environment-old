@@ -1,13 +1,35 @@
-# Engineering plan: CE-41 and what follows
+# Engineering plan after CE-40
 
 The one operative plan for the remaining engineering. How the corpus tools work is in the [consolidation README](../../../CascadeMemory/consolidation/README.md), how the server runs them in [OPERATIONS.md](../../OPERATIONS.md), and how releases are made in the [runbook](../../../.claude/specialists/MIGRATION_RUNBOOK.md).
 
-| Commission | Outcome | Can start when |
-|---|---|---|
-| [CE-41](#ce-41--edition-machinery) | One mathematical package in `Cascade` and whole-corpus discovery and consolidation in every edition | See its start condition. Not issued |
-| Phase C | Judges the unifying edition | CE-41 machinery. Not issued |
+## Proposed sequence
 
-## Parallel investigation of mathematical genealogy
+Keep all issued numbers through CE-40. Only this draft renumbers future work. Until adoption, “CE-41” elsewhere still means edition machinery. At adoption update the engineering map and current service references together. Recheck the register and GitHub before issuance. No item below is issued by this plan.
+
+| Proposed | Former proposal | Work and timing |
+|---|---|---|
+| CE-41 | Step 15a | Reassess the environment at CE-40 close. |
+| CE-42 | Parallel investigation | Study genealogy now on a pinned revision, independently of CE-40 close. |
+| CE-43 | CE-42 | Automate costly recurring operations where demonstrated. |
+| CE-44 | CE-44 | Test specialist discovery alongside CE-42, before choosing tools. |
+| CE-45 | Previously unnumbered | Improve composition, proof reuse and discovery where trials expose gaps. |
+| CE-46 | CE-43 | Coordinate names once the affected interfaces are known. |
+| CE-47 | CE-45 | Inventory Phase D capabilities early and validate after review. |
+| [CE-48](#ce-48--edition-machinery) | CE-41 | Unify the package and verify edition preparation last by default. |
+
+**Order follows dependencies.** CE-41 informs scope. CE-42 and CE-44 can start together. CE-43 and CE-45 can proceed independently on demonstrated needs. CE-46 and CE-47 can inspect current facilities in parallel. Skip or combine unnecessary engineering. CE-48 can proceed without a new tool, a rename, a Phase D verdict or a completed genealogy.
+
+**Bring edition work forward** if a concrete task needs integrated changes that an isolated candidate cannot support, incompatible builds prevent necessary verification, or maintaining both trees repeatedly blocks ordinary work. First try the existing [candidate path](../../../CascadeMemory/consolidation/README.md) on matching pins. Advance only the necessary machinery where separable. Keep the single package, module prefix change and verified σ migration together. Never put two competing `Cascade` roots on the Lean search path. Until activation the existing transition gate and Will’s authority apply, including refusal of adopted M2/M3 changes outside a candidate.
+
+<a name="workspace-reassessment"></a>
+
+## CE-41 · Environment reassessment
+
+Compare CE-40’s closing return and B075 with the installed tools, runbooks, workspaces, active repositories and unresolved mathematics. Identify what disappeared, what remains manual and which tasks the transition actually blocks. Check that the settled integration path still enforces assessment before integration and refresh afterwards. If pull requests change, reconcile the procedure below with the chosen path before relying on it. Identify the smallest enabling work and what can wait. Use existing evidence. Revisit the remaining manual work at CE-48.3 against the environment actually delivered.
+
+## CE-42 · Parallel investigation of mathematical genealogy
+
+This is a planning number for the inquiry and its implications for engineering. Use ordinary mathematical briefs and their own identifiers for research. It grants no engineering or deployment authority.
 
 While CE-40 finishes, investigate how developments can be constructed from simpler mathematics. Work from a pinned Lean revision in isolation. Start with History. Decompose Inquiry itself, test what Inquiry and Existence can construct together, and examine the further prerequisites of Organization, State, transitions and Stress. Every proposed root and edge is open to challenge. Namespaces, locations and dependencies of current proofs describe the implementation. They do not settle mathematical ancestry.
 
@@ -21,6 +43,44 @@ Test four ambitions on the same examples.
 - Test what ancestry, alternatives and open questions would help at the start of an investigation, and how to disclose them progressively down to Lean.
 
 Use disposable trials. Keep the findings separate from CE-40's acceptance and the edition checks. This plan authorizes no corpus reorganization, permanent genealogy index, new investigator surface or change to adopted mathematics. Apply the existing rules on historical thinking. Recheck affected findings against the settled corpus.
+
+For each trial, specify the intended search population and check the returned revision, adopted build, index freshness, omissions and any fallback. A search confined to one body cannot rule out a result in the other. Distinguish testing a proposed construction from discovering one. Give an independent investigator only the resulting statements and ask them to extend the development again. Weaken a law or supply a separating case to locate the limit of the construction.
+
+<a name="the-operations-commission"></a>
+
+## CE-43 · Operations
+
+**CE-43.1 · Shared operations.** Compare declared and observed state through shared checks. Reuse evidence bound to the revision and tool digests. Derive affected callers mechanically. Where reliable operations can take over routine deployment and reconciliation, return the Migration Assistant’s attention to mathematics affected by change. Consider callable operations for reconciliation, deploy planning, upstream and pin checks, and assembling candidate evidence. Adopt one only for recurring work that still costs effort. It binds its plan to input digests, refuses a stale application, and checks authority separately at execution.
+
+**CE-43.2 · End-to-end archives.** Each e2e run leaves about five retired checkouts with their Git directories. Keep the last few archives of each `e2e-pool-*` slot and delete older ones, after measuring one real run.
+
+<a name="deferred-specialist-review"></a>
+
+## CE-44 · Specialist capabilities and discovery
+
+**CE-44.1 · Trials.** Use CE-42 and ordinary assignments to examine which judgments require specialist expertise, which calculations can be shared and how invitations, prior verdicts and progressive disclosure affect independent discovery. Have another investigator try to overcome a proposed obstruction and challenge apparently successful constructions for hidden assumptions. Distinguish opportunity, delivery, use and benefit. Keep no archive of past answers.
+
+**CE-44.2 · Consultation.** After the first unified Phase C return and at least one ordinary post-transition A or B return, revisit the findings with Will. Change roles only where actual work warrants it.
+
+## CE-45 · Tools for mathematical composition
+
+**CE-45.1 · Discovery.** Start with a missed derivation or a recurring search cost from CE-42 or CE-44. Try the existing structural sweep, families, unfolding, dependency inspection, statement and shape search first. Test whether extracting a proof-internal argument or exposing a typed missing lemma helps independent investigators find a composition. Compare new suggestions with the existing search on the same examples before adopting a ranking.
+
+**CE-45.2 · Verification and disclosure.** Check the shared construction and its specializations in Lean. Show which laws a proof consumes and where weakening one actually breaks it. Distinguish failure of that proof from impossibility of the theorem. Test a compact view with progressive access to premises, alternatives, obligations and Lean. Derive views from current sources. Carry forward only demonstrated improvements. Leave unresolved ancestry open. No new engine is required.
+
+<a name="coordinated-environment-renaming-after-ce-41"></a>
+
+## CE-46 · Environment names
+
+Coordinate warranted changes across repositories, commands, connectors, services and guidance. Compare use by equivalent function across splits and combinations. Generate the affected-callers list at the time, from the served surface and the rename itself, and keep no inventory of old and new names by hand. Verify that callers, workspaces and citations still resolve. Change stable, independent interfaces first only if useful. Coordinate edition-dependent moves with CE-48.1 and avoid renaming components about to disappear.
+
+<a name="phase-d-readiness"></a>
+
+## CE-47 · Phase D readiness
+
+**CE-47.1 · Preliminary inventory.** Check observations, competing implementations and reproducible trials in ToolBox and Bench. Trace one permitted application from case evidence to premises, unresolved questions and Lean declarations by name and digest. Keep the link in the bank, preserve blind exclusions and isolate trials. Separate missing engineering from investigator guidance. Identify gaps or recommend no build.
+
+**CE-47.2 · Validation after review.** Recheck affected application links, declaration digests, protections, registration and session support against the actual reviewed build before a readiness judgment. Only Will may open Phase D. No inventory authorizes inverse lookup or launch.
 
 ## Rules for every commission
 
@@ -37,11 +97,13 @@ These are stated once here. Each commission section assumes them.
   | Fail | The expected result was not established. A required check that could not run, timed out or ran out of resources is a failure, with its reason kept. |
   | Owner exception | Only Will may authorize adoption despite an outstanding failure. The failure stays recorded. |
 
-- **No historical thinking**. Nothing built or maintained here keeps, produces, serves or advertises earlier mathematical thinking, under any name. A change that adds a durable write, a tool, an index, a route or a population that investigators can reach accounts for it in the [structural checks](#what-ce-41-builds-on), or CI refuses it. Engineering evidence stays out of what investigators read.
+- **No historical thinking**. Nothing built or maintained here keeps, produces, serves or advertises earlier mathematical thinking, under any name. A change that adds a durable write, a tool, an index, a route or a population that investigators can reach accounts for it in the [structural checks](#what-ce-48-builds-on), or CI refuses it. Engineering evidence stays out of what investigators read.
 - **Obsolete procedures.** A PR that replaces a procedure removes the old one, its instructions and its tests. Nothing is reported separately about it.
 - **Public by default.** Protect only credentials, third-party rights, and blinded evaluations while they need it (ENGINEERING.md §2).
 
-## What CE-41 builds on
+<a name="what-ce-41-builds-on"></a>
+
+## What CE-48 builds on
 
 | What exists | Where |
 |---|---|
@@ -51,7 +113,7 @@ These are stated once here. Each commission section assumes them.
 | The foundation's planned final organization, as a mapping σ checked against 1.0.1 without editing it | `CascadeMemory/consolidation/foundation-plan.json` |
 | The served edition, its comparison with the last adopted one, residual questions and synchronization | [OPERATIONS.md](../../OPERATIONS.md) |
 
-**Structural checks against historical thinking.** They run in ordinary CI, hold no historical material and ask nothing of Will. Everything CE-41 builds passes them.
+**Structural checks against historical thinking.** They run in ordinary CI, hold no historical material and ask nothing of Will. Everything CE-48 builds passes them.
 
 | Check | Holds |
 |---|---|
@@ -63,9 +125,11 @@ These are stated once here. Each commission section assumes them.
 
 A route none of them can close is reported as remaining exposure, not covered by a broader check that cannot run.
 
-## CE-41 · Edition machinery
+<a name="ce-41--edition-machinery"></a>
 
-**Outcome.**
+## CE-48 · Edition machinery
+
+**CE-48.1 · Package and release machinery.**
 
 - One Lake package of mathematics in `Cascade`, with the corpus moved in, and the prefix substitution and the foundation's σ plan applied as verified migrations.
 - Engineering components separated into versioned components that run against an edition.
@@ -75,13 +139,17 @@ A route none of them can close is reported as remaining exposure, not covered by
 - Workspaces as `Cascade` checkouts, keeping the present provisioning (the current tree only), and provisioned from the server's refreshed build of `main` so that no workspace rebuilds the mathematics.
 - The activation step that ends the transition gate.
 
-**Before issuing CE-41**, reconcile CE-40's closing return and the B075 comparison with the [existing machinery](#what-ce-41-builds-on). Verify which repositories, revisions, integration path and workspace source will be used. Account for outstanding mathematics and migrations affected by the move. Distinguish settled choices from work explicitly left open, including the foundation families below. Check whether the first genealogy findings change discovery, consolidation or what evidence must survive.
+**Before issuing CE-48**, reconcile CE-40's closing return and the B075 comparison with the [existing machinery](#what-ce-48-builds-on). Verify which repositories, revisions, integration path and workspace source will be used. Account for outstanding mathematics and migrations affected by the move. Distinguish settled choices from work explicitly left open, including the foundation families below. Check whether the first genealogy findings change discovery, consolidation or what evidence must survive.
 
 Issue once the transition is settled for the proposed scope and the work can proceed without assuming a particular genealogy. Separate any affected decisions from independent edition work in the brief. The entire genealogy need not be settled. Will retains activation and adoption separately. The structural checks above apply throughout.
 
-### Discovery and consolidation for every edition
+<a name="discovery-and-consolidation-for-every-edition"></a>
 
-CE-41 builds this into the ordinary preparation of **every candidate**, including the first unified edition. The Migration Assistant starts the pass before final comparison, numbering and Phase C review. No separate commission or Owner prompt is needed. Carry the procedure into the permanent release runbook and server checks so it continues after CE-41.
+### CE-48.2 · Discovery and consolidation for every edition
+
+Use targeted examples during CE-42 through CE-45. Reserve the required whole-candidate pass for actual preparation. Reuse matching evidence, recheck affected findings and verify coverage against the final candidate. A scratch result alone cannot certify readiness.
+
+CE-48 builds this into the ordinary preparation of **every candidate**, including the first unified edition. The Migration Assistant starts the pass before final comparison, numbering and Phase C review. No separate commission or Owner prompt is needed. Carry the procedure into the permanent release runbook and server checks so it continues after CE-48.
 
 1. **Search the whole candidate.** Pin the source tree, dependencies, build and tool versions. Refresh the complete declaration population, family index and structural sweep. Run the whole-tree consolidation plan. Compare old with old, new with old and new with new across module boundaries, including adopted mathematics and recovered material. Reuse verified results where all inputs still match. Include leads already shown to investigators. A list of recent changes or unread notices cannot establish coverage.
 2. **Investigate the relationships.** Group related findings and route substantive questions to mathematical investigators within preparation. Check identity after unfolding abbreviations, proved and possible equivalences, special cases, common generalizations, repeated constructions and shared proofs. Look for results that settle open statements, unnecessary hypotheses and counterexamples that establish limits. Use related, shape and pattern searches, Loogle and Mathlib where relevant. Examine whether common constructions belong together. Require Lean evidence for a mathematical change. Preserve meaningful differences, independent arguments and separating witnesses. A similarity score alone never justifies a merge.
@@ -92,22 +160,22 @@ CE-41 builds this into the ordinary preparation of **every candidate**, includin
 
 **Foundation-dependent families ([#516](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/516)).** Carry the checked `foundation-plan.json` mapping through the edition machinery. Keep the 114 families recorded there visible in residuals until Will opens a suitable foundation candidate. Recompute on that candidate, verify any consolidations and dependent migrations with the comparison, and account for remaining distinctions. Keep [#481](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/pull/481) separate pending that review. No change to adopted mathematics follows from scheduling this work.
 
-**Three distinct acts**:
+**Three distinct acts**
 
-- **Implementation** is CE-41's work and needs no further decision.
+- **Implementation** falls within CE-48 once issued.
 - **Activation** of the edition arrangements is Will's explicit decision. It ends the transition gate. Until then the gate and the existing Owner authority boundary stay in force. Once he activates, the ordinary execution that follows is authorized.
 - **Adoption** of an edition is Will's. Phase C judges the candidate and its calculated number, and folds in or withdraws pending candidates such as `1.0.2-rc.1`.
 
 ## Editions, comparison and automatic migration
 
-What CE-41's machinery must satisfy. One mechanical capability determines the relationship between two revisions of the mathematics. Versioning, migration, consolidation, synchronization and toolchain compatibility are applications of it.
+What CE-48's machinery must satisfy. One mechanical capability determines the relationship between two revisions of the mathematics. Versioning, migration, consolidation, synchronization and toolchain compatibility are applications of it.
 
 ### What an edition is
 
 - **Immutable and reproducible.** An edition is a tag of the mathematics, the runtime bundle it was built and checked with, and its entry in the version registry. Edition 1.0.1 remains reproducible exactly as it is.
 - **The whole of `main`.** An ordinary edition is all of `main` at the selected revision. An exceptional exclusion is permissible where it is mathematically justified: a module whose formulation Phase C judges unsettled can be left out, provided nothing included imports it. The edition manifest lists the edition's library roots, and Lake checks the dependency closure by building those roots alone. The manifest is the only authored release artifact, and it records a decision, not an account of the mathematics.
 - **Mathematics only.** The Audit, executables, benchmarks, controls, clients and tests are engineering components. They have their own versions and run against an edition. Changing them never produces an edition.
-- **Adoption is Will's alone.** Once Will activates the edition arrangements (CE-41), changes to mathematics that appears in earlier editions become ordinary changes to the current mathematics, under the ordinary integration arrangements. Until activation, the whole of the existing Owner authority boundary stays in force. The integration gate below enforces that boundary mechanically. It does not replace it.
+- **Adoption is Will's alone.** Once Will activates the edition arrangements (CE-48), changes to mathematics that appears in earlier editions become ordinary changes to the current mathematics, under the ordinary integration arrangements. Until activation, the whole of the existing Owner authority boundary stays in force. The integration gate below enforces that boundary mechanically. It does not replace it.
 
 ### The transition to one source tree
 
@@ -283,26 +351,6 @@ A specialist answers with one label (deterministic remedy, judgment-dependent, p
 
 **Pins.** A Lean or Mathlib change with identical mathematical sources is a build of the same edition. A port that changes statement digests reopens the reviews it touches. The Laboratory, runtime, server and site carry component versions or deployed commits, and a change to them never produces an edition.
 
-## After CE-41
+## CE-48.3 · Handoff and reassessment
 
-Reassess the working environment against ordinary work after the transition and edition engineering. Inspect what the tools and runbooks now do, what can be retired, what remains manual and which mathematical opportunities are still missed. Use the genealogy trials to inform this judgment. The following labels preserve possible purposes. Combine, reorder or drop work as the evidence warrants. None is issued or a prerequisite for ordinary mathematics or adoption.
-
-<a name="workspace-reassessment"></a><a name="the-operations-commission"></a>
-
-- **CE-42 · Operations.** Compare declared and observed state through shared checks. Reuse evidence bound to the revision and tool digests. Derive affected callers mechanically. Where reliable operations can take over routine deployment and reconciliation, return the Migration Assistant’s attention to mathematics affected by change. Consider callable operations for reconciliation, deploy planning, upstream and pin checks, and assembling candidate evidence. Adopt one only for recurring work that still costs effort. It binds its plan to input digests, refuses a stale application, and checks authority separately at execution.
-
-<a name="coordinated-environment-renaming-after-ce-41"></a>
-
-- **CE-43 · Environment names.** Coordinate warranted changes across repositories, commands, connectors, services and guidance. Compare use by equivalent function across splits and combinations. Rename surviving components where a change is actually warranted. Generate the affected-callers list at the time, from the served surface and the rename itself, and keep no inventory of old and new names by hand. Verify that callers, workspaces and citations still resolve. This may precede the unifying edition.
-
-<a name="deferred-specialist-review"></a>
-
-- **CE-44 · Specialist capabilities and discovery.** Use the first edition review and ordinary A or B work to examine which judgments require specialist expertise, which calculations can be shared, and what mathematics becomes possible. Test how invitations, prior verdicts and progressive disclosure affect independent discovery and challenges to proposed compositions. Distinguish opportunity, delivery, use and benefit. Change roles only where actual work warrants it. Keep no archive of past answers.
-
-<a name="phase-d-readiness"></a>
-
-- **CE-45 · Phase D readiness.** Check observations, competing implementations and reproducible trials in ToolBox and Bench. Trace one permitted application from case evidence to premises, unresolved questions and Lean declarations by name and digest. Keep the link in the bank, preserve blind exclusions and isolate trials. Separate missing engineering from investigator guidance. Before opening Phase D, check what the Laboratory's facilities and the bank's application protections actually support against Phase D's own requirements. Report an actionable gap or recommend no build. Opening Phase D is Will's decision.
-
-### Other operational work
-
-- **Archives of end-to-end slots.** Each e2e run leaves about five retired checkouts with their Git directories. Keep the last few archives of each `e2e-pool-*` slot and delete older ones, after measuring one real run.
+Hand the verified candidate, comparison, coverage and open questions to a separately commissioned Phase C review. This step numbers the engineering handoff only. Phase C retains its own identifier and judgment. Will separately decides activation, exceptions and adoption. Revisit CE-44.2 and CE-47.2 when their evidence is available. Neither delays the handoff.
