@@ -70,7 +70,7 @@ The lead chooses the approach, scale, models and reasoning effort. No worker quo
 | Atlas | page: `Atlas/app/index.html` on branch **`atlas`** (its [README](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/blob/atlas/Atlas/README.md)); serving: `gateway/cascade_gateway/atlas.py`; editions: generated with the corpus's other views | every module of the corpus on one map at `https://<lessons host>/atlas/lean/`, open to anyone. Edit the page on its branch (push; no deploy), or from a Lab workspace with `base="atlas"` + `atlas_accept` |
 | Agents and hooks | `.claude/agents/`, `.claude/hooks/cascade_stop.py`, `.claude/settings.json` | hooks run only in Claude Code sessions on `main` or a branch of it |
 | Migrations and releases | [.claude/specialists/MIGRATION_RUNBOOK.md](.claude/specialists/MIGRATION_RUNBOOK.md) | the `cascade-migration-assistant` agent owns release-adjacent work |
-| Plan of what remains | [IMPLEMENTATION.md](CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md) | the edition machinery (CE-41) |
+| Engineering plan | [IMPLEMENTATION.md](CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md) | CE-41–44 can proceed in parallel. CE-45 establishes the genealogy that CE-46 and later work use. CE-47 covers application readiness and CE-48 prepares editions. |
 | Environment and runtime | [GUIDANCE/ENVIRONMENT.md](GUIDANCE/ENVIRONMENT.md), [CascadeRuntime/START_HERE.md](CascadeRuntime/START_HERE.md) | |
 
 **Systems of record:** the server and GitHub. Not the Owner's Mac, not Google Drive.
