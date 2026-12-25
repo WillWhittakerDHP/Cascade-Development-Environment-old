@@ -26,7 +26,8 @@ safe at the start settle within no allowance.
 A part of a settleable family is settleable within the same allowance (`SettleableSafely.mono`), in particular the cases
 left by any outcome of any test (`SettleableSafely.cell`).  This is about what a reading excludes, not about what
 performing a test does.  If tests change the case, two tests that are each safe in the only live case, and so admitted
-one after the other, can together lose what was protected (`Limits.TestsChangeCase.supply_lost`).
+one after the other, can together lose what was protected: each of them removes one of two elements, and some element is
+to stay (`Limits.TestsChangeCase.none_left`).
 
 If the response type is nonempty and no test that is safe throughout `Γ` splits `Γ`, then `Γ` is settleable within any
 given allowance iff one response is acceptable throughout it (`settleableSafely_iff_of_inseparable`).  No such test
@@ -178,21 +179,16 @@ namespace Limits.TestsChangeCase
 
 open Cascade.Inquiry.DisturbingTests.AdaptivePlans (after)
 
-/-- Two parallel valves, `true` when open.  Test `i` shuts one of them and leaves it shut. -/
-def shut (i : Bool) (x : Bool × Bool) : Bool × Bool := if i then (x.1, false) else (false, x.2)
-
-/-- There is supply when a valve is open. -/
-def Supplied (x : Bool × Bool) : Prop := x.1 = true ∨ x.2 = true
-
-theorem supply_lost {O : Type} (r : Bool → Bool × Bool → O) :
-    Tree.WithinFrom (safeAt fun i x => Supplied (shut i x)) (cell r) {(true, true)}
+theorem none_left {O : Type} (r : Bool → Set Bool → O) :
+    Tree.WithinFrom (safeAt fun i A => (A \ {i}).Nonempty) (cell r) {Set.univ}
         (.ask false fun _ => .ask true fun _ => .done ()) 2 ∧
-      ¬ Supplied (after shut [false, true] (true, true)) := by
-  refine ⟨⟨?_, fun o => ⟨?_, fun _ => trivial⟩⟩, by simp [Supplied, shut]⟩
+      ¬ (after (fun i A => A \ {i}) [false, true] Set.univ).Nonempty := by
+  refine ⟨⟨?_, fun o => ⟨?_, fun _ => trivial⟩⟩, ?_⟩
   · rintro _ rfl
-    simp [Supplied, shut]
+    exact ⟨true, by simp⟩
   · rintro _ ⟨rfl, -⟩
-    simp [Supplied, shut]
+    exact ⟨false, by simp⟩
+  · rintro ⟨_ | _, h⟩ <;> simp at h
 
 end Limits.TestsChangeCase
 
