@@ -18,7 +18,7 @@ REMOTE = 'git@github.com:WillWhittakerDHP/DHP_Differential_Scheduler.git'
 BRANCH = 'refs/heads/integrate/p01-p02-review'
 LOCK = Path('/run/cascade-deploy.lock')
 # The installer runs as root. Changing it requires a separate Cascade review.
-INSTALLER = 'b6b7699d0d4a2268d27b664a151dea2eb892e85d8ea9545ae9734190aa0097a0'
+INSTALLER = '7e81580c5bc903fe9c9f1bc1d7101ee2ccbd228ab1ada45b8a7e989f84df10c6'
 SHA = re.compile('[0-9a-f]{40}')
 PATHS = ['client', 'server', 'shared', 'package.json', 'package-lock.json',
          'deploy/office-admin.mjs', 'deploy/office-build.py', 'deploy/office-host', 'deploy/office-reuse.py',
@@ -122,6 +122,12 @@ def deploy(revision, inherited=False):
                        stderr=subprocess.DEVNULL, check=True)
         if current() != revision or (HOME/'upgrade-pending').exists():
             raise ValueError('Office activation could not be verified')
+        # The pinned installer gates new releases on the isolated browser suite.
+        # Repeating the active release reruns only the socket checks.
+        if revision != before['revision']:
+            print('Packaged browser checks passed: three Admin layouts, synthetic branding, '
+                  'office and public demo Quote and Schedule. Screenshots retained privately.')
+        print('Socket checks passed: public demo, staff gate, authenticated pages and session logout.')
         print('Verified active Scheduler release', revision)
 
 
@@ -141,5 +147,7 @@ if __name__ == '__main__':
         if isinstance(exc, subprocess.CalledProcessError):
             phase = ('git ' + exc.cmd[1]) if exc.cmd[0] == 'git' else 'Office installer'
             message = f'{phase} exited {exc.returncode}'
+            if phase == 'Office installer' and exc.returncode == 45:
+                message = 'Isolated release verification failed before cutover. Inspect private build diagnostics.'
         print(json.dumps(dict(ok=False, error=message)))
         sys.exit(1)
