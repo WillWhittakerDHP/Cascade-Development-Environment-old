@@ -18,7 +18,7 @@ A search hit, an equal printed type or a structural lead does not establish a re
 
 ## Compare formulations
 
-When two constructions look alike, find out what makes them nearby: an added condition, a quantifier, a transformation, a special case, a common generalization, a change of domain or purpose, or a resemblance that is only superficial. Prove the relationship where possible. Similar statements need not be instances of one law. A general result absorbs its special cases when readers can still recover them through the generated views.
+Compare the work inside proofs even when statements differ. Separate premises needed together for one construction from alternative sufficient sets. Try translation, factorization or a common theorem and recover each use in Lean. Check exceptional cases before absorbing specializations. Keep them recoverable through the generated views. The [lead](README.md#responsibility-for-composition) judges what to pursue after a specialist finds a difference.
 
 An equivalence you find or prove is an instruction to consolidate, not a result to record beside both copies. Carry it out directly or ask the [Lexicographer](../.claude/agents/cascade-lexicographer.md) to CONSOLIDATE. Choose one construction and name, migrate every consumer, delete the copies and redundant bridges, and rebuild dependents. You integrate the result. [Composing mathematics](PHASE_A.md#composing-mathematics) says how to read an equivalence's scope and when two constructions survive.
 
@@ -26,7 +26,7 @@ An equivalence you find or prove is an instruction to consolidate, not a result 
 
 The content of a proposed distinction is what becomes possible or impossible to establish when it is introduced, removed or changed. Establish it in Lean rather than argue it in prose. A separating witness shows two notions differ. A conditional theorem shows what a premise makes possible, and the limit of that theorem without the premise, with its witness, shows the premise does real work. A factorization result shows whether one quantity can be recovered from another. A distinction on which no question depends, that no witness separates and that no application uses, is a candidate for removal.
 
-An unsettled statement that a development needs becomes a `Cascade.Wanted` constant, and the results that depend on it assume it by name. They are established, and usable wherever the hypothesis is supplied. Only an exact proof or refutation settles a `Wanted`; a proof under extra hypotheses is another conditional result, and an equivalence between open statements answers neither. `proof_wanted` and `sorry` are free in workspaces and are not maintained.
+Name a precise open proposition worth keeping with `Cascade.Wanted`. Check its consumers and what follows from either sign. Given background A, proving W → H establishes a conditional route to H. Try weakening W, bypassing it and proving H → W. Together the implications characterize the gap under A. An equivalence alone settles neither side. Only a proof of W or its negation settles the `Wanted`. Keep `proof_wanted` and `sorry` in workspaces.
 
 ## Give results their homes
 
