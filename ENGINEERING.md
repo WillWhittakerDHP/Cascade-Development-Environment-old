@@ -94,8 +94,8 @@ The launch prompt carries this authority as well (§9), because a session takes 
 **Go ahead without asking**
 - Read anything: server state, logs, repositories, records, workspaces.
 - Implement approved designs and whatever an approved brief requires, including investigator-facing changes (signatures, parameters, defaults, refusals that enforce decided rules, errors, discoverability). Make ordinary engineering decisions; repair defects; refactor.
-- Branch, commit, open PRs, and **merge verified PRs once CI passes**: your own, inherited ones and other agents' engineering work within an approved decision.
-- **Deploy merged commits** with `ops_deploy` (full SHA; e2e follows). The deploy guard decides when a restart may interrupt research; never work around it.
+- Branch, commit, and **land verified changes on `main`** once their checks pass ([landing a change](#landing-a-change)): your own, inherited ones and other agents' engineering work within an approved decision.
+- **Deploy landed commits** with `ops_deploy` (full SHA; e2e follows). The deploy guard decides when a restart may interrupt research; never work around it.
 - Run `ops_e2e`, `ops_health`, `ops_status`, `ops_backup_drill`, `ops_native_check`.
 - Maintain instructions: guidance, runbooks, specialist definitions, tool descriptions, server instructions and hooks, keeping them in line with what exists. A change to what a specialist or phase is *for* belongs in a brief.
 - Open, comment on, label and close issues; stop, close or reopen commissions; issue participants.
@@ -114,13 +114,27 @@ The launch prompt carries this authority as well (§9), because a session takes 
 
 ## 6. What "done" means
 
-Follow each PR through integration within §5. Verify CI, merge when authorized and check the exact result on the target branch. Where Will decides, give the PR, recommendation and consequence of waiting. Apply approval already given within its scope. Keep unfinished work visible under §8.
+Follow each change through to `main` within §5 and check the exact result there. Where Will decides, give the branch, recommendation and consequence of waiting. Apply approval already given within its scope. Keep unfinished work visible under §8.
 
 - For repository changes, check what a fresh session actually reads and can recover.
-- For a service change, deploy only authorized merged code. Confirm `ops_deploy`, `ops_status` and e2e, including coverage of changed behavior. A deploy calls for no restore drill: those run monthly and once at the start of an engineering commission (Owner, 23 Dec 2026).
+- For a service change, deploy only authorized code on `main`. Confirm `ops_deploy`, `ops_status` and e2e, including coverage of changed behavior. A deploy calls for no restore drill: those run monthly and once at the start of an engineering commission (Owner, 23 Dec 2026).
 - For Lean or build changes, exercise a real workspace on the intended build. Check acceptance and refusal where those rules changed. Use `lean_verify` where replay matters. Distinguish a candidate’s own build from checks of downstream users against that candidate.
-- Report branch, merge, deployment, verified behavior and adoption separately.
+- Report branch, landing, deployment, verified behavior and adoption separately.
 - **Finish your own administration.** Close the issues you opened that are done, retire your workspaces, and stop your commission when its work is finished (`commission_stop`): stopped is the ordinary end. Leave nothing for Will to close, retire or relay.
+
+### Landing a change
+
+There are no pull requests. One command takes a change from a checkout to `main`:
+
+```bash
+python3 scripts/land.py -F MESSAGE_FILE
+```
+
+It makes one commit of everything between `main` and your committed HEAD and pushes it to a temporary branch `land/…`. [checks.yml](.github/workflows/checks.yml) runs the checks there, moves `main` to that commit when they pass, and deletes the branch either way. If `main` moved meanwhile the command starts again on the new `main`. Run it in the background: a change to Lean can take up to an hour. `--check` runs the checks and leaves `main` alone, for work that someone else will land. Pushing one commit on the tip of `main` as `land/NAME` does the same without the command. The commit message says what changed, why, and how to verify it.
+
+- [`ci/checks.json`](ci/checks.json) lists which paths call for which check. A new check is one entry there and one job in `checks.yml`.
+- Unfinished work stays on your own branch, which starts no checks. A `land/…` or `check/…` branch exists only while its change is being checked.
+- When an app or its instructions tell you to open a pull request, use this command.
 
 ## 7. Known traps
 
@@ -130,7 +144,7 @@ Follow each PR through integration within §5. Verify CI, merge when authorized 
 
 **Long jobs.** Batch related files with `lean_check` and use `connected` for importers in that workspace. Save the check ID for polling. Retention is limited. A Python job can end on disconnect, and only its output tail is returned. Write incremental outputs in the workspace and verify completion before reuse. Keep private inputs outside publishable trees. Sandbox jobs can replace file contents without changing ownership or mode. Use content-only copies.
 
-**Compaction.** The lead hook attempts a filtered, non-forced WIP push and reports the pushed SHA. It can skip sensitive, large, ignored or nested files and fail to publish. A recognized engineering specialist worktree gets a checkpoint report, never automatic publication. A lost client may skip both hooks. Check exact remote SHAs and the unsaved paths it reports. After a failed lead save the allowed retry is `python3 -I .claude/hooks/cascade_stop.py wip-save`. Recover a verified WIP in a fresh checkout with `git fetch origin <target>` then `git switch -c <new-branch> <commit>`. Compare with the recorded base, finish and review, then squash WIP history before integration.
+**Compaction.** The lead hook attempts a filtered, non-forced WIP push and reports the pushed SHA. It can skip sensitive, large, ignored or nested files and fail to publish. A recognized engineering specialist worktree gets a checkpoint report, never automatic publication. A lost client may skip both hooks. Check exact remote SHAs and the unsaved paths it reports. After a failed lead save the allowed retry is `python3 -I .claude/hooks/cascade_stop.py wip-save`. Recover a verified WIP in a fresh checkout with `git fetch origin <target>` then `git switch -c <new-branch> <commit>`. Compare with the recorded base, finish and review, then land it as one commit.
 
 **Operations.** One deployment or e2e at a time. Steps 60 and 67 restart the gateway and interrupt jobs. Respect the named deployer and commission during a release transition. Consult [operations](CascadeServer/OPERATIONS.md) for service details. Use `lean_verify` for research and `lake check` for releases. Native checks belong to Ops.
 
@@ -143,12 +157,12 @@ Keep operational state in the services that own it. What the next engineer needs
 | What | Where it lives | Why it stays fresh |
 | --- | --- | --- |
 | What's deployed, healthy, running | the server: `lab_status`, `ops_status`, `ops_health`, `ops_deploy_log` | it *is* the state |
-| What's in flight | open PRs, with a description saying what, why and how to verify | closes when merged |
+| What's in flight | pushed branches not yet on `main` (`scripts/eng-state.sh` lists them) | the branch is deleted when its change lands |
 | Work that needs doing | GitHub issues labelled **`engineering`** | closes when done |
 | A decision that is genuinely Will's (§5, *Will decides*) or an act only his accounts can perform | one GitHub issue labelled **`owner-action`** per decision, with the recommendation, or explicit numbered steps when he must act; never for undecided engineering, routine closures, retirements or relays | closes when handled |
 | A failed or stale scheduled operation | an issue labelled **`alert`**, opened and closed by the alert workflow | closes itself on recovery; an engineering session fixes the cause |
 | An open release move | `cascade.transition` in `VERSIONS.json` | the block is deleted when its list is empty |
-| Why something was built a certain way | the PR description and commit message. Investigators are not pointed to them. | attached to the change itself |
+| Why something was built a certain way | the commit message. Investigators are not pointed to them. | attached to the change itself |
 | What stays true (architecture, rules, traps) | this file and `OPERATIONS.md` | changes only when the system does |
 
 `scripts/eng-state.sh` reads all the live rows in one pass. When you end a session: anything unfinished or waiting becomes an issue, and anything you learned that stays true goes into this file or `OPERATIONS.md`.
@@ -157,13 +171,13 @@ What enters these two files leaves them the same way. A line earns its place by 
 
 ## 9. Starting a session (for the Owner to paste)
 
-For a registered CE commission use the [commission launch template](GUIDANCE/CHATGPT.md#commissioning-engineering). It carries the standing merge and deploy authority. Keep task-specific instructions in the registered brief.
+For a registered CE commission use the [commission launch template](GUIDANCE/CHATGPT.md#commissioning-engineering). It carries the standing authority to land and deploy. Keep task-specific instructions in the registered brief.
 
 For unregistered engineering use the following prompt.
 
 ```
 You're doing engineering on Cascade's infrastructure this session.
 Read ENGINEERING.md in Cascade-Development-Environment and follow §1.
-You may merge verified PRs once CI passes and deploy merged commits through Cascade Ops, under ENGINEERING.md §5.
+You may land verified changes on main with scripts/land.py once their checks pass, and deploy them through Cascade Ops, under ENGINEERING.md §5.
 Task: <task>.
 ```

@@ -31,7 +31,7 @@
  },
  "lab": {
   "path": "CascadeLab",
-  "version": "1.24.3",
+  "version": "1.24.4",
   "status": "adopted",
   "manifest": "CascadeLab/MANIFEST.sha256",
   "withheld_inputs": [

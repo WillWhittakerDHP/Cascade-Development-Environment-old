@@ -51,7 +51,7 @@
   {"path": ".", "class": "engineering", "readers": [], "holds": "the entry documents, the versions register, the connector and git settings"},
   {"path": ".claude/", "class": "engineering", "readers": ["ENGINEERING.md"], "holds": "the settings of a Claude Code session", "files_only": true},
   {"path": ".claude/agents/", "class": "guidance", "readers": ["GUIDANCE/README.md"], "holds": "agent definitions"},
-  {"path": ".claude/hooks/", "class": "engineering", "readers": [".github/workflows/stop-hook.yml"], "holds": "the compaction stop"},
+  {"path": ".claude/hooks/", "class": "engineering", "readers": [".claude/settings.json"], "holds": "the compaction stop"},
   {"path": ".claude/skills/", "class": "guidance", "readers": ["GUIDANCE/PHASE_C.md"], "holds": "phase skills"},
   {"path": ".claude/specialists/", "class": "guidance", "readers": [".claude/skills/phase-a-investigator/SKILL.md"], "holds": "specialist guides"},
   {"path": ".github/workflows/", "class": "engineering", "readers": ["scripts/publish-foundation.py"], "holds": "CI"},

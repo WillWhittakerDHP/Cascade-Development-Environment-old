@@ -3,11 +3,11 @@
 
     assess.py judge --a FACTS --b FACTS [--evidence FILE ...] [--cited FILE | --cited-url URL] [--out DIR]
     assess.py pair --base COMMIT [--data DIR] [--cited-url URL] [--out DIR] [--summary FILE]
-                    build and read both revisions here (Lean), then judge; for a pull request: --base its merge-base
+                    build and read both revisions here (Lean), then judge; before landing: --base its merge-base
     assess.py published --dump DIR --out DIR --revision COMMIT [--previous DIR]
                     what the server's refresh publishes with each corpus edition: this reading, the comparison with
                     the reading before it, and the comparison with the last adopted edition
-    assess.py plan --base COMMIT [--reader]
+    assess.py plan --base COMMIT
                     whether the change could alter any mathematics: `needs=true|false`, without Lean
 
 `compare.py` says what became of every declaration, and finds what was renamed, moved or merged from the declarations
@@ -404,17 +404,16 @@ def pair(base, data, url, out, repo, jobs=None):
     return judge(a, b, said(git("log", "--format=%B", f"{base}..HEAD")), lambda n, c: cited_by(n, c, repo, url), historical=historical_module())
 
 
-def plan(base, repo, reader=False):
+def plan(base, repo):
     """What in the change could alter the corpus as it is read, or what is checked over all of it: a Lean file, what
-    is read as the corpus, the integrity checks' settings, or the release beneath it.  `reader`: count the reading tools too (their output is kept from one run to the next)."""
+    is read as the corpus, the integrity checks' settings, or the release beneath it."""
     names = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", "--no-renames", base, "HEAD"], check=True,
                            capture_output=True, text=True).stdout.splitlines()
     tools = "CascadeMemory/consolidation/"
     return [n for n in names if n == "VERSIONS.json" or n in (tools + "settings.json", tools + "integrity.json",
                                                               tools + "foundation-plan.json", tools + "negative_controls.json",
                                                               "ci/commission-labels.json")
-            or n.startswith("CascadeMemory/") and n.endswith(".lean") and not n.startswith(tools)
-            or reader and n in (tools + "tree.py", tools + "finder.py", tools + "Dump.lean")]
+            or n.startswith("CascadeMemory/") and n.endswith(".lean") and not n.startswith(tools)]
 
 
 def release_of(text_):
@@ -446,14 +445,14 @@ def main(argv=None):
         q.add_argument(name, required=True)
     q.add_argument("--previous")
     q = sub.add_parser("plan")
-    q.add_argument("--base", required=True); q.add_argument("--reader", action="store_true")
+    q.add_argument("--base", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "published":
         published(a.dump, a.out, a.revision, a.previous)
         return 0
     if a.cmd == "plan":
         import tree
-        hits = plan(a.base, tree.REPO, a.reader)
+        hits = plan(a.base, tree.REPO)
         print(f"needs={'true' if hits else 'false'}")
         print("".join(f"  {h}\n" for h in hits[:20]) or "nothing that is read as the corpus changes", file=sys.stderr)
         return 0

@@ -18,7 +18,7 @@ foundation, not what was tested). For the source actually in use, on the active 
   incompatible  the latest receipt for this exact digest on the active build failed
   unchecked     no receipt for this exact digest on the active build (or only skips there)
 
-Receipts live in Git under `CascadeLab/receipts/<build>/`, attached to the Lab pull request that made them and
+Receipts live in Git under `CascadeLab/receipts/<build>/`, in the Lab change that made them and
 kept by release sweeps. No service, database or watcher is involved.
 """
 import ast

@@ -6,7 +6,7 @@
 #     has `ops`. Token: $CASCADE_LAB_TOKEN, else the file named by $CASCADE_LAB_TOKEN_FILE, else the first file with
 #     "token" in its name in ~/cascade-eng/ or a staged copy of it (/mnt/user-data/uploads/cascade-eng/).
 #     URL: $CASCADE_LAB_URL, default https://api.cascadelab.dev;
-#   - GitHub through `gh api` (REST): open PRs, and open issues labelled `owner-action` or `engineering`;
+#   - GitHub through `gh api` (REST): branches not yet on main, and open issues labelled `owner-action` or `engineering`;
 #   - VERSIONS.json: the active release, ordinary build and any open `cascade.transition` items.
 # Engineering sessions run this first (ENGINEERING.md §1).
 set -uo pipefail
@@ -144,8 +144,16 @@ try:
                                      + (f"changed files: {', '.join(deployable[:10])}" if deployable else "documentation changes only"))
     elif dep:
         out["main_vs_gateway"] = "none (gateway matches main)"
-    out["open_prs"] = [f"#{p['number']} {p['title']} ({p['head']['ref']} @ {p['head']['sha']}, {p['user']['login']})"
-                       for p in gh(f"repos/{GH_REPO}/pulls?state=open&per_page=50")]
+    # What is pushed and not on main: each branch that has commits main lacks, with how many, newest first.
+    flight = []
+    for b in gh(f"repos/{GH_REPO}/branches?per_page=100"):
+        if b["name"] in ("main", "atlas"):
+            continue
+        cmp = gh(f"repos/{GH_REPO}/compare/{main}...{b['commit']['sha']}?per_page=1")
+        if cmp.get("ahead_by"):
+            last = gh(f"repos/{GH_REPO}/commits/{b['commit']['sha']}")["commit"]
+            flight.append((last["committer"]["date"], f"{b['name']} @ {b['commit']['sha']}: {cmp['ahead_by']} commit(s), {last['message'].splitlines()[0]}"))
+    out["branches_in_flight"] = [f"{x} ({d[:10]})" for d, x in sorted(flight, reverse=True)]
     for label in ("owner-action", "engineering"):
         out[f"issues_{label}"] = [f"#{i['number']} {i['title']}" for i in
                                   gh(f"repos/{GH_REPO}/issues?state=open&labels={label}&per_page=50")

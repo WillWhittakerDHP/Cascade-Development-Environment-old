@@ -28,6 +28,6 @@ CascadeLab supports discovery and execution; the native mathematics remains inde
 
 ## Public and protected material
 
-The repository is public. Commits, releases, PRs and workflow logs are public surfaces. Quoting a case is fine. The bank's store, blinded assignments, exposure records, reader packets, ledger snapshots and credentials remain outside them. The [ledger guide](../ledger/README.md) explains protected access; phase advice explains how cases can help an investigation.
+The repository is public. Commits, branches, releases and workflow logs are public surfaces. Quoting a case is fine. The bank's store, blinded assignments, exposure records, reader packets, ledger snapshots and credentials remain outside them. The [ledger guide](../ledger/README.md) explains protected access; phase advice explains how cases can help an investigation.
 
 Preserve third-party licenses and notices. Runtime licenses are retained in [CascadeRuntime/LICENSES](../CascadeRuntime/LICENSES/). Public visibility does not itself grant a license to the project material.

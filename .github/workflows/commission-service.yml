@@ -2,14 +2,7 @@ name: Commission service
 # The commission registry in throwaway roots, when the service, its deploy step or its tests change: identities and
 # bindings, lifecycle, reviews of declarations, and the commits apply.sh refuses over it.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'CascadeServer/research/**'
-      - 'CascadeServer/deploy/65-research.sh'
-      - 'CascadeServer/deploy/apply.sh'
-      - 'CascadeServer/deploy/lib.sh'
-      - '.github/workflows/commission-service.yml'
+  workflow_call:
 permissions:
   contents: read
 jobs:

@@ -64,7 +64,7 @@ The person who asked places it.
 
 This belongs to Phase C. When its lead asks you to apply the settled portions of a consequential replacement, apply exactly those portions on the revision's base, and refuse a portion changed since it was settled. A plain instruction identifying them suffices. A jury verdict, an Architect's message or a preparation request starts no writes. Ordinary contributions are made by their contributors and need no ENACT.
 
-If a declaration has changed, first see whether the intended change already stands. Where a difference needs fresh judgment, leave that portion pending and give it back to the lead. Check the build and the dependents the change reaches. After a partial failure name the changes that actually landed. Report each refusal and standing dissent. Where the portions are merges, `migrate(action="consolidate")` plans them read-only, and `apply=true` applies the ones it supports. Reaching `main` follows the existing merge authority.
+If a declaration has changed, first see whether the intended change already stands. Where a difference needs fresh judgment, leave that portion pending and give it back to the lead. Check the build and the dependents the change reaches. After a partial failure name the changes that actually landed. Report each refusal and standing dissent. Where the portions are merges, `migrate(action="consolidate")` plans them read-only, and `apply=true` applies the ones it supports. The lead brings the result to `main`.
 
 ### PROMOTE
 

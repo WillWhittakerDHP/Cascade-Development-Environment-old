@@ -4,15 +4,7 @@ name: OAuth authorization server (a connection approved once keeps working)
 # here run real concurrent writers, not a simulation of them: the point of the file lock is cross-process, and a
 # single-process test would pass with the lock removed.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'CascadeServer/gateway/cascade_gateway/oauth.py'
-      - 'CascadeServer/gateway/cascade_gateway/core.py'
-      - 'CascadeServer/gateway/requirements.txt'
-      - 'CascadeServer/tests/oauth_test.py'
-      - 'CascadeServer/sbin/cascade-admin'
-      - '.github/workflows/oauth.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

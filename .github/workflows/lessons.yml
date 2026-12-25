@@ -1,12 +1,6 @@
 name: Lessons check
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'Lessons/**'
-      - 'VERSIONS.json'
-      - 'CascadeServer/lessons/**'
-      - '.github/workflows/lessons.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

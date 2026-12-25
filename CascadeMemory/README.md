@@ -16,4 +16,4 @@ A file's module is its path (`CascadeMemory.Form.LeafClaim.PortionFormulas`), an
 | To know whether something already exists under another name | `existing` ([guide](../.claude/specialists/EXISTING_MATHEMATICS.md)) |
 | To change the corpus | a revision in a workspace ([guide](../.claude/specialists/CORPUS.md)) |
 | To merge, rename or move | `migrate` ([guide](../.claude/specialists/EXISTING_MATHEMATICS.md#changing-mathematics-is-separate)) |
-| To know what a change did | `migrate(action="assess")`, and the check on the pull request |
+| To know what a change did | `migrate(action="assess")`, and the check before it joins `main` |

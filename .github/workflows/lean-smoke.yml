@@ -1,10 +1,6 @@
 name: Lean and Mathlib smoke (not Cascade verification)
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'ci/lean-smoke/**'
-      - '.github/workflows/lean-smoke.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

@@ -14,7 +14,7 @@ import uuid
 from . import core as C
 
 # Kept below the client and proxy timeouts (Caddy allows 4 h; MCP clients give up sooner, and the measured figures
-# are in the CE-16 PR); 30-45 s was the candidate range.
+# were measured under load); 30-45 s was the candidate range.
 LONG_POLL = float(os.environ.get("CASCADE_CHECK_LONG_POLL_SECS", "40"))
 RETAIN_SECS = 900
 MAX_RETAINED = 256      # receipts held at once; older delivered ones are dropped first. Not an admission limit.
