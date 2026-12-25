@@ -14,9 +14,12 @@ still be settled, then one list settles all.
 * The present (`settlesPresent_tfae`).  On a finite family that the tests do not leave, for an issue that the tests
   preserve, a list for each state, one strategy and one fixed list are equally able to settle the issue for the state
   at the end.  Finiteness (`IndexThenTest`), staying in the family (`Spent`) and preservation (`Covered`) are each
-  needed.
-* What lasts (`exists_lasting_iff`).  Whatever the issue, settling it for the present and every later state never
-  requires choice.  For the classes of a function this is decided by pairs of states, with a bound on the length
+  needed.  Of finiteness, all that is used is that the states of the family differ in finitely many ways under lists
+  of tests (`settlesPresent_tfae_of_finite_records`).  One list needs at most as many tests as the family has states
+  times what the strategies need on a single state (`exists_settlesPresent_length_le`).
+* What lasts (`exists_lasting_iff`).  On such a family, settling a downward-closed issue for the present and every
+  later state never requires choice.  When states are grouped into wholes that may overlap, the tests preserve "all in
+  one whole" exactly when they carry each whole into some whole (`preserved_mentionSome_iff`).  For the classes of a function this is decided by pairs of states, with a bound on the length
   (`exists_lasting_partIssue_iff_pairs`, `exists_lasting_partIssue_length_le`).
 * The original (`exists_lost_of_not_fixed`).  If each state has its strategy and no fixed list settles, some tests,
   once done, put the answer for some state beyond every continuation.  When every test can be undone, some fixed list
@@ -36,8 +39,6 @@ namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
 
 open _root_.Inquiry.Resolution (Issue partIssue mentionSome)
 
-/-- If `good` survives every continuation, and after any list each member of a finite set still has a continuation, of
-length at most `n`, that makes it good, then one list makes all of them good. -/
 theorem exists_list_of_never_lost {A E : Type*} {good : List E → A → Prop}
     (mono : ∀ w v a, good w a → good (w ++ v) a) {n : ℕ∞} {S : Set A} (hS : S.Finite)
     (h : ∀ w, ∀ a ∈ S, ∃ v : List E, (v.length : ℕ∞) ≤ n ∧ good (w ++ v) a) :
@@ -93,8 +94,6 @@ theorem lasting_partIssue {A : Type} (f : X → A) :
   exact ⟨fun h => ⟨fun w => (h w).choose, fun x hx => funext fun w => (h w).choose_spec hx⟩,
     fun ⟨a, ha⟩ w => ⟨a w, fun x hx => congrFun (ha x hx) w⟩⟩
 
-/-- States grouped into wholes that may overlap: the tests preserve "all in one whole" exactly when they carry each
-whole into some whole. -/
 theorem preserved_mentionSome_iff {G : Type} (R : X → G → Prop) :
     Preserved eff (mentionSome R) ↔
       ∀ e g, (Organization.Incidence.up R (eff e '' Organization.Incidence.fib R g)).Nonempty := by
@@ -183,32 +182,79 @@ private theorem presentCell_append_subset (hcl : ∀ e, ∀ x ∈ F, M.effect e 
   rintro _ ⟨x', ⟨hx', hr⟩, rfl⟩
   exact ⟨_, ⟨final_mem hcl w x' hx', (M.run_append_eq_iff.1 hr).2⟩, by simp only [asks_preset, final_append]⟩
 
-/-- If from each state of `F` some list of at most `n` tests settles the present, one list of at most `|F| · n` tests
-settles it from all. -/
+theorem exists_settlesPresent_of_finite_records (hF : ((fun x (w : List E) => M.run (preset w) x) '' F).Finite)
+    (hcl : ∀ e, ∀ x ∈ F, M.effect e x ∈ F) (hI : ∀ s t : Set X, t ⊆ s → s ∈ I → t ∈ I) (hp : Preserved M.effect I)
+    {n : ℕ∞} (h : ∀ x ∈ F, ∃ t : Tree E Y, ((M.asks t x).length : ℕ∞) ≤ n ∧ M.presentCell F t x ∈ I) :
+    ∃ w : List E, (w.length : ℕ∞) ≤ ((fun x (w : List E) => M.run (preset w) x) '' F).encard * n ∧
+      M.SettlesPresent F I (preset w) := by
+  obtain ⟨w, hl, hw⟩ := exists_list_of_never_lost (n := n)
+    (good := fun w (r : List E → List Y) => ∀ x ∈ F, (fun u => M.run (preset u) x) = r →
+      M.presentCell F (preset w) x ∈ I)
+    (fun w v r hr x hx he => hI _ _ (presentCell_append_subset_image w v x) (hp.after v _ (hr x hx he))) hF (by
+      rintro w _ ⟨x, hx, rfl⟩
+      obtain ⟨t, hn, ht⟩ := h _ (final_mem hcl w x hx)
+      refine ⟨M.asks t (M.final w x), hn, fun y _ he => ?_⟩
+      have he := congrFun he (w ++ M.asks t (M.final w x))
+      have : M.presentCell F (preset (w ++ M.asks t (M.final w x))) y =
+          M.presentCell F (preset (w ++ M.asks t (M.final w x))) x := by
+        unfold presentCell
+        rw [he]
+      rw [this]
+      exact hI _ _ ((presentCell_append_subset hcl w _ x).trans (presentCell_asks_subset t _)) ht)
+  exact ⟨w, hl, fun x hx => hw _ ⟨x, hx, rfl⟩ x hx rfl⟩
+
 theorem exists_settlesPresent_length_le (hF : F.Finite) (hcl : ∀ e, ∀ x ∈ F, M.effect e x ∈ F)
     (hI : ∀ s t : Set X, t ⊆ s → s ∈ I → t ∈ I) (hp : Preserved M.effect I) {n : ℕ∞}
     (h : ∀ x ∈ F, ∃ t : Tree E Y, ((M.asks t x).length : ℕ∞) ≤ n ∧ M.presentCell F t x ∈ I) :
     ∃ w : List E, (w.length : ℕ∞) ≤ F.encard * n ∧ M.SettlesPresent F I (preset w) := by
-  refine exists_list_of_never_lost (good := fun w x => M.presentCell F (preset w) x ∈ I) ?_ hF ?_
-  · exact fun w v x hx => hI _ _ (presentCell_append_subset_image w v x) (hp.after v _ hx)
-  · intro w x hx
-    obtain ⟨t, hn, ht⟩ := h _ (final_mem hcl w x hx)
-    exact ⟨M.asks t (M.final w x), hn,
-      hI _ _ ((presentCell_append_subset hcl w _ x).trans (presentCell_asks_subset t _)) ht⟩
+  obtain ⟨w, hl, hw⟩ := exists_settlesPresent_of_finite_records (hF.image _) hcl hI hp h
+  exact ⟨w, hl.trans (by gcongr; exact Set.encard_image_le _ _), hw⟩
 
-theorem settlesPresent_tfae (hF : F.Finite) (hcl : ∀ e, ∀ x ∈ F, M.effect e x ∈ F)
+theorem settlesPresent_tfae_of_finite_records
+    (hF : ((fun x (w : List E) => M.run (preset w) x) '' F).Finite) (hcl : ∀ e, ∀ x ∈ F, M.effect e x ∈ F)
     (hI : ∀ s t : Set X, t ⊆ s → s ∈ I → t ∈ I) (hp : Preserved M.effect I) :
     [∀ x ∈ F, ∃ t, M.presentCell F t x ∈ I, ∃ t, M.SettlesPresent F I t,
       ∃ w : List E, M.SettlesPresent F I (preset w)].TFAE := by
   tfae_have 3 → 2 := fun ⟨w, hw⟩ => ⟨_, hw⟩
   tfae_have 2 → 1 := fun ⟨t, ht⟩ x hx => ⟨t, ht x hx⟩
   tfae_have 1 → 3 := fun h => by
-    obtain ⟨w, -, hw⟩ := exists_settlesPresent_length_le (n := ⊤) hF hcl hI hp fun x hx =>
+    obtain ⟨w, -, hw⟩ := exists_settlesPresent_of_finite_records (n := ⊤) hF hcl hI hp fun x hx =>
       (h x hx).imp fun t ht => ⟨le_top, ht⟩
     exact ⟨w, hw⟩
   tfae_finish
 
-/-- Settling an issue so that it stays settled never requires choosing tests by earlier readings. -/
+theorem settlesPresent_tfae (hF : F.Finite) (hcl : ∀ e, ∀ x ∈ F, M.effect e x ∈ F)
+    (hI : ∀ s t : Set X, t ⊆ s → s ∈ I → t ∈ I) (hp : Preserved M.effect I) :
+    [∀ x ∈ F, ∃ t, M.presentCell F t x ∈ I, ∃ t, M.SettlesPresent F I t,
+      ∃ w : List E, M.SettlesPresent F I (preset w)].TFAE :=
+  settlesPresent_tfae_of_finite_records (hF.image _) hcl hI hp
+
+theorem finite_records {Z : Type} {π : X → Z} (hπ : (π '' F).Finite)
+    (h : ∀ x ∈ F, ∀ y ∈ F, π x = π y → ∀ w : List E, M.run (preset w) x = M.run (preset w) y) :
+    ((fun x (w : List E) => M.run (preset w) x) '' F).Finite := by
+  classical
+  let g (z : Z) : List E → List Y :=
+    if hz : ∃ x ∈ F, π x = z then fun w => M.run (preset w) hz.choose else fun _ => []
+  refine (hπ.image g).subset ?_
+  rintro _ ⟨x, hx, rfl⟩
+  have hz : ∃ y ∈ F, π y = π x := ⟨x, hx, rfl⟩
+  refine ⟨π x, ⟨x, hx, rfl⟩, ?_⟩
+  simp only [g, dif_pos hz]
+  exact funext fun w => h _ hz.choose_spec.1 _ hx hz.choose_spec.2 w
+
+theorem settlesPresent_map_iff {X' A : Type} {M' : Model X' E Y} {j : X → X'}
+    (hr : ∀ e x, M'.read e (j x) = M.read e x) (he : ∀ e x, M'.effect e (j x) = j (M.effect e x)) {g : X' → A}
+    {t : Tree E Y} : M'.SettlesPresent (j '' F) (partIssue g) t ↔ M.SettlesPresent F (partIssue (g ∘ j)) t := by
+  have h1 (x : X) : M'.run t (j x) = M.run t x ∧ M'.asks t (j x) = M.asks t x := by
+    induction t generalizing x with
+    | done => exact ⟨rfl, rfl⟩
+    | ask e k ih => simp only [run, asks, hr, he, (ih _ _).1, (ih _ _).2, and_self]
+  have h2 (w : List E) (x : X) : M'.final w (j x) = j (M.final w x) := by
+    induction w generalizing x with
+    | nil => rfl
+    | cons e w ih => rw [final_cons, final_cons, he, ih]
+  simp only [settlesPresent_partIssue_iff, Set.forall_mem_image, (h1 _).1, (h1 _).2, h2, Function.comp_apply]
+
 theorem exists_lasting_iff (hF : F.Finite) (hcl : ∀ e, ∀ x ∈ F, M.effect e x ∈ F)
     (hI : ∀ s t : Set X, t ⊆ s → s ∈ I → t ∈ I) :
     (∃ t, M.SettlesPresent F (lasting M.effect I) t) ↔
@@ -304,7 +350,6 @@ theorem fixed_of_never_lost (hF : F.Finite) (hD : ∀ x x', D x x' → x ∈ F)
     fun w x hx => (h w x hx).imp fun v hv => ⟨le_top, hv⟩
   exact ⟨w, fun x x' hd => hw x (hD x x' hd) x' hd⟩
 
-/-- If each state has its strategy and no fixed list settles, some tests put the answer for some state out of reach. -/
 theorem exists_lost_of_not_fixed (hF : F.Finite) (hD : ∀ x x', D x x' → x ∈ F) (hp : M.Pointwise D)
     (hn : ¬ M.fixed D) : ∃ w ≠ [], ∃ x ∈ F, ∀ v, ∃ x', D x x' ∧
       M.run (preset (w ++ v)) x = M.run (preset (w ++ v)) x' := by
@@ -317,8 +362,6 @@ theorem exists_lost_of_not_fixed (hF : F.Finite) (hD : ∀ x x', D x x' → x �
     exact ⟨M.asks t x, fun x' hd hr => ht x' hd (M.run_eq_of_run_asks hr.symm).symm⟩
   · exact hc w hw x hx
 
-/-- When every test can be undone by further tests, some fixed list tells apart, on a finite family, all that any
-strategy does. -/
 theorem exists_greatest_of_undo (hF : F.Finite) (hu : ∀ e, ∃ u, ∀ x, M.final u (M.effect e x) = x) :
     ∃ w : List E, ∀ t, M.Refines (· ∈ F) (preset w) t := by
   have undo (w : List E) : ∃ u, ∀ x, M.final u (M.final w x) = x := by
@@ -400,7 +443,6 @@ end Model
 
 namespace IndexThenTest
 
-/-- Infinitely many states, and tests that change nothing. -/
 theorem present_adaptive_not_fixed :
     (∃ t, model.SettlesPresent Set.univ (partIssue Prod.snd) t) ∧
       ¬ ∃ w, model.SettlesPresent Set.univ (partIssue Prod.snd) (preset w) := by
