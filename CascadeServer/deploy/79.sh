@@ -4,4 +4,4 @@
 # apply.sh already holds the deployment lock on fd 9. The worker verifies it.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-exec /usr/bin/python3 -I "$here/../sbin/cascade-scheduler" --commission ecdf093f622f979ec76dc71b3a76c9685b60ca20
+exec /usr/bin/python3 -I "$here/../sbin/cascade-scheduler" --commission a4ca4b3df6841caeb54c8aca038cebd9aa9fe468
