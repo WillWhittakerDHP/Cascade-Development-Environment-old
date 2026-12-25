@@ -1,5 +1,6 @@
 import CascadeMemory.Excursion.Pooling.PooledReach
 import CascadeMemory.Excursion.WalkLifting.CoarseWalks
+import CascadeMemory.Relational.ExactQuotientReach
 
 /-!
 # Pooled reach, pooled walks and one member
@@ -16,7 +17,8 @@ does not make the family directed (`chains_in_one_not_directed`).
 
 Forgetting the member in the disjoint sum of the family is a quotient whose steps are the pooled steps (`push_keep`).
 Reach in one member is the image of reach (`push_rtc_keep`), and every pooled walk of a nonempty family is a walk of
-one member iff `WalkLifting.WalksLift` holds for this quotient (`chains_in_one_iff_walksLift`).  For the images of
+one member iff `WalkLifting.WalksLift` holds for this quotient (`chains_in_one_iff_walksLift`).  Pooled reach is exact
+iff the quotient's reach is the image of reach (`poolExact_iff_reachExact`).  For the images of
 walks along a map, the walks of a nonempty directed family lift to one member exactly when they lift to the pooled
 steps (`walksLiftInOne_iff_of_directed`).
 
@@ -132,6 +134,10 @@ theorem push_rtc_keep : push Sigma.snd (ReflTransGen (Keep R)) = ReachInOne R :=
     exact ⟨c, h'⟩
   · rintro ⟨c, h⟩
     exact ⟨⟨c, x⟩, ⟨c, y⟩, rfl, rfl, rtc_keep_iff.2 ⟨y, rfl, h⟩⟩
+
+theorem poolExact_iff_reachExact : PoolExact R ↔ ReachExact Sigma.snd (Keep R) := by
+  simp only [ReachExact, push_keep, push_rtc_keep]
+  exact ⟨fun h x y => (h x y).1, fun h x y => ⟨h x y, ReachInOne.pooled⟩⟩
 
 theorem chains_in_one_iff_walksLift [Nonempty C] :
     (∀ l : List X, l.IsChain (PooledStep R) → ∃ c, l.IsChain (R c)) ↔ WalksLift Sigma.snd (Keep R) := by

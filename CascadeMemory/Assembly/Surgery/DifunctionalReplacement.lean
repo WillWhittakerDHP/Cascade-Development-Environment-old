@@ -8,7 +8,8 @@ import Mathlib.Tactic.FinCases
 
 `R : A → X → Prop` and `S : Y → B → Prop` attach ends to a middle relation `K : X → Y → Prop`, and `Seen R K S` is
 what the ends see of it.  Some difunctional relation containing `K` has the same view iff the least one, `Closure K`,
-lies in the saturation of `K` (`containing_iff`).  `Replaceable R K S` asks for a difunctional relation with the same
+lies in the saturation of `K` (`containing_iff`).  That least one consists of a chain of steps along `K` and back,
+followed by a step along `K` (`closure_eq`).  `Replaceable R K S` asks for a difunctional relation with the same
 view that need not contain `K`.  If ends single out the four points of a failure of difunctionality, there is none
 (`not_replaceable_of_singledOut`).  The view determines the middle iff every pair of middle points is singled out by
 some pair of ends (`middle_recoverable_iff`).  Agreement of two readouts can be stated with representatives among the
@@ -51,6 +52,28 @@ theorem closure_least (hD : Difunctional D) (h : ∀ x y, K x y → D x y) {x : 
   induction hc with
   | base hk => exact h _ _ hk
   | step _ _ _ i1 i2 i3 => exact hD _ _ _ _ i1 i2 i3
+
+theorem closure_eq (K : X → Y → Prop) :
+    Closure K = Relation.Comp (Relation.ReflTransGen (Relation.Comp K (flip K))) K := by
+  funext x y
+  apply propext
+  constructor
+  · intro h
+    induction h with
+    | base h => exact ⟨_, .refl, h⟩
+    | step _ _ _ h1 h2 h3 =>
+      obtain ⟨a, ha, hay⟩ := h1
+      obtain ⟨b, hb, hby⟩ := h2
+      obtain ⟨c, hc, hcy⟩ := h3
+      have : Std.Symm (Relation.Comp K (flip K)) := ⟨fun u v ⟨z, h1, h2⟩ => ⟨z, h2, h1⟩⟩
+      have hb' := (inferInstance : Std.Symm (Relation.ReflTransGen (Relation.Comp K (flip K)))).symm _ _ hb
+      exact ⟨c, (ha.trans (.head ⟨_, hay, hby⟩ hb')).trans hc, hcy⟩
+  · rintro ⟨a, h, hay⟩
+    induction h using Relation.ReflTransGen.head_induction_on with
+    | refl => exact .base hay
+    | head h _ ih =>
+      obtain ⟨z, h1, h2⟩ := h
+      exact .step (.base h1) (.base h2) ih
 
 theorem seen_le_iff :
     (∀ a b, Seen R D S a b → Seen R K S a b) ↔ ∀ x y, D x y → saturation R K S x y :=

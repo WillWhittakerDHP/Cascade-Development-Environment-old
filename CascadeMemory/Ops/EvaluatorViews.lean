@@ -8,6 +8,10 @@ For each plan it unfolds to `Ops.evalPoss` at the route cone and to `Combined.Pu
 Where the possible answers are those of the view, as `RetainedViews.possible_iff_of_view` gives, its verdict is the
 semantic answer (`evalView_correct`).  The extreme masks also need unate occurrences below `g` and a route monotone in
 the masks; the route of any list of retained edges is monotone for the occurrences of its own gates (`routeG_mono`).
+
+So for any list of retained edges with the settled walks, fixed bearers and isolated literals, the evaluator of its
+route over the variables and occurrences of its own gates gives the semantic answer (`evalView_correct_of_walks`).
+`Ops.evalPoss_correct` and `Combined.Public.evalPossT_correct` are its instances at the two cones.
 -/
 
 set_option autoImplicit false
@@ -84,5 +88,24 @@ theorem evalView_correct {r : Request} {σ : SlotInterp} {rt : ℕ → ℕ → �
       | valuation => cases presupOK sh c.1 c.2 <;> simp [anyNat_iff]
       | extremes => cases presupOK sh c.1 c.2 <;> simp [← (ext rfl c).2]
     · cases presupOK sh c.1 c.2 <;> simp [pos, apply_ite (· = Ans.inapplicable)]
+
+theorem evalView_correct_of_walks {S : Catalogue} {r : Request} {h : Array ℕ} {es : List GEdge} {U : List (ℕ × ℕ)}
+    {rt : ℕ → ℕ → ℕ → Bool} (hshape : shapeOf S r = some sh) (hcons : ∀ c ∈ I.constraints, litConj c = true)
+    (hr1 : ∀ p ∈ subPairs I.org, h.getD p.2 0 < h.getD p.1 0) (hr2 : ∀ a, a < I.org.n → h.getD a 0 ≤ I.org.n)
+    (hes : ∀ W, SameWalks I sh es W) (hfix : ∀ e ∈ es, ∀ d ∈ e.gate.descs, (fb I d).isSome = true)
+    (hiso : Isolated I (known I) (es.flatMap fun e => e.gate.descs))
+    (hU : ∀ k, k ∈ U ↔ k ∈ es.flatMap fun e => gateVars I e.gate)
+    (hrt : ∀ b c m, rt b c m = routeG I sh es (_root_.Ops.compile (fb I) (SLof I) U) b c m) (p : DPlan)
+    (hp : p = .extremes → Unate (es.flatMap fun e => cgOcc true (_root_.Ops.compile (fb I) (SLof I) U e.gate)))
+    (feas : Bool) (hfeas : feas = true ↔ Feasible I (known I)) (σ : SlotInterp) (hσ : ExtendsAt σ S I) :
+    Verdict.ofPoss (evalView I sh rt (es.flatMap fun e => cgOcc true (_root_.Ops.compile (fb I) (SLof I) U e.gate))
+      U.length p feas) = rSemanticAnswer σ I r := by
+  refine evalView_correct (possible_iff_of_view hshape hcons hr1 hr2 hes hfix hiso hU hrt σ hσ) p
+    (fun e => ⟨hp e, fun o ho => ?_, fun m m' hle b c hb => ?_⟩) feas hfeas
+  · obtain ⟨e, he, ho⟩ := List.mem_flatMap.1 ho
+    exact compile_occ_lt _ _ _ e.gate (fun a d v hat b hb hst => (hU _).2 (List.mem_flatMap.2 ⟨e, he,
+      List.mem_filterMap.2 ⟨_, hat, by simp [hb, hst]⟩⟩)) true o ho
+  · rw [hrt] at hb ⊢
+    exact routeG_mono hle b c hb
 
 end Cascade.Ops.EvaluatorViews
