@@ -188,11 +188,15 @@ async def op_ws_create(workspace: str, commission: str | None = None, participan
     b = await bound(commission, participant_id, "workspace_create")
     ws = workspace.partition(":")[0]
     held = next((m.get("commission") for m in C.list_ws() if m["ws"] == ws), None)
-    ended = False
+    ended = missing = None
     if held and held != b["commission"]:
         code, r = await R._request("POST", "/commission/status", {"commission": held})
-        ended = code == 404 or code == 200 and r["commission"]["state"] != "open"
-    return C.stamp_currency(ws, C.create_ws(me(), workspace, base=base, branch=branch, release=release, build=build, bound=b, ended=ended))
+        if code == 200 and r["commission"]["state"] in ("stopped", "closed"):
+            ended = held
+        elif code == 404:
+            missing = held
+    return C.stamp_currency(ws, C.create_ws(me(), workspace, base=base, branch=branch, release=release, build=build, bound=b,
+                                            ended=ended, missing=missing))
 
 
 async def op_ws_retire(workspace: str, commission: str | None = None, participant_id: str | None = None):
@@ -807,8 +811,9 @@ async def workspace_create(workspace: str, commission: str | None = None, partic
                            branch: str | None = None, release: str | None = None, build: str | None = None) -> dict:
     """A research workspace for your commission: cascade-research, or cascade-research-2 and on while others are at
     work. Your commission's own one is resumed with its working tree (see workspace_status before editing), without
-    files of the kinds a workspace does not publish; one whose work is published, or whose commission has ended, is made
-    fresh for you once idle. It is the current tree of main on your commission's branch (`branch`, default
+    files of the kinds a workspace does not publish; a stopped or closed commission's slot can be reused as soon
+    as its running and queued jobs finish. Its checkout is archived on reuse. Other slots require an idle interval
+    and an open commission must also have published its work. It is the current tree of main on your commission's branch (`branch`, default
     lab/<commission>), on the adopted release's ordinary build; a branch that stands on an earlier tree comes forward, its
     Lean, instruments and data on the current one (`brought_forward`). `base`: main; exp:<full commit> for one your
     commission was given to read (`revisions` in commission_status) or its own workspaces published; "atlas", with
@@ -1887,7 +1892,8 @@ async def question_answer(commission: str, participant_id: str, key: str, respon
 async def commission_stop(commission: str, request_id: str | None = None) -> dict:
     """Stop a commission: the ordinary end of one, when its lead finishes or its session ends. A lead stops its own;
     a later lead or an engineering session stops a finished one it finds left open. Specialists already running finish
-    their work; nothing new starts. Nothing further is owed. One already stopped stays as it is; a closed one is not stopped."""
+    their work, but once queued and running jobs finish another commission can claim the workspace immediately.
+    Publish work that specialists will still need before stopping. One already stopped stays as it is; a closed one is not stopped."""
     return await R.call(me(), "/commission/state", {"commission": commission, "state": "stopped",
                                                      "request_id": request_id}, write=True)
 

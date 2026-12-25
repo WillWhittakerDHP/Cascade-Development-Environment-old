@@ -919,8 +919,10 @@ def key_fits(m, key):
 
 
 def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | None = None,
-              release: str | None = None, build: str | None = None, bound: dict | None = None, ended: bool = False):
-    """`ended`: the commission that has this workspace is stopped or closed. One made without a commission is its maker's:
+              release: str | None = None, build: str | None = None, bound: dict | None = None, ended: str | None = None,
+              missing: str | None = None):
+    """`ended` and `missing` identify the holder checked before allocation. Only a confirmed stop or close skips idle time.
+    One made without a commission is its maker's:
     its name goes back with a key, `<name>:<key>`, and nobody without the key reads it or takes it up."""
     if not (has(principal, "lean") or has(principal, "experiment")):
         raise Forbidden("creating a workspace needs the 'lean' or 'experiment' scope")
@@ -955,7 +957,9 @@ def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | N
         raise GatewayError(f"build {fname} did not verify on this server ({ident['status']}); choose another build")
     if slot and ws_meta_path(ws).exists():
         current = get_ws(ws)
-        free = ended or not current.get("commission")
+        holder = current.get("commission")
+        immediate = bool(holder and holder == ended)
+        free = immediate or not holder or holder == missing
         if current.get("unreadable") and (not free or cid and current.get("commission") == cid or key_fits(current, key)):
             raise GatewayError(f"{ws}: {UNREADABLE}; take another of {', '.join(research_slots())}")
         if (current.get("commission") or None) == cid and (cid or key_fits(current, key)):
@@ -967,7 +971,7 @@ def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | N
             dropped = 0 if ENGINEERING.get() else drop_prose(ws)
             return {**{k: v for k, v in get_ws(ws).items() if k != "key_sha256"}, "reused": True, **({"ws": f"{ws}:{key}"} if key and not cid else {}),
                     **({"unpublishable_files_dropped": dropped} if dropped else {})}
-        hand_on(ws, current, free)
+        hand_on(ws, current, free, immediate=immediate)
     if slot and not cid and not asked:
         branch = f"lab/{ws}-{time.strftime('%Y%m%d%H%M%S', time.gmtime())}"
     key = secrets.token_urlsafe(9) if not cid and not ENGINEERING.get() and ws not in TEST_SLOTS else None
@@ -1010,16 +1014,16 @@ def drop_prose(ws):
 HAND_ON_IDLE_SECS = int(os.environ.get("CASCADE_HAND_ON_IDLE_SECS") or 6 * 3600)
 
 
-def hand_on(ws, m, ended=False):
+def hand_on(ws, m, free, *, immediate):
     """Free a research workspace another commission has finished with: its checkout is archived whole and the next one
-    starts from the current tree. Refused while it is in use and, unless its commission has `ended` or it has none, while it
+    starts from the current tree. Refused while it is in use and, unless free, while it
     holds anything it could publish and has not."""
     if any(t.ws == ws for t in (*ADMISSION.running.values(), *ADMISSION.waiting)):
         raise GatewayError(f"{ws} is in use; take another of {', '.join(research_slots())}")
     idle = time.time() - datetime.datetime.fromisoformat(str(m.get("last_used_at") or m["created_at"]).replace("Z", "+00:00")).timestamp()
-    if idle < HAND_ON_IDLE_SECS:
+    if not immediate and idle < HAND_ON_IDLE_SECS:
         raise GatewayError(f"{ws} was used by other work in the last {HAND_ON_IDLE_SECS // 3600} h; take another of {', '.join(research_slots())}")
-    if not ended:
+    if not free:
         kept = {m.get("head_at_creation"), last_known_upstream(ws, m["branch"])}
         changed = [x for x in git(ws, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames").split("\0")
                    if x and not (x.startswith("?? ") and not PUBLISHED.fullmatch(x[3:]))]
