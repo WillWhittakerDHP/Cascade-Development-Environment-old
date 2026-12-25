@@ -104,7 +104,7 @@ def _revision_stamp():
 
 def revision_identity():
     """The mathematical revision ordinary work stands on now: repository, commit, source-tree digest and build,
-    never a CascadeDev commit alone (the mathematics moves to Cascade in CE-41). Taken from the registry's adopted
+    never a CascadeDev commit alone. Taken from the registry's adopted
     release and the build identity the server recorded when it compiled it. A part that cannot be read is null and
     named under `unavailable`; nothing is inferred. A record made before this existed has no `revision` at all:
     that is reported as not recorded, never filled in afterwards."""
