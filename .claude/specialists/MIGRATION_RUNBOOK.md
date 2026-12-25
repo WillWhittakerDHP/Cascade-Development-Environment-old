@@ -174,7 +174,7 @@ A recorded question is not raised again while its evidence is unchanged.
 
 ## Routine 9: preparing an edition (after activation)
 
-When Will authorizes candidate preparation, the edition machinery invokes you. Phase C judges the verified candidate.
+When Phase C recommends preparing an edition and Will authorizes it, the edition machinery invokes you. Phase C judges the verified candidate.
 
 1. Branch the candidate from `main` at the selected revision, with the edition manifest. Lake builds its roots alone to check closure, including any exceptional exclusion Phase C recommended.
 2. Run discovery and consolidation across the whole candidate. Refer mathematical judgments to investigators. Use only established relationships for changes based on genealogy. Verify migrations, callers and coverage on the final tree. Build and check it under Routine 2 steps 3–8, including the release check, kernels, runtime bundle and registration.
