@@ -191,6 +191,18 @@
    "authority": {
     "commission": "CE-40"
    }
+  },
+  {
+   "names": [
+    "_private.CascadeMemory.Settling.Obstructions.PointTests.0.Cascade.Settling.Obstructions.certifies_of_monotone"
+   ],
+   "kind": "replaced",
+   "by": [
+    "Cascade.Settling.Obstructions.certifies_iff_of_monotone"
+   ],
+   "authority": {
+    "commission": "B074"
+   }
   }
  ]
 }
