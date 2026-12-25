@@ -24,11 +24,11 @@ A checked proof establishes its formal statement under its hypotheses. A mathema
 
 Before proposing a mathematical commission, check whether the corpus, foundation or standard mathematics already answers the intended question. If a short search, calculation or Lean check would decide it, do that and explain the result at its actual scope. Let Will push against it. [A discussion can be complete here](README.md#recognizing-when-we-have-enough).
 
-Before writing a brief, find what already answers part of the request. For mathematics, start from `landscape` for what the corpus holds (`detail="extended"` for how its developments connect), then `development` for one development and `inspect_definition` for one declaration. Search by name, statement, shape or ranked words (`search_theorems`), and follow `trace_dependencies`. None of this needs a dispatch. Proofs are a further call when a conversation warrants them. For engineering, use the [engineering map](../ENGINEERING.md#3-map), current implementation, open PRs and [server capability check](../ENGINEERING.md#1-session-start). Check the deployed gateway, actual tool parameters, permissions and workspace revision separately. Identify what is available on a branch, merged, deployed or still missing.
+Before writing a brief, find what already answers part of the request. For mathematics, start from `landscape` for what the corpus holds (`detail="extended"` for how its developments connect), then `development` for one development and `inspect_definition` for one declaration. Search by name, statement, shape or ranked words (`search_theorems`), and follow `trace_dependencies`. None of this needs a dispatch. Proofs are a further call when a conversation warrants them. For engineering, use the [engineering map](../ENGINEERING.md#3-map), current implementation, unlanded branches (`scripts/eng-state.sh`) and [server capability check](../ENGINEERING.md#1-session-start). Check the deployed gateway, actual tool parameters, permissions and workspace revision separately. Identify what is available on a branch, on `main`, deployed or still missing.
 
 For coverage and remaining work, call `existing` with `coverage=true`, `residuals=true`, `family=ID` or `name=DECLARATION` ([existing mathematics](../.claude/specialists/EXISTING_MATHEMATICS.md)). Check the revision, build, currency and omissions. A retired name may denote a specific instance. Check its arguments and the scope of the migration before relying on it. `migrate(action="consolidate")` plans read-only what stands and what would merge; its `apply` belongs to a commissioned worker.
 
-A commission starts from the corpus on `main`. When it needs Lean that is not there yet, have that Lean merged first. When it must read `main` as it stood at an earlier commit, give that commit in `revisions`. Check gaps against current evidence. A failed read leaves a question open. Several live revisions of the same modules can coexist.
+A commission starts from the corpus on `main`. When it needs Lean that is not there yet, have that Lean landed first. When it must read `main` as it stood at an earlier commit, give that commit in `revisions`. Check gaps against current evidence. A failed read leaves a question open. Several live revisions of the same modules can coexist.
 
 Put Will's question, the revisions and declarations it concerns, and real constraints in the brief. Leave the choice of method open. An ordinary launch should require no correction from Will. A fresh agent must be able to start from the brief with an empty client.
 
@@ -69,10 +69,12 @@ Commission: [number]
 
 Claude, please begin at the Cascade repository README, load the phase skill named in commission_status("[number]"), and take up the commission recorded there.
 
+You may land the commission's finished revision on main with scripts/land.py once its checks pass.
+
 /autocompact 1M
 ```
 
-Use a fresh Claude session on the verified branch with Cascade Lab connected.
+Use a fresh Claude session on the verified branch with Cascade Lab connected. There are no pull requests: a lead brings finished work to `main` with [one command](README.md#landing-a-revision). ChatGPT proposes a change to these files by describing it in a commission or an `engineering` issue.
 
 ## Inspecting the outcome
 
@@ -100,6 +102,8 @@ Keep task details in the commission. Use the launch format below in one copyable
 Commission: CE-nn
 
 Claude, please begin at ENGINEERING.md in Cascade-Development-Environment, follow §1, and take up the commission recorded in commission_status("CE-nn") and canonical engineering issue #NNN.
+
+You may land verified changes on main with scripts/land.py once their checks pass, and deploy them through Cascade Ops, under ENGINEERING.md §5.
 
 /autocompact 1M
 ```

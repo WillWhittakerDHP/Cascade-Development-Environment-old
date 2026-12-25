@@ -2,16 +2,7 @@ name: Gateway retrieval and workspace continuity
 # The gateway without a server: search, inspection, workspaces, reviews and the Atlas over fixtures, the register of
 # everything the server answers (CascadeServer/config/surface.json), and the committed consolidation index it reads.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'CascadeServer/**'
-      - 'CascadeMemory/consolidation/**'
-      - 'CascadeLab/**'
-      - '.claude/agents/**'
-      - 'scripts/**'
-      - 'VERSIONS.json'
-      - '.github/workflows/gateway-retrieval.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

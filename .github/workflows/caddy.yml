@@ -1,16 +1,6 @@
 name: Caddy configuration
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'CascadeServer/deploy/caddy_apply.sh'
-      - 'CascadeServer/deploy/caddy_fragment_check.py'
-      - 'CascadeServer/deploy/files/Caddyfile.tmpl'
-      - 'CascadeServer/deploy/files/lessons.caddy.tmpl'
-      - 'CascadeServer/deploy/60-services.sh'
-      - 'CascadeServer/deploy/67-lessons.sh'
-      - 'CascadeServer/tests/caddy_apply_test.sh'
-      - '.github/workflows/caddy.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

@@ -45,7 +45,7 @@ or `incompatible` (the latest failed). A receipt is written by `lab selftest --l
 records the build, Lean/Mathlib/Python and dependency versions, and each instrument's outcome under release rule 1
 (pass · skip on recorded inapplicable grounds · fail) with a digest of the source it tested: the instrument's own
 files and the Lab code they import. Edit an instrument, or shared code it imports, and it is unchecked until a new
-receipt covers the new source. Receipts travel with the Lab pull request that made them.
+receipt covers the new source. Receipts travel with the Lab change that made them.
 
 ## 2. Find the instrument
 

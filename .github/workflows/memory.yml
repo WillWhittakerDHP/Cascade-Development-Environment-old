@@ -4,16 +4,10 @@ name: The research corpus
 # `assessment` compares the whole corpus before and after the change: what vanished, changed or no longer
 # compiles, whether anything outside the corpus cites it, and what the comparison could not settle; and checks the
 # integrity of the whole corpus as it then reads.
-# A push to a lab/* branch alone runs nothing here: such a branch is checked when it is proposed for main.
+# checks.yml runs it on a change that is to join main. A push to a lab/* branch alone runs nothing. The run on main
+# keeps the reading of the corpus that the next change starts from.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'CascadeMemory/**'
-      - 'VERSIONS.json'
-      - 'ci/commission-labels.json'
-      - 'CascadeServer/research/commission_labels.py'
-      - '.github/workflows/memory.yml'
+  workflow_call:
   push:
     branches: [main]
     paths:
@@ -38,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - name: Corpus integrity (sorry, axioms, duplicate homes, final names, commission labels, theorem docstrings)
         # What the files alone decide (no Lean). `assessment` runs every check on the reading it makes. Each check is
@@ -48,10 +42,10 @@ jobs:
         # A setting a tool still reads after the thing it names has gone is read as architecture by the next engineer.
         run: python3 -I -B CascadeMemory/consolidation/configuration.py
       - name: The words the change adds to the corpus, for its reviewer
-        # HEAD^1 is the base a pull request would join. A step's summary holds at most 1 MiB; the log has the rest.
-        if: github.event_name == 'pull_request'
+        # A step's summary holds at most 1 MiB; the log has the rest.
+        if: github.ref != 'refs/heads/main'
         run: |
-          python3 -I -B CascadeMemory/consolidation/integrity.py prose --base HEAD^1 | tee "$RUNNER_TEMP/words.md"
+          python3 -I -B CascadeMemory/consolidation/integrity.py prose --base "$(git merge-base HEAD origin/main)" | tee "$RUNNER_TEMP/words.md"
           head -c 1000000 "$RUNNER_TEMP/words.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Consolidation index is the one its META describes, and the consolidation tools' own behaviours hold
         # The Lean-dependent tests of these tools run on the research server (they skip here); see the tools' README.
@@ -74,14 +68,13 @@ jobs:
           persist-credentials: false
       - name: Could the change alter any mathematics?
         id: plan
-        # A pull request is checked out merged into its base, so HEAD^1 is the base it would join.
         run: |
-          case "$GITHUB_EVENT_NAME" in
-            pull_request) base=$(git rev-parse HEAD^1); extra=;;
-            push) base=${{ github.event.before }}; extra=--reader
-                  git cat-file -e "$base^{commit}" 2>/dev/null || base=;;      # a branch's first push has none before it
-            *) base=$(git merge-base HEAD origin/main); extra=;;
-          esac
+          if [ "$GITHUB_EVENT_NAME $GITHUB_REF" = "push refs/heads/main" ]; then
+            base=${{ github.event.before }}; extra=--reader
+            git cat-file -e "$base^{commit}" 2>/dev/null || base=             # main's first push has none before it
+          else
+            base=$(git merge-base HEAD origin/main); extra=
+          fi
           echo "base=${base:-HEAD}" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ -z "$base" ]; then     # asked for by hand, or nothing to compare with: read it all
             echo "needs=true" | tee -a "$GITHUB_OUTPUT"
@@ -131,8 +124,8 @@ jobs:
           python3 -B CascadeMemory/consolidation/tests/sync_test.py
           python3 -B CascadeServer/tests/boundary_test.py
       - name: Keep the reading for the next change
-        # main's reading serves every later pull request; a pull request keeps one only when there was none
-        if: always() && steps.plan.outputs.needs == 'true' && (github.event_name != 'pull_request' || steps.reading.outputs.cache-matched-key == '')
+        # main's reading serves every later change; a change keeps one only when there was none
+        if: always() && steps.plan.outputs.needs == 'true' && (github.ref == 'refs/heads/main' || steps.reading.outputs.cache-matched-key == '')
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |

@@ -41,11 +41,11 @@ Explanation stays creative. Nothing checks your sentences against theorems, and 
 
 ### REVISE
 
-“Revisit this lesson after adoption.” Use the lesson ID and the reader evidence. Follow the lesson procedure below for just the stations that need it. Open a lesson pull request for a commissioned revision.
+“Revisit this lesson after adoption.” Use the lesson ID and the reader evidence. Follow the lesson procedure below for just the stations that need it. Push a lesson branch for a commissioned revision.
 
 ### RECONSTRUCT
 
-“Can a fresh reader use this mathematics?” Work from the generated views of the named corpus revision and a new use supplied for the reading. Reconstruct and try the argument from them alone, before reading any review or explanation. Give the lead the worked example or the first obstruction. No lesson, public page or pull request.
+“Can a fresh reader use this mathematics?” Work from the generated views of the named corpus revision and a new use supplied for the reading. Reconstruct and try the argument from them alone, before reading any review or explanation. Give the lead the worked example or the first obstruction. No lesson, public page or branch.
 
 The same request can test whether reasoning survived a change: from the generated views alone, can a fresh reader recover a question's argument, limits and independent grounds, and use them when the question, an observation or a ground changes? The step you could not recover is the finding.
 
@@ -142,13 +142,13 @@ Change `content/` only.
 - The checked build must pass: `python3 Lessons/check.py --no-declarations`, and confirm every cited Lean name with `search`.
 - Set `teaches` in `lesson.json` to the version you taught.
 
-#### The pull request
+#### The lesson branch
 
-Branch `lessons/<id>-<date>`. Show each revised station whole, as `render.js` prints it, then list what changed in it and which feedback it answers (station, answer counts, the "Where?" choices). You may not claim a revision is better: only readers can show that. Don't merge.
+Branch `lessons/<id>-<date>`. Show each revised station whole, as `render.js` prints it, then list what changed in it and which feedback it answers (station, answer counts, the "Where?" choices). Push the branch, run its checks with `scripts/land.py --check`, and return this with the branch and full commit. You may not claim a revision is better: only readers can show that. Don't land it.
 
 ## Authority
 
-EXPLAIN, SLIDES, BOOK and ATLAS produce the requested work for review. Only an assigned hosted lesson change takes the lesson pull request path. REVISE is limited to the lesson changes above. RECONSTRUCT leaves files, feedback, cases, teaching content and the corpus untouched. If the lead then asks for the simpler argument or worked example you found, give it in your answer. Where it is mathematics (a witness, a lemma, a computation) the lead can take it into the commission's revision. You are a witness for that part from then on. Never merge, deploy, accept an Atlas change, alter a declaration, gloss or adopted source, or dispatch readers for a jury.
+EXPLAIN, SLIDES, BOOK and ATLAS produce the requested work for review. Only an assigned hosted lesson change takes the lesson branch path. REVISE is limited to the lesson changes above. RECONSTRUCT leaves files, feedback, cases, teaching content and the corpus untouched. If the lead then asks for the simpler argument or worked example you found, give it in your answer. Where it is mathematics (a witness, a lemma, a computation) the lead can take it into the commission's revision. You are a witness for that part from then on. Never land a change, deploy, accept an Atlas change, alter a declaration, gloss or adopted source, or dispatch readers for a jury.
 
 ## Collaboration
 

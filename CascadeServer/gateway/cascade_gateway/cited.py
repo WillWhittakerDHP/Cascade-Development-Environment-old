@@ -1,10 +1,10 @@
 """Which declarations the server's records cite, for the integration check.
 
-A pull request that makes a declaration vanish or say something else has to know whether a review or an application of
+A change that makes a declaration vanish or say something else has to know whether a review or an application of
 the bank stands on it.  A record keeps the name and the closure digest it cited, and the declaration may have another
 name since, so `POST /status/cited {"names": […], "closures": […]}` answers, for at most 500 of each, with every
 citation of one of those names or closure digests, `{"name", "closure"}` as recorded, and with nothing about what cites
-them: not the store, the record, a case or how many.  It needs no token, because a pull request's check has none.
+them: not the store, the record, a case or how many.  It needs no token, because the check of a change has none.
 A sealed claim is not reported at all, even here.
 
 When a store cannot be read there is no answer (503): the check then says that

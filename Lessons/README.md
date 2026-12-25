@@ -60,7 +60,7 @@ python3 Lessons/check.py --declarations FILE            # with a declarations.js
 python3 Lessons/check/test_check.py                     # shows each kind of failure is caught at its station
 ```
 
-On the server, deploy step `67-lessons` runs the full check, declarations included, as an unprivileged user before a build goes live. If it fails, the site is left as it was. CI (`.github/workflows/lessons.yml`) runs the check without declarations on every pull request that touches `Lessons/`. Style is not checked.
+On the server, deploy step `67-lessons` runs the full check, declarations included, as an unprivileged user before a build goes live. If it fails, the site is left as it was. CI (`.github/workflows/lessons.yml`) runs the check without declarations on every change to `Lessons/`. Style is not checked.
 
 Not checked: whether each model's answers still match the mathematics. The lesson's own Node tests for that were not recovered.
 
@@ -76,7 +76,7 @@ cd /opt/cascade/src && sudo git fetch -q origin main && sudo CascadeServer/deplo
 
 ## Revising a lesson
 
-[`cascade-teacher`](../.claude/agents/cascade-teacher.md) revises a lesson when the Owner runs it: after a version adoption, or on request. It reads the adopted mathematics, the lesson and the readers' feedback for the lesson's current version. It revises only stations the version made wrong, stations readers marked *Lost me*, and gaps the version opened. It opens a pull request that shows each revised station whole (`node Lessons/check/render.js SITE/index.html STATION…`), with what changed and which feedback it answers. Merging is the Owner's decision.
+[`cascade-teacher`](../.claude/agents/cascade-teacher.md) revises a lesson when the Owner runs it: after a version adoption, or on request. It reads the adopted mathematics, the lesson and the readers' feedback for the lesson's current version. It revises only stations the version made wrong, stations readers marked *Lost me*, and gaps the version opened. It pushes a branch and shows each revised station whole (`node Lessons/check/render.js SITE/index.html STATION…`), with what changed and which feedback it answers. Landing it is the Owner's decision.
 
 ## Retired
 

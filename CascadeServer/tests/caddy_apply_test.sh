@@ -447,7 +447,7 @@ mkdir -p "$T/bad/files"; cp "$REAL_DEPLOY"/files/*.tmpl "$T/bad/files/"; echo "n
 ( set -euo pipefail; DEPLOY_DIR="$T/bad"; caddy_apply on ) 2>"$T/apply.log"; check $? 1 "a broken Cascade template is refused"
 check "$(live | sha256sum)" "$before" "live files unchanged"; cascade_ok "broken template"
 
-# --- 17. The defect this PR fixes: an enabled set the caddy user cannot read is never loaded.
+# --- 17. An enabled set the caddy user cannot read is never loaded.
 if [ "$MODE" != user ]; then
   ( set -euo pipefail; CADDY_GROUP=root; caddy_apply on ) 2>"$T/apply.log"; check $? 1 "an enabled set unreadable by caddy is refused"
   check "$(said 'user cannot read the new configuration')" yes "with the reason"

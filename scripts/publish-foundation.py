@@ -17,7 +17,7 @@ release, Lake's pinned package fetch and Mathlib's cache).
      and FOUNDATION_RECEIPT.json (source, generating commit, every step's outcome, digests).
 
 It publishes no protected data and changes no mathematical source. Registration (VERSIONS.json) is a separate,
-reviewed PR that copies OUT/ID.json into CascadeRuntime/locks/ and records the digests printed at the end.
+reviewed change that copies OUT/ID.json into CascadeRuntime/locks/ and records the digests printed at the end.
 """
 import hashlib, json, os, shutil, subprocess, sys, tarfile, time, urllib.request, zipfile
 from pathlib import Path

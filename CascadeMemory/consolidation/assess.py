@@ -3,7 +3,7 @@
 
     assess.py judge --a FACTS --b FACTS [--evidence FILE ...] [--cited FILE | --cited-url URL] [--out DIR]
     assess.py pair --base COMMIT [--data DIR] [--cited-url URL] [--out DIR] [--summary FILE]
-                    build and read both revisions here (Lean), then judge; for a pull request: --base its merge-base
+                    build and read both revisions here (Lean), then judge; before landing: --base its merge-base
     assess.py published --dump DIR --out DIR --revision COMMIT [--previous DIR]
                     what the server's refresh publishes with each corpus edition: this reading, the comparison with
                     the reading before it, and the comparison with the last adopted edition
