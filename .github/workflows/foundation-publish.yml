@@ -1,7 +1,7 @@
 name: Build and publish a foundation's runtime bundle (release job)
 # Push to release/foundation/<ID> with sources/<ID>/ (archive, NATIVE_MANIFEST.sha256, SHA256SUMS) and a staged
 # CascadeRuntime/locks/<ID>.json. Builds everything from official sources, checks it, pins it, and publishes the
-# immutable release cascade-<ID>-foundation-1. Registration in VERSIONS.json is a separate, reviewed PR.
+# immutable release cascade-<ID>-foundation-1. Registration in VERSIONS.json is a separate, reviewed change.
 on:
   push:
     branches: ['release/foundation/**']

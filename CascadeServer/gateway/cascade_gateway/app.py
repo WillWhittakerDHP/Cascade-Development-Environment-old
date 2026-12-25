@@ -252,7 +252,7 @@ GLOSSED = re.compile(r"/--(?:(?!-/).)*-/\s*(?:@\[[^\n]*\]\s*|(?:private|protecte
 
 
 def glossed_theorems(workspace, files):
-    """What the corpus refuses on a pull request (integrity.py, theorem_docs), said while the file is being written."""
+    """What the corpus refuses before a change joins main (integrity.py, theorem_docs), said while the file is being written."""
     found = {}
     for f in files:
         if f.startswith("CascadeMemory/"):
@@ -2136,7 +2136,7 @@ mcp_app = mcp.streamable_http_app(streamable_http_path="/mcp", stateless_http=Tr
 # connection codes is not something to approve from a phone card.
 ops_mcp = RecordedMCP("cascade-ops", instructions=(
     "Cascade server operations: ops_status and ops_deploy_log before anything else (other agents deploy too), "
-    "ops_deploy for a commit merged to main (e2e follows), ops_e2e, ops_health, ops_backup_drill, "
+    "ops_deploy for a commit on main (e2e follows), ops_e2e, ops_health, ops_backup_drill, "
     "ops_native_check. Research tools are on the Cascade Lab connector."), version="1.0.0")
 OPS.register(ops_mcp, me, RO)
 ops_mcp.remove_tool("ops_connect_code")

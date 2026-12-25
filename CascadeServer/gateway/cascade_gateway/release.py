@@ -6,7 +6,7 @@ on it unchanged; Mathlib and its dependencies come from the server's shelf (depl
 toolchain the checkout names, copy-on-write, offline. `release_check` builds the default targets (Cascade's Audit
 among them) and writes a receipt; `release_publish` commits and pushes the branch to Cascade.
 
-Informal: no commission; every write is stamped with the connection, and the pull request to Cascade
+Informal: no commission; every write is stamped with the connection, and the pushed branch
 is the review point. Adoption stays the Owner's: nothing here registers, verifies or adopts a build.
 """
 from __future__ import annotations
@@ -51,7 +51,7 @@ def pins(ws: str) -> dict:
         raise C.GatewayError(
             f"the checkout needs Mathlib {want['mathlib'][:12]} built with {sel}; the server's shelf has "
             f"{offered or 'nothing yet'}. Register a build with that toolchain and Mathlib (a candidate will do; "
-            "PR to VERSIONS.json), and deploy steps 40 50 52.")
+            "change to VERSIONS.json), and deploy steps 40 50 52.")
     have = json.loads(shelf.read_text())["packages"]
     diff = {n: {"checkout": r, "shelf": have.get(n)} for n, r in want.items() if have.get(n) != r}
     if diff:
@@ -489,7 +489,7 @@ def register(mcp, me, RO, bind=None):
         a foundation usually is, so file_read/file_write, lake (build …), beam and lean_snippet work on it as usual;
         the toolchain is the checkout's lean-toolchain, and Mathlib comes from the server's shelf at the manifest's
         exact revisions (offline). Says `ready: false` with the fix when the server can't serve those pins.
-        Informal: no commission; the pull request to Cascade is the review.
+        Informal: no commission; the pushed branch is what gets reviewed.
         probe=true uses the shared cascade-probe slot (Mode B, real substitution): the same release-shaped workspace on a local probe/<name> branch,
         for replacing a declaration in Cascade itself and rebuilding to verify what `lab dir compare` predicted.
         A probe starts at the adopted release's tag (base: a branch, tag:<name> or a full commit), records the
@@ -513,13 +513,13 @@ def register(mcp, me, RO, bind=None):
         after the workspace retires, with the exact source it built: a patch from the workspace's base commit (for a
         probe, the release tag) to the checked tree, so a candidate stays recoverable after the workspace goes.
         `commission` and `participant_id` attribute the check to its caller (a successor working on an inherited
-        probe); the receipt keeps the workspace's own commission too. Evidence for a PR, not an adoption."""
+        probe); the receipt keeps the workspace's own commission too. Evidence for a review, not an adoption."""
         return await check(me(), workspace, targets, commission, participant_id)
 
     @mcp.tool()
     async def release_publish(workspace: str, message: str) -> dict:
         """Commit a release workspace's changes (never .lake build outputs) and push its candidate/* or port/*
-        branch to Cascade. main and tags are never written. Returns the compare link for opening the PR. Informal:
+        branch to Cascade. main and tags are never written. Returns the compare link. Informal:
         stamped with your connection."""
         return publish(me(), workspace, message)
 

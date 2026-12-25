@@ -2,13 +2,7 @@ name: Backup script
 # Tests CascadeServer/sbin/cascade-backup on temporary files, only when the script or its test changes. It is not a
 # restore drill and touches no server.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'CascadeServer/sbin/cascade-backup'
-      - 'CascadeServer/tests/backup_drill_test.sh'
-      - 'CascadeServer/deploy/lib.sh'
-      - 'CascadeServer/deploy/70-backups.sh'
+  workflow_call:
 permissions:
   contents: read
 jobs:

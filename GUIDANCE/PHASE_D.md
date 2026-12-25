@@ -36,6 +36,6 @@ Varying one factor at a time, where it can change the reasoning, is a useful tes
 
 ## Discoveries
 
-An inquiry often finds mathematics the corpus lacks: a missing limit, a premise that should be a hypothesis, a question the model does not let us ask. That mathematics takes the same route as Phase A's. The contributor writes it in the commission's revision; no specialist is needed, though the Formalizer and the Archivist can help. The lead settles, and bringing the revision into `main` follows the existing merge authority ([where the work lives](README.md#where-a-phase-a-b-or-c-commissions-work-lives)).
+An inquiry often finds mathematics the corpus lacks: a missing limit, a premise that should be a hypothesis, a question the model does not let us ask. That mathematics takes the same route as Phase A's. The contributor writes it in the commission's revision; no specialist is needed, though the Formalizer and the Archivist can help. The lead settles and brings the revision into `main` ([landing](README.md#landing-a-revision); [where the work lives](README.md#where-a-phase-a-b-or-c-commissions-work-lives)).
 
 [Explain](README.md#explaining-results) the answer at its actual scope: what was established, under which premises, which premises remain open, and which observation could narrow what is left.

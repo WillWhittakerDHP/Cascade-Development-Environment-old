@@ -99,7 +99,7 @@ After review, verify links, digests, protections, registration and session suppo
   | Owner exception | Only Will may authorize adoption despite an outstanding failure. The failure stays recorded. |
 
 - **No historical thinking**. Nothing built or maintained here keeps, produces, serves or advertises earlier mathematical thinking, under any name. A change that adds a durable write, a tool, an index, a route or a population that investigators can reach accounts for it in the [structural checks](#what-ce-48-builds-on), or CI refuses it. Engineering evidence stays out of what investigators read.
-- **Obsolete procedures.** A PR that replaces a procedure removes the old one, its instructions and its tests. Nothing is reported separately about it.
+- **Obsolete procedures.** A change that replaces a procedure removes the old one, its instructions and its tests. Nothing is reported separately about it.
 - **Public by default.** Protect only credentials, third-party rights, and blinded evaluations while they need it (ENGINEERING.md §2).
 
 ## What CE-48 builds on
@@ -110,7 +110,7 @@ How the corpus tools work is in the [consolidation README](../../../CascadeMemor
 |---|---|
 | The comparison engine, its classes and recovery witnesses | [`compare.py`](../../../CascadeMemory/consolidation/README.md#the-comparison-engine) |
 | Certified rename and relocation, and the consolidation routine | [`relocate.py`](../../../CascadeMemory/consolidation/README.md#rename-and-relocation-relocatepy-migratepy-renamemove), [`consolidate.py`](../../../CascadeMemory/consolidation/README.md#the-consolidation-routine) |
-| The integration check on every pull request into `main`, with the transition gate | [`assess.py`](../../../CascadeMemory/consolidation/README.md#before-a-change-joins-main-assesspy) |
+| The integration check on every change into `main`, with the transition gate | [`assess.py`](../../../CascadeMemory/consolidation/README.md#before-a-change-joins-main-assesspy) |
 | The foundation's planned final organization, as a mapping σ checked against 1.0.1 without editing it | `CascadeMemory/consolidation/foundation-plan.json` |
 | The served edition, its comparison with the last adopted one, residual questions and synchronization | [OPERATIONS.md](../../OPERATIONS.md) |
 
@@ -251,7 +251,7 @@ While anything is unresolved, no number is calculated. The report gives the lowe
 
 Changes to the mathematics are assessed whatever kind of commission made them, by two observers. In CascadeDev both run now, and after the unifying edition they run in `Cascade`.
 
-- **Before integration**, a required check on every pull request into `main`. It runs the engine on head against merge-base and attaches the comparison record.
+- **Before integration**, a required check on every change into `main`. It runs the engine on head against merge-base and attaches the comparison record.
 - **After integration**, the server's refresh on any of these:
   - an advance of `main`;
   - a change of the adopted edition or foundation build;

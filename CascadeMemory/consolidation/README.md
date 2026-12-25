@@ -319,7 +319,7 @@ and skip when Lean is absent.
 
 ### Before a change joins main (`assess.py`)
 
-Every pull request that touches Lean is compared with the base it would join (`memory.yml`, job `assessment`), and so is every push to `main`. The job reads both revisions with one reader, compares them with the engine, and keeps the comparison as an artifact.
+Every change that touches Lean is compared with the `main` it is to join (`memory.yml`, job `assessment`), and so is every push to `main`. The job reads both revisions with one reader, compares them with the engine, and keeps the comparison as an artifact.
 
 It refuses a change when:
 
@@ -453,7 +453,7 @@ the research Lean moves to another root, that one entry changes and the index is
 
 ## Corpus integrity
 
-`integrity.py check` (run by `memory.yml` on pull requests into main and pushes to main, never on a `lab/*`
+`integrity.py check` (run by `memory.yml` on changes about to join main and pushes to main, never on a `lab/*`
 push alone) reads the tree root above:
 
 | Check | Refuses | Without Lean |

@@ -7,7 +7,7 @@
     integrity.py labels [--json]     the commission-label report alone: every offending module path and namespace,
                                      grouped by label
     integrity.py prose --base REV    the words the change adds to the corpus: module headers, glosses, comments and
-                                     strings that no changed file had at REV, for the pull request's reviewer
+                                     strings that no changed file had at REV, for the change's reviewer
 
 The corpus is the consolidation tree (`tree_root` in the consolidation settings, so the check follows the
 reorganization) and any directories named by `maintained_dirs` in `integrity.json`.  Six checks:
