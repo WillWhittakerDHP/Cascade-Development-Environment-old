@@ -4,8 +4,7 @@
     publish-foundation.py ID ARCHIVE STAGED_LOCK OUT TAG
 
 Release job only (.github/workflows/foundation-publish.yml, on a hosted runner, which may reach the official Lean
-release, Lake's pinned package fetch and Mathlib's cache). Generalizes the N-r2 job (b3c4b67), which could reuse
-CascadeRuntime 1.0.0's Lean, package and Mathlib artifacts; a foundation on a new toolchain needs all of them, built here:
+release, Lake's pinned package fetch and Mathlib's cache).
 
   1. extract ARCHIVE (its digest must equal the lock's) and verify every native file against the lock (check_project);
   2. `cascade-runtime --lock L --network provision` (full): the official Lean archive (digest from the lock), the

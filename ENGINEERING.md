@@ -63,7 +63,7 @@ The lead chooses the approach, scale, models and reasoning effort. No worker quo
 | Corpus | [Corpus guide](CascadeMemory/README.md) · `migrate`, `workspace_sync` | The mathematics is the Lean. Views, leads and comparisons are generated after each integration; `lab_status` says which revision they serve. |
 | Population and consolidation | `CascadeMemory/consolidation/` (start at its `README.md`) | What the server's refresh and CI run, and what the tools `existing` and `migrate` call. `index/` is the committed family index; the served edition carries a current one. Tree root and data directory are settings, not constants. Liveness can retain several versions; check the actual pins and exclusions, and `index/META.json` for what the index was built from and what it leaves out. |
 | Versions, builds, release transitions | [VERSIONS.json](VERSIONS.json), `scripts/cascade_versions.py` | `ordinary_build` is explicit per release; `cascade.transition` lists a release move's open items until they're done |
-| Adopted mathematics | repo `WillWhittakerDHP/Cascade` (tags `v1.0.0`, `v1.0.1`) | separate from this environment repo |
+| Adopted mathematics | repo `WillWhittakerDHP/Cascade` (tag `v1.0.1`) | separate from this environment repo |
 | Case bank | `cascade-bank` service; encrypted backups in private `Cascade-Case-Bank` | tools `bank_*` |
 | Library | `cascade-library` service, server only | tools `library_*` |
 | Lessons | `cascade-lessons`, [Lessons/](Lessons/README.md) | open site at the root domain (lessons, `/slides/`, `/books/`); invitations only name readers |

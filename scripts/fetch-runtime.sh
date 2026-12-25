@@ -4,8 +4,8 @@
 #   DEST_DIR defaults to the foundation's bundle directory under $CASCADE_HOME (scripts/foundation.py get bundle_dir).
 #   --from-dir copies from a local directory instead of downloading (offline); digests are checked the same way.
 # The foundation (default: the source of VERSIONS.json `cascade.active_release`) supplies the release, the pinned BUNDLE.json digest and the
-# runtime lock.  An artifact may live in another immutable release (its `origin` in BUNDLE.json): N-r2 reuses the
-# CascadeRuntime 1.0.0 Lean, package and Mathlib assets and adds its own n-build and closure.  Files already present with the right
+# runtime lock.  An artifact may live in another immutable release (its `origin` in BUNDLE.json), so foundations on
+# one toolchain can share Lean, package and Mathlib assets.  Files already present with the right
 # whole-artifact digest are reused, never downloaded again.  Every artifact is also checked against the lock.
 # Nothing is extracted here: `cascade-runtime provision --bundle DEST` (or `cascadelab up`) re-verifies and installs.
 # Exit: 0 ok · 3 asset unavailable (auth/missing release) · 1 digest mismatch · 2 bad usage/registry.
@@ -16,7 +16,6 @@ mode=minimal; from=""; fnd=""
 while [ $# -gt 0 ]; do case "$1" in
   --minimal) mode=minimal; shift;; --full) mode=full; shift;;
   --from-dir) from="$2"; shift 2;; --foundation) fnd="$2"; shift 2;;
-  --historical) echo "use scripts/research-lean.py --historical for historical runtime routes" >&2; exit 2;;
   -*) echo "unknown option $1" >&2; exit 2;; *) break;; esac; done
 F() { python3 -I -B "$here/scripts/foundation.py" get "$1" ${fnd:+--foundation "$fnd"}; }
 fid="$(F id)" || exit 2

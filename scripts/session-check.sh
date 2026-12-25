@@ -65,9 +65,8 @@ else:
     todo.append(f"{provision}   (restores verified {fid} artifacts: ≈1–3 min, no compilation)")
 others = sorted(p.name for p in (F.lab_work() / "foundations").glob("*") if p.is_dir() and p != root) \
     if (F.lab_work() / "foundations").is_dir() else []
-legacy = (F.lab_work() / "N" / "NATIVE_MANIFEST.sha256").exists()
-if others or legacy:
-    out["other_sources_kept"] = others + (["lab-work/N (CascadeLab 1.0.0 layout)"] if legacy else []) + \
+if others:
+    out["other_sources_kept"] = others + \
         ["(not used; select one explicitly with --foundation)"]
 # Case bank: presence of the protected companion only — never its contents, never the ledger.
 cands = ([pathlib.Path(os.environ["CASCADE_BANK_ARCHIVE"])] if os.environ.get("CASCADE_BANK_ARCHIVE") else []) + \

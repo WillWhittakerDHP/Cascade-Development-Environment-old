@@ -3,7 +3,7 @@
 
     python3 -I scripts/cascade_versions.py                  # the active release, its source and ordinary build
     python3 -I scripts/cascade_versions.py --release 1.0.0  # a named release
-    python3 -I scripts/cascade_versions.py --build NAME     # a named build (explicit historical/alternative work)
+    python3 -I scripts/cascade_versions.py --build NAME     # a named build (explicit alternative work)
     python3 -I scripts/cascade_versions.py --check          # registry rules, and every live-doc pointer (exit 1 on a breach)
     python3 -I scripts/cascade_versions.py --pointers       # every place the active release is stated: registry and docs
     python3 -I scripts/cascade_versions.py --sync-docs      # rewrite the live-doc pointers from the registry
@@ -14,8 +14,7 @@ pointer, which --check holds to the registry and --sync-docs rewrites:
     <!-- pointer:active_release -->1.0.1<!-- /pointer -->     <!-- pointer:ordinary_build -->1.0.1+lean4.36.0<!-- /pointer -->
 
 Every file in LIVE_DOCS must carry at least one active_release pointer, so a live doc that states the release only in
-plain text fails CI. Historical text (receipts, notes, handoff history, commission records) names releases as
-identities and is never rewritten.
+plain text fails CI.
 
 Release statuses (RELEASE_STATUSES): candidate, prerelease, adopted, superseded (with superseded_by). While a move
 between releases is open, `cascade.transition` records it: {from, to, opened, deployer, commission, open: [what is
@@ -46,7 +45,7 @@ def load(repo=REPO):
 
 
 def source_pin(source_id, v=None):
-    """The exact archive pin for a historical source identity (N, N-r2, …); never renamed."""
+    """The exact archive pin for a registered source identity; never renamed."""
     v = v or load()
     f = (v.get("foundations") or {}).get(source_id)
     if f is None:
@@ -80,7 +79,7 @@ def build(name, v=None):
 
 
 def ordinary_build(version=None, v=None):
-    """The build the release names as `ordinary_build` (notes T-1): an explicit choice, the Owner's.
+    """The build the release names as `ordinary_build`: an explicit choice, the Owner's.
 
     A build's `status` says only what happened when it was built (verified, candidate, incompatible); it never
     selects. The named build must be listed under the release and be `verified`; anything else is an error,
@@ -102,8 +101,8 @@ RELEASE_STATUSES = {
     "candidate": "registered for building and evidence; never used for ordinary work",
     "prerelease": "a published candidate (e.g. 1.0.1-rc.2); never used for ordinary work",
     "adopted": "the Owner adopted it; exactly one adopted release is active, unless a transition away from another is open",
-    "superseded": "was adopted; a later adopted release replaced it (superseded_by). Its builds stay for explicit "
-                  "historical work and its ordinary_build stays named",
+    "superseded": "was adopted; a later adopted release replaced it (superseded_by). Registered only while something still "
+                  "runs on it; its ordinary_build stays named",
 }
 
 
@@ -124,7 +123,7 @@ TOOLCHAIN_PIN = ("elan", "lean_commit", "release_tarball_sha256", "bundles")
 
 
 def reconcile(server, v=None):
-    """Registry against the server's builds (notes T-2). `server` maps build name -> identity.json status (or None
+    """Registry against the server's builds. `server` maps build name -> identity.json status (or None
     when the build isn't on this host). Returns (contradictions, notices): a contradiction is registry verified vs
     server incompatible (or the reverse); a notice is a candidate the server has already judged, or a registered
     build missing on this host."""
@@ -174,7 +173,7 @@ def check(v=None):
     for tc, pin in v.get("toolchains", {}).items():
         missing = [k for k in TOOLCHAIN_PIN if not pin.get(k)]
         if missing:
-            bad.append(f"toolchain {tc}: pin lacks {', '.join(missing)} (notes T-5)")
+            bad.append(f"toolchain {tc}: pin lacks {', '.join(missing)}")
     for ver, rel in rels.items():
         st = rel.get("status")
         if st not in RELEASE_STATUSES:

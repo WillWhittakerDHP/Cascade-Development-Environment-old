@@ -81,7 +81,7 @@ LABELS = ("domains", "scale", "complexity", "difficulty", "source_channel")
 # 1.15.0. Whole-bank draws: a domain with fewer eligible families than this shares one
 # 'other fields' slot. 20 keeps every house trade (smallest: pests, 94) and water-quality (22) in its own slot as
 # before, pools every field added since (each under 10 families), and lets a field graduate to its own slot once
-# 20 eligible families can bear the per-slot rate of use; see CHANGES.md for the arithmetic.
+# 20 eligible families can bear the per-slot rate of use.
 POOL_BELOW = 20
 # The domain vocabulary. bank_add accepts other values but says so.
 DOMAINS = ("structure", "plumbing", "finished-surfaces", "appliances", "HVAC", "drainage", "ventilation",

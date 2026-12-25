@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Explicit portable setup: restore the selected foundation for local verification or reproduction.
 #   scripts/provision-session.sh [--foundation ID] [--full] [--no-directory] [--by LABEL]
-# Selected foundation: the source of VERSIONS.json `cascade.active_release` unless --foundation names another registered one (e.g. N for
-# historical reproduction).  Steps: fetch and verify that foundation's pinned runtime artifacts (reusing any already
+# Selected foundation: the source of VERSIONS.json `cascade.active_release` unless --foundation names another registered one.  Steps: fetch and verify that foundation's pinned runtime artifacts (reusing any already
 # verified download) → `cascadelab up --bundle` (extract + verify the exact source, restore Lean, pinned packages and
 # the foundation's own compiled build: no compilation) → build the source-bound directory index → session check.
 # --full restores the full pinned Mathlib cache (imports beyond the native closure). A missing or mismatching

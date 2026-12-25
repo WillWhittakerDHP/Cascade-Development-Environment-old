@@ -3,7 +3,7 @@
 
 Files are checked against the ADOPTED foundation recorded in VERSIONS.json (resolved by scripts/foundation.py; an
 ambient $CASCADE_FOUNDATION does not redirect it).  `--foundation ID` checks against another registered foundation
-explicitly; `--historical NAME` reproduces a recorded earlier route.  The server's sandboxed elaborator and its
+explicitly.  The server's sandboxed elaborator and its
 foundation builds import this file.  The corpus as a whole is built and compared by CascadeMemory/consolidation.
 
 The foundation is the same verified scratch source and runtime that session setup and CascadeLab use
@@ -16,7 +16,6 @@ Explicitly suppressed anonymous examples are outside the imported-module axiom a
 import argparse
 import hashlib
 import importlib.util
-import io
 import json
 import os
 from pathlib import Path
@@ -24,7 +23,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import time
 import zipfile
@@ -72,29 +70,23 @@ class _LazyResolver:
 F = _LazyResolver()
 
 
-def selected_source(repo, name=None, historical=None, full=False):
+def selected_source(repo, name=None, full=False):
     """The foundation the files are checked against.  `name=None`: the source of this checkout's
     VERSIONS.json cascade.active_release (deliberately not $CASCADE_FOUNDATION: an ambient override must not redirect a check)."""
     try:
         versions = F.load(repo)
-        ctx = F.resolve(name or (None if historical else F.adopted_id(versions)), repo, historical, versions)
+        ctx = F.resolve(name or F.adopted_id(versions), repo, versions)
     except F.FoundationError as e:
         raise Refused(str(e))
     source = {k: ctx[k] for k in ("id", "label", "standing", "receipt", "archive", "archive_sha256",
                                   "native_manifest_sha256", "native_files", "build_key", "lock", "lock_sha256",
                                   "release", "bundle_json_sha256", "work_root", "bundle_dir")}
-    source["selected_by"] = "historical selection " + historical if historical else \
-        ("explicit --foundation" if name else "VERSIONS.json active_release")
-    if historical:
-        h = ctx["historical"]
-        source["historical"] = h["name"]
-        source["runtime_commit"] = h.get("runtime_commit")
-        source["runtime_patch"] = h.get("runtime_patch")
+    source["selected_by"] = "explicit --foundation" if name else "VERSIONS.json active_release"
     source["profile"] = "full" if full else "minimal"
     source["cache_key"] = hashlib.sha256(json.dumps({
         "source": source["archive_sha256"], "build": source["build_key"], "lean": ctx["lean_commit"],
         "bundle": source["bundle_json_sha256"], "lock": source["lock_sha256"],
-        "route": source.get("historical") or "current", "profile": source["profile"],
+        "profile": source["profile"],
     }, sort_keys=True).encode()).hexdigest()
     return source
 
@@ -167,14 +159,14 @@ def lean_files(repo):
             if p.endswith(".lean") and (repo / p).is_file()}
 
 
-def plan(repo, files, foundation=None, historical=None, full=False):
+def plan(repo, files, foundation=None, full=False):
     available = lean_files(repo)
     if not files:
         raise Refused("Name the files to check with --file.")
     for p in files:
         if Path(p).is_absolute() or ".." in Path(p).parts or p not in available:
             raise Refused(f"File is missing, outside the checkout, or not Lean: {p}")
-    source = selected_source(repo, foundation, historical, full)
+    source = selected_source(repo, foundation, full)
     return {"checked_out_commit": git(repo, "rev-parse", "HEAD").strip(), "foundation": source["id"], "source": source,
             "targets": sorted(set(files)),
             "scope": "The named files; their local dependencies are freshly elaborated too."}
@@ -219,7 +211,7 @@ def lean_alone(root):
 
 def extract_source(archive, root, source):
     """Extract the exact archive once (atomically), verify every file of it as the selected source, and keep its Lean
-    and the manifest at `root`. A historical kit refuses a source that is not whole, so that route keeps all of it."""
+    and the manifest at `root`."""
     if not root.exists():
         root.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=root.parent, prefix=".extract-") as tmp:
@@ -228,57 +220,28 @@ def extract_source(archive, root, source):
                     raise Refused("Unsafe foundation archive path.")
                 z.extractall(tmp)
             verify_source(Path(tmp), source)
-            if not source.get("historical"):
-                lean_alone(Path(tmp))
+            lean_alone(Path(tmp))
             Path(tmp).rename(root)
-    elif not source.get("historical"):
+    else:
         lean_alone(root)
     verify_source(root, source)
 
 
-def runtime_cmd(repo, source, runtime_root=None):
-    """The runtime that serves this source: the current kit with the foundation's registered lock, or (historical
-    route only) the extracted historical kit with its patched lock."""
-    if source.get("historical"):
-        return [sys.executable, "-I", "-B", Path(runtime_root) / "runtime/cascade_runtime.py",
-                "--lock", Path(runtime_root) / "RUNTIME_LOCK.json"]
+def runtime_cmd(repo, source):
+    """The runtime that serves this source: the current kit with the foundation's registered lock."""
     return [sys.executable, "-I", "-B", repo / "CascadeRuntime/runtime/cascade_runtime.py", "--lock", repo / source["lock"]]
-
-
-def prepare_historical_runtime(repo, source, cache):
-    """Reproduce the B3-A01 route: CascadeRuntime from runtime_commit with the reviewed lock patch applied."""
-    runtime_dir = cache / "runtime"
-    if runtime_dir.exists():
-        shutil.rmtree(runtime_dir)
-    runtime_dir.mkdir(parents=True)
-    tar = subprocess.check_output(["git", "-C", str(repo), "archive", source["runtime_commit"], "CascadeRuntime"])
-    with tarfile.open(fileobj=io.BytesIO(tar)) as t:
-        t.extractall(runtime_dir, filter="data")
-    runtime = runtime_dir / "CascadeRuntime"
-    patch = git(repo, "show", source["runtime_commit"] + ":" + source["runtime_patch"])
-    p = subprocess.run(["patch", "--batch", "--fuzz=0", str(runtime / "RUNTIME_LOCK.json")],
-                       input=patch, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if p.returncode:
-        raise Refused("Reviewed historical runtime patch failed: " + p.stdout)
-    return runtime
 
 
 def prepare_foundation(repo, source, home, full=False, bundle=None):
     archive = repo / source["archive"]
     if not archive.is_file() or digest(archive) != source["archive_sha256"]:
         raise Refused("Foundation archive digest does not match the explicit source pin.")
-    runtime_root = None
-    if source.get("historical"):
-        cache = home / "research-foundations" / source["cache_key"]
-        root = cache / "source"
-        runtime_root = prepare_historical_runtime(repo, source, cache)
-    else:
-        if digest(repo / source["lock"]) != source["lock_sha256"]:
-            raise Refused(f"Runtime lock {source['lock']} differs from its VERSIONS.json digest.")
-        root = Path(source["work_root"])        # shared with session setup and CascadeLab
+    if digest(repo / source["lock"]) != source["lock_sha256"]:
+        raise Refused(f"Runtime lock {source['lock']} differs from its VERSIONS.json digest.")
+    root = Path(source["work_root"])        # shared with session setup and CascadeLab
     extract_source(archive, root, source)
     project = root / "NATIVE/LEAN"
-    rt = runtime_cmd(repo, source, runtime_root)
+    rt = runtime_cmd(repo, source)
     lock = json.loads(Path(rt[-1]).read_text())
     if lock["n"] != {"archive_sha256": source["archive_sha256"], "manifest_sha256": source["native_manifest_sha256"],
                      "files": source["native_files"], "lean_dir": "NATIVE/LEAN"}:
@@ -289,21 +252,14 @@ def prepare_foundation(repo, source, home, full=False, bundle=None):
     verification = run([*rt, "verify", "--project", project], env=env, check=False)
     status = json.loads(run([*rt, "status", "--project", project], env=env, check=False).stdout or "{}")
     have = (status.get("profile_stamp") or {}).get("profile")
-    covered = have == "full" or (have == "minimal" and not full) or bool(source.get("historical") and not full)
+    covered = have == "full" or (have == "minimal" and not full)
     reuse = verification.returncode == 0 and covered
     foundation_kind = "verified existing foundation build reused; no fresh foundation proof replay"
     if not reuse:
-        bundle = Path(bundle or os.environ.get("CASCADE_BUNDLE") or
-                      (home / "research-bundle" if source.get("historical") else source["bundle_dir"]))
-        if source.get("historical"):
-            index = bundle / "BUNDLE.json"
-            if not index.exists() or digest(index) != source["bundle_json_sha256"]:
-                run([repo / "scripts/fetch-runtime.sh", "--foundation", "N", "--full" if full else "--minimal", bundle],
-                    env=env)                     # the CascadeRuntime 1.0.0 bundle this route used (its original-N n-build is refused by key)
-        else:
-            # Reuses any artifact already present and verified; fetches only what is missing.
-            run([repo / "scripts/fetch-runtime.sh", "--foundation", source["id"], "--full" if full else "--minimal",
-                 bundle], env=env)
+        bundle = Path(bundle or os.environ.get("CASCADE_BUNDLE") or source["bundle_dir"])
+        # Reuses any artifact already present and verified; fetches only what is missing.
+        run([repo / "scripts/fetch-runtime.sh", "--foundation", source["id"], "--full" if full else "--minimal", bundle],
+            env=env)
         if digest(bundle / "BUNDLE.json") != source["bundle_json_sha256"]:
             raise Refused("Runtime bundle index differs from the pinned release.")
         provision = run([*rt, "--bundle", bundle, "provision", *([] if full else ["--minimal"]),
@@ -534,7 +490,6 @@ def main(argv=None):
     ap.add_argument("--file", action="append", default=[], help="Explicit repository-relative Lean entry point (repeatable)")
     ap.add_argument("--foundation", help="Explicit registered foundation (scripts/foundation.py list); "
                                          "by default the source of VERSIONS.json active_release")
-    ap.add_argument("--historical", help="Reproduce a recorded earlier route (VERSIONS.json historical_selections)")
     ap.add_argument("--full", action="store_true", help="Use the full pinned Mathlib cache for imports beyond the minimal "
                                                         "closure (an already full foundation is reused, not reinstalled)")
     ap.add_argument("--bundle", type=Path)
@@ -549,7 +504,7 @@ def main(argv=None):
     out = args.json_out or home / "research-report.json"
     try:
         repo = args.repo.resolve()
-        report.update(plan(repo, args.file, args.foundation, args.historical, args.full))
+        report.update(plan(repo, args.file, args.foundation, args.full))
         if args.command == "check":
             logs = out.parent / (out.stem + "-logs")
             logs.mkdir(parents=True, exist_ok=True)

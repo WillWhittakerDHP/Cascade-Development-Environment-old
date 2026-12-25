@@ -2,7 +2,7 @@
 # Server-side end-to-end test (run as root). Uses a throwaway token kept in a root-only file, never printed.
 #   e2e.sh [STEP...]   steps: auth commission ws check snippet probe beam lab decl deps bank release concurrency queue cleanup
 set -uo pipefail
-# e2e holds the deploy lock for its whole run (notes E-1): a deploy started meanwhile is refused instead of
+# e2e holds the deploy lock for its whole run: a deploy started meanwhile is refused instead of
 # restarting the gateway under the tests, and e2e is refused while a deploy runs.
 exec 9>"${CASCADE_DEPLOY_LOCK:-/run/cascade-deploy.lock}"
 flock -n 9 || { echo "refused: a deploy (or another e2e run) holds the deploy lock; see apply.sh --log" >&2; exit 3; }
