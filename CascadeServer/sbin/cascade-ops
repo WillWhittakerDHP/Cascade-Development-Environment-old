@@ -2,10 +2,12 @@
 """cascade-ops — server operations for the gateway's `ops` tools (item 0a: no Mac in the loop).
 
 Installed root-owned at /usr/local/sbin/cascade-ops; cascade-gw may run it through sudo. It adds no power that
-cascade-admin and apply.sh don't already have, and it narrows them: every argument is validated here, deploys go
+cascade-admin and apply.sh don't already have, and it narrows them: every argument is validated here, Cascade deploys go
 only through apply.sh with its own rules (merged commits only, one deployer, never dropping the live commit, every
 attempt logged), and there is no way to pass --unmerged or --rollback. Those stay with SSH (break-glass).
 
+  cascade-ops scheduler-status            inspect the installed Office revision and delivery prerequisites
+  cascade-ops scheduler-deploy BY SHA     upgrade only to the Scheduler integration tip through the pinned installer
   cascade-ops health                       cascade-admin health (read-only)
   cascade-ops deploy-log [N]               the last N lines of apply.sh's deploy log (default 20, at most 200)
   cascade-ops deploy BY COMMIT [--no-e2e] [--when-idle] [STEP…]
@@ -221,6 +223,21 @@ def deploy_log(n="20"):
     out({"ok": rc == 0, "log": so.splitlines(), "stderr": se[-1000:]})
 
 
+SCHEDULER = "/usr/local/sbin/cascade-scheduler"
+
+
+def scheduler_deploy(by, commit):
+    if not BY_RE.fullmatch(by) or not re.fullmatch("[0-9a-f]{40}", commit):
+        die("expected connection name and full Scheduler commit")
+    if busy_ops():
+        die("deploy or e2e in progress; follow ops_status")
+    op, rec = new_op("deploy", by, [SCHEDULER, commit])
+    rec.update(target="scheduler", then_e2e=False)
+    save(op, rec)
+    launch(op)
+    out({"ok": True, "op": op, "commit": commit, "started": True})
+
+
 def deploy(by, commit, rest):
     if not BY_RE.match(by or ""):
         die("by: 1-64 of [A-Za-z0-9._:-]")
@@ -353,7 +370,7 @@ def status(op=None):
         out({"ok": True, "gateway_jobs": gateway_jobs(),
              "ops": [{k: v for k, v in json.loads(p.read_text()).items() if k != "argv"} for p in recs]})
     if not OP_RE.match(op):
-        die("op: an operation id from ops_deploy, ops_e2e, ops_backup_drill or ops_native_check")
+        die("op: an operation id from ops_scheduler_deploy, ops_deploy, ops_e2e, ops_backup_drill or ops_native_check")
     if not (OPS / f"{op}.json").is_file():
         die("no such operation")
     rec = load(op)
@@ -434,6 +451,9 @@ def main(a):
     if not a:
         die("usage: see module docstring")
     c, rest = a[0], a[1:]
+    if c == "scheduler-status" and not rest:
+        os.execv(SCHEDULER, [SCHEDULER, "status"])
+    if c == "scheduler-deploy" and len(rest) == 2: return scheduler_deploy(*rest)
     if c == "health" and not rest: return health()
     if c == "deploy-log" and len(rest) <= 1: return deploy_log(*rest)
     if c == "deploy" and len(rest) >= 2: return deploy(rest[0], rest[1], rest[2:])

@@ -141,8 +141,8 @@ check(rc == 0 and json.loads((Path(T) / "ops" / f"{r4['op']}.json").read_text())
 check("ops" in C.SCOPES and "ops" not in O.GRANTABLE, "ops is a permission, never offered on the approval page")
 check(all(n.startswith("ops_") and A.tool_scope(n) == "ops" for n in A.mcp._tool_manager._tools if n.startswith("ops_"))
       and {"ops_health", "ops_deploy_log", "ops_deploy", "ops_e2e", "ops_status", "ops_backup_drill",
-           "ops_native_check", "ops_connect_code"} <= set(A.mcp._tool_manager._tools), "eight ops tools, each needing ops")
-check(all(k in A.REST for k in ("ops_deploy", "ops_status")), "ops tools are REST operations too")
+           "ops_native_check", "ops_connect_code"} <= set(A.mcp._tool_manager._tools), "ops tools, each needing ops")
+check(all(k in A.REST for k in ("ops_deploy", "ops_status", "ops_scheduler_status", "ops_scheduler_deploy")), "ops tools are REST operations too")
 
 tools = A.mcp._tool_manager._tools
 
@@ -156,6 +156,12 @@ try:
     asyncio.run(call("ops_status")); check(False, "a research connection is refused ops")
 except C.Forbidden as e:
     check("ops" in str(e), "a research connection is refused ops", e)
+for name, args in (("ops_scheduler_status", {}), ("ops_scheduler_deploy", {"commit":"b"*40})):
+    try:
+        asyncio.run(call(name, **args))
+        check(False, "research grant cannot use "+name)
+    except C.Forbidden:
+        check(True, "research grant cannot use "+name)
 A.PRINCIPAL.set(C.Principal("t2", "lead-engineer-cloud", ["ops"]))
 # Step selection must be checked before starting an operation on either transport.
 from unittest.mock import AsyncMock, patch
@@ -186,6 +192,14 @@ for interface, invoke in (("MCP", lambda name: tools[name].fn),
         run.assert_awaited_once_with("deploy", "lead-engineer-cloud", "e53e24c", "--no-e2e", "60", timeout=90)
         check(True, f"{interface} explicit then_e2e flag remains independent of steps")
 
+rc, result = gops("scheduler-deploy", "agent", "a"*40, CASCADE_OPS_TEST_BUSY="1")
+check(rc != 0 and "progress" in result["error"], "Scheduler refuses an overlapping deploy", result)
+for bad in ("main", "abc1234", "f"*40+"\n", "../branch", "--rollback"):
+    check(ops("scheduler-deploy", "agent", bad)[0] != 0, "Scheduler requires exact SHA")
+r = asyncio.run(call("ops_scheduler_deploy", commit="a"*40))
+record = json.loads((Path(T) / "ops" / (r["op"]+".json")).read_text())
+check(record["argv"] == ["/usr/local/sbin/cascade-scheduler","a"*40] and record["by"] == "lead-engineer-cloud"
+      and record["then_e2e"] is False, "Scheduler dispatch is fixed and attributed")
 r = asyncio.run(call("ops_deploy", commit="e53e24c", steps=["60"]))
 check(r["op"].startswith("deploy-"), "an ops token deploys through cascade-ops", r)
 check(json.loads((Path(T) / "ops" / f"{r['op']}.json").read_text())["by"] == "lead-engineer-cloud", "the deploy log names the connection")
@@ -251,6 +265,12 @@ try:
     asyncio.run(call("ops_connect_code")); check(False, "ops_connect_code needs ops")
 except C.Forbidden:
     check(True, "ops_connect_code needs ops")
+for name, args in (("ops_scheduler_status", {}), ("ops_scheduler_deploy", {"commit":"b"*40})):
+    try:
+        asyncio.run(call(name, **args))
+        check(False, "research grant cannot use "+name)
+    except C.Forbidden:
+        check(True, "research grant cannot use "+name)
 A.PRINCIPAL.set(C.Principal("t2", "lead-engineer-cloud", ["ops"]))
 cc = asyncio.run(call("ops_connect_code", minutes=10, note="reconnect Claude"))
 check(re.fullmatch(r"[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}", cc["code"]) and cc["ops"] is False
@@ -310,7 +330,7 @@ check(meta["resource"] == O.OPS_RESOURCE and meta["scopes_supported"] == ["ops"]
 check("oauth-protected-resource/ops/mcp" in O.www_authenticate(path="/ops/mcp")
       and "oauth-protected-resource/mcp" in O.www_authenticate(path="/mcp"), "401s point each endpoint at its own metadata")
 ops_tools = {t.name for t in asyncio.run(A.ops_mcp.list_tools())}
-check(ops_tools == {"ops_deploy", "ops_e2e", "ops_status", "ops_health", "ops_deploy_log",
+check(ops_tools == {"ops_scheduler_status", "ops_scheduler_deploy", "ops_deploy", "ops_e2e", "ops_status", "ops_health", "ops_deploy_log",
                     "ops_backup_drill", "ops_native_check"}, "/ops/mcp lists the ops tools and nothing else (no ops_connect_code)",
       sorted(ops_tools))
 gw = TestClient(A.app)
