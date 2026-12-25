@@ -266,7 +266,7 @@ def glossed_theorems(workspace, files):
 
 
 async def op_lean_check(workspace: str, files: list[str], connected: bool = False,
-                        poll: bool = False, check_id: str | None = None, must_not_use: list[str] | None = None,
+                        poll: bool = True, check_id: str | None = None, must_not_use: list[str] | None = None,
                         must_not_import: list[str] | None = None):
     C.require(me(), "lean")
     if not isinstance(files, list) or not 1 <= len(files) <= 64 or not all(isinstance(f, str) for f in files):

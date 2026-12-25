@@ -6,6 +6,8 @@ fails for whoever uses it, and nowhere else.
 """
 import ast
 import contextlib
+import importlib.machinery
+import importlib.util
 import inspect
 import io
 import json
@@ -99,6 +101,20 @@ for cmd, args in COMMANDS.items():
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             code = EV.main(["bank", cmd, *[x for x in args if x not in com[:2]]])
         ok(code == 3 and not SENT, f"bank {cmd}: without a commission nothing is sent", SENT)
+
+# ---- a check over REST is one check: by default it is accepted with an id, and `cascade-lab check` asks after that id
+ok(inspect.signature(A.REST["lean_check"][0]).parameters["poll"].default is True, "lean_check over REST is accepted with an id unless poll=false")
+loader = importlib.machinery.SourceFileLoader("cascade_lab_client", str(REPO / "CascadeServer/client/cascade-lab"))
+sys.dont_write_bytecode = True
+CLI = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+loader.exec_module(CLI)
+asked, replies = [], [{"state": s, "check_id": "k1", "poll_after_seconds": 0} for s in ("queued", "running")] + [{"state": "complete", "check_id": "k1", "report": {"ok": True}}]
+CLI.call = lambda op, **args: (asked.append(args), {"ok": True, "result": replies[len(asked) - 1]})[1]
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    code = CLI.main(["check", "w", "A.lean"])
+ok(code == 0 and [x["check_id"] for x in asked] == [None, "k1", "k1"] and json.loads(out.getvalue())["result"]["state"] == "complete",
+   "cascade-lab check follows its one check until it is complete", (code, asked))
 
 # lean_check says what the corpus will refuse: a docstring on a theorem
 TEXT = "/-! head -/\n/-- A frame. -/\ndef f := 1\n/-- Says it again. -/\n@[simp] private theorem A.g : f = 1 := rfl\ntheorem h : f = 1 := rfl\n"
