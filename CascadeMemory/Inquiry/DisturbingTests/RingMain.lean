@@ -20,9 +20,9 @@ At the start the main is open and the valve `3` is shut.  The valve `2` is out o
 * **A valve that may be stuck removes the safe choice.**  Let the valve `2` be open, and let the valve `3` possibly be
   stuck shut.  Then no safe test separates any two cases, and it cannot be settled whether `0` is stuck, or else
   reported that `3` is (`main_or_stuck_not_settleable`).
-* **Separate answers do not combine.**  Let only the valves `1` and `2` possibly be open.  Whether `0` and `3` are
-  joined now answers whether they are after `0` alone is opened, and after `3` alone.  After both are opened it also
-  matters whether `1` is open (`separate_not_joint`).
+* **Separate answers do not combine.**  Let only the valves `1` and `2` possibly be open.  Whether the points `0`
+  and `3` are joined now answers whether they are after the valve `0` alone is opened, and after the valve `3` alone.
+  After both are opened it also matters whether the valve `1` is open (`separate_not_joint`).
 * **Seeing the valve just moved.**  Let `0`, `1` and `2` be open, and let any operation fail unseen.  All points are
   joined before and after the valve `3` is commanded open, whether it moved or not.  If `3` is seen to be open, shutting
   `0` is certain to keep the supply; if only the joined points are read, shutting `0` may cut it
@@ -158,7 +158,7 @@ theorem main_iff_branch :
         simp [reached, show (2 : Fin 4) ∉ after r (case false m false) by simp [mem_after, case]] at this ⊢
         exact this.1)
       (by
-        rintro r - _ ⟨m, rfl⟩ _ ⟨m', rfl⟩
+        rintro r - - _ ⟨m, rfl⟩ _ ⟨m', rfl⟩
         exact Set.ext fun e => by fin_cases e <;> simp [mem_after, case])).1 h
     have h1 := (mainStuck_iff _ _ _ _).1 (hy _ ⟨true, rfl⟩)
     have h2 := (mainStuck_iff _ _ _ _).1 (hy _ ⟨false, rfl⟩)
@@ -202,7 +202,7 @@ theorem main_or_stuck_not_settleable :
       rintro _ ⟨_, rfl | rfl, rfl⟩
       exacts [mk_mem_symCl_iff_reachable.2 (all 1), mk_mem_symCl_iff_reachable.2 ((all 3).symm.trans (all 2))])
     (by
-      rintro r - _ ⟨m, k, rfl⟩ _ ⟨m', k', rfl⟩
+      rintro r - - _ ⟨m, k, rfl⟩ _ ⟨m', k', rfl⟩
       exact Set.ext fun e => by fin_cases e <;> simp [mem_after, case])
   refine ⟨hs, fun n h => ?_⟩
   obtain ⟨_ | y, hy⟩ := h.mem_mentionSome subset_rfl hs

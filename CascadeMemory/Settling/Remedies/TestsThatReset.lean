@@ -35,8 +35,7 @@ case after every single reset, through all the tests (`holds_throughout`).
 
 **Consequences protected.**  Let each reading depend only on the consequences of the set present under a consequence
 system.  At every remaining record at which `Q` holds in all cases of `Γ`, let the facts of the elements of `D` be
-consequences in each of them, and at every remaining record let the cases of `Γ` agree apart from `D`.  Then no safe
-test separates two cases of `Γ` (`inseparable_of_agree_off`), and `Γ` is settleable within any given allowance iff one
+consequences in each of them, and let the cases of `Γ` agree apart from `D`.  Then no safe test separates two cases of `Γ` (`inseparable_of_agree_off`), and `Γ` is settleable within any given allowance iff one
 response is acceptable throughout it (`settleable_iff_of_agree_off`).
 -/
 
@@ -206,7 +205,7 @@ section AgreeOff
 variable {F : Type*} {cl : Set F → Set F} (h : Language.ConsequenceSystems.IsConsequence cl) (f : E → F) {D : Set E}
   (ht : ∀ i A B, cl (f '' A) = cl (f '' B) → t i A = t i B)
   (hD : ∀ r, T ⊆ r.1 → (∀ x ∈ Γ, Q (after r x)) → ∀ x ∈ Γ, f '' D ⊆ cl (f '' after r x))
-  (hΓ : ∀ r, T ⊆ r.1 → ∀ x ∈ Γ, ∀ x' ∈ Γ, after r x \ D = after r x' \ D)
+  (hΓ : ∀ r, T ⊆ r.1 → (∀ x ∈ Γ, Q (after r x)) → ∀ x ∈ Γ, ∀ x' ∈ Γ, after r x \ D = after r x' \ D)
 include h ht hD hΓ
 
 theorem inseparable_of_agree_off : Inseparable (readAfter t) (allowed ι Q (T, Γ)) Γ := by
@@ -217,7 +216,7 @@ theorem inseparable_of_agree_off : Inseparable (readAfter t) (allowed ι Q (T, �
     rintro _ ⟨z, hz, rfl⟩
     by_cases hzD : z ∈ D
     · exact hD i.1 hi.1 hi.2 x' hx' ⟨z, hzD, rfl⟩
-    · exact h.ext _ ⟨z, ((hΓ i.1 hi.1 x hx x' hx').subset ⟨hz, hzD⟩).1, rfl⟩
+    · exact h.ext _ ⟨z, ((hΓ i.1 hi.1 hi.2 x hx x' hx').subset ⟨hz, hzD⟩).1, rfl⟩
   exact fun x hx x' hx' => ht _ _ _ ((key x hx x' hx').antisymm (key x' hx' x hx))
 
 theorem settleable_iff_of_agree_off : SettleableByResets R t Q T n Γ ↔ Γ ∈ mentionSome R :=

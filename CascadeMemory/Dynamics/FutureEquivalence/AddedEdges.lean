@@ -12,11 +12,6 @@ iff they give the same reachability on `S` before (`reachable_sup_congr_iff`).  
 `S`, they agree on whether `u` reaches `v` after every such addition iff `u` reaches `v` in both, or in neither and they
 have the same reachability on `S` (`reachable_sup_congr_pair_iff`).  If only some of the edges between vertices of `S`
 can be added, less can suffice, even when the edges of both graphs are among them (`Limits.FewEdges.same_answers`).
-
-Of named edges, several may join one pair, and only the pairs joined matter here.  The first of these two statements
-holds for the additions of named edges between vertices of `S`, whichever pairs they join.  The second holds for them if
-every two distinct vertices of `S` are joined by some name, and can fail otherwise: the limit is the case of two names,
-one joining `0` and `1` and one joining `1` and `2`.
 -/
 
 set_option autoImplicit false
