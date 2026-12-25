@@ -1,4 +1,4 @@
-"""Generate a source-bound directory of an assembly's mathematics (default: the selected foundation, e.g. N-r2).
+"""Generate a source-bound directory of an assembly's mathematics (default: the selected foundation).
 
 What is generated, and from what (nothing is inferred or proposed here):
   decls.jsonl     one line per non-internal declaration under the assembly's library roots:
@@ -20,7 +20,7 @@ mechanical fact about the compiled term (the proof of X mentions Y); a formal th
 declaration you must open.  An import or a similar name is not a relationship.
 
 The index lives OUTSIDE the canonical source tree (`$CASCADELAB_WORK/directory/<assembly>-<digest16>/`).  A
-foundation's own index is a `native` assembly named by its foundation id (N, N-r2, ...): indexes of different
+foundation's own index is a `native` assembly named by its foundation id: indexes of different
 foundations never share a directory, and queries read the selected foundation's index only.  ("N" in the helper
 names below denotes whichever native foundation is selected.)
 """
@@ -66,7 +66,7 @@ def meta_digest(meta):
 
 def native_ids():
     """Assembly ids reserved for foundations' own (native) indexes: every registered foundation and the selected one."""
-    ids = {foundation.current()["id"], "N"}
+    ids = {foundation.current()["id"]}
     fnd = foundation.resolver()
     if fnd:
         ids |= set(fnd.load(foundation.REPO)["foundations"])
@@ -74,9 +74,8 @@ def native_ids():
 
 
 def is_native(meta):
-    """A foundation's own index (CascadeLab 1.1.0 marks it; a 1.0.0 index of id N is native too)."""
-    a = meta.get("assembly", {})
-    return a.get("kind") == "native" or (a.get("kind") is None and a.get("id") == "N")
+    """A foundation's own index."""
+    return meta.get("assembly", {}).get("kind") == "native"
 
 
 def directory_root():

@@ -14,18 +14,12 @@ batch mapping σ over declarations, namespaces and module paths, and prove that 
     relocate.py apply (--batch SIGMA.json ...) --commission ID [--participant P] [--kind rename|move]
         Edits the working tree, batch by batch: edits and moves, rebuild of what changed and everything that
         imports it, a fresh dump, and `compare.verify_relocation(A, B, σ)`.  A batch is kept only when certified;
-        otherwise its files are restored byte for byte and its diagnostics kept.  One ledger entry
-        (`CASCADE-MIGRATION-LEDGER-1`) per kept batch.  An unchanged retry does no work.
+        otherwise its files are restored byte for byte and its diagnostics kept.  An unchanged retry
+        does no work.
     relocate.py verify --a DUMP --b DUMP --sigma FILE           the engine's relocation check, standalone
     relocate.py final-names --corpus DUMP --foundation DUMP --plan FILE [--corpus-sigma FILE]
     relocate.py plan-check --foundation DUMP --plan FILE [--corpus DUMP]
     relocate.py residue (--sigma FILE ...) [--root DIR]         non-Lean text that still names an old name or path
-    relocate.py set-aside --moves FILE [--phase P] --commission ID
-        Takes files out of the population verbatim: history, scratch and negative controls to directories the build
-        leaves out, tooling to a compiled directory (`tree.py` settings, `compiled`).  Certified
-        when the remaining population is unchanged (module map only for a compiled file whose name moves, its
-        importers' import lines following), each file is byte-identical where it went and nothing left imports a
-        file set out of the build; ledgered as a `remove` entry.
 
 σ is `{"declarations", "namespaces", "modules", "module_prefixes"}`, and `"file_namespaces": {module: {old: new}}`
 for a namespace split across files: in that module's file its `namespace`/`end` lines follow the rule, its
@@ -39,8 +33,6 @@ and the data directory come from `tree.py`'s settings.  Exit codes are `consolid
 `migrate.py move` call this file."""
 import argparse
 import collections
-import copy
-import datetime
 import json
 import os
 import pathlib
@@ -56,7 +48,6 @@ import tree  # noqa: E402
 
 PLAN_SCHEMA = "CASCADE-RELOCATION-PLAN-1"
 RESULT_SCHEMA = "CASCADE-RELOCATION-RESULT-1"
-LEDGER_SCHEMA = "CASCADE-MIGRATION-LEDGER-1"
 FINAL_SCHEMA = "CASCADE-FINAL-NAMES-1"
 EXIT = {"clean": 0, "actionable": 10, "incomplete": 11, "blocked": 12, "stopped": 13, "refused": 14,
         "usage": 2, "tool-failure": 3}                     # consolidate.py's, so the two read alike
@@ -70,17 +61,12 @@ _ID_COMP = f"(?:«[^»\\n]+»|[{_ID_FIRST}][{_ID_REST}]*)"
 IDENT_TOKEN = re.compile(_ID_COMP + r"(?:\." + _ID_COMP + ")*")
 TEXT_SUFFIXES = (".md", ".json", ".jsonl", ".py", ".toml", ".txt", ".yml", ".yaml", ".csv", ".tsv")
 RESIDUE_SKIP = (".git", ".lake", ".work", "node_modules", "__pycache__")
-HISTORY = ("ledger", "receipts", "returns", "RECOVERIES", "releases", "pins")   # left alone, listed apart
 
 
 class Halt(Exception):
     def __init__(self, verdict, reason, detail=None):
         super().__init__(reason)
         self.verdict, self.reason, self.detail = verdict, reason, detail or []
-
-
-def now():
-    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def tool_digests():
@@ -264,7 +250,7 @@ def read_spec(paths=(), decls=(), namespaces=(), modules=(), module_prefixes=())
         m = doc.get("mapping", doc)
         for key in spec:
             v = m.get(key) or {}
-            if isinstance(v, list):                 # a ledger's list form
+            if isinstance(v, list):                 # the list form
                 v = {e["old"]: e["new"] for e in v}
             spec[key].update(v)
         for module, rules in (m.get("file_namespaces") or {}).items():
@@ -1060,7 +1046,7 @@ class Planner:
         """Modules of A that did not compile have no facts.  The engine may leave them out of the comparison
         (`allow_missing_facts: unread_modules`, stated in the result) only when each is declared in
         negative_controls.json (a control or history) and none imports, directly or not, a module this batch
-        touches; any other unread module refuses the batch before anything is edited (lead's decision, CE-38)."""
+        touches; any other unread module refuses the batch before anything is edited."""
         st = self.state
         self.engine_config = {}
         if not self.failed:
@@ -2117,11 +2103,10 @@ def link_copy(src, dest):
 
 
 class Store:
-    """What relocation keeps in the data directory: attempts (by plan id) and the ledger."""
+    """What relocation keeps in the data directory: attempts, by plan id."""
 
-    def __init__(self, data=None, ledger=None):
+    def __init__(self, data=None):
         self.data = pathlib.Path(data or (tree.DATA / "relocate")).resolve()
-        self.ledger = pathlib.Path(ledger or (HERE / "ledger" / "relocations.jsonl")).resolve()
         self.attempts = self.data / "attempts.json"
 
     def attempt(self, pid):
@@ -2131,37 +2116,6 @@ class Store:
         allr = tree.read_json(self.attempts)
         allr[pid] = doc
         tree.write_json(self.attempts, allr)
-
-    def entries(self):
-        if not self.ledger.is_file():
-            return []
-        return [json.loads(x) for x in self.ledger.read_text(encoding="utf-8").splitlines() if x.strip()]
-
-    def append(self, entry):
-        self.ledger.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.ledger, "a", encoding="utf-8") as f:
-            f.write(json.dumps(entry, sort_keys=True, ensure_ascii=False) + "\n")
-
-
-def scope_facts(dump, modules):
-    """Engine facts of the given modules of a dump (rows and their imports among them)."""
-    compare = engine()
-    dump = pathlib.Path(dump)
-    index = json.loads((dump / "INDEX.json").read_text(encoding="utf-8"))
-    units = index.get("units", {})
-    mod_of = {uid: u.get("module") for uid, u in units.items()}
-    rows, imports = [], {}
-    for uid, u in sorted(units.items()):
-        if u.get("module") not in modules or u.get("state") != "ok":
-            continue
-        imports[u["module"]] = [mod_of[d] for d in u.get("imports", ()) if d in mod_of]
-        with open(dump / u["dump"], encoding="utf-8") as stream:
-            for line in stream:
-                r = json.loads(line)
-                r.setdefault("module", u["module"])
-                rows.append(r)
-    ident = {k: index.get(k) for k in ("lean", "foundation", "foundation_kind", "tool", "schema") if k in index}
-    return compare.Facts(rows, None, None, None, imports, ident)
 
 
 def snap_file(snap, path):
@@ -2196,6 +2150,21 @@ def follow_controls(state, moves, snap):
     return hit
 
 
+def already_so(planner):
+    """Whether the tree already stands as σ asks: nothing has an old name and every new one is there."""
+    spec, names, mods = planner.spec, {unmangle(r["name"])[1] for r in planner.rows}, set(planner.mods)
+    if planner.to_layout or spec.get("file_namespaces"):
+        return False
+    rules = [(old, new, names, exact) for key, exact in (("declarations", True), ("namespaces", False))
+             for old, new in spec[key].items()]
+    rules += [(old, new, mods, exact) for key, exact in (("modules", True), ("module_prefixes", False))
+              for old, new in spec[key].items()]
+
+    def there(name, among, exact):
+        return name in among if exact else any(under(x, name) for x in among)
+    return bool(rules) and all(there(new, among, exact) and not there(old, among, exact) for old, new, among, exact in rules)
+
+
 def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2, setup=None, inject=None,
                 say=print):
     """One batch, all or nothing.  Returns the batch result."""
@@ -2204,10 +2173,8 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
     key = tree.digest_obj([doc["spec_digest"], doc["bound_to"]])
     res = {"spec_digest": doc["spec_digest"], "plan": doc["id"], "kind": planner.kind, "edits": 0, "builds": 0,
            "files": len(planner.touched), "moves": len(planner.file_moves)}
-    done = [e for e in store.entries() if e.get("relocation", {}).get("spec_digest") == doc["spec_digest"]]
-    if done and not planner.touched:
-        res.update(status="done before", verdict="clean",
-                   reasons=[f"σ was applied and certified before (ledger entry {done[-1]['id']}); nothing to do"])
+    if already_so(planner):
+        res.update(status="already so", verdict="clean", reasons=["the tree already has the names σ gives; nothing to do"])
         return res
     if not planner.touched and not planner.refusals:
         res.update(status="nothing to do", verdict="clean", reasons=doc["reasons"])
@@ -2284,8 +2251,8 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
                                       for f in edited])
             if joined:
                 b_facts = restrict_facts(b_facts, set(joined))
-        entry = {"schema": LEDGER_SCHEMA, "kind": planner.kind, "mapping": planner.sigma_entry()}
-        result = engine().verify_relocation(a_facts, b_facts, [entry], config=planner.engine_config or None)
+        mapping = planner.sigma_entry()
+        result = engine().verify_relocation(a_facts, b_facts, [{"kind": planner.kind, "mapping": mapping}], config=planner.engine_config or None)
         res["engine_config"] = planner.engine_config
         res["verification"] = {k: result.get(k) for k in ("certified", "refusals", "check", "execution")}
         extra = beyond(state, planner, snap)
@@ -2318,7 +2285,7 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
                    warnings=sum(1 for ms in diagnostics.values() for m in ms if m.get("severity") == "warning"))
         store.record(key, {k: res[k] for k in ("status", "reasons", "diagnostics_path", "plan")})
         return res
-    # keep it: the trial build and dump become the tree's, the ledger records the batch
+    # keep it: the trial build and dump become the tree's
     with tree.build_lock(state.out):
         old = state.out.with_name(state.out.name + ".old")
         shutil.rmtree(old, ignore_errors=True)
@@ -2336,28 +2303,9 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
                        {m for m, n in planner.module_map.items() if m != n})
     left = residue(state.repo, old_names, sorted(planner.file_moves and
                                                  [state.repo_rel(r) for r in planner.file_moves] or []))
-    entry = {"schema": LEDGER_SCHEMA, "kind": planner.kind,
-             "base": {"sources": doc["bound_to"]["sources"], "facts_digest": a_facts.facts_digest,
-                      "build": doc["bound_to"]["build"], "layout": doc["bound_to"]["layout"]},
-             "head": {"facts_digest": b_facts.facts_digest, "layout": tree.layout(new_root).describe(),
-                      "build": tree.read_json(state.out / "BUILD.json").get("rows")},
-             "mapping": planner.sigma_entry(), "removals": [], "witnesses": [],
-             "evidence": {"verification": {"certified": True, "check": result.get("check"),
-                                           "result_digest": tree.digest_obj(res["verification"])},
-                          "files": sorted(planner.touched), "moves": planner.file_moves,
-                          "negative_controls": res.get("controls"),
-                          "joined": res.get("joined", []),
-                          "residue": {"current": left["current"][:500], "current_total": len(left["current"]),
-                                      "history_total": len(left["history"]),
-                                      "rule": "reported, not rewritten: non-Lean text naming an old name or path"}},
-             "authority": authority, "tools": tool_digests(),
-             "relocation": {"spec": spec, "spec_digest": doc["spec_digest"], "plan": doc["id"], "to_layout": to_layout},
-             "at": now()}
-    entry["id"] = tree.digest_obj(entry)[:16]
-    store.append(entry)
     shutil.rmtree(trial, ignore_errors=True)
-    res["residue"] = {"current": len(left["current"]), "history": len(left["history"]), "first": left["current"][:20]}
-    res.update(status="kept", verdict="clean", ledger=entry["id"], secs=round(time.time() - t0, 1),
+    res["residue"] = {"count": len(left), "first": left[:20]}
+    res.update(status="kept", verdict="clean", mapping=mapping, secs=round(time.time() - t0, 1),
                reasons=[f"certified: B is exactly σ(A) over {len(old_modules)} module(s); "
                         f"{res['edits']} edit(s), {len(planner.file_moves)} move(s)"])
     controls = state.controls_path
@@ -2387,8 +2335,8 @@ def apply(state, batches, authority, store=None, jobs=2, setup=None, say=print, 
     if not (authority or {}).get("commission"):
         raise Halt("refused", "apply changes Lean sources: name the commission that authorizes it",
                    ["  relocate.py apply ... --commission <ID>",
-                    "  The tool confers no authority.  It records the commission in the ledger; whoever runs it holds",
-                    "  the authority to change these sources under that commission."])
+                    "  The tool confers no authority; whoever runs it holds the authority to change these sources",
+                    "  under that commission."])
     store = store or Store()
     out = []
     for i, b in enumerate(batches):
@@ -2402,11 +2350,6 @@ def apply(state, batches, authority, store=None, jobs=2, setup=None, say=print, 
     return {"schema": RESULT_SCHEMA, "action": "apply", "verdict": verdict, "batches": out,
             "edits": sum(r["edits"] for r in out), "builds": sum(r["builds"] for r in out),
             "reasons": [f"batch {r['batch']}: {r['status']}: {r['reasons'][0]}" for r in out]}
-
-
-# ------------------------------------------------------------------------------------------------- setting aside
-
-SET_ASIDE_REASONS = ("history", "scratch", "negative control", "tooling")
 
 
 def canon(name):
@@ -2431,244 +2374,15 @@ def restrict_facts(facts, drop):
     return compare.Facts(rows, ext, obs, fails, imports, ident, slimmed=True)
 
 
-def declared_unread(state):
-    """Files `negative_controls.json` declares (controls and history), by repository path and by tree path."""
-    out = set()
-    path = state.controls_path
-    if path and path.is_file():
-        for e in (lambda d: d.get("controls", []) + d.get("history", []))(json.loads(path.read_text(encoding="utf-8"))):
-            f = e.get("file", "")
-            out |= {f, f[len(state.root_prefix):] if f.startswith(state.root_prefix) else f}
-    return out
-
-
-def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=None):
-    """Take files out of the population, verbatim: history, scratch and negative
-    controls to directories the build leaves out; tooling to a compiled directory (compiled
-    when imported, never edited).  One step, all or nothing.  Its check: the remaining population's facts are
-    M0 under the identity (a compiled file whose module name changes is moved by the module map, and its importers'
-    import lines follow), every file is byte-identical at its destination, and nothing left in the population
-    imports a file set aside out of the build.  The ledger records a `remove` entry with each file's reason and
-    destination and the declarations that left."""
-    if not (authority or {}).get("commission"):
-        raise Halt("refused", "set-aside moves Lean sources: name the commission that authorizes it",
-                   ["  relocate.py set-aside --moves FILE --commission <ID>"])
-    store = store or Store()
-    t0 = time.time()
-    lay = state.layout
-    refusals, plan_items = [], []
-    tree_files = set(tree.files(state.root))
-    for it in items:
-        src = (state.repo / it["from"]).resolve()
-        dst = (state.repo / it["to"]).resolve()
-        reason = it.get("reason") or {"negative-control": "negative control"}.get(it.get("kind"), it.get("kind"))
-        rel = os.path.relpath(src, state.root).replace(os.sep, "/")
-        why = None
-        if reason not in SET_ASIDE_REASONS:
-            why = f"reason {reason!r} is not one of {', '.join(SET_ASIDE_REASONS)}"
-        elif not src.is_file():
-            why = "not a file"
-        elif rel not in state.g and rel not in tree_files:
-            why = "not a file of the tree"
-        elif rel in state.fixed:
-            why = "already outside the population (a compiled directory)"
-        elif dst.exists():
-            why = f"{it['to']} exists"
-        comp = lay.compiled_of(dst)
-        dst_rel = os.path.relpath(dst, state.root).replace(os.sep, "/")
-        if why is None and not comp and not dst_rel.startswith("../") and not any(dst_rel.startswith(e) for e in lay.exclude):
-            why = f"{it['to']} is inside the tree's population: set-aside goes to an excluded or compiled directory"
-        if why:
-            refusals.append(f"{it['from']}: {why}")
-            continue
-        new_module = ".".join(p if tree.IDENT.match(p) else f"«{p}»"
-                              for p in dst.relative_to(comp[1]).with_suffix("").parts) if comp else None
-        plan_items.append({"from": state.repo_rel(rel) if rel in state.g else src.relative_to(state.repo).as_posix(),
-                           "to": dst.relative_to(state.repo).as_posix(), "reason": reason, "rel": rel,
-                           "dst_rel": dst_rel, "compiled": bool(comp), "old_module": state.module_of(rel),
-                           "new_module": new_module, "sha256": tree.file_sha(src), "_src": src, "_dst": dst})
-    dests = collections.Counter(i["to"] for i in plan_items)
-    refusals += [f"{d}: two files take this destination" for d, n in dests.items() if n > 1]
-    aside = {i["rel"] for i in plan_items}
-    imp = state.importers()
-    import_edits = {}
-    for i in plan_items:
-        users = sorted(imp.get(i["rel"], set()) - aside)
-        if not i["compiled"]:
-            if users:
-                refusals.append(f"{i['from']}: imported by {', '.join(users[:3])}; only a compiled directory "
-                                "(Tooling) may hold an imported file")
-            continue
-        if i["new_module"] == i["old_module"]:
-            continue
-        for u in users:
-            if u in state.fixed:
-                refusals.append(f"{i['from']}: imported by {u}, which is never edited")
-                continue
-            for a, b, name in tree.import_spans(state.path(u).read_text(encoding="utf-8")):
-                if canon(name) == i["old_module"]:
-                    import_edits.setdefault(u, []).append((a, b, i["new_module"]))
-    # files that a build here may compile but the graph does not hold now (a compiled directory's files, the tree's
-    # own files outside the graph) and that import a set-aside module.  Excluded directories (history, controls,
-    # the tools' archives) are not built here and are not the population: not checked.
-    gone = {i["old_module"]: i for i in plan_items if not i["compiled"] or i["new_module"] != i["old_module"]}
-    graph_paths = {str(state.path(r)) for r in state.g} | {str(i["_src"]) for i in plan_items}
-    may_build = [pathlib.Path(d) for d, _ in lay.compiled] + [state.root]
-    excluded = [str((state.root / e).resolve()) + os.sep for e in lay.exclude]
-    for p in sorted({q for d in may_build if d.is_dir() for q in d.rglob("*.lean")}) if gone else ():
-        if str(p.resolve()) in graph_paths or any(x in p.parts for x in RESIDUE_SKIP) or \
-                any(str(p.resolve()).startswith(e) for e in excluded):
-            continue
-        for _, _, name in tree.import_spans(p.read_text(encoding="utf-8")):
-            if canon(name) in gone:
-                refusals.append(f"{gone[canon(name)]['from']}: imported by {p.relative_to(state.repo).as_posix()}, "
-                                "which is outside this tree's graph (set it aside where that file is in the population)")
-    public = [{k: v for k, v in i.items() if not k.startswith("_")} for i in plan_items]
-    base_sources = tree.digest_obj(state.hashes())
-    key = tree.digest_obj([public, base_sources, tool_digests()])
-    res = {"schema": RESULT_SCHEMA, "action": "set-aside", "files": len(items), "imports_rewritten": len(import_edits)}
-    if refusals:
-        res.update(verdict="refused", status="refused", reasons=refusals[:40])
-        return res
-    prior = store.attempt(key)
-    if prior and prior.get("status") == "rolled back":
-        res.update(verdict="blocked", status="blocked", reasons=["the same set-aside on the same sources failed before: "
-                                                                 "not tried again"] + prior.get("reasons", [])[:3])
-        return res
-    trial = store.data / "trials" / ("set-aside-" + key[:16])
-    shutil.rmtree(trial, ignore_errors=True)
-    trial.mkdir(parents=True)
-    snap = {"files": {}, "created": []}
-    for rel in sorted(state.g):
-        snap_file(snap, state.path(rel))
-    for i in plan_items:
-        snap_file(snap, i["_src"])
-        snap_file(snap, i["_dst"])
-    for u, eds in import_edits.items():
-        t = state.path(u).read_text(encoding="utf-8")
-        for a, b, new in sorted(eds, reverse=True):
-            t = t[:a] + new + t[b:]
-        state.path(u).write_text(t, encoding="utf-8")
-    for i in plan_items:
-        i["_dst"].parent.mkdir(parents=True, exist_ok=True)
-        i["_dst"].write_bytes(i["_src"].read_bytes())
-        i["_src"].unlink()
-    controls = follow_controls(state, {i["from"]: i["to"] for i in plan_items}, snap)
-    if inject:
-        inject(state, None)
-    planned = {str(state.path(u)) for u in import_edits} | {str(i["_src"]) for i in plan_items} | \
-        ({str(state.controls_path)} if controls else set())
-    b_out, b_dump = trial / "build", trial / "dump"
-    link_copy(state.out, b_out)
-    link_copy(state.dump, b_dump)
-    b_state = TreeState(state.root, b_out, b_dump, state.repo, state.settings_path)
-    b_state.controls_path = state.controls_path
-    failure, result = None, {}
-    a_rows = tree.read_json(state.out / "STATUS.json")
-    to_a = {i["dst_rel"]: i["rel"] for i in plan_items}
-    try:
-        rows, _ = build_and_dump(b_state, jobs=jobs, setup=setup, quiet=True)
-        worse = [r for r in b_state.g if (rows.get(r) or {}).get("state") != "ok"
-                 and (a_rows.get(to_a.get(r, r)) or {}).get("state") == "ok"]
-        if worse:
-            failure = ("build", [f"{r}: {(rows.get(r) or {}).get('state', 'not built')}" for r in sorted(worse)])
-        hits = sorted((r, e) for r, es in b_state.external.items() for e in es if canon(e) in gone)
-        if hits and failure is None:
-            failure = ("imports", [f"{r} still imports {e}, which was set aside" for r, e in hits])
-        moved_badly = [i["to"] for i in plan_items if not i["_dst"].is_file() or tree.file_sha(i["_dst"]) != i["sha256"]]
-        if moved_badly and failure is None:
-            failure = ("bytes", [f"{t}: not byte-identical to the file set aside" for t in moved_badly])
-        a_facts = engine().load_facts(state.dump)
-        # what leaves the population: everything set aside but a compiled file the remaining population imports
-        # (that one stays in the graph, fixed, under its module map)
-        for i in plan_items:
-            i["in_build"] = bool(i["compiled"]) and i["dst_rel"] in b_state.g
-        drop = {i["old_module"] for i in plan_items if not i["in_build"]}
-        a_rest = restrict_facts(a_facts, drop)
-        b_facts = engine().load_facts(b_dump)
-        mods = {i["old_module"]: i["new_module"] for i in plan_items if i["in_build"] and i["new_module"] != i["old_module"]}
-        entry = {"schema": LEDGER_SCHEMA, "kind": "remove", "mapping": {"declarations": [], "modules": mods}}
-        config = None
-        if a_rest.failures:
-            declared = declared_unread(state)
-            mod_rel = {state.module_of(r): r for r in state.g}
-            undeclared = [m for m in a_rest.failures if mod_rel.get(m) not in declared
-                          and state.repo_rel(mod_rel.get(m, "")) not in declared] if mod_rel else list(a_rest.failures)
-            if undeclared and failure is None:
-                failure = ("unread", [f"{m}: did not compile in A and is not declared in negative_controls.json"
-                                      for m in undeclared])
-            config = {"allow_missing_facts": ["unread_modules"]}
-        result = engine().verify_relocation(a_rest, b_facts, [entry], config=config)
-        res["verification"] = {k: result.get(k) for k in ("certified", "refusals", "check", "execution")}
-        if not result.get("certified") and failure is None:
-            failure = ("verification", [f"{k}: {', '.join(map(str, v['names'][:6]))}"
-                                        for k, v in (result.get("refusals") or {}).items()] or [str(result.get("execution"))])
-        extra = sorted(p for p, data in snap["files"].items() if p not in planned
-                       and (not os.path.exists(p) or pathlib.Path(p).read_bytes() != data))
-        if extra and failure is None:
-            failure = ("scope", [f"{p}: changed although set-aside does not change it" for p in extra])
-    except SystemExit as exc:
-        failure = ("tool", [str(exc)])
-    if failure:
-        restore(snap)
-        shutil.rmtree(b_out, ignore_errors=True)
-        shutil.rmtree(b_dump, ignore_errors=True)
-        res.update(verdict="refused", status="rolled back",
-                   reasons=[f"{failure[0]} failed; every file was restored byte for byte"] + failure[1][:12])
-        store.record(key, {k: res[k] for k in ("status", "reasons")})
-        return res
-    with tree.build_lock(state.out):
-        old = state.out.with_name(state.out.name + ".old")
-        shutil.rmtree(old, ignore_errors=True)
-        if state.out.exists():
-            state.out.rename(old)
-        b_out.rename(state.out)
-        shutil.rmtree(old, ignore_errors=True)
-    old = state.dump.with_name(state.dump.name + ".old")
-    shutil.rmtree(old, ignore_errors=True)
-    if state.dump.exists():
-        state.dump.rename(old)
-    b_dump.rename(state.dump)
-    shutil.rmtree(old, ignore_errors=True)
-    reason_of = {i["old_module"]: i["reason"] for i in plan_items}
-    removals = [{"name": d["name"], "module": d["module"], "reason": reason_of[d["module"]]}
-                for d in a_facts.decls if d["module"] in drop]
-    entry = {"schema": LEDGER_SCHEMA, "kind": "remove",
-             "base": {"sources": base_sources,
-                      "facts_digest": a_facts.facts_digest, "layout": state.layout.describe()},
-             "head": {"facts_digest": b_facts.facts_digest, "build": tree.read_json(state.out / "BUILD.json").get("rows")},
-             "mapping": {"declarations": [], "modules": mods}, "removals": removals, "witnesses": [],
-             "set_aside": [{k: i[k] for k in ("from", "to", "reason", "sha256", "compiled", "in_build", "old_module",
-                                              "new_module")}
-                           for i in plan_items],
-             "evidence": {"verification": {"certified": True, "check": result.get("check"),
-                                           "result_digest": tree.digest_obj(res["verification"]),
-                                           "compared": "A without the modules set aside out of the build, against B"},
-                          "imports_rewritten": {state.repo_rel(u): len(e) for u, e in sorted(import_edits.items())},
-                          "negative_controls": controls},
-             "authority": authority, "tools": tool_digests(), "at": now()}
-    entry["id"] = tree.digest_obj(entry)[:16]
-    store.append(entry)
-    shutil.rmtree(trial, ignore_errors=True)
-    controls_path = state.controls_path
-    state.__init__(state.root, state.out, state.dump, state.repo, state.settings_path)
-    state.controls_path = controls_path
-    res.update(verdict="clean", status="kept", ledger=entry["id"], removals=len(removals), secs=round(time.time() - t0, 1),
-               negative_controls=controls,
-               reasons=[f"certified: {len(plan_items)} file(s) set aside verbatim; the remaining population is "
-                        f"unchanged ({len(mods)} module name(s) moved with their importers' {len(import_edits)} file(s))"])
-    return res
-
-
 # ------------------------------------------------------------------------------------------------- residue
 
 def residue(repo, names, paths=(), skip=RESIDUE_SKIP):
     """Non-Lean text in the repository that still names an old declaration, module or path.  Reported, never
-    rewritten here; history (ledgers, receipts, returns, pins) is listed apart and left alone."""
+    rewritten here."""
     repo = pathlib.Path(repo)
     names = set(names)
     paths = [p for p in paths if p]
-    hits, history = [], []
+    hits = []
     for directory, dirs, files in os.walk(repo):
         dirs[:] = [d for d in dirs if d not in skip and not d.startswith(".")]
         for f in files:
@@ -2687,10 +2401,8 @@ def residue(repo, names, paths=(), skip=RESIDUE_SKIP):
             for q in paths:
                 if q in text:
                     found.add(q)
-            for n in sorted(found):
-                row = {"file": rel, "mention": n}
-                (history if any(h in rel.split("/") for h in HISTORY) else hits).append(row)
-    return {"current": hits, "history": history}
+            hits += [{"file": rel, "mention": n} for n in sorted(found)]
+    return hits
 
 
 # ------------------------------------------------------------------------------------------------- final names
@@ -2900,12 +2612,6 @@ def main(argv=None, kind=None):
     cp = sub.add_parser("plan-check"); cp.add_argument("--foundation", required=True); cp.add_argument("--plan", required=True)
     cp.add_argument("--corpus"); cp.add_argument("--json", action="store_true")
     rp = sub.add_parser("residue"); _spec_args(rp); rp.add_argument("--json", action="store_true")
-    sp = sub.add_parser("set-aside", help="take files out of the population verbatim (history, scratch, controls, "
-                                          "tooling), certified and ledgered")
-    sp.add_argument("--moves", required=True, help='JSON: a list of {"from", "to", "reason"} (repository paths), or '
-                                                   '{"set_aside": {PHASE: [...]}} with --phase')
-    sp.add_argument("--phase"); sp.add_argument("--commission"); sp.add_argument("--participant")
-    sp.add_argument("-j", type=int, default=2); sp.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "plan":
@@ -2949,15 +2655,6 @@ def main(argv=None, kind=None):
             return report(final_name_check(a.corpus, a.foundation, json.loads(pathlib.Path(a.plan).read_text()), cs), a.json)
         if a.cmd == "plan-check":
             return report(plan_check(a.foundation, a.plan, a.corpus), a.json)
-        if a.cmd == "set-aside":
-            doc = json.loads(pathlib.Path(a.moves).read_text(encoding="utf-8"))
-            items = doc.get("set_aside", doc) if isinstance(doc, dict) else doc
-            if isinstance(items, dict):
-                if a.phase not in items:
-                    raise Halt("usage", f"name the phase with --phase: {', '.join(items)}")
-                items = items[a.phase]
-            return report(set_aside(TreeState(), items, {"commission": a.commission, "participant": a.participant,
-                                                         "routine": "relocate.py set-aside"}, jobs=a.j), a.json)
         if a.cmd == "residue":
             spec = _spec(a)
             st = TreeState()
@@ -2965,9 +2662,8 @@ def main(argv=None, kind=None):
             ex = Expansion([r for r in rows if r["tier"] == "research"], spec)
             old = [n for n, m in ex.changed().items() if not unmangle(n)[0]]
             res = residue(st.repo, old + list(spec["modules"]), [])
-            return report({"verdict": "actionable" if res["current"] else "clean", **res,
-                           "reasons": [f"{len(res['current'])} current mention(s), {len(res['history'])} in history"]},
-                          a.json)
+            return report({"verdict": "actionable" if res else "clean", "mentions": res,
+                           "reasons": [f"{len(res)} mention(s)"]}, a.json)
     except Halt as h:
         return report({"verdict": h.verdict, "reasons": [h.reason], "detail": h.detail}, getattr(a, "json", False))
     return 0

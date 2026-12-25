@@ -152,7 +152,7 @@ def register(mcp, me, RO):
         at a time, never dropping the live commit, each apply.sh attempt logged under your connection's name.
         `steps`: deploy step numbers (e.g. ["60", "65"]); omit or pass null only to run every step from 20 on. An
         empty list is refused. The deploy guard refuses while another deploy or e2e runs, and refuses steps that
-        restart services (60 65 67 76 77 78, or all) while research jobs run or wait; when_idle=true waits for them in
+        restart services (60 65 67, or all) while research jobs run or wait; when_idle=true waits for them in
         the deploy's own unit (up to 2 hours, then records `deferred` and deploys nothing). Interrupting research is
         break-glass over SSH, never this tool. Runs in its own unit and returns an operation id at once. E2e follows
         by default (then_e2e=false only for a deploy you will test some other way). Follow with ops_status."""

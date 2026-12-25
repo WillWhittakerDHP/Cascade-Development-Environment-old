@@ -238,6 +238,12 @@ class Repository(unittest.TestCase):
     def test_guidance(self):
         self.assertEqual(G.check(Path(__file__).resolve().parents[2])[1], [])
 
+    def test_what_every_investigator_is_told_of_the_stores_and_of_git(self):
+        said = " ".join((Path(__file__).resolve().parents[2] / "GUIDANCE/README.md").read_text(encoding="utf-8").split())
+        for rule in ("do not mine Git's past revisions", "No declaration is created merely to record a relationship to existing mathematics",
+                     "Declarations, `Wanted` statements, comments, glosses, bank notes and Library records", "never containers for how someone thought"):
+            self.assertIn(rule, said)
+
 
 if __name__ == "__main__":
     unittest.main()

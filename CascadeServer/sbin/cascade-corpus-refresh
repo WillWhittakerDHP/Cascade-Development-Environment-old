@@ -235,11 +235,10 @@ def keep_reading(rev, build):
     tmp = home / (rev + ".tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir()
-    for n in ("reading.json.gz", "ledger.json.gz"):
-        try:
-            os.link(src / n, tmp / n)
-        except OSError:
-            shutil.copyfile(src / n, tmp / n)
+    try:
+        os.link(src / "reading.json.gz", tmp / "reading.json.gz")
+    except OSError:
+        shutil.copyfile(src / "reading.json.gz", tmp / "reading.json.gz")
     write(tmp / "READING.json", {"revision": rev, "edition": edition, "lean": keys(rev, None, None), "foundation_build": build, "at": now()})
     tmp.chmod(0o755)
     os.replace(tmp, home / rev)

@@ -22,8 +22,8 @@ Mathematics under active investigation is reached on purpose. `files` compares a
 
 ## What an answer warrants
 
-- **The same digest** (`copies`, `already_exists_as`) is structural identity: the same construction or statement once every Cascade constant is identified by its content. Check the intended use. A deleted name can resolve to an exact survivor, a translation or instance, or an unresolved correspondence.
-- **A proved equivalence or an alias** is a compiled theorem relating the members. The family’s `standing` says whether it was merged, waits on a foundation edition or is not consolidated. `separated_by`, where present, names a compiled declaration that separates the members: read it before proposing to merge. Its absence decides nothing either way.
+- **The same digest** (`copies`, `already_exists_as`) is structural identity: the same construction or statement once every Cascade constant is identified by its content. Check the intended use.
+- **A proved equivalence or an alias** is a compiled theorem relating the members. The family’s `standing` says whether it was merged, waits on a foundation edition or is not consolidated.
 - **A lead** (a loose or reordered match, converse implications, half of an iff, a special case) is something to read. It establishes no relation. `special_case` and `alias_definition` are where an existing more general declaration shows.
 - **No match** says only what the index holds. Every answer names the revision, build and date of the index and says in one line when some units were left out. Lean written since then is compared through `files`.
 
@@ -41,12 +41,12 @@ For generalizations and specializations by instantiation use `search_theorems(ma
 | To get ready for the first rename or move in a workspace | `"prepare"`, which takes most of an hour |
 | To see what the changes do to the existing mathematics | `"assess"` |
 
-To move one declaration into another existing module, move it by hand, build, and record it by running `CascadeMemory/consolidation/assess.py` with `python_script` and the arguments `moved OLD=NEW`.
+To move one declaration into another existing module, move it by hand and build. `"assess"` recognizes a move that keeps the statement and content. When it says a correspondence is ambiguous, name it in the message of a commit of the change, as `Moved: OLD=NEW`, or `Removed: NAME` for a cited declaration removed on purpose.
 
 Verification accounts for every declaration that disappeared, checks the survivors and compares each rename with the intended mapping. It lists as residue each retired name still present in text outside the build. A retired name can denote a specific instance, as `A_noPersp` denotes `A False`. A significant difference in proof dependencies can point to an independent argument worth keeping. The server refreshes the index on integration.
 
-### The migration record
+### What a migration reports
 
-`migrate` generates the record: the run it prints and the entries it adds to `CascadeMemory/consolidation/ledger/`. Together they identify families, scope, equivalence evidence, translations, survivors, deletions, callers, residue, builds and unresolved checks. Cite it once in your answer. Add only what it cannot supply, such as the declaration that separates two constructions you kept, or what blocks an unfinished migration.
+The run `migrate` prints identifies families, scope, equivalence evidence, translations, survivors, deletions, callers, residue, builds and unresolved checks. Your answer adds only what it cannot supply, such as the declaration that separates two constructions you kept, or what blocks an unfinished migration.
 
 Count actual deletions. Four copies made one is three deletions. Four copies linked by a proof leave the consolidation unfinished.

@@ -141,7 +141,7 @@ check(s3 is not None, "the slot is free again once the build ends")
 s3.close()
 
 # ---- cascade-job release-pin (root only): checks the gateway's answer against the host, never reads the checkout
-# ---- The checked source is kept with the receipt (CE-23 #423.8): a patch from the base commit to the checked tree,
+# ---- The checked source is kept with the receipt: a patch from the base commit to the checked tree,
 # tracked and untracked, without .lake or the receipt, read through a temporary index (the workspace's is untouched).
 def sh(*a, cwd=None):
     return subprocess.run(a, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()

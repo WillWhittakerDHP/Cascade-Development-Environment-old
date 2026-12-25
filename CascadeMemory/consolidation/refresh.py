@@ -7,10 +7,10 @@
 
 DIR then holds one subdirectory per artifact and EDITION.json, which is written last:
 
-    index/       families, standings, deleted names and coverage (index.py; read by `existing`)
+    index/       families, standings and coverage (index.py; read by `existing`)
     population/  one row per declaration with its statement tree (population.py; pattern and related search, sweep)
     facts/       one row per written declaration: digests, references, status, roles, open statements (facts.py)
-    resolver/    what every declaration cited earlier is now (resolver.py)
+    resolver/    each declaration by its name and by its digests, for what cites one (resolver.py)
     views/       the landscape and one page per development, rendered from the facts (views.py)
     leads/       what an Architect or a Lexicographer might look at first (leads.py)
     reader/      this code and the key of the compiled reader (`tool/`): what a Lean check uses to look up what it accepted
@@ -49,17 +49,15 @@ STAGES = {
     "tree": (["tree.py"], ["settings.json"], []),
     "dump": (["finder.py", "Dump.lean", "tree.py"], ["settings.json"], ["tree"]),
     "families": (["families.py", "equivalences.py", "finder.py"], ["settings.json"], ["dump"]),
-    "residuals": (["account.py", "families.py"], ["settings.json", "ledger"], ["families"]),
     "index": (["index.py", "families.py", "equivalences.py", "migrate.py", "finder.py", "tree.py"],
-              ["settings.json", "withheld.json", "index", "ledger/relocations.jsonl"],
-              ["residuals"]),
+              ["settings.json", "withheld.json"], ["families"]),
     "population": (["population.py", "/" + TRACE], list(LISTS), ["dump"]),
     "facts": (["facts.py", "Status.lean", "families.py", "population.py", "/" + TRACE], list(LISTS), ["dump"]),
-    "resolver": (["resolver.py", "compare.py"], ["ledger", "mapping.json"], ["facts"]),
+    "resolver": (["resolver.py"], [], ["facts"]),
     "views": (["views.py"], ["views.json"], ["facts"]),
-    "leads": (["leads.py", "account.py", "integrity.py", "/CascadeServer/research/commission_labels.py"],
-              ["integrity.json", "ledger", "/ci/commission-labels.json"], ["dump", "index", "facts", "resolver"]),
-    "comparison": (["assess.py", "compare.py"], ["integrity.json", "settings.json", "ledger"], ["dump"]),
+    "leads": (["leads.py", "integrity.py", "/CascadeServer/research/commission_labels.py"],
+              ["integrity.json", "/ci/commission-labels.json"], ["dump", "index", "facts"]),
+    "comparison": (["assess.py", "compare.py", "resolver.py", "families.py"], ["integrity.json", "settings.json"], ["dump"]),
 }
 
 
@@ -163,10 +161,9 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     resolver = DATA / "resolver" / "resolver.json"
     leads = DATA / "leads" / "leads.json"
     comparison = DATA / "comparison"
-    account = DATA / "account"
     results = {"tree": [tree.OUT / "BUILD.json"], "dump": [DATA / "dump" / "INDEX.json"],
                "families": [DATA / "families" / "families.json"],
-               "residuals": [account / "residuals.json", account / "mapping.json"], "index": [index_tmp],
+               "index": [index_tmp],
                "population": [pop_dir / "structure.jsonl", pop_dir / "POPULATION.json"],
                "facts": [facts_dir / n for n in FACTS], "resolver": [resolver], "views": [views_dir], "leads": [leads],
                "comparison": [comparison]}
@@ -185,14 +182,13 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     # of the refresh; an unfinished build has no complete receipt and the dump refuses it
     todo = {"tree": lambda: run("tree.py", "build", "-j", jobs, "--quiet", ok_codes=(0, 1), log=log),
             "dump": lambda: run("finder.py", "dump", "-j", min(jobs, 3), log=log),
-            "families": lambda: run("finder.py", "families", log=log), "residuals": lambda: run("account.py", "residuals", log=log),
+            "families": lambda: run("finder.py", "families", log=log),
             "index": build_index,
             "population": lambda: run("population.py", "build", "--no-foundation", log=log),
             "facts": lambda: run("facts.py", "build", log=log),
             "resolver": lambda: run("resolver.py", "build", "--facts", facts_dir, "--out", resolver, log=log),
             "views": lambda: run("views.py", "build", "--facts", facts_dir, "--out", views_dir, log=log),
-            "leads": lambda: run("leads.py", "build", "--index", index_tmp, "--facts", facts_dir, "--resolver", resolver,
-                                 "--out", leads, log=log),
+            "leads": lambda: run("leads.py", "build", "--index", index_tmp, "--facts", facts_dir, "--out", leads, log=log),
             "comparison": compare}
     stages, outputs = {}, {}
     began = time.time()

@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE.parent))
 import integrity  # noqa: E402
 import leads  # noqa: E402
 
-FILES = {"Pan": "import CascadeMemory.Stove\nimport CascadeMemory.Lid\nimport CascadeMemory.Salt\n-- was `Old.Pan.pot`\n",
+FILES = {"Pan": "import CascadeMemory.Stove\nimport CascadeMemory.Lid\nimport CascadeMemory.Salt\n-- see `Cascade.Pan.kettle`, `Cascade.Pan.pot` and `Pan.pot`\n",
          "Stove": "import CascadeMemory.Base\n", "Lid": "", "Salt": "notation \"salt\" => 1\n", "Base": ""}
 IMPORTS = {"Pan": ["Stove", "Lid", "Salt"], "Stove": ["Base"]}
 USES = {"Pan": ["Cascade.Base.b"], "Stove": ["Cascade.Base.b"]}
@@ -37,7 +37,7 @@ FACTS = [fact("Cascade.Pan.pot", "Pan"), fact("Cascade.Pan.bound", "Pan", refs=(
 
 
 def family(names, status, digest="d1", areas=("Pan", "Stove")):
-    return {"id": digest, "class": "definitional_copy", "digest": digest, "standing": {"status": status} if status else None,
+    return {"id": digest, "class": "definitional_copy", "digest": digest, "standing": {"status": status},
             "members": [{"name": n, "file": path(a), "users": 2} for n, a in zip(names, areas)]}
 
 
@@ -58,19 +58,15 @@ class Leads(unittest.TestCase):
         (d / "dump/INDEX.json").write_text(json.dumps({"units": units}))
         for a in FILES:
             (d / f"dump/{a}.jsonl").write_text(json.dumps({"name": f"Cascade.{a}.b", "type": {"c": USES.get(a, [])}, "value": None}) + "\n")
-        (d / "resolver.json").write_text(json.dumps({"old": {"Old.Pan.pot": [["m", "Cascade.Pan.pot", "m2", "identity", []]],
-                                                            "Cascade.Pan.pot": [["m", "Cascade.Pan.pot", "m2", "identity", []]]}}))
-        self.decided = {}
-        self.families({"a": family(["Cascade.Pan.pot", "Cascade.Stove.kettle"], None)})
+        self.families({"a": family(["Cascade.Pan.pot", "Cascade.Stove.kettle"], "not consolidated")})
 
     def families(self, doc):
         (self.d / "index/families.000.json").write_text(json.dumps(doc))
 
     def build(self):
         labels = integrity.Labels(["CE-36"], [])
-        with mock.patch.object(leads.tree, "REPO", self.d), mock.patch.object(leads.integrity, "load_labels", lambda *a, **k: (labels, {}, None)), \
-                mock.patch.object(leads.account, "load_ledgers", lambda: ([], self.decided)):
-            doc = leads.build(self.d / "index", self.d / "facts", self.d / "resolver.json", self.d / "dump")
+        with mock.patch.object(leads.tree, "REPO", self.d), mock.patch.object(leads.integrity, "load_labels", lambda *a, **k: (labels, {}, None)):
+            doc = leads.build(self.d / "index", self.d / "facts", self.d / "dump")
         out = {}
         for r in doc["leads"]:
             out.setdefault(r["kind"], []).append(r)
@@ -80,38 +76,24 @@ class Leads(unittest.TestCase):
     def test_what_is_a_lead(self):
         got = self.build()
         self.assertEqual({k: len(v) for k, v in got.items()},
-                         {"family": 1, "names": 1, "not_compiled": 1, "import": 1, "only_mathlib": 1, "version": 1, "convention": 2, "retired": 1})
+                         {"family": 1, "names": 1, "not_compiled": 1, "import": 1, "only_mathlib": 1, "version": 1, "convention": 2, "dangling": 1})
         # Pan reaches Base only through Stove, and Salt declares syntax no term shows, so only Lid is left
         self.assertIn("CascadeMemory.Lid", got["import"][0]["text"])
         self.assertEqual(got["only_mathlib"][0]["names"], ["Cascade.Pan.bound"])
         self.assertEqual(got["version"][0]["names"], ["Cascade.Pan.lidOld"])     # not `threshold`
         self.assertEqual(sorted(r["names"][0] for r in got["convention"]), ["Cascade.Stove.flame", "Stove.lost"])
-        self.assertIn(":4 still writes Old.Pan.pot, now Cascade.Pan.pot", got["retired"][0]["text"])
+        self.assertIn(":4 writes Cascade.Pan.kettle, which nothing declares", got["dangling"][0]["text"])
         self.assertIn("unknown id", got["not_compiled"][0]["text"])
 
-    def test_a_waiting_foundation(self):
-        two = ["Cascade.Pan.pot", "Cascade.Stove.kettle"]
-        for status, want in (("pinned history", set()), ("needs-foundation", {"awaiting"})):
-            self.families({"a": family(two, status)})
-            self.assertEqual(set(self.build()) & {"family", "names", "awaiting"}, want, status)
-
-    def test_a_family_a_ledger_keeps_apart_is_a_lead_like_any_other_after_them(self):
-        """However many use it, it comes after the families nobody has compared, and its line gives no verdict."""
-        self.decided = {"big": {"decision": "justified-difference"}, "small": {"decision": None}}
-        big = family(["Cascade.Pan.pot", "Cascade.Stove.kettle", "Cascade.Pan.lid"], "not consolidated", "big", ("Pan", "Stove", "Pan"))
-        self.families({"big": dict(big, separated_by="Cascade.Pan.differ"),
-                       "small": family(["Cascade.Pan.bound", "Cascade.Stove.flame"], "not consolidated", "small")})
-        got = self.build()
-        for kind in ("family", "names"):
-            small, big = got[kind]
-            self.assertIn("Cascade.Pan.bound", small["names"])
-            self.assertIn("separated by Cascade.Pan.differ", big["text"])
-            self.assertNotRegex(small["text"] + big["text"], "justified|examined|compared|kept")
+    def test_a_family_inside_the_foundation_is_no_lead(self):
+        for status, want in (("foundation", set()), ("not consolidated", {"family", "names"})):
+            self.families({"a": family(["Cascade.Pan.pot", "Cascade.Stove.kettle"], status)})
+            self.assertEqual(set(self.build()) & {"family", "names"}, want, status)
 
     def test_the_key_follows_what_it_rests_on(self):
         a = self.build()["family"][0]["key"]
         self.assertEqual(a, self.build()["family"][0]["key"])
-        self.families({"a": family(["Cascade.Pan.pot", "Cascade.Stove.kettle"], None, "d2")})
+        self.families({"a": family(["Cascade.Pan.pot", "Cascade.Stove.kettle"], "not consolidated", "d2")})
         self.assertNotEqual(a, self.build()["family"][0]["key"])
 
 

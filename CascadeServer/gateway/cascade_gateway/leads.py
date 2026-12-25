@@ -23,13 +23,13 @@ SHOWN, PER_KIND, KEPT, PAGE = 9, 2, 20000, 50
 SWEEP = {"architect": {"duplicate": "equal", "equivalent": "equal", "already_adopted": "equal", "generalization": "general",
                        "limit_on_hypothesis": "general", "unused_assumption": "unused", "repeated_construction": "general"},
          "lexicographer": {"duplicate": "names", "already_adopted": "names"}}
-ORDER = {"architect": ("not_compiled", "family", "equal", "general", "unused", "import", "only_mathlib", "awaiting"),
-         "lexicographer": ("label", "names", "retired", "version", "convention")}
+ORDER = {"architect": ("not_compiled", "family", "equal", "general", "unused", "import", "only_mathlib"),
+         "lexicographer": ("label", "names", "version", "dangling", "convention")}
 WHAT = {"not_compiled": "files that do not compile", "family": "families not consolidated", "equal": "statements that may be one",
         "general": "generalizations and special cases", "unused": "hypotheses a proof never uses",
         "import": "imports no term refers to", "only_mathlib": "statements Mathlib may have",
-        "awaiting": "merges waiting on a foundation edition", "label": "commission or role labels",
-        "names": "one thing under several names", "retired": "retired names still written", "version": "names that say old, new or a version",
+        "label": "commission or role labels",
+        "names": "one thing under several names", "dangling": "comments naming what no declaration has", "version": "names that say old, new or a version",
         "convention": "departures from the naming conventions"}
 INDEPENDENT = re.compile(r"\b(judge|juror|jury|blind(?:ly)?|independent(?:ly)?|first reading|sealed)\b", re.I)
 NAMED = re.compile(r"(?:Cascade[\w./'!?₀-₉]*[\w'!?₀-₉]|[\w/]+\.lean)")

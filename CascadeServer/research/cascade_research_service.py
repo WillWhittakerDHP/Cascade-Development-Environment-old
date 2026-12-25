@@ -75,7 +75,7 @@ FOUNDATIONS = Path(os.environ.get("CASCADE_FOUNDATIONS_ROOT", "/srv/cascade/shar
 
 
 def lean_tree_digest(root):
-    """The convention for a mathematical source tree (CE-37), the same function the release receipts use
+    """The convention for a mathematical source tree, the same function the release receipts use
     (gateway release.lean_tree_digest; deploy/foundation_build.py agrees on any tree without hidden directories):
     population = every `*.lean` file under the project root (NATIVE/LEAN of the repository) except below `.lake` or any
     dot-directory; digest = SHA-256 of the sorted lines `<sha256 of file>  <path relative to the root>` joined by
@@ -200,7 +200,7 @@ def init_commissions():
 
 
 def _reserved_role_participants():
-    """Participants issued before reserved roles were refused (CE-37): any `owner` or `informal` role carries authority
+    """Participants issued before reserved roles were refused: any `owner` or `informal` role carries authority
     it should not. Reported so the Owner can see whether any exist; none is changed here."""
     out = []
     d = CREPO / COMS
@@ -553,10 +553,10 @@ def application_reviews(b):
 
 
 def decl_cites():
-    """The names reviews and recorded first readings stand on: names alone, for the integration check."""
-    out = {d["name"] for r in _store(DECL_REVIEWS) for d in r["declarations"]}
-    out |= {r["digests"]["name"] for r in _store(READINGS) if r.get("recorded_at")}
-    return {"names": sorted(out)}
+    """What reviews and recorded first readings stand on, {"name", "closure"} and nothing else: for the integration check."""
+    out = {(d["name"], d["closure"]) for r in _store(DECL_REVIEWS) for d in r["declarations"]}
+    out |= {(r["digests"]["name"], r["digests"]["closure"]) for r in _store(READINGS) if r.get("recorded_at")}
+    return {"citations": [{"name": n, "closure": c} for n, c in sorted(out)]}
 
 
 def independent_of(reviews, own):

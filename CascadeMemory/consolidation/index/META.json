@@ -1,60 +1,47 @@
 {
- "compression": {},
  "counts": {
   "declarations": 55946,
-  "deleted_names_with_survivor": 2580,
-  "deleted_names_with_their_last_digest": 0,
   "families": 406,
   "families_by_class_and_standing": {
    "alias_definition": {
-    "foundation": 1,
-    "merged on the foundation candidate": 8
+    "foundation": 9
    },
    "converse_implications": {
-    "merged on the foundation candidate": 3,
+    "foundation": 3,
     "not consolidated": 2
    },
    "definitional_copy": {
-    "foundation": 13,
-    "merged in part": 2,
-    "merged on the foundation candidate": 37,
-    "not consolidated": 102
+    "foundation": 46,
+    "not consolidated": 108
    },
    "definitional_copy_loose": {
-    "needs-foundation": 1,
-    "not consolidated": 4
+    "not consolidated": 5
    },
    "duplicate_statement": {
-    "foundation": 3,
-    "merged on the foundation candidate": 16,
+    "foundation": 19,
     "not consolidated": 1
    },
    "duplicate_statement_loose": {
-    "merged on the foundation candidate": 4,
-    "needs-foundation": 1,
-    "not consolidated": 1
+    "foundation": 4,
+    "not consolidated": 2
    },
    "duplicate_statement_reordered": {
-    "foundation": 4,
-    "merged on the foundation candidate": 2,
+    "foundation": 6,
     "not consolidated": 8
    },
    "duplicate_statement_swapped": {
-    "merged on the foundation candidate": 1
+    "foundation": 1
    },
    "equivalence_proof": {
-    "foundation": 26,
-    "merged on the foundation candidate": 22,
-    "not consolidated": 54
+    "foundation": 47,
+    "not consolidated": 55
    },
    "half_of_iff": {
-    "foundation": 1,
-    "merged on the foundation candidate": 12,
+    "foundation": 13,
     "not consolidated": 1
    },
    "relabelled_type": {
-    "foundation": 4,
-    "merged on the foundation candidate": 2,
+    "foundation": 6,
     "not consolidated": 12
    },
    "same_after_unfolding": {
@@ -62,10 +49,8 @@
     "not consolidated": 15
    },
    "special_case": {
-    "foundation": 6,
-    "merged in part": 3,
-    "merged on the foundation candidate": 4,
-    "not consolidated": 25
+    "foundation": 9,
+    "not consolidated": 29
    }
   },
   "units": {
@@ -77,8 +62,8 @@
  },
  "files": {
   "REPORT.md": {
-   "bytes": 2624,
-   "sha256": "66457b1b45797452a9d55d89a914d7c5c53feec722f0d326664d3d0a09b38d8f"
+   "bytes": 2294,
+   "sha256": "b3f3f49b2856ba8dca2de8443a53055a6b6641f57bafc3c316a9b73e4e2e898c"
   },
   "declarations.000.json": {
    "bytes": 1499962,
@@ -101,16 +86,12 @@
    "sha256": "f556918bd41bff8b4baaf8eaa02bcd949396137155f67960119341511921a1d7"
   },
   "families.000.json": {
-   "bytes": 1399549,
-   "sha256": "155f553e87b17daa2c69de7bce80e7041503ceddaffa826aca46d9bbf4d5e3ec"
+   "bytes": 1397063,
+   "sha256": "27fd928127e288737f53f8da7307da2c47ae44bfe7be18c8d1bb650e41ce38e2"
   },
   "families.001.json": {
-   "bytes": 760854,
-   "sha256": "d9ac297a71f35d77e6fbefae61089b611ac660a704b73d59401e4a2e46b362fa"
-  },
-  "survivors.json": {
-   "bytes": 700082,
-   "sha256": "1d61b3452e51389e6b249c60694045944b4b1aa122d82cd34bd99f92735cb06b"
+   "bytes": 760722,
+   "sha256": "c6703113ac69131bda0c9354c44aba64175819338f042b88c9cd77c1a125a066"
   },
   "units.json": {
    "bytes": 373050,
@@ -132,7 +113,6 @@
    }
   ],
   "paths_listed": 0,
-  "survivor_records_dropped": 0,
   "to_include": "index.py build --include-unpublished (same inputs)",
   "units": 0,
   "why": "files that reached the tree only from unpublished Lab workspaces; whether they are published is the Owner's decision, so nothing whose only source is one of them is written here",
@@ -144,10 +124,8 @@
   "A lead class (loose copy, relabelled type, same after unfolding abbreviations, converse, half of an iff, reordered or swapped statement, special case) is something to read, never a finding."
  ],
  "not_compiled": [],
- "routine": null,
  "schema": "CASCADE-CONSOLIDATION-INDEX-1",
  "source": {
-  "account_sha256": null,
   "dump_digest": "5c7b2eeb78d26d6ad6b4b38833916ba1",
   "families_sha256": "e1c954f5b443cd5b440afeb5ce22f483b66cd509282aaf7fcf6f7a38d101bf85",
   "foundation": "portable-b5e28f7f3d028ad4170cb4c30a786ea757ae7ad1a79f95a4065c2f164db3c020",
@@ -155,10 +133,8 @@
   "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
   "maintained_sources": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
   "reader": "ea31210a46b8dd58bcef83605bf736140ebdf0667dbde56cad5a6251bdfa4aec",
-  "residuals_sha256": "2328e1cc2759a7088ef42acb7f1fc15128d550310df6b31d38b970a2a0beeab2",
   "revision": "72a730252928123458a706c3618c945e3acef1d2",
   "revision_note": "given by whoever built the index; the tree is identified by content below",
-  "survivors_sha256": "6cd71615aba1931f07d6bd5af5f84a65c1a70fb859d138e08b017fef8a72beac",
   "tree_build": {
    "artifacts": [
     ".olean",

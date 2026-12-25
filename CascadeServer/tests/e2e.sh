@@ -2,7 +2,7 @@
 # Server-side end-to-end test (run as root). Uses a throwaway token kept in a root-only file, never printed.
 #   e2e.sh [STEP...]   steps: auth commission ws check snippet probe beam lab decl deps bank release concurrency queue cleanup
 set -uo pipefail
-# e2e holds the deploy lock for its whole run (notes E-1): a deploy started meanwhile is refused instead of
+# e2e holds the deploy lock for its whole run: a deploy started meanwhile is refused instead of
 # restarting the gateway under the tests, and e2e is refused while a deploy runs.
 exec 9>"${CASCADE_DEPLOY_LOCK:-/run/cascade-deploy.lock}"
 flock -n 9 || { echo "refused: a deploy (or another e2e run) holds the deploy lock; see apply.sh --log" >&2; exit 3; }
@@ -115,7 +115,7 @@ check)
   t0=$(date +%s); api lean_check "{\"workspace\":\"$WA\",\"files\":[\"scratch/e2echeck/E2ETop.lean\"],\"poll\":false}" > /tmp/e2e-check.json
   jqok 'd["ok"] and d["result"]["report"]["ok"] and [r["module"] for m in d["result"]["report"]["modules"] for r in m["rows"]] == ["E2EBase", "E2ETop"]' < /tmp/e2e-check.json; ok $? "a research file and its local import elaborated in $(( $(date +%s)-t0 ))s"
   show '[(r["entry_point"],r["secs"],[(x.get("module"),x.get("ok"),len(x.get("warnings",[]))) for x in r["rows"]]) for r in d["result"]["report"]["modules"]]' 900 < /tmp/e2e-check.json
-  # lean_verify's axiom rule (CE-18): only propext, Classical.choice, Quot.sound. Two declared axioms, one reached through
+  # lean_verify's axiom rule: only propext, Classical.choice, Quot.sound. Two declared axioms, one reached through
   # a local import, are both named and get no receipt; the allowed E2ETop verifies and gets one.
   api file_write '{"workspace":"'"$WA"'",'"$BIND"',"path":"scratch/e2echeck/E2EAxHelper.lean","content":"axiom e2eAxA : 1 = 2\n\ntheorem e2e_ax_helper : 1 = 2 := e2eAxA\n"}' >/dev/null
   api file_write '{"workspace":"'"$WA"'",'"$BIND"',"path":"scratch/e2echeck/E2EAxTop.lean","content":"import E2EAxHelper\n\naxiom e2eAxB : 2 = 3\n\ntheorem e2e_ax_top : 1 = 2 ∧ 2 = 3 := ⟨e2e_ax_helper, e2eAxB⟩\n"}' >/dev/null
@@ -132,7 +132,7 @@ probe)
   python3 -I -c "import json;d=json.load(open('/tmp/e2e-probe.json'));p=json.loads(d['result']['stdout'].strip().splitlines()[-1]);print(json.dumps(p['checks'],indent=0));raise SystemExit(1 if p['escapes'] else 0)"; ok $? "sandbox probe: no escapes"
   api file_write "{\"workspace\":\"$WA\",$BIND,\"path\":\"scratch/libs.py\",\"content\":$(python3 -I -c "import json;print(json.dumps(open('$SRC/sandbox_libs.py').read()))")}" >/dev/null
   api python '{"workspace":"'"$WA"'","script":"scratch/libs.py"}' > /tmp/e2e-libs.json
-  python3 -I -c "import json;d=json.load(open('/tmp/e2e-libs.json'));v=json.loads(d['result']['stdout'].strip().splitlines()[-1]);print(v);raise SystemExit(0 if set(v['versions'])=={'numpy','sympy','networkx','hypothesis','z3'} and v['shrunk']==[0,0] and v['c5_3'][0]=='sat' and v['c5_2']==['unsat',None] else 1)"; ok $? "python_script sandbox: numpy, sympy, networkx (CE-02 step 8); hypothesis shrinks and z3 solves (CE-18)"
+  python3 -I -c "import json;d=json.load(open('/tmp/e2e-libs.json'));v=json.loads(d['result']['stdout'].strip().splitlines()[-1]);print(v);raise SystemExit(0 if set(v['versions'])=={'numpy','sympy','networkx','hypothesis','z3'} and v['shrunk']==[0,0] and v['c5_3'][0]=='sat' and v['c5_2']==['unsat',None] else 1)"; ok $? "python_script sandbox: numpy, sympy, networkx; hypothesis shrinks and z3 solves"
   u=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["user"])' "/srv/cascade/mounts/$WA.json")
   id "$u" >/dev/null; ok $? "workspace pin names an existing OS account"
   for p in /srv/cascade-bank /srv/cascade/state/gateway/tokens.json /etc/cascade/secrets /srv/cascade/workspaces/$WB/repo; do
@@ -158,7 +158,7 @@ beam)
   ok $hb "every foundation and shelf .hash is one Lake reads (no rewrite in the read-only store)" ;;
 lab)
   api lab '{"workspace":"'"$WA"'","args":["--help"]}' | jqok 'd["ok"] and d["result"]["job"]["exit"]==0'; ok $? "CascadeLab runs remotely in the sandbox"
-  # Usage (CE-15): a read carrying attribution is recorded with it, and lab_usage reports calls and Lab jobs.
+  # Usage: a read carrying attribution is recorded with it, and lab_usage reports calls and Lab jobs.
   api search_theorems '{"query":"Nat.add_comm","limit":1,"commission":"'"$COM"'","participant_id":"lead"}' | jqok 'd["ok"]'
   ok $? "a read accepts commission and participant_id"
   api lab_usage "{$BIND,\"days\":1}" > /tmp/e2e-usage.json

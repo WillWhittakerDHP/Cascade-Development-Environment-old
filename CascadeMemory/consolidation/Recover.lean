@@ -1,5 +1,5 @@
 /-
-Checked directional recovery (M2 is directional, decision 75).
+Checked directional recovery (M2 is directional).
 
 This file is not run on its own: `compare.py recover` writes one Lean file per batch of requests that imports the
 head revision's modules, then this file's body with the skeleton digests of `Dump.lean` inserted at `--@DIGESTS@`

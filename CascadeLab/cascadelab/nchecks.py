@@ -1,6 +1,6 @@
 """The foundation's own README checks, executed against the scratch build (a Lab smoke run, NOT a closeout).
 
-Source-specific: the commands below are those of N's `NATIVE/README.md`, which N-r2 retains unchanged.  Before
+Source-specific: the commands below are those of the foundation's `NATIVE/README.md`.  Before
 running, `compatibility()` checks that the selected foundation ships every file the checks use; a foundation that
 does not is reported `incompatible`. The source holds the foundation's Lean alone; the README, tools and documents these
 checks read are unpacked from the archive into a temporary directory in CI's release tier, for the run only. Anywhere
@@ -28,14 +28,14 @@ from .env import LEAN_ALONE, n_lean_dir, n_root, server_build, verify_archive, v
 from .run import new_run_dir, preserve, run
 
 # The test files and Lean controls come from the selected foundation's own README ("Building and checking"), so the
-# smoke run follows the foundation (1.0.1's README adds
-# tests/CtorIdxGenuine.lean and six controls/CtorIdx*.lean to N's).
+# smoke run follows the foundation; the lists here are the active release's, for a tree whose README is not at hand.
 LAB_EXTRA_TESTS = ["tests/DocExamples.lean"]       # the Lab's own addition, not in the README; required
 _N_TESTS = ["tests/CaseBank.lean", "tests/ParitySetting.lean", "tests/ImplicationRoute.lean",
-            "tests/ReplyScope.lean", "tests/CellScope.lean"]
+            "tests/ReplyScope.lean", "tests/CellScope.lean", "tests/CtorIdxGenuine.lean"]
 _N_CONTROLS = ["ConflictingIdentifier", "InvalidEligibility", "FalseCertificate", "FalsePossibleAnswers",
                "NeverAnswers", "FalseScopeWarranted", "FalseScopeEssential", "FalseEmptyDetermined",
-               "FalseCellListed", "FalseUnclassifiedListed", "ListingHypothesisNeeded"]
+               "FalseCellListed", "FalseUnclassifiedListed", "ListingHypothesisNeeded", "CtorIdxLyingImpl",
+               "CtorIdxLyingKernelValue", "CtorIdxPermuted", "CtorIdxTamperedImpl", "CtorIdxSingleCtor", "CtorIdxBorrowedImpl"]
 
 
 def readme_checks(root=None):
@@ -59,7 +59,7 @@ def _lists():
         return _N_TESTS + LAB_EXTRA_TESTS, _N_CONTROLS
 
 
-TESTS, CONTROLS = _N_TESTS + LAB_EXTRA_TESTS, _N_CONTROLS        # original N's lists; run_all() reads the README
+TESTS, CONTROLS = _N_TESTS + LAB_EXTRA_TESTS, _N_CONTROLS        # run_all() reads the README
 
 
 SORRY_RE = __import__("re").compile(r"declaration uses [`']sorry[`']")

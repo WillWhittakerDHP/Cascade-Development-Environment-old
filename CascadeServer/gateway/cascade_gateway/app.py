@@ -92,7 +92,7 @@ def capabilities(my_tools: list[str] | None = None) -> dict:
         mine, params = parse_my_tools(my_tools)
         out["missing_from_your_client"] = sorted(set(names) - set(mine))
         out["unknown_to_server"] = sorted(set(mine) - set(names))  # renamed or removed since your client listed them
-        # Parameters (CE-21 L0): a client that refreshed its tool names can still hold an older parameter schema (a
+        # Parameters: a client that refreshed its tool names can still hold an older parameter schema (a
         # parameter added to an existing tool changes no name, so neither the names nor `tools_digest` show it). Only
         # the client knows what it holds, so the comparison needs the client to say: entries written name(p1, p2).
         server_params = {t.name: sorted((t.parameters or {}).get("properties", {})) for t in mcp._tool_manager.list_tools()}
@@ -1022,8 +1022,8 @@ async def existing(name: str | None = None, workspace: str | None = None, files:
                    participant_id: str | None = None) -> dict:
     """Does this already exist? Whether a declaration, or what you are writing, is already in Cascade under another
     name. One question at a time: `name`, a declaration (or its last components): its copies, the families of equal
-    and proved-equivalent declarations it belongs to, where each stands and its survivor, or the survivor of a deleted
-    name; callers=true adds who uses them. `workspace` with `files`: every declaration of those files that the corpus
+    and proved-equivalent declarations it belongs to, where each stands and its survivor;
+    callers=true adds who uses them. `workspace` with `files`: every declaration of those files that the corpus
     already holds (only they are elaborated; while that runs the answer is state=running: repeat the same call).
     `family`, an id from another answer. residuals=true: the families
     the finder reports, filtered by `family_class` and `standing`. coverage=true: what the index covers and leaves out.
@@ -1117,8 +1117,8 @@ async def migrate(workspace: str, action: str, commission: str, participant_id: 
     prepare: compile and read the corpus here, which a first rename or move needs (most of an hour). status: what is
     running and the last results. assess: compare actual workspace edits with the pinned corpus. To explore a
     removal before editing, use trace_dependencies(direction="used_by"). A declaration may go without a successor.
-    Preserve independent results and explain losses. Record intentional removal with assess.py remove NAME --reason
-    KIND --by OTHER (duplicate, replaced, refuted, consequence, unused, scaffolding). Integration checks downstream builds and external citations separately.
+    Preserve independent results and explain losses. Where something outside the corpus cites a removed name,
+    the integrating commit's message says `Removed: NAME` on a line of its own. Integration checks downstream builds and external citations separately.
     While it runs the answer is state=running: repeat the same call for the result."""
     b = await bound(commission, participant_id, "workspace_publish" if apply else "file_write")
     C.require(me(), "experiment")
@@ -1409,7 +1409,7 @@ async def inspect_definition(name: str, build: str | None = None, release: str |
     """Lean's own reading of a declaration (Cascade or Mathlib): kind, pretty-printed statement/type, docstring,
     axioms it depends on, direct references, its module and the exact source lines. Default: active release.
     `consolidation`, when present, names the families of equal or proved-equivalent declarations it belongs to in
-    the consolidation index (class, standing, survivor), or the survivor of a name the consolidation deleted.
+    the consolidation index (class, standing, survivor).
     `corpus` is the declaration's view in the current corpus, the research mathematics included: statement, home, what
     it is stated with and used by, open statements it assumes, roles, limits, digests, `file_opens` (the opening
     comment of its file, with the publications it cites: library_read opens one by its id) and `reviews` (each with
@@ -1428,7 +1428,7 @@ async def inspect_definition(name: str, build: str | None = None, release: str |
         res["corpus"] = view
     if isinstance(res, dict) and not build and not release and (leads := CA.for_names([name])):
         res["structural_leads"] = leads
-    if isinstance(res, dict) and not build and not release and (cons := CO.for_name(name, view is not None)) is not None:
+    if isinstance(res, dict) and not build and not release and (cons := CO.for_name(name)) is not None:
         res["consolidation"] = cons
     return res
 
@@ -1848,8 +1848,8 @@ async def participant_issue(commission: str, role: str, purpose: str = "", reque
 async def opening_leads(commission: str, participant_id: str, scope: list[str] | None = None, kind: str | None = None,
                         offset: int = 0) -> dict:
     """An architect's or lexicographer's leads, generated from the current indexes: families not consolidated, special
-    cases, unused hypotheses, imports nothing refers to, statements Mathlib may have; or names that differ, carry a
-    label or are retired. They arrive by themselves with your first call. Ask here for a new `scope` (declarations,
+    cases, unused hypotheses, imports nothing refers to, statements Mathlib may have; or names that differ or carry a
+    label, and comments that name what no declaration has. They arrive by themselves with your first call. Ask here for a new `scope` (declarations,
     namespaces, modules, files or developments), or again for the same one: you get only what you have not been given.
     kind lists one kind in full. A lead is something to read, never a finding, and nothing is owed on it."""
     p = me(); C.require(p, "inspect")
@@ -2189,7 +2189,7 @@ async def _lifespan(app):
     C.ADMISSION.start_publishing()   # only the serving gateway writes jobs-active.json (never cascade-admin or tests)
     sweeper = asyncio.create_task(_probe_sweeper())
     warming = asyncio.create_task(_warm_shapes())
-    holds = asyncio.create_task(C.ADMISSION.watch())   # acknowledges admission holds even while idle (CE-21 L0)
+    holds = asyncio.create_task(C.ADMISSION.watch())   # acknowledges admission holds even while idle
     owed = asyncio.create_task(asyncio.to_thread(C.cut_all_owed))      # cuts of workspaces that were at work (core.cut)
     edition = asyncio.create_task(_watch_edition())    # the corpus edition the refresh job serves (edition.py)
     try:

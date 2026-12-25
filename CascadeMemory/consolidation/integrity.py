@@ -32,7 +32,7 @@ reorganization) and any directories named by `maintained_dirs` in `integrity.jso
 Each check is enforced or reported, per `enforce` in `integrity.json` (`--enforce` enforces all of them).  A
 reported check never fails the run; an enforced check fails it when it finds something or could not run.  A check
 that could not run (a stale dump, a labels file older than a commission the check can see, the plan or
-`relocate.final_name_check` absent) is never a pass (decision 72; Release rule 1).
+`relocate.final_name_check` absent) is never a pass (Release rule 1).
 
 Where the facts come from.  Module paths are read from the files themselves, so the label check on module paths and
 the module half of `duplicates` always run without Lean, as does `theorem_docs`.  Declarations, their modules and their transitive axioms
@@ -162,7 +162,7 @@ def namespace_of(name):
 # -- the commission labels
 
 def labels_rules(repo, cfg):
-    """CE-37's identifier pattern and fixed names, read from its module's source (it has no importable API)."""
+    """The identifier pattern and fixed names, read from its module's source (it has no importable API)."""
     p = repo / cfg["labels_tool"]
     if not p.is_file():
         return None, None

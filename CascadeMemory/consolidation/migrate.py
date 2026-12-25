@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Execute the consolidation of copies in the successor tree (CE-36).
+"""Execute the consolidation of copies in the corpus.
 
     migrate.py plan                      what would be merged, and what is left to judgment, from the current dump
     migrate.py run [-j N] [--label L]    plan, edit the tree, rebuild, repair, take back what does not build or
-                                         changes a surviving declaration, and write ledger/<label>.json
+                                         changes a surviving declaration; what it did goes to the data
+                                         directory, migrate/runs/<label>.json
     migrate.py verify BEFORE AFTER       compare two dumps: every declaration present in both has the same
                                          canonical digest
-    migrate.py rename|move ...           rename declarations and namespaces, relocate modules (CE-38): the same
+    migrate.py rename|move ...           rename declarations and namespaces, relocate modules: the same
                                          arguments as `relocate.py` (plan, apply, verify, plan-check, final-names)
 
 `--only FILES` restricts which files may lose a declaration.  `--touching-file LIST` (plan and run) keeps the merges
@@ -35,7 +36,7 @@ Safety.  After the edits every file that compiled before must compile; a file th
 its errors ask for, and if it still fails the merges that touched it are taken back (to a fixpoint).  Then the
 tree is dumped again and every surviving declaration must have the canonical digest it had before: a merge may
 change which constant a statement names, never what it says.  A file whose declarations changed is taken back
-too.  What was taken back is in the ledger with the error that stopped it.
+too.  What was taken back is in the run's record with the error that stopped it.
 """
 import argparse
 import collections
@@ -53,6 +54,7 @@ sys.path.insert(0, str(HERE))
 import tree  # noqa: E402
 
 DATA = tree.DATA
+RUNS = DATA / "migrate" / "runs"
 TREE_PREFIX = tree.TREE_PREFIX
 MIN_SIZE = 10
 MIN_SHARED = 3
@@ -193,48 +195,6 @@ def closure_of(g):
 
 
 
-def _relocation_steps(ledger=None):
-    path = pathlib.Path(ledger or HERE / "ledger" / "relocations.jsonl")
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                entry = json.loads(line)
-                mapping = dict(entry.get("mapping") or {})
-                # a set-aside batch moves files out of the tree (history, controls, tooling): `set_aside` records
-                # each one's module before and its path after (its module after, when it is compiled there)
-                moved = {r["old_module"]: r.get("new_module") or module_of_path(r["to"])
-                         for r in entry.get("set_aside") or () if r.get("old_module") and r.get("to")}
-                if moved:
-                    mapping["modules"] = {**moved, **(mapping.get("modules") or {})}
-                yield mapping
-
-
-def module_of_path(path):
-    """`CascadeMemory/History/A/1.0/B.lean` -> `CascadeMemory.History.A.«1.0».B` (a path named from the repository)."""
-    parts = pathlib.PurePosixPath(path).with_suffix("").parts
-    return ".".join(p if re.match(r"^[A-Za-z_][A-Za-z0-9_'!?]*$", p) else f"«{p}»" for p in parts)
-
-
-def forward_modules(modules, ledger=None):
-    """Each module name as the verified relocations since have moved it (module -> present module name)."""
-    out = {m: m for m in modules}
-    for mapping in _relocation_steps(ledger):
-        step = mapping.get("modules") or {}
-        out = {m: step.get(cur, cur) for m, cur in out.items()}
-    return out
-
-
-def forward(names, ledger=None):
-    """Each name as the verified relocations since it was recorded have renamed it (name -> present name): a decision
-    recorded under a name (ledger/kept.json) follows every rename and move of `relocate.py`, in ledger order.  A name
-    no relocation mentions is its own present name."""
-    out = {n: n for n in names}
-    for mapping in _relocation_steps(ledger):
-        step = {d["old"]: d["new"] for d in mapping.get("declarations", []) if d.get("old") and d.get("new")}
-        out = {n: step.get(cur, cur) for n, cur in out.items()}
-    return out
-
-
 class Plan:
     def __init__(self, dump, only=None, touching=None):
         import families
@@ -281,9 +241,6 @@ class Plan:
         self.groups = {k: v for k, v in groups.items() if len(v) > 1}
         self.skipped = collections.Counter()
         self.judgment = []
-        kept = HERE / "ledger" / "kept.json"             # names the engine does not merge
-        self.kept = (set(forward(e["name"] for e in json.loads(kept.read_text())["kept"]).values())
-                     if kept.exists() else set())
         self._choose()
 
     def tier(self, i):
@@ -368,12 +325,11 @@ class Plan:
         for dig, idxs in sorted(self.groups.items()):
             if any(self.tier(i) == "maintained" for i in idxs):
                 # a maintained subject's own file (Corpus/) is where its mathematics lives, so it survives and
-                # research files import it; a pinned copy of a research source is a
-                # historical source, and no caller is moved onto it
-                pinned = [i for i in idxs if self.tier(i) == "maintained" and not self.corpus(i)]
-                if pinned and any(self.tier(i) == "research" for i in idxs):
-                    self.skipped["also in a pinned historical copy (kept as history)"] += 1
-                idxs = [i for i in idxs if i not in pinned]
+                # research files import it; no caller is moved onto a maintained file outside the tree
+                outside = [i for i in idxs if self.tier(i) == "maintained" and not self.corpus(i)]
+                if outside and any(self.tier(i) == "research" for i in idxs):
+                    self.skipped["also in a maintained file outside the tree"] += 1
+                idxs = [i for i in idxs if i not in outside]
                 if len(idxs) < 2:
                     continue
             if not any(self.tier(i) == "research" for i in idxs):
@@ -385,9 +341,6 @@ class Plan:
             for c in idxs:
                 surv_of[c] = s
                 if c == s or self.tier(c) != "research":
-                    continue
-                if shown(D[c]["name"]) in self.kept:
-                    note(dig, c, s, "named in ledger/kept.json")
                     continue
                 same_file = D[c]["unit"] == D[s]["unit"]
                 rename = last(D[c]["name"]) != last(D[s]["name"])
@@ -913,8 +866,8 @@ def all_messages(rel, setup, out, timeout=900):
     return msgs
 
 
-def merge_sigma(A, B, ledger):
-    """σ for a round's merges, as one ledger entry: each deleted copy to its family's survivor, and each declaration
+def merge_sigma(A, B, run):
+    """σ for a round's merges, as one entry: each deleted copy to its family's survivor, and each declaration
     generated under a deleted copy (an instance from `deriving`, a constructor-index lemma; whatever the dump's `own`
     puts under it) to the same name under the survivor when B has one.  Modules come from the facts, not from file
     paths.  Generated children that B does not have stay out of σ: the comparison then reports them."""
@@ -922,7 +875,7 @@ def merge_sigma(A, B, ledger):
         js = F.by_name.get(name) or ()
         return F.decls[js[0]]["module"] if len(js) == 1 else None
     pairs = {}
-    for f in ledger.get("families", ()):
+    for f in run.get("families", ()):
         s = (f.get("survivor") or {}).get("name")
         for d in f.get("deleted", ()):
             if s:
@@ -954,21 +907,20 @@ def merge_sigma(A, B, ledger):
             top[c] = cand
             decls.append({"old": c, "new": cand, "old_module": d["module"], "new_module": module(B, cand),
                           "generated_under": r})
-    return {"schema": "CASCADE-MIGRATION-LEDGER-1", "kind": "merge", "id": "round-" + str(ledger.get("label")),
-            "label": ledger.get("label"), "base": {}, "head": {}, "mapping": {"declarations": decls}}, pairs
+    return {"kind": "merge", "id": "round-" + str(run.get("label")), "mapping": {"declarations": decls}}, pairs
 
 
-def certify(before, after, ledger, config=None, skip_modules=()):
+def certify(before, after, run, config=None, skip_modules=()):
     """The round's merges as σ (`merge_sigma`), and the comparison engine's verdict on the dumps before and after
     under it (preservation under the intended renaming, for merges).  Certified when every declaration
     before is M0 or M1 under σ, attributes unchanged, no axiom gained (one lost is recorded), nothing is unresolved, and every declaration after
     is σ of one before (two only when it is a survivor its copies were merged into).  A digest match cannot do
     this: a reference that now reaches a different constant of the same structure (a shadowing alias, a substituted
-    survivor) is equal by digest and differs under σ.  `ledger` is the round's ledger document or its path.
+    survivor) is equal by digest and differs under σ.  `run` is what `migrate.py run` wrote, or its path.
     `skip_modules` are modules declared as history (negative_controls.json), meant to stop compiling: their
     declarations are counted as excluded, not compared."""
     import compare
-    doc = ledger if isinstance(ledger, dict) else json.loads(pathlib.Path(ledger).read_text(encoding="utf-8"))
+    doc = run if isinstance(run, dict) else json.loads(pathlib.Path(run).read_text(encoding="utf-8"))
     A, B = compare.as_facts(before), compare.as_facts(after)
     entry, pairs = merge_sigma(A, B, doc)
     cfg = {"proposals": "off", "records": "all"}
@@ -1234,7 +1186,7 @@ def cmd_run(a):
                 for e in status[rel].get("errors", []):
                     for name in AMBIGUOUS.findall(e.get("data", "")):
                         # an opened alias does not shadow a root or other visible name the removed local
-                        # declaration used to shadow (CE-36's `Maximal` against Mathlib's): write it in full
+                        # declaration used to shadow (a corpus `Maximal` against Mathlib's): write it in full
                         name = name.rstrip(".")
                         if name in sfx and len(sfx[name]) == 1 and name not in rnd.qualify[rel]:
                             rnd.qualify[rel][name] = next(iter(sfx[name]))
@@ -1302,11 +1254,11 @@ def cmd_run(a):
     else:
         raise SystemExit("digests did not settle; the tree is left as last written")
 
-    # ledger
+    # what the run did
     tools = {n: tree.file_sha(HERE / n) for n in ("migrate.py", "tree.py", "families.py", "finder.py")}
 
     def basis_of(dl, w):
-        """The relevant inputs of a withdrawal (decision 82): the copy, its survivor, the
+        """The relevant inputs of a withdrawal (what it rests on): the copy, its survivor, the
         failing declaration and what it depends on, each with its facts, the names in the failing file that could
         shadow one of them, the engine and the build.  An unchanged basis means the same attempt would fail the
         same way; a change in any of them reopens the merge.  Unrelated edits in the same file do not."""
@@ -1345,8 +1297,8 @@ def cmd_run(a):
         if dl["c"] not in off:
             for r in dl["users"]:
                 callers[r] += 1
-    ledger = {
-        "schema": "CASCADE-CONSOLIDATION-LEDGER-2",
+    done = {
+        "schema": "CASCADE-CONSOLIDATION-RUN-1",
         "label": a.label,
         "scope": None if scope is None else {"files_required": len(need), "files_rewritable": len(edit)},
         "evidence": {"build_before": build0, "build_after": tree.read_json(out / "BUILD.json")},
@@ -1371,10 +1323,9 @@ def cmd_run(a):
         "left_to_judgment": plan.judgment,
         "log": log,
     }
-    led = HERE / "ledger"
-    led.mkdir(exist_ok=True)
-    (led / f"{a.label}.json").write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
-    print(json.dumps(ledger["result"], indent=1))
+    RUNS.mkdir(parents=True, exist_ok=True)
+    (RUNS / f"{a.label}.json").write_text(json.dumps(done, indent=1, sort_keys=True) + "\n")
+    print(json.dumps(done["result"], indent=1))
     return 0
 
 
@@ -1407,7 +1358,7 @@ def main(argv=None):
     rp.add_argument("--rounds", type=int, default=14)
     rp.add_argument("--repair", type=int, default=4, help="rounds in which compile errors may add aliases")
     rp.add_argument("--dirty", action="store_true")
-    rp.add_argument("--tried", help="a JSON list of earlier withdrawals (ledger taken_back rows with their basis): a "
+    rp.add_argument("--tried", help="a JSON list of earlier withdrawals (a run's taken_back rows with their basis): a "
                     "merge whose basis is unchanged is not attempted again")
     vp = sub.add_parser("verify"); vp.add_argument("before"); vp.add_argument("after")
     a = ap.parse_args(argv)

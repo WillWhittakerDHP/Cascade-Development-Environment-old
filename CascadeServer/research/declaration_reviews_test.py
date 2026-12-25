@@ -97,7 +97,8 @@ ok(len(got["first_readings"]) == 1 and got["first_readings"][0]["account_sha256"
 ok(len(call("/decl/reviews", {"names": ["Moved.t"], "closures": ["c" * 32]})["reviews"]) == 2, "found by closure under another name")
 ok(call("/decl/reviews", {"names": ["X.other"]})["reviews"] == [], "nothing for another declaration")
 cites = call("/decl/cites", {})
-ok("X.t" in cites["names"] and set(cites) <= {"ok", "names"}, "the integration check gets the reviewed names and nothing else", cites)
+ok({"name": "X.t", "closure": "c" * 32} in cites["citations"] and set(cites) <= {"ok", "citations"} and all(set(c) == {"name", "closure"} for c in cites["citations"]),
+   "the integration check gets the reviewed names with their closure digests, and nothing else", cites)
 f = m.CREPO / m.DECL_REVIEWS / f"{r1['review_id']}.md"
 ok(not any(w in p.read_text() for p in m.CREPO.rglob("*.md") for w in ("So restrict it", "every tree has a root") if "commissions" not in str(p.relative_to(m.CREPO)).split("/")[:1]),
    "neither the claim nor a commentary is kept once recorded")

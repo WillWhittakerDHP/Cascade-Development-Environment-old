@@ -265,7 +265,7 @@ def last_edition():
     return {"edition": got.get("edition"), "revision": got.get("revision"), "current": ED.stamp().get("current"),
             "ran": (got.get("execution") or {}).get("status"), "classes": got.get("classes"), "additions": got.get("additions"),
             "unresolved": cov.get("unresolved"), "coverage": {k: cov.get(k) for k in ("declarations_a", "classified", "exclusions")},
-            "migration": {k: (got.get("sigma") or {}).get(k) for k in ("entries", "reused_by_history", "removals")},
+            "migration": {k: (got.get("sigma") or {}).get(k) for k in ("entries", "reused", "removals")},
             "version": version, "questions": ["Q-" + q["key"] for q in got.get("questions") or ()], "reads": got.get("reads"),
             "note": "What the corpus has done to the last edition's mathematics so far. A number is given only when nothing "
                     "is unresolved; otherwise it is a lower bound. It proposes no edition."}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """POST /status/cited: which declarations the server's records cite, for a pull request's check.
-Stores and edition are stand-ins. python3 -B CascadeServer/tests/cited_test.py"""
+The stores are stand-ins. python3 -B CascadeServer/tests/cited_test.py"""
 import asyncio
 import json
 import os
@@ -27,19 +27,15 @@ def check(cond, name, extra=""):
     print("PASS" if cond else "FAIL", name, "" if cond else extra)
 
 
-edition = tmp / "ed"
-(edition / "resolver").mkdir(parents=True)
-(edition / "resolver/resolver.json").write_text(json.dumps({"old": {
-    "Old.fact": [["Old", "New.fact", "New", "identity", ["r1"]]], "Gone.x": [["G", None, None, "unresolved", [], "removed"]]}}))
-CI.ED.served = lambda: (edition, {})
-stores = {"reviews": ["Reviewed.r"], "bank": ["Applied.a", "Old.fact"]}
+R1, A1 = {"name": "Reviewed.r", "closure": "c1"}, {"name": "Applied.a", "closure": None}
+stores = {"reviews": [R1], "bank": [A1]}
 asked = []
 
 
 def store(what):
     async def ask(method, path, body=None, timeout=0):
         asked.append((what, path))
-        return (200, {"ok": True, "names": stores[what]}) if stores[what] is not None else (500, {"ok": False, "error": "case 12 of commission X"})
+        return (200, {"ok": True, "citations": stores[what]}) if stores[what] is not None else (500, {"ok": False, "error": "case 12 of commission X"})
     return ask
 
 
@@ -48,19 +44,21 @@ CI.R._request, CI.C.bank_request = store("reviews"), store("bank")
 _real_monotonic = CI.time.monotonic
 CI.time.monotonic = lambda: 30.0
 api = TestClient(APP.Auth(Starlette(routes=[Route("/status/cited", CI.route, methods=["POST"]), Route("/status/citedx", CI.route, methods=["POST"])])))
-r = api.post("/status/cited", json={"names": ["Reviewed.r", "Applied.a", "New.fact", "Nobody.n"]})
-check(r.status_code == 200 and r.json() == {"ok": True, "cited": ["Applied.a", "New.fact", "Reviewed.r"]},
-      "each store's citations are found, one of them under an earlier name, and nothing says what cites them", r.text)
+r = api.post("/status/cited", json={"names": ["Reviewed.r", "Applied.a", "Nobody.n"], "closures": []})
+check(r.status_code == 200 and r.json() == {"ok": True, "cited": [A1, R1]},
+      "each store's citations are found, and nothing says what cites them", r.text)
 check(asked == [("reviews", "/decl/cites"), ("bank", "/cites")], "each store is asked its own route", asked)
-api.post("/status/cited", json={"names": ["A.b"]})
+r = api.post("/status/cited", json={"names": ["Reviewed.now"], "closures": ["c1"]})
+check(r.json().get("cited") == [R1], "a declaration cited under an earlier name is found by its closure digest", r.text)
 check(len(asked) == 2, "the stores are read at most once a minute")
 CI.time.monotonic = _real_monotonic
 check(api.post("/status/citedx", json={"names": ["A.b"]}).status_code == 401, "no other path is open without a token")
-for bad in ({}, {"names": []}, {"names": [1]}, {"names": ["x"] * 501}, ["x"]):
+for bad in ({}, {"names": []}, {"names": [1]}, {"names": ["x"]}, {"names": [], "closures": []},
+            {"names": ["x"] * 501, "closures": []}, {"names": ["x"], "closures": ["x"] * 501}, ["x"]):
     check(api.post("/status/cited", json=bad).status_code == 400, f"refused: {str(bad)[:30]}")
 CI._CITES.clear()
 stores["bank"] = None
-r = api.post("/status/cited", json={"names": ["Nobody.n"]})
+r = api.post("/status/cited", json={"names": ["Nobody.n"], "closures": []})
 check(r.status_code == 503 and "case" not in r.text, "a store that cannot be read is no answer, and says nothing of it", r.text)
 print(f"{P} passed, {F} failed")
 sys.exit(bool(F))

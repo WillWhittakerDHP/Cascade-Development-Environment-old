@@ -28,21 +28,3 @@ log "server backup recipient: ${srv:0:24}… (post-quantum)"
 log "backup repository deploy key (add with WRITE access to the private backup repo): $(cat $S/backup-deploy-key.pub)"
 n=$(wc -l < /etc/cascade/backup-recipients)
 log "recipients: $n ($([ "$n" -ge 2 ] && echo "server + Owner recovery" || echo "server only: add the Owner's age1pq… key to /etc/cascade/owner-recovery-recipients"))"
-
-# Once, and irreversible (Owner, 24 December 2026): the backup kind `before-present` and the set-aside clones
-# repo.git.pre-238-* are deleted, here and off-server. Nothing goes unless the newest lab, library and commissions archives
-# are current and read back. Cut short, it finishes when the step is run again. When it has run, all below can go.
-B=${CASCADE_BACKUP_ROOT:-/var/lib/cascade-backup}; MARK=$B/before-present-going; gone=()
-for p in "$B/repo/before-present" "$B"/repo.git.pre-238-*; do [ ! -e "$p" ] || gone+=("$p"); done
-if [ ${#gone[@]} -gt 0 ]; then
-  t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
-  for k in lab library commissions; do
-    reads_back $k "$t" 2>/dev/null || die "the newest $k archive is missing, over 30 hours old or does not read back: nothing was deleted"; done
-  log "the newest lab, library and commissions archives are current and read back"
-  touch "$MARK"
-  for p in "${gone[@]}"; do log "deleting $p ($(du -sh "$p" | cut -f1))"; rm -rf --one-file-system "$p"; done
-fi
-if [ -e "$MARK" ]; then
-  CASCADE_BACKUP_DROP_KINDS=before-present /usr/local/sbin/cascade-backup run || die "deleted here; the off-server snapshot was not replaced: run this step again"
-  rm -f "$MARK"; log "the off-server snapshot does not hold before-present"
-fi

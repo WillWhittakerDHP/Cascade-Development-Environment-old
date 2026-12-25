@@ -4,20 +4,21 @@ Authority: the selected Cascade foundation's Lean definitions (exact source, see
 authoritative for meaning.  Lab instruments call that native source, or challenge it with independently
 organized bounded methods; they never redefine its semantics. See START_HERE.md and PROCEDURE.md.
 """
-VERSION = "1.24.1"
-LAB_ID = "CascadeLab-1.24.1"
+VERSION = "1.24.3"
+LAB_ID = "CascadeLab-1.24.3"
 
-# Original N: the identity a STANDALONE Lab (no repository VERSIONS.json beside it) works with.
-# Inside the repository the foundation comes from VERSIONS.json through foundation.py.
-N_ARCHIVE = "Cascade_Books_I_II_Canonical_Version_N_2026-12-01.zip"
-N_ARCHIVE_SHA256 = "023f045e45a3603fd3925efcbc02cd70dac1260d7e9bbb3f71edf159da025e91"
-N_MANIFEST_SHA256 = "554151c131ae7bf823ec2376f4d99ca79223685dcffcee4654b50722497934d2"
-N_NATIVE_FILES = 374
-# The Lean a standalone Lab (original N) expects. In the repository and on the server the expected Lean follows the
+# The active release's source, for a STANDALONE Lab (no repository VERSIONS.json beside it). Inside the repository the
+# foundation comes from VERSIONS.json through foundation.py, and the tests hold these to it.
+FOUNDATION_ID = "1.0.1"
+FOUNDATION_ARCHIVE = "sources/1.0.1/Cascade_1.0.1_NATIVE_2026-12-04.zip"
+FOUNDATION_ARCHIVE_SHA256 = "aef6620e96a7dbc78199450a1b856832f9192e8dc6952d851bb476fb7e968bf2"
+FOUNDATION_MANIFEST_SHA256 = "385de38018e0bcf059cffccc200704bda87460ff3b932054d06386cabc6188e6"
+FOUNDATION_NATIVE_FILES = 379
+# The Lean a standalone Lab expects. In the repository and on the server the expected Lean follows the
 # foundation in use (env.expected_lean(): the server build's registered toolchain, else the foundation's runtime lock).
-LEAN_VERSION = "4.35.0"
-LEAN_COMMIT = "eb6cafb7290e8bd5f2937522d8d804f58f02bafc"
-MATHLIB_REV = "56a005855ea17e0b0958f73ec801ae140b0a1679"
+LEAN_VERSION = "4.36.0"
+LEAN_COMMIT = "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9"
+MATHLIB_REV = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 BANK_ARCHIVE = "Cascade_Gen9_Case_Bank_Companion.zip"
 BANK_ARCHIVE_SHA256 = "551ec32b3a55ae484de8bade1923a11dc26a6127504fcb34fefac396445dd69d"

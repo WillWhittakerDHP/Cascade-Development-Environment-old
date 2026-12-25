@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The finder on a synthetic population (CE-36): every class it reports is exercised, and the near-misses are
+"""The finder on a synthetic population: every class it reports is exercised, and the near-misses are
 not reported.  Tiny Lean files (core Lean only) are compiled in a temporary directory, read with the real dump
 tool, and analysed with the real families code.
 

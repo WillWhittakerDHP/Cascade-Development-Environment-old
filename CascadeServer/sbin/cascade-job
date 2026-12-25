@@ -415,7 +415,7 @@ def release_bwrap_argv(ws, ident, packages, cwd):
 
 
 def loogle_argv(ident, merged, args):
-    """The `loogle` profile (CE-17): the binary staged by deploy step 46, reading the Mathlib index KEY built by step
+    """The `loogle` profile: the binary staged by deploy step 46, reading the Mathlib index KEY built by step
     47, over the workspace foundation's own package tree. Everything is fixed here; the gateway passes only the index
     key and a result limit, and the query arrives on stdin."""
     if ident.get("kind") == "release":
@@ -505,7 +505,7 @@ def run(job, ws, profile, args, readings=()):
         r = subprocess.run(sandbox, preexec_fn=demote)
         sys.exit(r.returncode)
     unit = f"cascade-job-{job}"
-    # e2e's own workspaces run below research on the CPU (CE-16): a quarter of the default weight, and niced.
+    # e2e's own workspaces run below research on the CPU: a quarter of the default weight, and niced.
     # Decided here from the workspace id, never from anything the gateway passes.
     prio = (["--property=CPUWeight=25", "--property=Nice=10"] if ws.startswith("e2e-") else [])
     cmd = ["systemd-run", "--quiet", "--collect", "--wait", "--pipe", f"--unit={unit}", *prio,

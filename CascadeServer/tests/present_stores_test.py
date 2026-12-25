@@ -1,5 +1,5 @@
-"""Deploy step 76's script on synthetic stores: the free text goes, the record stays, a second run finds nothing, and a
-live workspace keeps its own commits and changed files.
+"""present_stores.py and the gateway on synthetic workspaces: each keeps its own commits and changed files, and one whose
+store cannot be read is named, marked and mended.
     python3 CascadeServer/tests/present_stores_test.py
 """
 import asyncio
@@ -41,23 +41,9 @@ def g(where, *args):
     return subprocess.check_output(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-C", str(where), *args], text=True).strip()
 
 
-def everything(root):
-    return "".join(p.read_text(errors="ignore") for p in root.rglob("*") if p.is_file() and "/git/" not in str(p) and ".git" not in p.parts)
-
-
-meta = put(STATE / "workspaces/one.json", {"ws": "one", "kind": "research", "branch": "lab/one", "base": "main", "purpose": MARK})
-put(STATE / "workspaces/gone.json", {"ws": "gone", "retired_at": "2026-01-01", "purpose": MARK})
-put(STATE / "sweep/ledger.json", {"f1": {"state": "rejected", "marks": [{"state": "rejected", "by": "x", "note": MARK}]}})
-put(STATE / "sweep/editions/e.json", {"f1": {"state": "new", "marks": [{"state": "new", "note": MARK}]}})
-put(STATE / "questions/Q-1.json", {"key": "Q-1", "answers": [{"response": "r", "remedy": MARK, "discovery": MARK}]})
-put(STATE / "expindex/pointers.json", {"x": MARK})
-put(STATE / "workspaces/probes.json", {"ws": "probes", "system": True, "purpose": "inspection probes"})          # the gateway's own words
-call = {"tool": "existing", "args": {"name": "A.b", "query": MARK, "path": MARK}, "error": f"no {MARK!r} here", "outcome": "error"}
-plain = '{"tool":"lab_status","args":{},"error":null}'            # already in today's form, whatever its spacing
-day = put(T / "state/usage/2026-01-01.jsonl", json.dumps(call) + "\n" + plain + "\n{broken\n")
-put(T / "state/jobs/2026-01-01.jsonl", json.dumps({"job": "j", "args": ["check", "a/B.lean", MARK]}) + "\n")
-
-# a workspace made the old way: main's past, another branch, its own commit, prose of past work, one such file changed
+meta = put(STATE / "workspaces/one.json", {"ws": "one", "kind": "research", "branch": "lab/one", "base": "main"})
+put(STATE / "workspaces/gone.json", {"ws": "gone", "retired_at": "2026-01-01"})
+# a workspace that holds what it should not: main's past, another branch, its own commit, prose of past work, one such file changed
 src = T / "origin"
 src.mkdir(); g(src, "init", "-qb", "main")
 put(src / "RESEARCH/old.md", "past"); put(src / "RESEARCH/mine.md", "past"); put(src / "A.lean", "theorem a : True := trivial\n")
@@ -78,7 +64,6 @@ own = g(repo, "rev-parse", "HEAD"); (repo / "RESEARCH/mine.md").write_text("chan
 (repo / "B.lean").write_text("theorem e : True := trivial\n"); g(repo, "stash", "-q"); stash1 = g(repo, "rev-parse", "stash@{0}")
 (repo / "B.lean").write_text("theorem f : True := trivial\n"); g(repo, "stash", "-q"); stash2 = g(repo, "rev-parse", "stash@{0}")
 (repo / "RESEARCH/mine.md").write_text("changed here")
-put(STATE / "expindex/units/k.json", {"ok": True, "records": []})
 old = __import__("time").time() - 86400
 for p in (STATE / "git/one.git/objects").rglob("*"):
     if p.is_file():
@@ -103,34 +88,9 @@ lost = g(src, "rev-parse", "HEAD:A.lean")
 put(STATE / "jobs-active.json", {"jobs": [{"job": "j1", "workspace": "busy", "state": "running"}, {"job": "ended", "workspace": "one", "state": "running"}]})
 active = put(T / "active", "#!/bin/sh\n[ \"$1\" = cascade-job-j1.service ]\n"); active.chmod(0o755)
 
-# what an earlier Lab left in the homes: the whole foundation, and an index that cites its books beside one that does not
-work = {ws: T / f"workspaces/{ws}/home/.cascade/lab-work" for ws in ("one", "busy")}
-for w in work.values():
-    put(w / "foundations/1.0.1-0/NATIVE/BOOK/BookI.md", MARK); put(w / "directory/old/citations.jsonl", MARK)
-    put(w / "directory/new/decls.jsonl", "{}"); put(w / "runs/r/summary.json", "{}")
-left_in = lambda ws: sorted(str(p.relative_to(work[ws])) for p in work[ws].rglob("*") if p.is_file())  # noqa: E731
-MINE = ["directory/new/decls.jsonl", "runs/r/summary.json"]
-
-before = everything(T / "state")
-code, r = run("gateway")
-ok(code == 1 and r["applied"] is False and everything(T / "state") == before, "without --apply it counts, says by its exit that there is something, and changes nothing", r)
-ok(MARK not in json.dumps(r) and r["workspace purposes"] == 2 and r["usage records"] == 1 and r["job records"] == 1, "and says how many, never what", r)
-ok(r["workspaces holding an extracted foundation"] == 2 and len(left_in("one")) == 4, "and which homes hold the foundation's books", r)
-code, r = run("gateway", "--apply")
-ok(left_in("one") == MINE and len(left_in("busy")) == 4, "they go, the Lab's own work stays, and a workspace at work is left for later", (left_in("one"), left_in("busy")))
-after = everything(T / "state")
-ok(code == 0 and MARK not in after and not [p for p in (STATE / "sweep").rglob("*") if p.is_file()], "every planted remark is gone, and what was thought of a candidate", [x for x in after.splitlines() if MARK in x][:3])
-ok(json.loads(meta.read_text()) == {"ws": "one", "kind": "research", "branch": "lab/one", "base": "main"}, "the rest of a record stays")
-rows = day.read_text().splitlines()
-ok(json.loads(rows[0])["args"]["name"] == "A.b" and rows[1:] == [plain, "{broken"], "a log keeps every line, and the ones without free text byte for byte", rows)
-ok(json.loads((STATE / "questions/Q-1.json").read_text())["answers"] == [{"response": "r"}]
-   and [p.name for p in (STATE / "expindex").iterdir()] == ["units"], "labels stay; the index of past commits goes, and the compiled units stay")
-code, r = run("gateway", "--apply")
-ok(code == 0 and r.pop("workspaces holding an extracted foundation") == 1 and not any(v for k, v in r.items() if k != "applied"), "a second run finds only what is at work", r)
-
 code, r = run("workspaces")
 ok(code == 1 and r["Git stores that cannot be read"] == ["broken (GatewayError)"] and r["at work"] == ["busy"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(),
-   "before a deploy: which stores cannot be read, which are at work, and nothing changed", r)
+   "without --apply: which stores cannot be read, which are at work, and nothing changed", r)
 bundles = lambda: sorted((STATE / "held-commits/one").glob("*.bundle"))  # noqa: E731
 code, r = run("workspaces", "--apply")
 have = lambda c: subprocess.run(["git", "-C", str(repo), "cat-file", "-e", c], capture_output=True).returncode == 0  # noqa: E731
@@ -184,7 +144,6 @@ async def start():
 
 asyncio.run(start())
 ok(not at("cat-file", "-e", first) and "cut_owed" not in C.get_ws("busy"), "and at the next start, that job ended, it is cut")
-ok(left_in("busy") == MINE, "and its home holds no book", left_in("busy"))
 code, r = run("workspaces", "--apply")
 ok(code == 0 and not r["Git stores that cannot be read"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(),
    "the gateway itself fetches what a store lacks, cuts it and serves it again", r)
@@ -194,13 +153,6 @@ ok(not (repo / "RESEARCH/old.md").exists() and (repo / "RESEARCH/mine.md").read_
    "past prose leaves the checkout; a file changed there stays")
 ok("D " not in g(repo, "status", "--porcelain") and run("workspaces", "--apply")[0] == 0, "nothing reads as deleted, and it can be run again", g(repo, "status", "--porcelain"))
 
-lib = T / "library"
-put(lib / "records/source/SRC-0001.json", {"id": "SRC-0001", "type": "source", "title": "T", "stance": "rival", "notes": MARK, "bears_on": [MARK], "rivals": []})
-other = put(lib / "records/source/SRC-0003.json", {"id": "SRC-0003", "type": "source", "title": "kept"})
-was = other.read_bytes()
-code, r = run("library", "--root", str(lib), "--apply")
-ok(code == 0 and MARK not in everything(lib) and other.read_bytes() == was, "a source loses its remarks; one without any is untouched", r)
-ok(json.loads((lib / "records/source/SRC-0001.json").read_text()) == {"id": "SRC-0001", "type": "source", "title": "T"}, "the source is described as before")
 # RECOVERY.md's way to mend a store that lacks a commit its `shallow` file names
 gd = STATE / "git/one.git"
 base_ = (gd / "shallow").read_text().split()[0]
@@ -228,40 +180,6 @@ ok(C.mend("one") is False and json.loads(meta.read_text())["unreadable"] == C.BE
 only.write_bytes(kept)
 code, r = run("workspaces", "--apply")
 ok(code == 0 and "unreadable" not in meta.read_text() and g(repo, "rev-parse", "HEAD") == own, "and put back by hand, it is served again", r)
-
-# the step itself, as a deploy runs it: root and systemd stand in
-opt, stub, said = T / "opt", T / "stub", T / "said"
-for name, body in {"id": "echo 0", "sudo": 'shift 2; exec "$@"', "systemctl": f'echo "$*" >> {said}', "systemd-run": ":"}.items():
-    put(stub / name, f"#!/bin/sh\n{body}\n").chmod(0o755)
-put(opt / "venv/bin/python", f'#!/bin/sh\nexec {sys.executable} "$@"\n').chmod(0o755)
-for name in ("gateway", "library"):
-    (opt / name).symlink_to(REPO / "CascadeServer" / name)
-
-
-def step():
-    said.write_text("")
-    p = subprocess.run(["bash", str(REPO / "CascadeServer/deploy/76-present-stores.sh")], capture_output=True, text=True, env={
-        **os.environ, "PATH": f"{stub}:{os.environ['PATH']}", "CASCADE_OPT": str(opt), "CASCADE_ROOT": str(T), "CASCADE_GW_STATE": str(STATE),
-        "CASCADE_LIBRARY_ROOT": str(lib), "CASCADE_GATEWAY_CODE": str(opt / "gateway"), "CASCADE_UNIT_ACTIVE": str(active)})
-    return p.returncode, said.read_text().split("\n"), p.stdout + p.stderr
-
-
-code, did, out = step()
-ok(code == 0 and did == [""] and "nothing to take out" in out, "the step ends at once where there is nothing to take out: no service stops", out)
-for what, p, doc in (("Library", lib / "records/source/SRC-0002.json", {"id": "SRC-0002", "type": "source", "notes": MARK}),
-                     ("gateway state", STATE / "questions/Q-2.json", {"key": "Q-2", "answers": [{"remedy": MARK}]})):
-    put(p, doc)
-    code, did, out = step()
-    ok(code == 0 and MARK not in p.read_text() and did == ["stop cascade-gateway cascade-library", "start cascade-library cascade-gateway", ""],
-       f"after a restore of an older {what} it runs again, however often it has run", out + str(did))
-late = T / "workspaces/late/repo"
-late.parent.mkdir(parents=True)
-subprocess.run(["git", "clone", "-q", f"--separate-git-dir={STATE / 'git/late.git'}", str(src), str(late)], check=True)
-g(late, "checkout", "-qb", "lab/late", first)
-put(STATE / "workspaces/late.json", {"ws": "late", "kind": "research", "branch": "lab/late", "base": "main", "commission": "B9-A01"})
-code, did, out = step()
-ok(code == 0 and did[0].startswith("stop") and g(late, "rev-parse", "HEAD") == base, "and for a workspace that stands on an earlier tree, when no record holds anything", out + str(did))
-ok(step()[1] == [""], "and then finds nothing")
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(bool(failed))

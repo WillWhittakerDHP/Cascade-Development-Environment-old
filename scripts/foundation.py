@@ -7,10 +7,9 @@ cascade-verify and CI) asks this module, so changing the adopted foundation is o
 
 Selection precedence, reported in every context as `selected_by`:
   1. an explicit argument (`--foundation ID` on a command; tools pass it on to their children);
-  2. $CASCADE_FOUNDATION — set by those tools for their child processes; a person may set it for a deliberate
-     historical session, and every report then names the override;
+  2. $CASCADE_FOUNDATION — set by those tools for their child processes; a person may set it deliberately,
+     and every report then names the override;
   3. the repository's recorded `adopted` foundation (the ordinary default; nothing needs to be set).
-A historical selection (`historical_selections` in VERSIONS.json) is only ever chosen explicitly.
 
 Standard library only; importable (`load`, `resolve`) and a small CLI:
   scripts/foundation.py show [--foundation ID] [--json]   the resolved context
@@ -86,9 +85,6 @@ def load(repo=None):
         for p in (f["archive"], rt["lock"]):
             if Path(p).is_absolute() or ".." in Path(p).parts:
                 raise FoundationError(f"{fid}: path {p!r} must be repository-relative")
-    for name, h in (v.get("historical_selections") or {}).items():
-        if h.get("foundation") not in regs:
-            raise FoundationError(f"historical selection {name!r} names unregistered foundation {h.get('foundation')!r}")
     return v
 
 
@@ -101,20 +97,11 @@ def lab_work():
     return Path(w).expanduser().resolve() if w else cascade_home() / "lab-work"
 
 
-def resolve(foundation=None, repo=None, historical=None, versions=None):
+def resolve(foundation=None, repo=None, versions=None):
     """The normalized context of one foundation.  Absolute paths are operational locations, never identity."""
     repo = Path(repo or REPO).resolve()
     v = versions or load(repo)
-    hist = None
-    if historical:
-        hist = (v.get("historical_selections") or {}).get(historical)
-        if hist is None:
-            raise FoundationError(f"unknown historical selection {historical!r}; known: "
-                                  f"{sorted(v.get('historical_selections') or {})}")
-        if foundation and foundation != hist["foundation"]:
-            raise FoundationError(f"historical selection {historical} uses {hist['foundation']}, not {foundation}")
-        fid, by = hist["foundation"], f"historical selection {historical}"
-    elif foundation:
+    if foundation:
         fid, by = foundation, "explicit argument"
     elif _selection_env():
         fid, by = _selection_env(), "CASCADE_FOUNDATION override"
@@ -158,11 +145,6 @@ def resolve(foundation=None, repo=None, historical=None, versions=None):
         "full_kinds": v["runtime"]["full_kinds"],
     }
     ctx["project"] = str(Path(ctx["work_root"]) / "NATIVE" / "LEAN")
-    if hist is not None:
-        ctx["historical"] = dict(hist, name=historical)
-        if "release" in hist:
-            ctx["release"], ctx["bundle_json_sha256"] = hist["release"], hist["bundle_json_sha256"]
-            ctx["bundle_dir"] = str(cascade_home() / "bundle" / f"{fid}-{hist['bundle_json_sha256'][:16]}")
     return ctx
 
 
@@ -218,7 +200,6 @@ def _main(argv=None):
     ap.add_argument("command", choices=("show", "get", "list", "check"))
     ap.add_argument("key", nargs="?")
     ap.add_argument("--foundation")
-    ap.add_argument("--historical")
     ap.add_argument("--repo", default=str(REPO))
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--all", action="store_true", help="check: every registered foundation")
@@ -229,20 +210,20 @@ def _main(argv=None):
             rows = {fid: {"standing": f.get("standing"), "adopted": fid == adopted_id(v),
                           "archive_sha256": f["archive_sha256"], "build_key": f["runtime"]["build_key"]}
                     for fid, f in v["foundations"].items()}
-            print(json.dumps({"adopted": adopted_id(v), "active_release": v["cascade"]["active_release"], "foundations": rows,
-                              "historical_selections": sorted(v.get("historical_selections") or {})}, indent=1))
+            print(json.dumps({"adopted": adopted_id(v), "active_release": v["cascade"]["active_release"], "foundations": rows},
+                             indent=1))
             return 0
         if a.command == "check":
             ids = list(v["foundations"]) if a.all else [None]
             out, bad = {}, False
             for fid in ids:
-                ctx = resolve(fid, a.repo, a.historical, v)
+                ctx = resolve(fid, a.repo, v)
                 probs = check(ctx)
                 out[ctx["id"]] = {"ok": not probs, "problems": probs, "selected_by": ctx["selected_by"]}
                 bad |= bool(probs)
             print(json.dumps(out, indent=1))
             return 1 if bad else 0
-        ctx = resolve(a.foundation, a.repo, a.historical, v)
+        ctx = resolve(a.foundation, a.repo, v)
         if a.command == "get":
             if a.key not in ctx:
                 raise FoundationError(f"no key {a.key!r}; keys: {sorted(ctx)}")

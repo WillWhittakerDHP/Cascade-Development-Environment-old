@@ -6,7 +6,7 @@ name: Cascade per-kernel native check (adoption evidence)
 # hide another's verdict. scripts/native_check.py holds the commands (Lake's own, from Lake/CLI/Check.lean) and the
 # report. Verified kernels first; nanoda is skipped unless asked for, and then reported as skipped, never accepted.
 #
-# Run it by pushing a branch named verify/paranoid/<Cascade ref> (e.g. verify/paranoid/v1.0.0,
+# Run it by pushing a branch named verify/paranoid/<Cascade ref> (e.g. verify/paranoid/v1.0.1,
 # verify/paranoid/candidate/1.0.1-rc.2), or by dispatch. Evidence for the Owner's adoption decision, never an adoption.
 on:
   push:

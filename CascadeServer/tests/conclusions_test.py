@@ -40,7 +40,11 @@ def corpus(**over):
     for n, c in (("T.main", "a"), ("T.other", "b")):
         d = {"statement": c * 32, "closure": (c + "1") * 16, "gloss": (c + "2") * 16}
         ROWS[n] = {"name": n, "sig": f"theorem {n} (h : oneSource g) (h1 : readOnce g) : calibrated g", "digests": dict(d, **(over if n == "T.main" else {}))}
-    TABLE.write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "old": {}, "present": {
+    serve()
+
+
+def serve():
+    TABLE.write_text(json.dumps({"schema": "CASCADE-RESOLVER-2", "present": {
         n: [["T", "T.lean", *(r["digests"][k] for k in ("statement", "closure", "gloss"))]] for n, r in ROWS.items()}}))
 
 
@@ -248,6 +252,12 @@ try:
         check(st(x)["standing"] == "provisional" and lacks(x) == {"current declarations", "review"}, f"a changed {k} digest withdraws it", x)
     r3 = review(a["application_id"])
     check(lacks(look(case)) == {"current declarations"}, "a new review does not carry the old assessment over", look(case))
+    corpus(statement="7" * 32)                 # as a rename of it and of a constant its statement names leaves the digests
+    ROWS["T.now"] = dict(ROWS.pop("T.main"), name="T.now")
+    serve()
+    x = look(case)
+    check(st(x)["standing"] == "concluded" and x["declarations"][0]["declaration"].startswith("T.now@"),
+          "new names for it and for what it is stated with withdraw nothing and withhold nothing", x)
     corpus()
     check(st(look(case))["standing"] == "concluded", "computed each time: nothing was stored", look(case))
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Loogle (CE-17 L1): stage the pinned Loogle binary for pattern search over Mathlib. Stages the binary only; no index
+# Loogle: stage the pinned Loogle binary for pattern search over Mathlib. Stages the binary only; no index
 # is built here (step 47, held) and no query is served until config/loogle.json enables it.
 #   shared/loogle/<commit12>-<toolchain>/bin/loogle   self-contained executable, read-only, owned by cascade-lean
 #   shared/loogle/current.json                         the staged binary the sandbox's `loogle` profile runs

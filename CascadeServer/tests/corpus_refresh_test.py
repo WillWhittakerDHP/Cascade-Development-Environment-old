@@ -46,7 +46,7 @@ state = json.load(open(os.environ["HOME"] + "/../../../corpus/refresh.json"))
 assert "build-pinned" in os.environ["HOME"] or state["state"] == "running" and state["stage"] in ("edition", "tree"), state
 out = pathlib.Path(a.out); (out / "population").mkdir(parents=True); (out / "index").mkdir()
 (out / "population/partial").write_text(text)
-(out / "comparison").mkdir(); (out / "comparison/ledger.json.gz").write_text("l")
+(out / "comparison").mkdir()
 (out / "comparison/reading.json.gz").write_text(a.source_revision + " after " + (open(a.previous + "/reading.json.gz").read()[:40] if a.previous else "nothing"))
 (out / "reader").mkdir(); (out / "reader/TOOL").write_text("tool-1\\n")
 (out / "tool/tool-1").mkdir(parents=True); (out / "tool/tool-1/dump").write_text("x")

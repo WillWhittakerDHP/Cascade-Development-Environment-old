@@ -15,7 +15,7 @@ attempt logged), and there is no way to pass --unmerged or --rollback. Those sta
                                            (a deploy restarts the gateway; the unit outlives it), then e2e unless
                                            --no-e2e; returns at once with an operation id. The deploy guard refuses
                                            while another deploy or e2e runs, and refuses steps that restart services
-                                           (60 65 67 76 77 78, or all) while research jobs run or wait; --when-idle
+                                           (60 65 67, or all) while research jobs run or wait; --when-idle
                                            instead waits in the unit (up to 2 h) for the jobs to finish. Interrupting
                                            running research is break-glass (apply.sh over SSH), never an ops option.
   cascade-ops alerts [--write]             what has failed or gone stale (failed cascade units, backups, the
@@ -274,9 +274,9 @@ def deploy(by, commit, rest):
                                                            if rec.get("when_idle") and waiting else "")})
 
 
-# Steps that restart the gateway (60, 67, 76, 77) or the commission service (65, 77): a running or queued
-# research job, or a commission write in flight, would be interrupted (CE-36 lost jobs to such deploys).
-RESTART_STEPS = ("60", "65", "67", "76", "77", "78")
+# Steps that restart the gateway (60, 67) or the commission service (65): a running or queued research job, or
+# a commission write in flight, would be interrupted.
+RESTART_STEPS = ("60", "65", "67")
 IDLE_WAIT_SECS = int(os.environ.get("CASCADE_OPS_IDLE_WAIT_SECS", "7200"))
 
 
@@ -341,7 +341,7 @@ def native_check(by, build, rest):
 
 def gateway_jobs():
     """What a gateway restart (deploy steps 60, 67) would interrupt now: the gateway's own record of running and
-    queued compute jobs (CE-16), by class and commission."""
+    queued compute jobs, by class and commission."""
     try:
         d = json.loads(JOBS_ACTIVE.read_text())
     except (OSError, json.JSONDecodeError) as e:

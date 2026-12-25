@@ -105,7 +105,7 @@ class Fixture:
         self.data = self.repo / ".work"
         self.settings = self.repo / "CascadeMemory/consolidation/settings.json"
         self.state = relocate.TreeState(root, self.data / "build", self.data / "dump", self.repo, self.settings)
-        self.store = relocate.Store(self.data / "relocate", self.repo / "ledger" / "relocations.jsonl")
+        self.store = relocate.Store(self.data / "relocate")
 
     def build(self, setup, may_fail=()):
         rows, _ = relocate.build_and_dump(self.state, jobs=JOBS, setup=setup)
@@ -119,15 +119,11 @@ class Fixture:
 
     def snapshot(self):
         return {p.relative_to(self.repo).as_posix(): p.read_bytes() for p in sorted(self.repo.rglob("*"))
-                if p.is_file() and ".work" not in p.parts and "ledger" not in p.parts}
+                if p.is_file() and ".work" not in p.parts}
 
     def apply(self, setup, *batches, inject=None):
         return relocate.apply(self.state, [dict(b) for b in batches], {"commission": "CE-38", "participant": "test"},
                               self.store, jobs=JOBS, setup=setup, inject=inject or {})
-
-    def set_aside(self, setup, items, inject=None):
-        return relocate.set_aside(self.state, items, {"commission": "CE-38", "participant": "test"}, self.store,
-                                  jobs=JOBS, setup=setup, inject=inject)
 
     def close(self):
         self.tmp.cleanup()
@@ -195,11 +191,8 @@ class RelocationTest(unittest.TestCase):
         self.assertTrue((f.repo / "CascadeMemory/Successor/Core2/Base.lean").is_file())
         self.assertFalse((f.repo / "CascadeMemory/Successor/Alg/Base.lean").exists())
         self.assertIn("import Core2.Base", f.text("CascadeMemory/Successor/Alg/Use.lean"))
-        entries = f.store.entries()
-        self.assertEqual(len(entries), 5)
-        self.assertTrue(all(e["schema"] == "CASCADE-MIGRATION-LEDGER-1" and e["evidence"]["verification"]["certified"]
-                            for e in entries))
-        mv = entries[-1]["mapping"]["declarations"]
+        self.assertTrue(res["batches"][0]["verification"]["certified"])
+        mv = res["batches"][0]["mapping"]["declarations"]
         self.assertTrue(any(d["old"] == "Alg.helper" or d["old"].endswith(".helper") and d["new_module"] == "Core2.Base"
                             for d in mv))
 
@@ -243,7 +236,7 @@ class RelocationTest(unittest.TestCase):
                                        to_layout={"tree_root": "Cascade", "module_root": ".", "exclude": []}))
         self.kept(res)
         self.assertIn("import Cascade.Support.Base", f.text("Cascade/Support/Use.lean"))
-        mv = f.store.entries()[-1]["mapping"]["declarations"]
+        mv = res["batches"][0]["mapping"]["declarations"]
         self.assertTrue(any(d["old"].endswith("Support.hid") and d["new_module"] == "Cascade.Support.Base" for d in mv))
 
     # 4. private and generated declarations
@@ -315,7 +308,7 @@ class RelocationTest(unittest.TestCase):
         self.assertTrue(any(m.get("kind") == "linter.unusedSimpArgs" for ms in diags.values() for m in ms), diags)
         again = f.apply(self.setup, safe, bad)
         self.assertEqual((again["edits"], again["builds"]), (0, 0), json.dumps(again, default=str)[:3000])
-        self.assertEqual([b["status"] for b in again["batches"]], ["done before", "blocked"])
+        self.assertEqual([b["status"] for b in again["batches"]], ["already so", "blocked"])
 
     # the destination layout, end to end
     def test_legacy_layout_to_destination(self):
@@ -354,11 +347,10 @@ class RelocationTest(unittest.TestCase):
         self.assertIn("import CascadeMemory.Successor.M.Mac", f.text(S + "N/Inst.lean"))
         self.assertEqual(f.text(S + "M/Use.lean"), JOIN[S + "M/Use.lean"].replace("import N.Inst", "import "
                                                                                   "CascadeMemory.Successor.N.Inst"))
-        entry = f.store.entries()[-1]
-        joined = entry["evidence"]["joined"]
+        joined = res["batches"][0]["joined"]
         self.assertEqual([j["file"] for j in joined], ["CascadeMemory/Corpus/Lonely.lean"])
         self.assertEqual(joined[0]["sha256"], tree.file_sha(f.repo / "CascadeMemory/Corpus/Lonely.lean"))
-        decls = {(d["old"], d["new"]) for d in entry["mapping"]["declarations"]}
+        decls = {(d["old"], d["new"]) for d in res["batches"][0]["mapping"]["declarations"]}
         # Lean adds the module root when the base name is held under another root, `_1` under the same one
         self.assertIn(("Mac.instInhabitedCol_n", "Mac.instInhabitedCol_1"), decls)
         self.assertIn(("Mac.instNonemptyCol_n", "Mac.instNonemptyCol_1"), decls)        # a Prop instance: a theorem
@@ -431,58 +423,21 @@ class RelocationTest(unittest.TestCase):
         # in `Cascade.Bracket.Cap` the foundation's `Cascade.Bracket.forall_iff` would capture the name written short
         self.assertIn("theorem t : True := Lo.forall_iff", f.text(S + "F/Cap.lean"))
         # a `deriving` instance goes where its type is declared (the expansion predicts it; the batch certified)
-        decls = {(d["old"], d["new"]) for d in f.store.entries()[-1]["mapping"]["declarations"]}
+        decls = {(d["old"], d["new"]) for d in res["batches"][0]["mapping"]["declarations"]}
         self.assertIn(("Wc.instDecidableEqN4", "Cascade.Wc.Ex.instDecidableEqFour"), decls)
         self.assertIn("Ex.Four", wc)
         # … but beside the declaration when the type is declared by its full name from the root
         self.assertIn("inductive _root_.Cascade.Elsewhere.T", wc)
         self.assertFalse(any(o == "Wd.instDecidableEqT" for o, _ in decls), decls)
 
-    # set-aside (lead's ruling 1): history, controls and tooling leave the population verbatim
-    def test_set_aside_then_layout(self):
-        f = self.fixture(SET_ASIDE, may_fail=("Old/Broken.lean",), compiled=COMPILED)
-        controls = f.repo / "negative_controls.json"
-        controls.write_text(json.dumps({"schema": "CASCADE-CONSOLIDATION-NEGATIVE-CONTROLS-1",
-                                        "controls": [{"file": "Old/Broken.lean", "reason": "test",
-                                                      "expected_error": "mismatch"}], "history": []}))
-        f.state.controls_path = controls
+    # files in compiled directories are compiled and read with the tree, outside the population, and never edited
+    def test_compiled_directories_through_a_layout(self):
+        f = self.fixture(BESIDE, compiled=COMPILED)
         S = "CascadeMemory/Successor/"
-        # an imported file cannot go where the build does not look
-        res = f.set_aside(self.setup, [{"from": S + "Alg/Base.lean", "to": "CascadeMemory/History/Alg/Base.lean",
-                                        "reason": "history"}])
-        self.assertEqual(res["verdict"], "refused")
-        self.assertIn("only a compiled directory", json.dumps(res["reasons"]))
-        before = {p: f.text(S + p) for p in ("Outside/P/A.lean", "Outside/P/B.lean", "Tools/Same.lean", "Old/Hist.lean",
-                                              "Old/Broken.lean")}
-        items = [{"from": S + "Outside/P/A.lean", "to": "CascadeMemory/Outside/P/A.lean", "reason": "tooling"},
-                 {"from": S + "Outside/P/B.lean", "to": "CascadeMemory/Outside/P/B.lean", "reason": "tooling"},
-                 {"from": S + "Tools/Same.lean", "to": "CascadeMemory/Tooling/Same.lean", "reason": "tooling"},
-                 {"from": S + "Old/Hist.lean", "to": "CascadeMemory/History/Old/Hist.lean", "reason": "history"},
-                 {"from": S + "Tools/Lone.lean", "to": "CascadeMemory/Tooling/Lone.lean", "reason": "tooling"},
-                 {"from": S + "Old/Broken.lean", "to": "CascadeMemory/Controls/Broken.lean", "reason": "negative control"}]
-        res = f.set_aside(self.setup, items)
-        self.assertEqual(res["status"], "kept", json.dumps(res, indent=1, default=str)[:5000])
-        for p, text in before.items():
-            dest = {"Outside/P/A.lean": "CascadeMemory/Outside/P/A.lean", "Outside/P/B.lean": "CascadeMemory/Outside/P/B.lean",
-                    "Tools/Same.lean": "CascadeMemory/Tooling/Same.lean", "Old/Hist.lean": "CascadeMemory/History/Old/Hist.lean",
-                    "Old/Broken.lean": "CascadeMemory/Controls/Broken.lean"}[p]
-            self.assertEqual(f.text(dest), text)
-            self.assertFalse((f.repo / S / p).exists())
-        self.assertIn("import CascadeMemory.Tooling.Same", f.text(S + "Alg/Check.lean"))
-        self.assertIn("import Outside.P.B", f.text(S + "Alg/UsesOutside.lean"))          # named from its own directory's base
-        self.assertEqual(json.loads(controls.read_text())["controls"][0]["file"], "CascadeMemory/Controls/Broken.lean")
-        entry = f.store.entries()[-1]
-        self.assertEqual(entry["kind"], "remove")
-        self.assertIn({"name": "hist", "module": "Old.Hist", "reason": "history"}, entry["removals"])
-        # tooling nothing imports leaves the graph (compiled only when imported): its declarations leave the population
-        self.assertIn({"name": "lone", "module": "Tools.Lone", "reason": "tooling"}, entry["removals"])
-        self.assertEqual(entry["mapping"]["modules"], {"Tools.Same": "CascadeMemory.Tooling.Same"})
-        self.assertTrue(all("sha256" in i for i in entry["set_aside"]))
-        # fixed files are compiled and read, outside the population
         self.assertEqual(sorted(f.state.fixed), ["../Outside/P/A.lean", "../Outside/P/B.lean", "../Tooling/Same.lean"])
         # then the layout batch: the compiled directories keep working from the destination
         to = {"tree_root": "CascadeMemory", "module_root": ".",
-              "exclude": ["Controls", "History", "Inherited", "Outside", "Tooling", "consolidation"]}
+              "exclude": DEST_EXCLUDE}
         mods = {m: "CascadeMemory.Successor." + m for m in ("Alg.Base", "Alg.Use", "Alg.Shadow", "Alg.Check", "Alg.UsesOutside")}
         # a compiled file (never edited) that imports a module the batch renames: refused, not left stale
         probe = f.repo / "CascadeMemory/Tooling/Probe.lean"
@@ -496,7 +451,7 @@ class RelocationTest(unittest.TestCase):
         self.kept(res)
         self.assertIn("import CascadeMemory.Successor.Alg.Base", f.text(S + "Alg/Use.lean"))
         self.assertIn("import Outside.P.B", f.text(S + "Alg/UsesOutside.lean"))
-        self.assertEqual(f.text("CascadeMemory/Outside/P/B.lean"), before["Outside/P/B.lean"])
+        self.assertEqual(f.text("CascadeMemory/Outside/P/B.lean"), BESIDE["CascadeMemory/Outside/P/B.lean"])
         self.assertEqual(sorted(f.state.fixed), ["Outside/P/A.lean", "Outside/P/B.lean", "Tooling/Same.lean"])
 
     # rulings 2-5, 7: fixed copies, a split namespace, open lists, auto-named instances
@@ -517,7 +472,7 @@ class RelocationTest(unittest.TestCase):
         self.assertEqual(f.text("CascadeMemory/Inherited/I.lean"), DEST["CascadeMemory/Inherited/I.lean"])
         self.assertIn("Old.shared", f.text("CascadeMemory/S/UsesInherited.lean"))
         self.assertIn("New.shared", f.text("CascadeMemory/S/UsesDup.lean"))
-        mv = f.store.entries()[-1]["mapping"]["declarations"]
+        mv = res["batches"][0]["mapping"]["declarations"]
         self.assertTrue(any(e["old"] == "Sp.instInhabitedCol" and e["new"] == "New.One.instInhabitedCol" for e in mv), mv)
         self.assertFalse(any(e["old_module"] == "CascadeMemory.Inherited.I" for e in mv))
 
@@ -585,18 +540,16 @@ SCOPES2 = {
     "example : T.a ≠ T.b := by decide\nend Wd\n",
 }
 
-SET_ASIDE = dict(LEGACY)
-SET_ASIDE.update({
-    "CascadeMemory/Successor/Outside/P/A.lean": "namespace OutA\ndef a : Nat := 1\nend OutA\n",
-    "CascadeMemory/Successor/Outside/P/B.lean": "import Outside.P.A\nnamespace OutB\ndef b : Nat := OutA.a + 1\nend OutB\n",
+BESIDE = dict(LEGACY)
+BESIDE.update({
+    "CascadeMemory/Outside/P/A.lean": "namespace OutA\ndef a : Nat := 1\nend OutA\n",
+    "CascadeMemory/Outside/P/B.lean": "import Outside.P.A\nnamespace OutB\ndef b : Nat := OutA.a + 1\nend OutB\n",
     "CascadeMemory/Successor/Alg/UsesOutside.lean": "import Outside.P.B\ndef usesOutside : Nat := OutB.b\n",
-    "CascadeMemory/Successor/Tools/Same.lean": "namespace Tools\ndef Same (a b : Prop) : Prop := a = b\nend Tools\n",
-    "CascadeMemory/Successor/Alg/Check.lean": "import Tools.Same\nexample : Tools.Same True True := rfl\n",
-    "CascadeMemory/Successor/Old/Hist.lean": "def hist : Nat := 3\n",
-    "CascadeMemory/Successor/Tools/Lone.lean": "def lone : Nat := 4\n",
-    "CascadeMemory/Successor/Old/Broken.lean": "def broken : Nat := \"x\"\n"})
+    "CascadeMemory/Tooling/Same.lean": "namespace Tools\ndef Same (a b : Prop) : Prop := a = b\nend Tools\n",
+    "CascadeMemory/Successor/Alg/Check.lean": "import CascadeMemory.Tooling.Same\nexample : Tools.Same True True := rfl\n",
+})
 COMPILED = {"CascadeMemory/Outside": "CascadeMemory", "CascadeMemory/Tooling": ".", "CascadeMemory/Inherited": "."}
-DEST_EXCLUDE = ["Controls", "History", "Inherited", "Outside", "Tooling", "consolidation"]
+DEST_EXCLUDE = ["Controls", "Inherited", "Outside", "Tooling", "consolidation"]
 DEST = {
     "CascadeMemory/Inherited/I.lean": "namespace Old\ndef shared : Nat := 1\nend Old\n",
     "CascadeMemory/S/Dup.lean": "namespace Old\ndef shared : Nat := 2\nend Old\n",
@@ -765,40 +718,6 @@ class NameTextTest(unittest.TestCase):
                          "_private.C.M.0.Mac._aux_C_M___macroRules__private_C_M_0_Mac_termDbl_1")
         self.assertEqual(ex.new["Mac._aux_M_Mac___macroRules_Mac_termTwice!__1"],
                          "Mac._aux_C_M___macroRules_Mac_termTwice!__1")
-
-
-class KeptFollowsRelocationsTest(unittest.TestCase):
-    """A decision recorded under a name (ledger/kept.json) follows the verified renames since (no Lean)."""
-
-    def test_forward_composes_in_ledger_order(self):
-        import migrate
-        with tempfile.TemporaryDirectory() as t:
-            led = pathlib.Path(t) / "relocations.jsonl"
-            steps = [[{"old": "R.B002.x", "new": "R.B002.x"}],                              # a move: name kept
-                     [],                                                                    # a set-aside
-                     [{"old": "R.B002.x", "new": "Cascade.Assembly.x"}, {"old": "Q.y", "new": "Cascade.y"}],
-                     [{"old": "Cascade.Assembly.x", "new": "Cascade.Assembly.TreeCut.x"}]]
-            led.write_text("".join(json.dumps({"mapping": {"declarations": d, "modules": {}}}) + "\n" for d in steps))
-            got = migrate.forward(["R.B002.x", "Cascade.y", "Other.z"], ledger=led)
-            self.assertEqual(got, {"R.B002.x": "Cascade.Assembly.TreeCut.x", "Cascade.y": "Cascade.y",
-                                   "Other.z": "Other.z"})
-            self.assertEqual(migrate.forward(["A.b"], ledger=pathlib.Path(t) / "none.jsonl"), {"A.b": "A.b"})
-
-    def test_modules_follow_moves_and_set_asides(self):
-        import migrate
-        with tempfile.TemporaryDirectory() as t:
-            led = pathlib.Path(t) / "relocations.jsonl"
-            entries = [{"mapping": {"declarations": [], "modules": {"Research.B002.Cut": "CascadeMemory.Successor.Research.B002.Cut",
-                                                                    "W.Scratch": "CascadeMemory.Successor.W.Scratch"}}},
-                       {"mapping": {"declarations": [], "modules": {}},
-                        "set_aside": [{"old_module": "CascadeMemory.Successor.W.Scratch", "new_module": None,
-                                       "to": "CascadeMemory/History/W/1.0/Scratch.lean"}]},
-                       {"mapping": {"declarations": [], "modules": {
-                           "CascadeMemory.Successor.Research.B002.Cut": "CascadeMemory.Assembly.TreeCut"}}}]
-            led.write_text("".join(json.dumps(e) + "\n" for e in entries))
-            self.assertEqual(migrate.forward_modules(["Research.B002.Cut", "W.Scratch", "Other"], ledger=led),
-                             {"Research.B002.Cut": "CascadeMemory.Assembly.TreeCut",
-                              "W.Scratch": "CascadeMemory.History.W.«1.0».Scratch", "Other": "Other"})
 
 
 if __name__ == "__main__":

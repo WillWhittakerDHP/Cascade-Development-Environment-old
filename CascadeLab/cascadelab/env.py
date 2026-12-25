@@ -1,6 +1,6 @@
 """Locate and verify the selected Cascade foundation's source and the Lean toolchain; set up a scratch build.
 
-The foundation (original N, adopted N-r2, ...) comes from `foundation.current()`.  Its archive is never written to.
+The foundation comes from `foundation.current()`.  Its archive is never written to.
 `setup` verifies every native file in the archive against the exact manifest, extracts the foundation's Lean with that
 manifest into a scratch directory bound to its identity (`$CASCADELAB_WORK/foundations/<id>-<manifest16>/`), as a
 research-server job has it, and (optionally) builds it.  `verify_n` re-checks the scratch copy's native bytes (use before and after runs).
@@ -53,7 +53,7 @@ def n_root():
 def server_build():
     """Inside a research-server job the active release's COMPILED foundation is mounted at $CASCADE_FOUNDATION (a path)
     with $CASCADE_BUILD_ID naming it. It is the Lean project of the selected foundation only when that build's release
-    has the selected foundation as its source; an explicit other foundation (e.g. --foundation N) never borrows it."""
+    has the selected foundation as its source; an explicit other foundation never borrows it."""
     p, bid = foundation.SERVER_FOUNDATION_PATH, os.environ.get("CASCADE_BUILD_ID", "")
     if "/" not in p or not bid or os.environ.get("CASCADELAB_N") or not (Path(p) / "lakefile.lean").exists() and \
             not (Path(p) / "lakefile.toml").exists():
@@ -72,15 +72,15 @@ def expected_lean():
     """The exact Lean (version, commit) and Mathlib revision this Lab run must use: the toolchain of the foundation it is
     working with, never a fixed one (1.2.2). In a server job, the registered toolchain of the mounted build
     ($CASCADE_BUILD_ID in VERSIONS.json); otherwise the selected foundation's runtime lock; a standalone Lab (or a
-    foundation without a lock) keeps the Lab's own pins for original N. Anything else is still refused."""
+    foundation without a lock) keeps the Lab's own pins. Anything else is still refused."""
     if "expected" in _LEAN_OK:
         return _LEAN_OK["expected"]
-    exp = {"version": LEAN_VERSION, "commit": LEAN_COMMIT, "mathlib": MATHLIB_REV, "from": "Lab pins (original N)"}
+    exp = {"version": LEAN_VERSION, "commit": LEAN_COMMIT, "mathlib": MATHLIB_REV, "from": "Lab pins"}
     try:
         fnd = foundation.resolver()
         v = fnd.load(foundation.repo()) if fnd else None
         if v and server_build():
-            bid = os.environ["CASCADE_BUILD_ID"]           # e.g. 1.0.0+lean4.35.0-9c03b669… (registered name + server hash)
+            bid = os.environ["CASCADE_BUILD_ID"]           # e.g. 1.0.1+lean4.36.0-9c03b669… (registered name + server hash)
             b = v["cascade"]["builds"][bid if bid in v["cascade"]["builds"] else bid.rsplit("-", 1)[0]]
             t = v["toolchains"][b["toolchain"]]
             exp = {"version": t["elan"].split(":v", 1)[1], "commit": t["lean_commit"], "mathlib": b["mathlib_rev"],

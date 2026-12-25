@@ -7,8 +7,7 @@
 #       independent check: the foundation recompiled from source (`provision --fresh`, Mathlib from its official
 #       cache) → kernel replay of every module (leanchecker) → the native README checks incl. negative controls →
 #       Lab selftest → directory → post-run source integrity
-# Foundation: the source of VERSIONS.json `cascade.active_release` unless --foundation names another registered one (e.g. N, historically the
-# CascadeLab/CascadeRuntime 1.0.0 default).  Every step runs against that one foundation and the report names it.
+# Foundation: the source of VERSIONS.json `cascade.active_release` unless --foundation names another registered one.  Every step runs against that one foundation and the report names it.
 # Runtime source: $CASCADE_BUNDLE (a verified local bundle dir), else this repo's releases
 # (scripts/fetch-runtime.sh); release tier uses official upstream sources ONLY through CascadeRuntime's pinned,
 # identity-checked `--network` path.  Writes $CASCADELAB_WORK/VERIFY_REPORT.json; exit 0 only if every step passed.
@@ -63,7 +62,7 @@ print(','.join(m for m in d if os.path.exists(L+'/.lake/build/lib/lean/'+m.repla
   ulimit -s unlimited 2>/dev/null || ulimit -s 1048576 2>/dev/null || true
   step kernel_check_export "$RT" verify --project "$PROJ" --export-check "$CASCADELAB_WORK/kernel-export"
   step kernel_replay_leanchecker_advisory "$RT" verify --project "$PROJ" --replay "$mods" --replay-batch 40 --replay-advisory
-  # nchecks (the foundation README's checks and controls) is required here (Owner ruling, CE-02): it runs inside
+  # nchecks (the foundation README's checks and controls) is required here (Owner ruling): it runs inside
   # lab_selftest_lean below as NChecksRelease, so its outcome is recorded in the receipt.
   export CASCADE_VERIFY_TIER=release
 else

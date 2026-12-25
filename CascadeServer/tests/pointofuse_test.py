@@ -58,7 +58,7 @@ def report(rows, text="v1", ok=True, edition="corpus--a", unavailable=None):
 
 
 row = lambda n, **kw: {"name": n, "kind": "theorem", "file": "A.lean", "line": 3, "digest": "d-" + n, "same": [], "nearly": [],  # noqa: E731
-                       "consolidated": [], **kw}
+                       **kw}
 near, same = row("X.a", nearly=[["M.b", "M.lean"]]), row("X.c", same=[["M.c", "M.lean"]])
 who("CE-90", "formalizer-1")
 r = report([near, same])

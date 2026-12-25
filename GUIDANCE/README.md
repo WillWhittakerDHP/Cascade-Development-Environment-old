@@ -59,6 +59,10 @@ A mathematical contribution reaches the corpus through a revision of the affecte
 
 "Not yet recordable" is a complete and successful result. A docstring glosses a world-facing primitive's reference, a modelling convention or misleading terminology, and only where needed. A theorem or lemma takes none: its statement says what it says, and the corpus check refuses one. What a reader needs besides goes in the module header. A proof comment that helps someone follow a difficult proof is ordinary Lean craft.
 
+**What the stores are not for.** Declarations, `Wanted` statements, comments, glosses, bank notes and Library records hold mathematics, evidence and sources. They are never containers for how someone thought. No declaration is created merely to record a relationship to existing mathematics: it is there for what it states or for what uses it.
+
+**Work from what stands.** Research agents read the files as they are now and do not mine Git's past revisions.
+
 Investigators think, speculate and talk freely. An investigation that ends with nothing to state is complete and owes no text. Pull requests say what changed; the server writes the commit messages of a workspace from the change itself.
 
 A fresh investigator starts from the brief and works from the mathematics and evidence directly. Work already under way in the same commission is its revision, workspaces, running jobs and draws (`workspace_list(commission=…)`). A brief may also give the commission commits of `main` to read (`revisions` in `commission_status`). Lean that has not reached `main` is merged before a commission starts from it.

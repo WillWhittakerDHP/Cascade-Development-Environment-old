@@ -1,14 +1,13 @@
 """Where the consolidation index says a declaration stands.
 
 `CascadeMemory/consolidation/index.py build` generates an index of the consolidated population (canonical digests,
-families of equal and proved-equivalent declarations with their standing, deleted names with survivors, coverage) and
+families of equal and proved-equivalent declarations with their standing, coverage) and
 commits it under CascadeMemory/consolidation/index/. Investigators read it in a workspace with
 `python_script("CascadeMemory/consolidation/existing.py", …)`. This module reads the same files from the server's
 corpus edition (edition.py; the repository checkout's committed copy until one is served) and adds three small pointers, so the index is met where people already look:
 
   lab_status            `structural_index.consolidation`: what the index covers, its revision, build and date
-  inspect_definition    `consolidation`: the families a declaration belongs to (class, standing, survivor), or the
-                        survivor of a name the consolidation deleted
+  inspect_definition    `consolidation`: the families a declaration belongs to (class, standing, survivor)
   search_theorems       `consolidation`: which of the returned names are in a family
 
 Nothing else in a response changes and nothing is stored. A name that is in no family gets no field. A missing,
@@ -29,7 +28,7 @@ ROUTINE = "CascadeMemory/consolidation/consolidate.py"
 NEXT = ('existing(name="<declaration>") for copies, members, callers and what relates them; '
         'existing(family="<id>") for one family; read-only')
 LIST_MAX = 30
-_CACHE: dict = {"key": None, "meta": None, "names": {}, "gone": {}}
+_CACHE: dict = {"key": None, "meta": None, "names": {}}
 
 
 def root_dir():
@@ -47,10 +46,10 @@ def _load() -> dict:
         st = (root / "META.json").stat()
         key = (str(root), st.st_mtime_ns, st.st_size)
     except OSError:
-        _CACHE.update(key=None, meta=None, names={}, gone={})
+        _CACHE.update(key=None, meta=None, names={})
         return _CACHE
     if _CACHE["key"] != key:
-        meta, names, gone = None, {}, {}
+        meta, names = None, {}
         try:
             meta = json.loads((root / "META.json").read_text(encoding="utf-8"))
             if meta.get("schema") != SCHEMA:
@@ -61,19 +60,13 @@ def _load() -> dict:
                         row = {"id": fid, "class": f.get("class"),
                                "standing": (f.get("standing") or {}).get("status") or "not consolidated",
                                "survivor": (f.get("survivor") or {}).get("name"), "members": f.get("member_count")}
-                        if f.get("separated_by"):
-                            row["separated_by"] = f["separated_by"]
                         if f.get("rank") == "lead":
                             row["rank"] = "lead"
                         for m in f.get("members", []):
                             names.setdefault(m["name"], []).append(row)
-            for r in json.loads((root / "survivors.json").read_text(encoding="utf-8")):
-                if not r.get("survivor"):
-                    continue                                    # names nothing to read instead
-                gone.setdefault(r["old"], []).append({"survivor": r.get("survivor"), "survivor_file": r.get("survivor_file")})
         except Exception:  # noqa: BLE001 — whatever is wrong with the index, it is read once and adds nothing
-            meta, names, gone = None, {}, {}
-        _CACHE.update(key=key, meta=meta, names=names, gone=gone)
+            meta, names = None, {}
+        _CACHE.update(key=key, meta=meta, names=names)
     return _CACHE
 
 
@@ -87,7 +80,7 @@ def status() -> dict | None:
         out = {"served_from": "corpus edition" if root_dir() != C.REPO_SNAPSHOT / DIR else "the committed index",
                "tree": s.get("tree_root"), "revision": s.get("revision"), "foundation": s.get("foundation"),
                "generated_at": meta.get("generated_at"), "written_declarations": c.get("written_declarations"),
-               "families": c.get("families"), "deleted_names_with_survivor": c.get("deleted_names_with_survivor"),
+               "families": c.get("families"),
                "ask": (f'python_script(workspace, "{SCRIPT}", [...]) in any research workspace, read-only: '
                        '["name", DECL] what is equal or proved equivalent to a declaration and where its family stands; '
                        '["file", PATH] the same for a file you are writing (elaborates only that file); '
@@ -101,20 +94,14 @@ def status() -> dict | None:
         return {"error": f"{type(e).__name__}: {e}"[:200]}
 
 
-def for_name(name: str, stands: bool = False) -> dict | None:
-    """The `consolidation` field of inspect_definition, or None. `stands`: the corpus has a declaration of this name, so
-    that nothing is said of another that once had it."""
+def for_name(name: str) -> dict | None:
+    """The `consolidation` field of inspect_definition, or None."""
     try:
         c = _load()
-        fams, gone = c["names"].get(name), None if stands else c["gone"].get(name)
-        if not c["meta"] or not (fams or gone):
+        fams = c["names"].get(name)
+        if not c["meta"] or not fams:
             return None
-        out = {"indexed_revision": c["meta"]["source"].get("revision"), "next": NEXT}
-        if fams:
-            out["families"] = fams[:LIST_MAX]
-        if gone:
-            out["deleted_in_consolidation"] = gone[:LIST_MAX]
-        return out
+        return {"indexed_revision": c["meta"]["source"].get("revision"), "next": NEXT, "families": fams[:LIST_MAX]}
     except Exception:  # noqa: BLE001
         return None
 

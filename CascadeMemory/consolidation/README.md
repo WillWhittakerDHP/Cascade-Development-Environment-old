@@ -2,7 +2,7 @@
 
 One definition, one name, every caller migrated, the duplicate deleted. This directory holds the tools that
 find duplicate mathematics across Cascade's Lean, answer what already exists, and execute a consolidation in the
-research tree, with the ledger of what was done.
+research tree.
 
 Two kinds of use are kept apart. **Asking** reads a stored index and changes nothing: anyone with a research
 workspace can do it. **Changing mathematics** builds, migrates and verifies candidate sources in a workspace, by
@@ -18,23 +18,18 @@ checkout, passes the same words to this script and returns its answer unchanged.
 
 | Question | `args` | Cost |
 |---|---|---|
-| Is there already a declaration equal or proved equivalent to this one? Where does its family stand, which member survives, who calls it? | `["name", "Cascade.Observation.Resolves"]` (add `"--callers"` for callers by file; a last component such as `"Resolves"` also works; a deleted name answers with its survivor) | about a second, no Lean |
+| Is there already a declaration equal or proved equivalent to this one? Where does its family stand, which member survives, who calls it? | `["name", "Cascade.Observation.Resolves"]` (add `"--callers"` for callers by file; a last component such as `"Resolves"` also works) | about a second, no Lean |
 | Does the file I am writing restate something that exists? | `["file", "CascadeMemory/Mine/Draft.lean"]` (several files allowed; `"--all"` also lists declarations with no match; `"--summary"` gives the totals and one line per declaration) | elaborates only those files and the workspace files they import: 3 s for a file over the foundation, plus 30 s once per workspace to compile the reader |
-| Show one family in full: members, evidence, survivor, callers, standing | `["family", "E-021f805225de6b8f"]` (the start of an id is enough; ids come from `name`, `file` and `residuals`, and a family that was merged whole leaves the index) | about a second |
+| Show one family in full: members, evidence, survivor, callers, standing | `["family", "E-021f805225de6b8f"]` (the start of an id is enough; ids come from `name`, `file` and `residuals`) | about a second |
 | Which families remain, and where does each stand? | `["residuals"]`, narrowed with `"--class"`, `"--standing"`, `"--limit"`, `"--offset"` | about a second |
 | What does the search cover, from which revision and build, and what does it leave out? | `["coverage"]`; the same account is the generated [index/REPORT.md](index/REPORT.md) | about a second |
 | How is all of Cascade organized, and under which final name will a declaration or module stand? | `["organization"]` (areas; `"--depth", "3"` for finer), `["organization", "Cascade.Form"]` (the modules of an area, their current names and leading namespaces), `["organization", "--name", "Form.Joint.SF.inst"]` | about a second |
 
 Reading an answer:
 
-- `was_consolidated_into` (from `file`) and `deleted` (from `name`) say that the declaration existed and was merged:
-  they give its survivor and the ledger. A draft is matched to a deleted declaration by the digest that
-  declaration last had; each refresh of the index carries those digests forward for what it removes, for as long
-  as the foundation build and the digest tools stay the same. Write the survivor.
 - `file` matches a whole declaration as Lean elaborates it, so the order of its binders counts as well as its
   body. A notion written out afresh, or an existing definition applied to arguments under a different signature,
-  is not matched. When `file` is silent, ask `name` with the word you would call the notion (a deleted name
-  answers too), and `search_theorems(match="shape")` for statements of the same form.
+  is not matched. When `file` is silent, ask `name` with the word you would call the notion, and `search_theorems(match="shape")` for statements of the same form.
 - The server's structural sweep (`sweep_candidates`, and `structural_leads` on `inspect_definition`) is a separate
   instrument. It proposes candidates from the statements of the adopted build and of published research commits.
   It does not read this index, and this index does not read it.
@@ -44,9 +39,8 @@ Reading an answer:
   leads (`definitional_copy_loose`, `relabelled_type`, `same_after_unfolding`, `converse_implications`, `half_of_iff`, reordered or
   swapped statements, `special_case`). `special_case` and `alias_definition` are where an existing more general
   declaration shows. A lead is something to read, never a finding.
-- `standing` says where a family is: merged in part, merged on the foundation candidate (it takes effect when that
-  candidate is adopted), needs-foundation, foundation (every member is inside it), pinned history, or not
-  consolidated, which is every other family the finder reports. `separated_by` names a compiled declaration that separates the members, where the ledger gives one.
+- `standing` says where a family is: `foundation` (every member is inside it) or `not consolidated`, which is every
+  other family the finder reports.
 - For statements of the adopted build, the server's `search_theorems(match="related")` gives generalizations and
   specializations by instantiation, and `trace_dependencies` gives users; both complement this index.
 - The canonical digest does not unfold an abbreviation: two definitions that differ only in writing `Issue W` or
@@ -71,12 +65,11 @@ Reading an answer:
 ## The index, and how it is refreshed
 
 [index/](index/) is generated by `index.py build` and committed, so a fresh workspace has it. It holds the
-canonical digest of every declaration read, the families with their standing, deleted names with their
-survivors and coverage, and `META.json` with the provenance: tree revision, foundation build,
-date, digests of the dump, families and account it was built from, and the hashes of the tools a digest
+canonical digest of every declaration read, the families with their standing, coverage, and `META.json` with the provenance: tree revision, foundation build,
+date, digests of the dump and families it was built from, and the hashes of the tools a digest
 depends on (`Dump.lean`, `families.py`, `equivalences.py`). Never edit it. `index.py check` refuses an index
 that was edited, was built by other versions of those tools, belongs to another foundation build, or no longer
-matches the tree's Lean files, or the workspace's dump, families or account; its `compared` line says which of
+matches the tree's Lean files, or the workspace's dump or families; its `compared` line says which of
 these it could compare where it ran (a checkout without the tree compares the first three).
 
 **On the server the index is not read from the checkout.** The corpus refresh ([below](#refresh)) makes one from the
@@ -85,8 +78,8 @@ corpus head whenever the corpus, the tools or the foundation build change, and `
 falls back to while it serves no edition.
 
 To write the committed copy again: in a workspace on the revision to be
-indexed, after the stages of [Continue a run](#continue-a-run) have produced the build, dump, families
-and residuals, run these through `python_script`:
+indexed, after the stages of [Continue a run](#continue-a-run) have produced the build, dump and families,
+run these through `python_script`:
 
 | Step | Script | Arguments |
 |---|---|---|
@@ -100,7 +93,7 @@ half a minute to a minute on a population of 63,000 declarations; the stages bef
 for an ordinary question.
 
 **Unpublished sources.** `withheld.json` lists tree paths that `index.py build` leaves out: no name, path, digest or
-statement of a declaration whose only source is one of them is written, families and survivor records that would name
+statement of a declaration whose only source is one of them is written, families that would name
 one are dropped or reduced, and `META.json` (`left_out`) counts what was left out. It is empty now.
 `--withhold FILE` names another list and `--include-unpublished` writes everything.
 
@@ -143,7 +136,7 @@ to Y`; one that σ leaves in place is accepted.
 | `axioms` | The axioms the declaration depends on, transitively, sorted (what `#print axioms` reports). Lean stores them for every imported declaration when the module is compiled, so the reader looks them up and walks nothing twice. |
 | `comp` | `computable`, `noncomputable` (a `noncomputable` definition) or `na` (a proof, type, constructor, recursor or axiom). |
 | `bind` | The complete binder list of the type, outermost first: `[{"bi": "d|i|s|c", "t": {"d", "c", "v"}}]`; `v` lists the earlier binders the binder's type mentions, by position. Instance constraints such as `[Nonempty α]` are data here (`"bi": "c"`). |
-| `unfolded` | Only where the statement, body or a constructor names an abbreviation of Cascade's: `{"by", "type", "value", ctor…}`, the skeletons of the parts that do, after the abbreviations named in `by` are written out. For leads (`same_after_unfolding`); no digest, fact, external or comparison reads it (CE-40). |
+| `unfolded` | Only where the statement, body or a constructor names an abbreviation of Cascade's: `{"by", "type", "value", ctor…}`, the skeletons of the parts that do, after the abbreviations named in `by` are written out. For leads (`same_after_unfolding`); no digest, fact, external or comparison reads it. |
 
 Beside the rows, `externals.jsonl` (in the dump directory, named by `INDEX.json` `externals`) holds one row for
 every constant outside the dumped population that a row's `type`, `value` or `bind` names: `{"name", "root",
@@ -176,23 +169,25 @@ fixture of each role and each way of settling.
 
 ### The shared resolver (`resolver.py`)
 
-A citation made before a rename, a move or a merge still names its declaration as it was then. `resolver.py build`
-composes the ledgers, `mapping.json` and `ledger/relocations.jsonl` with the facts into one table, and
-`resolver.py ask NAME [--module M | --file F] [--digest D]` answers from it:
+A citation may name its declaration otherwise than the corpus does now. `resolver.py build` makes one table from the facts,
+and `resolver.py ask NAME [--digest D]` answers from it:
 
-- `identity`: the same mathematics under its present name. `statement` says whether a cited digest is still the
-  present one; a review or an examination stands only at the digest it examined.
-- `correspondence`: a recorded merge into a declaration that is not the same statement. It says where to read and
-  establishes nothing at the original scope.
-- `unresolved`, with the reason and any candidates. An ambiguous name, a reused name, a removal and a pattern in an
-  old ledger all end here. A caller that protects independence treats it as a possible match.
+- `identity`: the one declaration with the closure digest it was cited at, under that name or another; where none has
+  it, the declaration of that name. The closure digest holds no names. The statement digest holds those of the constants
+  it uses, so nothing is followed by it. `statement` says whether what is found is still what was cited; a review or an
+  examination stands only at the digest it examined.
+- `unresolved`, with the reason and any candidates: a name nothing declares, a closure digest that several have and none
+  of them under the cited name. A caller that protects independence treats it as a possible match.
+
+One declaration with the digest need not be the cited one: another with the same content may have stood beside it. The
+table cannot show that, so `assess.py` refuses the change that would leave only the other.
 
 ### Opening leads (`leads.py`)
 
-`leads.py build` lists what an Architect or a Lexicographer might look at first, computed from the index, the facts, the
-resolver and the dump: families not consolidated, files that do not compile, imports none of a
+`leads.py build` lists what an Architect or a Lexicographer might look at first, computed from the index, the facts
+and the dump: families not consolidated, files that do not compile, imports none of a
 module's terms refer to, theorems stated without any of Cascade's notions, names that carry a label or call themselves
-old, retired names still written in a comment, departures from the naming conventions. The file's opening text defines
+old, comments that name in full what no declaration has, departures from the naming conventions. The file's opening text defines
 each kind. The server adds the sweep's candidates and gives a specialist the few that touch its scope
 ([OPERATIONS.md](../../CascadeServer/OPERATIONS.md), Notices). They are leads: an import can be there for something no
 term shows, and a statement in Mathlib's terms may still be new.
@@ -221,13 +216,13 @@ facts, with I/O only at the edges: `compare(a, b, evidence, config)` is pure.
 
 **Inputs.** A and B are each a dump directory (`INDEX.json`, rows, `externals.jsonl`, and optionally
 `observations.jsonl` and `IDENTITY.json` naming the repository, commit, tree digest and build) or a `.json`/`.jsonl`
-file of rows. Evidence is a list of ledger entries (`CASCADE-MIGRATION-LEDGER-1`, below), plans, bare mappings or
-the merge ledgers (`--legacy DIR` reads `ledger/*.json` and `mapping.json` as merges, in the order they were made). A
+file of rows. Evidence is a list of entries (`CASCADE-MIGRATION-ENTRY-1`, below), plans or bare mappings; none is needed, because renames,
+moves and merges are found from the two endpoints. A
 survivor given as a pattern, a list or nothing stays an unresolved correspondence and is never a mapping.
 
 **Classes.** Every declaration of A gets M0 (identical, literally and in its defining context), M1 (equal only
 under σ: moved, renamed, references renamed, or attributes changed), M2 (a checked recovery witness connects the
-endpoints), M3 (a demonstrated difference with no preservation evidence, a recorded removal or an unexplained
+endpoints), M3 (a demonstrated difference with no preservation evidence, a removal the evidence states or an unexplained
 gap) or the status *unresolved*. Unresolved always carries its kind: `extraction_failed`, `build_failed`,
 `migration_evidence_missing`, `sigma_ambiguous`, `dependency_unavailable`, `recovery_chain_broken` or
 `observation_withheld`. It never counts as preservation or as loss. The engine decides sameness by name under σ:
@@ -245,8 +240,8 @@ grounding are reported separately. A declaration whose own text is unchanged whi
 change recovered both ways are unresolved by default (`interchangeable_upstream`). A proof-only change touches
 grounding only. Several cases apply to the declaration itself and are not propagated to its dependents: lost
 computability, a changed observation (`observations.jsonl`) and an external body changed under the same name and
-type without checked preservation (unresolved until it is observed or preserved). A unique structural match for an
-unrecorded disappearance is a *proposed* mapping. It counts only once it verifies as a rename (`proposals`:
+type without checked preservation (unresolved until it is observed or preserved). A unique structural match for a
+disappearance the evidence does not explain is a *proposed* mapping. It counts only once it verifies as a rename or a merge (`proposals`:
 `verify`, `report` or `off`). Several candidates leave it unresolved.
 
 **Result** (`CASCADE-COMPARISON-1`): `execution` (`completed|refused|interrupted|error` with its reason),
@@ -260,7 +255,7 @@ computability and observation differences, witness) and `action` (what is warran
 negative finding is a completed execution. A run that could not complete is a failed check, never a skip
 (`check_record`, `as_check` and `release_rule_1` apply Release rule 1).
 
-**Ledger** (`CASCADE-MIGRATION-LEDGER-1`, `ledger_entry(...)`) has one entry per integration, with these fields:
+**An entry** (`CASCADE-MIGRATION-ENTRY-1`, `entry(...)`) says what a change means where structure cannot, with these fields:
 `base` and `head` (revision identities), `kind` (`rename|move|merge|split|restate|remove|reintroduce`), `mapping`
 (`declarations` old→new as a dict or as `[{old, new, old_module, new_module}]`, `namespaces`, `modules` old→[new],
 `externals` for upstream renames), `removals` with reasons, `reintroduced`, `witnesses`
@@ -287,7 +282,7 @@ witness's recorded `constraints`, which must equal the declared ones, so a dropp
 ignores its hypothesis is a bare iff between proved propositions and is refused. The printed old statement must be
 A's under σ, and the new one B's. A rejection establishes nothing about inequivalence.
 
-**A declaration replaced by an expression.** A ledger's `mapping.replacements` (`{"descB": "flip connects"}`)
+**A declaration replaced by an expression.** An entry's `mapping.replacements` (`{"descB": "flip connects"}`)
 records a declaration that has no successor name because the head uses an expression in its place. That declaration
 is M3 with accounting `replaced_by_expression`. Its replacement is shown, along with the witnesses that check it.
 A statement that uses it cannot be decided by structure: without a witness it is unresolved
@@ -297,10 +292,9 @@ counts by position only. The request can also add `bridges` (`descB = flip conne
 definitional unfolding alone. The old statement is then written with the rebuilt declaration and recovered as usual.
 
 ```
-compare.py run --a FACTS --b FACTS [--evidence LEDGER ...] [--legacy DIR] [--config FILE] [--out DIR] [--json]
+compare.py run --a FACTS --b FACTS [--evidence ENTRY ...] [--config FILE] [--out DIR] [--json]
 compare.py verify-relocation --a FACTS --b FACTS --sigma FILE [--out DIR]      exit 0 certified, 1 not, 2 not run
-compare.py synchronize --pin FACTS --workspace FACTS --target FACTS [--evidence LEDGER ...]
-compare.py compose LEDGER ... [--legacy DIR]
+compare.py synchronize --pin FACTS --workspace FACTS --target FACTS [--evidence ENTRY ...]
 compare.py recover --a FACTS --b FACTS --requests FILE --imports MODULE ... [--lean-path DIR]
 compare.py observe --requests FILE --imports MODULE ... --out observations.jsonl
 compare.py selftest
@@ -313,7 +307,7 @@ Lab returns the tail. `--out DIR` writes `result.json` and `records.jsonl`, and 
 whole dump (63,993 declarations) a self-comparison takes about 8 s.
 
 **What it does not establish.** It cannot say that two different statements mean the same thing without a checked
-witness, and it does not search for one: a failed search is no proof of inequivalence. History never decides a class:
+witness, and it does not search for one: a failed search is no proof of inequivalence. How a change was made never decides a class:
 the endpoints do (A → B → A is M0). It does not decide whether a consumer's *proof* still compiles beyond M1, or
 whether an M3 is a change of meaning. External proof changes are invisible (`value_d` is `null` for theorems).
 Observations are only as complete as the requests that produced them. Coverage needs facts version 2: a version 1
@@ -325,33 +319,31 @@ and skip when Lean is absent.
 
 ### Before a change joins main (`assess.py`)
 
-Every pull request that touches Lean is compared with the base it would join (`memory.yml`, job `assessment`), and so is every push to `main`. The job reads both revisions with one reader, compares them with the engine and the ledger entries the change adds, and keeps the comparison as an artifact.
+Every pull request that touches Lean is compared with the base it would join (`memory.yml`, job `assessment`), and so is every push to `main`. The job reads both revisions with one reader, compares them with the engine, and keeps the comparison as an artifact.
 
 It refuses a change when:
 
 - a file that compiled before no longer does;
-- a declaration that a review, a bank application or a Laboratory instrument cites is gone or renamed, and the ledger doesn't say so. If the server can't say whether it is cited, that is refused too;
+- a declaration that a Laboratory instrument names is gone or renamed;
+- what a review or a bank application cites could no longer be found, by its name or its closure digest. That covers a declaration cited under an earlier name and now restated. If the server can't say what is cited, that is refused too;
+- a cited declaration goes, or is restated, while another with the same content stood beside it. The citation would pass to that other, so no commit message allows this: remove the uncited one instead;
 - the comparison of the change itself is unresolved;
 - it changes adopted mathematics outside a candidate (M2 or M3), until the edition arrangements are activated;
 - it brings in an axiom the corpus doesn't accept.
 
-Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Make a rename with `relocate.py` and it records itself. Record a removal with `assess.py remove NAME --reason KIND --by OTHER` (kinds: duplicate, replaced, refuted, consequence, unused, scaffolding; the first four name the declarations concerned).
+Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Every theorem that leaves is named, however many there are. One whose statement another theorem keeps with a proof of its own is among them: its proof goes. Renames, moves and merges are found by comparing the two revisions. What that cannot tell, a commit message of the change says, on lines of their own: `Removed: NAME` for a cited declaration that is meant to go, and `Moved: OLD=NEW` where more than one declaration could be the one OLD became.
 
-`relocate.py` renames declarations where they stand and moves whole modules. To move one declaration into another existing module, move it by hand, build, and record it: `assess.py moved OLD=NEW`. The entry only says which is which; the comparison decides whether the statement is the same, and shows a changed proof. Anything that cites the old name is then led to the new one.
+`relocate.py` renames declarations where they stand and moves whole modules. To move one declaration into another existing module, move it by hand and build: the comparison finds the same statement under the new name, and shows a changed proof.
 
 `assess.py pair --base COMMIT [-j N]` runs the same check here. `judge` compares two dumps, or two files made by `compare.py pack`. What the comparison could not settle becomes a question with a key and the expertise it asks for. The key stays the same while the evidence does.
 
-The server answers one thing for this check, without a token: `POST /status/cited {"names": […]}` returns those names that a record cites, and nothing about which record. Memory cards are not counted.
+The server answers one thing for this check, without a token: `POST /status/cited {"names": […], "closures": […]}` returns every citation of one of those names or closure digests, as `{"name", "closure"}`, and nothing about which record makes it.
 
 `assess.py published` makes the comparisons an edition carries: against the edition before it, and of the whole corpus against the adopted release.
 
-### The release against the prospective whole body (`accounting.py`)
-
-`accounting.py run` compares the adopted release's mathematics with the body the unifying edition would have: the foundation under `foundation-plan.json` and the corpus under one root, projected from today's facts until there is a compiled one to give it (`--unified`). It counts the population a second way, sets aside the merges made only on a foundation candidate, and plants two defects to see them caught. `accounting.py recoveries` tries those merges as checked recoveries. The result, and what it leaves open, is in [evidence/ce40-accounting](evidence/ce40-accounting/README.md).
-
 ### Bringing a workspace up to date (`sync.py`)
 
-`sync.py plan --pin REVISION --target REVISION` reads a workspace's changed files over the kept reading of the revision it began from, composes the ledger between the two, and says which names it can rewrite at the sites Lean itself resolved, and what is left: a declaration both sides changed, a name `main` has since taken, a use of a name now given to something else. `apply --plan ID` makes those edits and has the engine compare the workspace's own declarations before and after; any class but M0 or M1 refuses, except where the plan had already said it could not rewrite. `assess` is the check before a merge, for a workspace. On the server these are `workspace_sync(main=…)`.
+`sync.py plan --pin REVISION --target REVISION` reads a workspace's changed files over the kept reading of the revision it began from, compares the two, and says which names it can rewrite at the sites Lean itself resolved, and what is left: a declaration both sides changed, a name `main` has since taken, a use of a name now given to something else. `apply --plan ID` makes those edits and has the engine compare the workspace's own declarations before and after; any class but M0 or M1 refuses, except where the plan had already said it could not rewrite. `assess` is the check before a merge, for a workspace. On the server these are `workspace_sync(main=…)`.
 
 ## Population and search interface
 
@@ -369,8 +361,7 @@ with CascadeLab's DeclTrace (statement trees, CASCADE-STREE-1).
 
 Two files of the research tree declaring one name cannot be imported together (a research file and a pinned
 copy of it, for example), so the units are grouped: as few import-all modules
-(`CascadePopulation0`, `1`, …) as keep each group free of a collision. On the tree of 19 December 2026 that is three
-(1,047, 21 and 3 modules). The build takes 2 min 22 s to 2 min 46 s at one Lean process (two local runs): 8–13 s to
+(`CascadePopulation0`, `1`, …) as keep each group free of a collision. On the present tree that is a few. The build takes 2 min 22 s to 2 min 46 s at one Lean process (two local runs): 8–13 s to
 compile the import-all modules and 116–133 s to trace them, for 49,453 traced declarations.
 
 It writes `<data>/population/`: `POPULATION.json` (schema `CASCADE-POPULATION-1`: tree root, revision, foundation
@@ -395,7 +386,7 @@ what it holds, tree root, revision, foundation build, dump digest, generation ti
 negative control or declared history). Rows carry `corpus` (`foundation:<build>`, `research:<revision>`,
 `maintained:<revision>`), `file` and `line`. A pattern of constants alone (`"Finset.sum"`, `"Finset.card,
 Set.Finite"`) finds every statement mentioning them, as Loogle does. Per-commit experimental Lean is not part of the
-current population: deliberate historical search keeps `population="adopted"`. **What is refused:** an unserved
+current population. **What is refused:** an unserved
 population name, `population="current"` when none is served or it was made
 for another foundation build, a pattern that does not parse.
 
@@ -411,7 +402,7 @@ tree build and one dump, in this order.
 | Stage | Tool | In DIR |
 |---|---|---|
 | tree, dump | `tree.py build`, `finder.py dump` | |
-| families, residuals | `finder.py families`, `account.py residuals` | |
+| families | `finder.py families` | |
 | index | `index.py build` and `check` | `index/` |
 | population | `population.py build --no-foundation` | `population/` |
 | facts | `facts.py build` | `facts/` |
@@ -422,7 +413,7 @@ tree build and one dump, in this order.
 `EDITION.json` is written last. It names the revision and foundation build and, for every stage, the digests of the code
 and settings that made it, of what it read and of what it wrote. The scratch directory is kept between runs: the tree
 and dump redo only the files that changed, and a later stage is reused when its code, settings and inputs are the same.
-A family's standing comes from what the ledgers merged and from where its members are.
+A family's standing comes from where its members are.
 
 A tree file that does not compile is left out and named. A file that failed for a reason outside its text (an import
 that is not installed, a compiler that was stopped) ends the run instead, because the edition would silently lack it.
@@ -504,8 +495,7 @@ or the convenience flags `--decl`, `--namespace`, `--module`, `--module-prefix`,
     relocate.py final-names --corpus DUMP --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus-sigma FILE]
     relocate.py plan-check --foundation DUMP --plan FOUNDATION-SIGMA.json [--corpus DUMP]
     relocate.py residue --namespace OLD NEW            non-Lean text that names an old name or path
-    relocate.py set-aside --moves MOVES.json [--phase P] --commission ID    take files out of the population
-    migrate.py rename plan ... / migrate.py move apply ...   the same, with the ledger kind fixed
+    migrate.py rename plan ... / migrate.py move apply ...   the same, with the kind fixed
 
 From a Lab workspace: `python_script` with `CascadeMemory/consolidation/relocate.py` and the same arguments.
 
@@ -529,11 +519,9 @@ tools, grants no authority, and a stale plan is refused.
 **Apply** (explicit, with `--commission`, as `consolidate.py apply`). Per batch, all or nothing: edits and moves,
 a rebuild of the changed files and everything importing them into a trial build (sharing unchanged artifacts), a
 fresh dump, and `compare.verify_relocation(A, B, σ)` over the whole dumped population. Certified: the trial build
-and dump become the tree's, one `CASCADE-MIGRATION-LEDGER-1` entry is appended to `ledger/relocations.jsonl`
-(σ at declaration level with modules, base and head identities, facts digests, tool digests, the verification,
-the residue left). Otherwise every tree file is restored byte for byte, and the trial's diagnostics (warnings
+and dump become the tree's, and the result gives σ at declaration level, the verification and the residue left. Otherwise every tree file is restored byte for byte, and the trial's diagnostics (warnings
 included) are kept under the data directory. A later batch is planned on what the earlier ones left. An
-unchanged retry does no work: a certified σ is "done before"; a failed one on the same inputs is "blocked".
+unchanged retry does no work: a σ the tree already has is "already so"; a failed one on the same inputs is "blocked".
 
 σ may also carry `"file_namespaces": {module: {old: new}}` for a namespace split across files: in that module's file
 `namespace`/`end` lines follow the rule, its declarations take the longest matching rule (file rule winning a tie),
@@ -541,20 +529,13 @@ and its auto-named instances are predicted from it. An `open F (a b)` whose name
 one `open` per target namespace; an `open F` of a namespace σ empties opens every namespace its members went to.
 `negative_controls.json` follows file moves.
 
-**Set-aside.** History, scratch, negative controls and tooling leave the population verbatim, each
-with its reason (`history`, `scratch`, `negative control`, `tooling`) and destination: an excluded
-directory, or a compiled one for a file the population imports (its importers' import lines follow when its module
-name changes). Its check: the remaining population's facts are M0 under the identity, every file is
-byte-identical at its destination, and nothing left in the build imports a file set aside out of it. The ledger
-records a `remove` entry.
-
 # Changing mathematics
 
 Everything below builds or edits candidate sources. It runs in a workspace on those sources, by someone with
 authority to change them, and never as part of a question.
 
-The candidate tree (the `tree_root` setting), its ledgers and its account travel with the tree's own branch. A
-checkout without them has the tools and the read-only part above.
+The candidate tree (the `tree_root` setting) travels with its own branch. A
+checkout without it has the tools and the read-only part above.
 
 ## What is where
 
@@ -566,15 +547,13 @@ checkout without them has the tools and the read-only part above.
 | `migrate.py` | The engine: executes the merges that need no judgment and proves they changed nothing but names. |
 | `consolidate.py` | [The routine](#the-consolidation-routine): one call over the tools above and below, read-only by default, with a verdict. |
 | `negative_controls.json` | Optional. Tree files that are meant to fail, each with the error it must fail with; the routine counts them apart. |
-| `ledger/*.json` | What each run or engineer merged, deleted, took back or left. |
-| `account.py`, `mapping.json` | Every family the finder still reports with where it stands (`account.py residuals`); every deleted declaration with its survivor. With a baseline saved by `account.py snapshot`, also the before/after account. |
 | `facts.py`, `Status.lean`, `views.py` | [Facts](#status-over-the-whole-corpus-factspy) about every written declaration, and the [views](#generated-views-viewspy) made from them. |
-| `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): what a declaration cited earlier is now. The bank, the research service and the gateway read its table. |
+| `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): which present declaration a citation means. The bank, the research service and the gateway read its table. |
 | `sync.py` | [Bringing a workspace up to date with `main`](#bringing-a-workspace-up-to-date-syncpy) by name, with a plan first. |
 | `assess.py` | [What a change does to the existing mathematics](#before-a-change-joins-main-assesspy), and whether it may join `main`. |
 | `leads.py` | [Opening leads](#opening-leads-leadspy) for the Architect and the Lexicographer. |
 | `refresh.py` | [One coherent edition](#refresh) of the index, population, facts, resolver and views from one build; what the server serves. |
-| `index.py`, `index/` | The stored index an ordinary question reads, generated from the dump, families and account, with its provenance. |
+| `index.py`, `index/` | The stored index an ordinary question reads, generated from the dump and families, with its provenance. |
 | `existing.py` | The reader: by name, by file being written, by family; residuals and coverage. Read-only. |
 | `configuration.py` | These settings against the tree: every configured path exists, and no `historical_dirs` exemption outlives the material it covers. Needs no Lean, no build and no network. `--self-test` plants each defect and verifies it is refused. |
 
@@ -583,7 +562,7 @@ checkout without them has the tools and the read-only part above.
 `consolidate.py` is the one call to make after changing a definition, a file or a module, or for the whole tree.
 It runs the stages of [Continue a run](#continue-a-run) in order, only as far as their inputs have changed, and
 ends with one verdict. It implements none of them: the build is `tree.py`, the reading and grouping `finder.py`,
-the merges and their proof `migrate.py`, the standing of each family `account.py`, the stored index `index.py`.
+the merges and their proof `migrate.py`, the stored index `index.py`.
 
 Run it with the Lab's `python_script` in a research workspace that holds the tree: `script` is
 `CascadeMemory/consolidation/consolidate.py`, and `args` are:
@@ -596,10 +575,9 @@ Run it with the Lab's `python_script` in a research workspace that holds the tre
 | What is running now, the last finished result and the checkpoints | `["status"]`, or `["status", "--label", "b005-scope"]`; `"--json"`; `"--expect-build", "<build id>"` to be sure the answer is that build's |
 
 The other options of `plan` and `apply`: `"-j", "N"` compiles N files at a time (default 4); `"--fresh"` does not
-reuse a recorded clean result. Of `apply` only: `"--out", "DIR"` writes the account and the index under DIR
+reuse a recorded clean result. Of `apply` only: `"--out", "DIR"` writes the index under DIR
 instead (never inside the live directories for a build that is not the adopted one); `"--workspace", "NAME"`
-records the Lab workspace in the index; `"--base-stats", "FILE"` gives saved baseline figures, which the
-before/after account needs where there is no git; `"--include-unpublished"` is passed to `index.py build` and
+records the Lab workspace in the index; `"--include-unpublished"` is passed to `index.py build` and
 keeps in the index what the lists of [unpublished sources](#the-index-and-how-it-is-refreshed) would withhold, so
 use it only for an index that is not published.
 
@@ -659,14 +637,13 @@ path in the repository.
   `controls-build/STATUS.json`, keyed by its text, the oleans it imports and the foundation. One that cannot be
   judged here (a tree file it imports is not built and current, `--no-build` with no kept result, no Lean) is
   `not_read`, and the verdict is not clean.
-- **History** is a snapshot that is kept and not maintained. A listed file that fails, and every file blocked
+- **History** is a file that is kept and not maintained. A listed file that fails, and every file blocked
   only behind listed files, is *excluded*: counted as `excluded`, named in every report, and said to be **not
   compared** in the report and in the verdict line (`... clean ...; 4 negative control(s) failing as expected; 38
   file(s) excluded as declared history (not compared)`). Excluded files are never counted as covered. A file
   blocked behind a listed file and behind an ordinary failure as well stays `blocked`, and the verdict
   `incomplete`. A listed file that compiles is a notice to remove the exclusion, and is compared like any file.
-  History set apart outside the tree (`CascadeMemory/History/`) is excluded as it is (`excluded_history.set_aside`):
-  named, not compiled, not compared, and not missing. Only a listed file that is nowhere is reported missing.
+  Only a listed file that is nowhere is reported missing.
 
 Anything else that fails keeps the verdict `incomplete`.
 
@@ -682,16 +659,16 @@ what a script prints, so a longer report would lose its beginning. `--json`, and
 
 | Verdict | Exit | Meaning |
 |---|---|---|
-| `clean` | 0 | Every file of the affected set and every maintained file compiles (expected negative controls and declared history aside, both named in the line), every result is current, nothing to merge, no family the engine was left to merge and cannot, and for part of the tree the stored index was asked about copies elsewhere (or `--no-widen` said not to, which the line states). After `apply`, also: the account and the index describe the tree as it is. |
+| `clean` | 0 | Every file of the affected set and every maintained file compiles (expected negative controls and declared history aside, both named in the line), every result is current, nothing to merge, no family the engine was left to merge and cannot, and for part of the tree the stored index was asked about copies elsewhere (or `--no-widen` said not to, which the line states). After `apply`, also: the index describes the tree as it is. |
 | `actionable` | 10 | The engine supports merges; `apply` would make them. |
-| `incomplete` | 11 | Results are stale or missing, a compiled file was not read by the finder, the lookup of copies outside the built set could not be made, a file of the tree fails or is blocked by a failing import, or the account and index could not be refreshed. |
-| `blocked` | 12 | A family needs a merge the engine cannot carry out. A hand merge with its ledger, or an entry in a ledger, ends that ([Ledger](#ledger)). A family merged on a foundation candidate that is not adopted, or asked of the foundation, also counts, and is reported as waiting on the foundation: on the released foundation its members still stand. Also: every merge the engine would plan was already tried by an `apply` on this same tree, with the same tools and ledgers, and taken back; the report names the label, the round, the engine's reason and the checkpoint. |
+| `incomplete` | 11 | Results are stale or missing, a compiled file was not read by the finder, the lookup of copies outside the built set could not be made, a file of the tree fails or is blocked by a failing import, or the index could not be refreshed. |
+| `blocked` | 12 | A family needs a merge the engine cannot carry out. A hand merge ends that. Also: every merge the engine would plan was already tried by an `apply` on this same tree, with the same tools, and taken back; the report names the label, the round, the engine's reason and the checkpoint. |
 | `stopped` | 13 | A failed check (a negative control compiles or is not in the tree, `migrate.py verify` found a changed declaration, a file that compiled no longer does, a rewritten file the finder cannot read, a control that no longer fails as recorded, a changed pinned file, a deleted name still there), an error of the routine itself, no progress, or `--max-rounds`. |
 | `refused` | 14 | The call did not start. `plan` or `apply`: another plan or apply is at work in this workspace (`status` says which, since when and at what stage). `apply`: no commission; uncommitted changes it cannot tell from its own; a git repository that cannot answer; without git, a checkpoint of this label that the tree no longer matches (and no `--resume`); an interrupted round of this label without `--resume`, or of another label; another apply at work in the workspace; a checkpoint from another foundation build; `--out` inside the live directories. |
 | | 2, 3 | A usage error; a tool that could not run (no tree in this checkout, no Lean environment, a stage that failed). |
 
 When several hold, the verdict is the first of: a failed check, stale or missing results, supported merges,
-failing files (and a lookup that was not made, or an account and index not refreshed), families the engine cannot merge or
+failing files (and a lookup that was not made, or an index not refreshed), families the engine cannot merge or
 merges already tried; the line names the others. Every verdict line, `clean` included, also counts the families of the
 set that are not consolidated, and the report names them with their relation. Families that are only leads (something to read)
 do not block.
@@ -701,17 +678,17 @@ authority over those sources under a commission: the Archivist carrying out a DI
 consolidator, an engineering lead, or a specialist the lead of that commission has dispatched to do it (the
 dispatch is the authority; pass the specialist's participant id with `--participant`, and it is recorded with
 the commission). It confers no authority and refuses to start without `--commission`, which it
-records in each round's ledger (`authority`) and in the checkpoint. It starts only on a working revision whose
-state it can tell. With git, the tree and the ledgers must hold no uncommitted change that is not this label's
+records in the checkpoint. It starts only on a working revision whose
+state it can tell. With git, the tree must hold no uncommitted change that is not this label's
 own, and a repository that is there and cannot answer (damaged, or one git will not read) is a refusal, never
 taken for "no git". Without git, as in a Lab job, the first run of a label records the tree's content digest,
-and a later run of that label without `--resume` is refused when the tree or the ledgers are no longer as its
-checkpoint left them. One apply runs in a workspace at a time, and no plan beside it: a run holds a lock that the
+and a later run of that label without `--resume` is refused when the tree is no longer as its
+checkpoint left it. One apply runs in a workspace at a time, and no plan beside it: a run holds a lock that the
 tools it starts inherit, so an engine that outlives a killed run still holds it and the next call is refused
 until that engine has ended.
 No label starts or resumes while another label has an interrupted round, because that round's unverified edits
 are in the tree. It never commits, pushes or publishes: the edits stay in the working revision for the caller to
-review and to commit with their ledgers.
+review and to commit.
 
 **A round, and what stops it.** Each round plans, copies aside the files the engine can rewrite (the files
 losing a declaration and every file that imports one of them), runs `migrate.py run --label LABEL-rN`, runs
@@ -729,13 +706,13 @@ only the files its engine could rewrite are put back as they were before it. No 
 is touched: a file changed, added or removed elsewhere since the round began is named and left as it is. Before
 a file is put back, the text it has (the round's edits, and any edit made by hand since) is copied to
 `overwritten/` in the round's directory, so nothing written by hand is lost; the report names the files and that
-directory. The round's ledger is moved into the checkpoint. Every stop says how many verified rounds are kept,
+directory. The engine's record of the round is moved into the checkpoint. Every stop says how many verified rounds are kept,
 that their edits (and nothing else of the label) are in the working tree, and the exact command that continues.
-A round that deletes nothing, or a plan that already failed on the same tree with the same tools and ledgers,
-stops as no progress. The checkpoint keeps the merges of such a round, and a later `plan` on the same tree, tools
-and ledgers does not count them as supported: it lists them as `tried in LABEL round N and taken back: <the
-engine's reason>` and ends `blocked`, because each needs a hand merge or an entry in `ledger/kept.json`. A change
-to any Lean file of the tree, to a ledger, to `negative_controls.json` or to the tools makes them count as
+A round that deletes nothing, or a plan that already failed on the same tree with the same tools,
+stops as no progress. The checkpoint keeps the merges of such a round, and a later `plan` on the same tree and
+tools does not count them as supported: it lists them as `tried in LABEL round N and taken back: <the
+engine's reason>` and ends `blocked`, because each needs a hand merge. A change
+to any Lean file of the tree, to `negative_controls.json` or to the tools makes them count as
 supported again.
 
 **Withdrawals.** When a trial fails, the engine keeps the rendered text and every message Lean gave for it
@@ -752,9 +729,9 @@ and a run that kept edits and left such merges ends `blocked` with them counted.
 shadowing name, instance, attribute, engine or build reopens exactly the merges that rest on it; an unrelated edit in
 the same file does not. Before compiling, a merge is refused when an authored declaration under its name (`Slot.inst`
 beside `Slot`) is not merged with it, and when copy and survivor differ in `simp`, instance status or priority,
-reducibility or `ext`. After a round, every declaration read before must be read after or be a deletion the ledger
+reducibility or `ext`. After a round, every declaration read before must be read after or be a deletion the engine
 names; an unaccounted disappearance stops the round even when every survivor compiles unchanged. When no supported
-merge is left, the account and the index are refreshed.
+merge is left, the index is refreshed.
 
 **Merges under σ.** Before a round is kept, `migrate.certify` expresses its merges as σ: each
 deleted copy maps to its survivor, and each declaration generated under a copy maps to the same name under the
@@ -763,8 +740,7 @@ declaration is M0 or M1, no attribute differs, no axiom is gained, nothing is un
 the round is σ of one before. Equation lemmas Lean generates on demand in a consumer are accounted with their
 parents. Declarations of files declared as history in `negative_controls.json` are excluded (counted, not compared). An axiom lost (a survivor whose proof needs fewer) is recorded in the certificate (`fewer_axioms`), not
 refused. A digest check cannot see a reference that now reaches another constant of the same structure, such as a
-shadowing alias or a substituted survivor; σ can. The certificate is `rounds/rN/certificate.json`, and the ledger's
-`authority.certificate` carries its classes and key.
+shadowing alias or a substituted survivor; σ can. The certificate is `rounds/rN/certificate.json`.
 
 **Proof leads.** When a theorem copy's proof rests on significantly different constants from its
 survivor's, the plan lists it under `proof_leads`. Constants count by canonical identity, so a constant and its
@@ -773,9 +749,9 @@ at least 0.5 (`LEAD_MIN_DIFFERENT`, `LEAD_DISTANCE` in `migrate.py`). A lead is 
 keeping, and it does not block the merge.
 
 **What a stop leaves unsaid elsewhere.** A run that stops, or that holds only part of the tree, does not refresh
-the stored index and the account, and says so in its last lines: they describe the tree before the deletions the
+the stored index, and says so in its last lines: it describes the tree before the deletions the
 label has kept, so `existing.py name` still shows the deleted names as live declarations until an apply over the
-whole tree runs to its end (it refreshes them whatever its verdict). Every apply that kept a round also lists the
+whole tree runs to its end (it refreshes it whatever its verdict). Every apply that kept a round also lists the
 files it rewrote. The engine changes declarations and the names their callers use and nothing else: the prose
 and the headers of those files were not edited, and they should be read.
 
@@ -796,35 +772,28 @@ was started (`candidate.py run ... -- consolidate.py status --expect-build <id>`
 last result), `running.json` and `RUN.lock` (the run at work, removed when it ends), `results/` (clean results
 and the inputs they were found on), `logs/` (each stage's output), `lookup/` (what the lookup in the stored index
 read) and `apply/LABEL/` (`state.json`; per round, `pre/` with the text of every file the round changed as it was
-before the round, `overwritten/` with the text a rollback replaced, and the ledger of any round that was not
+before the round, `overwritten/` with the text a rollback replaced, and the engine's record of any round that was not
 kept). `status` reads them. A clean result is reused, without building, as long as the files of its affected set,
 the dump they were compared in (so a file elsewhere that was built since, perhaps with a copy), the foundation build, the tools, the settings, `negative_controls.json`, the list that cuts the index
 (`withheld.json`), the stored index that was asked about
-copies elsewhere and the ledgers are what they were; an
+copies elsewhere are what they were; an
 `apply` reuses its result only for the same index directory, the same `--include-unpublished` and `--workspace`,
 and the same revision. `--fresh` asks again.
 
-**Whose index.** Only the adopted ordinary build (`server-ordinary`) writes the committed `index/` and the
-account files beside the tools. Any other build writes them to a directory of its own, named by its build id
+**Whose index.** Only the adopted ordinary build (`server-ordinary`) writes the committed `index/`.
+Any other build writes one to a directory of its own, named by its build id
 under the scratch directory (`candidates/<build id>/`), a candidate foundation to the index directory
-`candidate.py` gives it, or to `--out DIR`; none of them can be the live directories. The index names a revision:
+`candidate.py` gives it, or to `--out DIR`; none of them can be the live one. The index names a revision:
 the last commit of the tree, with a note when that commit is not the whole story: the routine's edits are not
 committed yet (run `apply` again after committing and the note goes), or, in a Lab job, the revision was named
 by whoever ran the routine as the workspace's base. The final lines quote the note. It is refreshed only when the build holds the whole tree; otherwise the routine
-says so, ends `incomplete`, and gives the `--resume --whole-tree` command that builds the rest. `index/REPORT.md`
-then carries the routine's last result, so a reader with no tools sees the verdict. Only the account files this
-run made are copied: `account.py residuals` is run again for the refresh, and `ACCOUNT.md`, `account.json` and
-`account.names.json` are copied, and given to the index, only when this run made them with `account.py report`.
-What an earlier run left in the scratch directory, which every build of the workspace shares, is moved to
-`account/not-current/` there. If the destination already holds a before/after account that this run could not
-make again, the verdict is `incomplete` and says so.
+says so, ends `incomplete`, and gives the `--resume --whole-tree` command that builds the rest.
 
 **What is not automatic.** Nothing runs at session start, on a hook or as part of a question. The routine does
 not decide a family the engine leaves: a merge under another name, a family that stays as it is and a hand migration
-remain a person's decision, recorded in a ledger. It does not commit, publish, adopt or release, does not change
+remain a person's decision. It does not commit, publish, adopt or release, does not change
 the foundation, and does not publish the refreshed index (commit `index/` as
-[the refresh steps](#the-index-and-how-it-is-refreshed) say). The before/after account needs
-a `baseline.declarations.json` beside the tools, and in a job without git also `--base-stats FILE`.
+[the refresh steps](#the-index-and-how-it-is-refreshed) say).
 
 **Its tests.** `tests/consolidate_test.py` makes a small checkout of its own in a temporary directory (the tools,
 a tree of nine files, a foundation of one module compiled on the spot, a git repository) and runs the routine
@@ -832,7 +801,7 @@ there, one process per call: plan, apply, reuse and what ends it, a failing file
 compiling, absent), a file the finder could not read, a blocked family, an interrupted round, each check of a
 round failing in turn (through the real engine with one planted fault), an engine that outlives the routine, a
 hand edit before a resume, two labels, a git that cannot answer, declared history, a checkout
-without git, stale account files, a plan after a round that was taken back, a copy in a file that is not built
+without git, a plan after a round that was taken back, a copy in a file that is not built
 (found through the stored index, and what is said without one), a maintained file outside the tree that fails,
 is declared, or is broken by a round, and `status` while a run is at work. It needs only `lean` on the PATH (or a
 Lab foundation) and git, takes about twenty minutes, and skips that part elsewhere; its checks of where results
@@ -865,7 +834,6 @@ of `python_script`. Keep the default directories for the whole sequence.
 | Group families | `finder.py` | `["families"]` |
 | Inspect a proposed family | `finder.py` | `["show", "<family-id>"]` |
 | Plan a migration | `migrate.py` | `["plan"]` |
-| Report residual families | `account.py` | `["residuals"]` |
 
 `tree.py`'s own header lists `--keep-going` for `build`. The build takes no such option and rejects it: it always
 goes on past a file that fails, records the failure and marks what imports it `blocked`.
@@ -900,7 +868,7 @@ than the tree.
 
 `migrate.py run --label NAME --expect-build BUILD_ID` changes the successor tree. Begin from a verified checkpoint
 and a complete current build and dump. When the sandbox has no Git metadata, confirm the working tree through
-the Lab before passing `--dirty`. Review the ledger and resulting branch as candidate evidence. Use
+the Lab before passing `--dirty`. Review its record (`migrate/runs/NAME.json` in the data directory) and the resulting branch as candidate evidence. Use
 `migrate.py verify DUMP_BEFORE DUMP_AFTER` to compare two saved dumps.
 
 ## Building against a candidate foundation
@@ -989,8 +957,7 @@ compiled inputs by content and are labeled `portable`.
 Every equivalence proof found or made is an invitation to consolidate: unify, move all dependencies, delete
 the duplicate.
 
-1. **One survivor.** An adopted foundation declaration survives a research copy. The pinned sources under `../Pinned/` are
-   not edited and nothing is moved onto them. Among research files the
+1. **One survivor.** An adopted foundation declaration survives a research copy. Among research files the
    survivor is the original the copies were taken from: the file earlier in the import order, least like a copy,
    most used. The survivor keeps its name unless the name is a copy or version marker.
 2. **Callers move.** A file that used the deleted name imports the survivor's module and reaches it by
@@ -1024,21 +991,4 @@ merged too. Then:
 Merges that need a proof to change (replacing a definition by an equivalent one, unifying technical cases,
 reconciling diverged versions of one file) are made by hand, by the Lexicographer or an engineer, with the same
 build check; there the digests of dependents change by design, and the evidence is the build, the absence of
-`sorry` and of new axioms, and the ledger entry.
-
-## Ledger
-
-`ledger/<label>.json`, one per engine run (`CASCADE-CONSOLIDATION-LEDGER-2`: `plan`, `result`, `families` with
-`survivor`, `deleted`, `taken_back` and reasons, `aliases`, `left_to_judgment`) or per engineer
-(`CASCADE-CONSOLIDATION-LEDGER-HAND-1`, a list of entries):
-
-```
-{"family": "E-…", "class": "equivalence_proof", "decision": "merged" | "justified-difference" | "blocked" | "untouched",
- "survivor": {"name": "…", "file": "…"},
- "deleted": [{"name": "…", "file": "…", "kind": "definition"}],
- "bridges_deleted": ["…"], "commit": "sha"}
-```
-
-`ledger/kept.json` keeps the engine from merging a declaration it names. A `justified-difference` entry does not: a
-family the engine can merge is planned whatever the entry says. The entry keeps a family the engine cannot merge from
-making the routine's verdict `blocked`, and ranks its [opening lead](#opening-leads-leadspy) last. Its `separated_by`, the full name of the declaration that separates the members, is what readers are shown of it.
+`sorry` and of new axioms.

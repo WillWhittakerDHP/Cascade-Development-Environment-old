@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """An admission hold: how a heavy ops job outside the gateway (deploy step 47, the Loogle Mathlib index) keeps the
-gateway from starting compute jobs for as long as it runs (CE-21 L0).
+gateway from starting compute jobs for as long as it runs.
 
 The hold is a file, `state/gateway/admission-hold.json`, that the gateway reads afresh at every admission decision
 (core.Admission). While the hold is valid the gateway starts at most `slots - reserve` jobs; with reserve "all" it

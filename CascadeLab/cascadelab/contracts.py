@@ -20,7 +20,7 @@ Review records live in Git under CascadeLab/contracts/ (`<old>__<new>.json`); `f
 the record whose `new` side is the active build beside the execution state, and never merges the two.
 
 Compiler-generated auxiliaries (`.match_N`, `.proof_N`, `_private…`) are traversed but never reported: their
-numbers shift between toolchains (18 of 26 cone "changes" on the 1.0.0 → 1.0.1 move were such renumberings).
+numbers shift between toolchains.
 
 Limitations (also in the runbook): typeHash covers a declaration's type, not its body; bodies are covered only through
 module byte digests, directly for cited modules and as advisory for the cone; references come from compiled terms
@@ -158,7 +158,7 @@ def states(capabilities, root=None, active=None):
             reviews.append((r["created_at"], f, r))
     out = {}
     if not reviews:
-        return {c["id"]: {"state": "not reviewed", "note": f"no contract review recorded for a move to {active}"}
+        return {c["id"]: {"state": "not reviewed", "note": f"no contract review has {active} as its new side"}
                 for c in capabilities}
     _, f, r = sorted(reviews, key=lambda x: x[0])[-1]
     for c in capabilities:
@@ -166,8 +166,7 @@ def states(capabilities, root=None, active=None):
         if x is None:
             cites = c.get("cites") or {}
             out[c["id"]] = {"state": "clear", "review": str(f.name),
-                            "note": ("not in this review: the instrument was added after the move, so its contract "
-                                     "was written against this foundation and has no earlier one to compare"
+                            "note": ("not in this review: its contract was written against this foundation"
                                      if cites.get("modules") or cites.get("declarations")
                                      else "cites no Cascade module or declaration of this foundation")}
         elif x["state"] == "review needed" and c["id"] in r["clearances"]:

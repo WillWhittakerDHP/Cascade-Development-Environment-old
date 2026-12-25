@@ -6,11 +6,10 @@
     sync.py apply --plan ID --pin DIR --target DIR
     sync.py trace --files F.lean …                              what they declare, for searching this workspace alone
 
-`DIR` is the reading of a revision that the server keeps (`reading.json.gz` and `ledger.json.gz`, from `assess.py
-published`): the workspace's pin, and the revision to come up to.  `--files` are the .lean files the workspace has
+`DIR` is the reading of a revision that the server keeps (`reading.json.gz`, from `assess.py published`): the workspace's pin, and the revision to come up to.  `--files` are the .lean files the workspace has
 changed since its pin.  Only they are elaborated, with what they import; everything else is read from the pin.
 
-`plan` changes nothing.  It composes σ from the pin, and says what it would rewrite in those files, and what it cannot:
+`plan` changes nothing.  It finds what became of each declaration since the pin, and says what it would rewrite in those files, and what it cannot:
 a name since used for something else, a declaration changed or removed, a declaration both sides changed, a new name
 main has taken.  `apply` follows a plan after the gateway has merged the target into the working tree: it rewrites the
 sites, elaborates the files again and compares.  Every declaration of the workspace must still say what it said, up to
@@ -18,7 +17,6 @@ the renaming; a file with a reference the plan could not rewrite may fail to ela
 is a failure, and the gateway puts the workspace back.  Exit 0 done, 1 refused or failed (the JSON says why).
 """
 import argparse
-import gzip
 import json
 import pathlib
 import pickle
@@ -43,7 +41,7 @@ def reading(d):
     d = pathlib.Path(d)
     if not (d / "reading.json.gz").is_file():
         raise Stop(f"no reading of that revision is kept ({d.name})")
-    return C.load_facts(d / "reading.json.gz"), json.loads(gzip.open(d / "ledger.json.gz", "rt", encoding="utf-8").read())
+    return C.load_facts(d / "reading.json.gz")
 
 
 def own(files):
@@ -141,25 +139,22 @@ def import_changes(state, rels, main, target):
 
 
 def plan(pin_dir, target_dir, files, deleted):
-    pin, had = reading(pin_dir)
-    target, ledger = reading(target_dir)
+    pin, target = reading(pin_dir), reading(target_dir)
     if pin.identity.get("foundation") != target.identity.get("foundation"):
         raise Stop("main has moved to another foundation build since the pin: open a new workspace, which starts on it")
-    known = {k for k, _ in had}
-    evidence = [e for k, es in ledger if k not in known for e in es]
     state, rels, got, mods = own(files)
     ws = laid_over(pin, got, mods, modules_of(deleted))
-    p = C.synchronization_plan(pin, ws, target, evidence)
+    p = C.synchronization_plan(pin, ws, target)
     if p["execution"]["status"] != "completed":
         raise Stop(f"the comparison did not run: {p['execution'].get('reason')}")
-    main = C.compare(pin, target, evidence)
+    main = C.compare(pin, target)
     edits, unsure = sites(state, rels, p["rewrites"])
     imports, lost = import_changes(state, rels, main, target)
     doc = {"id": p["id"], "files": files, "deleted": deleted, "from": pin.identity.get("revision"), "to": target.identity.get("revision"),
            "rewrites": {k: {**v, "in": sorted(set(v["in"]))[:20]} for k, v in p["rewrites"].items()}, "edits": edits, "imports": imports,
            "cannot_rewrite": p["cannot_rewrite"] + unsure + lost, "conflicting_edits": p["conflicting_edits"],
            "name_conflicts": p["name_conflicts"], "did_not_compile": [{"module": m, **f} for m, f in got.failures.items() if m in mods],
-           "main_since_the_pin": p["main"], "workspace": p["workspace"], "declarations_reused_by_main": p["sigma"].get("reused_by_history")}
+           "main_since_the_pin": p["main"], "workspace": p["workspace"], "declarations_reused_by_main": p["sigma"].get("reused")}
     doc["id"] = C.digest_obj([doc["id"], edits, imports])[:16]
     WORK.mkdir(parents=True, exist_ok=True)
     keep = {"plan": doc, "own": sorted(mods)}
@@ -193,15 +188,13 @@ def apply(pid, pin_dir, target_dir):
                               lambda m, i=i: "\n".join(m.group(1) + x for x in i["becomes"]), text)
         path.write_text(text, encoding="utf-8")
     # verified by the engine: the workspace as the plan read it, on its pin, against the workspace now, on the target
-    pin, had = reading(pin_dir)
-    target, ledger = reading(target_dir)
-    known = {k for k, _ in had}
+    pin, target = reading(pin_dir), reading(target_dir)
     state, rels, got, mods = own(p["files"])
     with open(WORK / f"{pid}.own", "rb") as f:
         was = pickle.load(f)
     before = laid_over(pin, was, set(kept["own"]), modules_of(p["deleted"]))
     after = laid_over(target, got, mods, modules_of(p["deleted"]))
-    res = C.compare(before, after, [e for k, es in ledger if k not in known for e in es])
+    res = C.compare(before, after)
     if res["execution"]["status"] != "completed":
         raise Stop(f"the result could not be compared: {res['execution'].get('reason')}")
     told = {c["in"] for c in p["cannot_rewrite"] if c.get("in")} | {c["name"] for c in p["conflicting_edits"]}
@@ -224,11 +217,9 @@ def apply(pid, pin_dir, target_dir):
 
 
 def assess(pin_dir, files, deleted):
-    pin, _ = reading(pin_dir)
+    pin = reading(pin_dir)
     _, _, got, mods = own(files)
-    had = {k for k, _ in reading(pin_dir)[1]}
-    evidence = [e for k, es in A.ledger(HERE / "ledger") if k not in had for e in es]
-    return A.judge(pin, laid_over(pin, got, mods, modules_of(deleted)), evidence, historical=A.historical_module())[0]
+    return A.judge(pin, laid_over(pin, got, mods, modules_of(deleted)), historical=A.historical_module())[0]
 
 
 def trace(files):

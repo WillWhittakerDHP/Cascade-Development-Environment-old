@@ -167,9 +167,6 @@ async def main():
     ok(r["parts"][:1] in (["Pan/Basic"], ["Stove/Basic"]), "the answer names the parts too, headers or none", r)
 
     # existing: the script's own answer (over the committed index here; no edition index in this fixture)
-    ix = json.loads((REPO / "CascadeMemory/consolidation/index/survivors.json").read_text())[0]
-    r = await call("existing", name=ix["old"])
-    ok(any(d["survivor"] == ix["survivor"] for d in r.get("deleted", [])) and "index" in r, "existing: a deleted name gives its survivor", r)
     r = await call("existing", residuals=True, limit=2)
     ok(len(r["families"]) == 2 and r["next_offset"] == 2, "existing: what is unsettled, a page at a time", r)
     ok("not in the index" in (await call("existing", name="--help"))["note"], "a name is never read as an option")

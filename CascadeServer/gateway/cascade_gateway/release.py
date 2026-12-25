@@ -1,5 +1,4 @@
-"""Release workspaces (handoff item 0b; design: proposals/release-workspaces/DESIGN.md, Owner's answers 4 Dec):
-work on Cascade's own sources on the server instead of the Owner's Mac.
+"""Release workspaces: work on Cascade's own sources on the server instead of the Owner's Mac.
 
 A release workspace is a checkout of WillWhittakerDHP/Cascade on a `candidate/*` or `port/*` branch. Its Lean project
 (NATIVE/LEAN) sits where a research workspace's foundation sits, so `file_*`, `lake`, `beam` and `lean_snippet` work
@@ -7,7 +6,7 @@ on it unchanged; Mathlib and its dependencies come from the server's shelf (depl
 toolchain the checkout names, copy-on-write, offline. `release_check` builds the default targets (Cascade's Audit
 among them) and writes a receipt; `release_publish` commits and pushes the branch to Cascade.
 
-Informal (Owner, 4 Dec): no commission; every write is stamped with the connection, and the pull request to Cascade
+Informal: no commission; every write is stamped with the connection, and the pull request to Cascade
 is the review point. Adoption stays the Owner's: nothing here registers, verifies or adopts a build.
 """
 from __future__ import annotations
@@ -284,7 +283,7 @@ def _status(r) -> dict:
 
 def _keep_receipt(ws: str, receipt: dict, axfull: dict | None, patch: str | None = None) -> str:
     """Every run's receipt, with the full axiom comparison, in the gateway's state: kept after the workspace
-    retires (#251), with the patch of the source it checked beside it (<stamp>.patch; CE-23 #423.8). The gateway
+    retires (#251), with the patch of the source it checked beside it (<stamp>.patch). The gateway
     state is sealed in every backup, so a candidate checked here is recoverable from the receipt alone."""
     d = RECEIPTS / ws
     d.mkdir(parents=True, exist_ok=True)
@@ -383,7 +382,7 @@ def retire_idle_probes(now: datetime.datetime | None = None) -> list[dict]:
         if not m.get("probe") or m.get("retired_at"):
             continue
         if re.fullmatch(r"C\d{3}|CT-\d{2,3}", str(m.get("commission") or "")):
-            continue          # a Phase C candidate foundation lives as long as its reconstruction (CE-23)
+            continue          # a Phase C candidate foundation lives as long as its reconstruction
         try:
             last = datetime.datetime.fromisoformat(str(m.get("last_used_at") or m.get("created_at")).replace("Z", "+00:00"))
         except ValueError:

@@ -5,7 +5,7 @@ Which foundation: a runtime lock binds one exact native source (archive, manifes
 package pins, and the compiled artifacts made from that source.  The lock is chosen by `--lock PATH`, else
 $CASCADE_RUNTIME_LOCK, else — when this kit sits in the Cascade repository — the foundation selected by the
 repository (`--foundation ID`, $CASCADE_FOUNDATION, or the source of VERSIONS.json `cascade.active_release`; see scripts/foundation.py), whose
-lock digest is checked against VERSIONS.json; a standalone kit falls back to its own RUNTIME_LOCK.json (original N).
+lock digest is checked against VERSIONS.json; a standalone kit uses its own RUNTIME_LOCK.json, the active release's lock.
 (The lock's key `n` and the word "N" in messages below denote whichever native source the lock binds.)
 
 Separately versioned execution resources; not mathematics and not a dependency of the canonical
@@ -36,7 +36,7 @@ import urllib.request
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
-KIT_VERSION = "1.1.4"
+KIT_VERSION = "1.1.5"
 LOCK = None            # set by select_lock() before any command runs
 LOCK_INFO = {}
 RT_ID = f"CascadeRuntime-{KIT_VERSION}"
@@ -414,7 +414,7 @@ def install_lean(args, home):
             download(LOCK["lean"]["official_url"], path, LOCK["lean"]["official_sha256"], args.retries)
             src = "network (official release)"
         else:
-            raise Unavailable("no compatible Lean 4.35.0 found and no `lean` artifact in any --bundle; "
+            raise Unavailable(f"no compatible Lean {LOCK['lean']['version']} found and no `lean` artifact in any --bundle; "
                               "re-run with --bundle DIR (CascadeRuntime lean bundle), or --network, or "
                               "build from source with scripts/build_lean_from_source.sh (~85 min on 2 cores)")
         if sha256_file(path) != LOCK["lean"]["official_sha256"]:
@@ -909,7 +909,7 @@ def cmd_smoke(args):
     home = runtime_home(args.home)
     found, _ = discover_lean(home)
     if not found:
-        raise Unavailable("no verified Lean 4.35.0; run `provision` first")
+        raise Unavailable(f"no verified Lean {LOCK['lean']['version']}; run `provision` first")
     proj = Path(args.project).resolve()
     fx = KIT / "tests" / "fixtures"
     env = lean_env(found)

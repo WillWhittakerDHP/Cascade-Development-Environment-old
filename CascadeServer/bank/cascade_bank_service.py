@@ -64,7 +64,7 @@ CASEBOOK_RE = re.compile(r"^[a-z][a-z0-9-]{1,47}$")
 LOCK = threading.Lock()
 
 
-# A research card's id: its key (CE-09), or the dated id a card had before the rekey migration (kept in the ledger
+# A research card's id: its key, or the dated id a card had before the rekey migration (kept in the ledger
 # as written; the research service reads it through its key map).
 CLAIM_RECORD_RE = re.compile(r"[a-hjkmnp-tv-z][2-9a-hjkmnp-tv-z]{7}|\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,79}")
 
@@ -92,12 +92,30 @@ def card_ids(b):
 
 def resolver():
     """The shared resolver over the served edition, reread when the edition changes. Without one, every comparison
-    of two declarations is unsettled, which leaves families out rather than letting them in."""
+    of two declarations is unsettled, which leaves families out rather than letting them in. A reference is followed by
+    the closure digest an application recorded beside it, wherever that reference stands."""
     if CL is None:
         return None
     r = SERVED.get() if SERVED else None
-    CL.use(r)
+    CL.use(r, recorded_closures())
     return r
+
+
+_RECORDED: dict = {}
+
+
+def recorded_closures():
+    """reference -> the one closure digest the applications cite it at; read again when one was recorded."""
+    try:
+        at = (WD / "applications").stat().st_mtime_ns
+        if _RECORDED.get("at") != at:
+            each: dict = {}
+            for c in AP.cites(WD):
+                each.setdefault(c["declaration"], set()).add(c["closure"])
+            _RECORDED.update(at=at, closures={r: c for r, (c, *more) in each.items() if c and not more})
+        return _RECORDED["closures"]
+    except (OSError, SystemExit):                             # none recorded, or a ledger that every other call refuses
+        return {}
 
 
 def claim_ref(v, field="claim_record", declaration=False):
@@ -114,13 +132,13 @@ def claim_ref(v, field="claim_record", declaration=False):
     try:
         if r is None:
             raise ValueError("the bank has no resolver table")
-        if CL.parse(v):
-            r.known(v.rsplit("@", 1)[0])
+        if cited := CL.parse(v):
+            r.known(cited["name"], cited["digests"])
             return v
         return r.cite(v)
     except ValueError as e:
         raise Bad(f"{field}: {v} does not name one declaration of the served corpus ({e}); give "
-                  "Name@statement digest of one it has or had") from None
+                  "Name, or Name@statement digest") from None
 
 
 def now():
@@ -546,13 +564,13 @@ def application(body):
 
 
 def cites():
-    """The names applications cite, for the integration check, and the applications' ids, for a review that names one. A
-    sealed claim's declaration is not among them: that one is cited is part of what the seal keeps."""
+    """What applications cite, {"name", "closure"}, for the integration check, and the applications' ids, for a review
+    that names one. A sealed claim's declaration is not among them: that one is cited is part of what the seal keeps."""
     if AP is None:
-        return {"names": [], "applications": []}
+        return {"citations": [], "applications": []}
     with W._session(WD) as (_, led):
         rows = [e for _, e in W.state(led)["applications"]]
-    return {"names": sorted({CL.parse(r)["name"] for e in rows for r in e["declarations"]}), "applications": [e["application_id"] for e in rows]}
+    return {"citations": [{"name": CL.parse(c["declaration"])["name"], "closure": c["closure"]} for c in AP.cites(WD)], "applications": [e["application_id"] for e in rows]}
 
 
 def draw_id(body, k="request_id"):

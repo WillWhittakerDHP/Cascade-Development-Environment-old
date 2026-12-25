@@ -31,10 +31,6 @@ def fixture_versions(adopted):
     return {"schema": "CASCADE-ENV-VERSIONS-2",
             "cascade": {"active_release": "r", "releases": {"r": {"source": adopted, "builds": []}}, "builds": {}},
             "foundations": {"N": foundation("N", 374), "N-r2": foundation("N-r2", 372)},
-            "historical_selections": {"old-route": {"foundation": "N-r2", "runtime_commit": "abc",
-                                                    "runtime_patch": "patch.diff",
-                                                    "release": {"repository": "x/y", "tag": "old"},
-                                                    "bundle_json_sha256": "0" * 64}},
             "runtime": {"lean_version": "4.35.0", "lean_commit": "lean", "mathlib_rev": "m",
                         "minimal_kinds": ["closure"], "full_kinds": ["mathlib-cache"]}}
 
@@ -88,12 +84,9 @@ class ResearchCheck(unittest.TestCase):
         self.assertNotEqual(r.selected_source(self.repo, "N")["cache_key"],
                             r.selected_source(self.repo, "N-r2")["cache_key"])
 
-    def test_unregistered_foundation_and_historical_route_are_explicit(self):
+    def test_an_unregistered_foundation_is_refused_and_the_full_profile_has_its_own_cache(self):
         with self.assertRaisesRegex(r.Refused, "unknown foundation"):
             r.selected_source(self.repo, "N-r3")
-        h = r.selected_source(self.repo, historical="old-route")
-        self.assertEqual((h["id"], h["historical"], h["bundle_json_sha256"]), ("N-r2", "old-route", "0" * 64))
-        self.assertNotEqual(h["cache_key"], r.selected_source(self.repo, "N-r2")["cache_key"])
         self.assertNotEqual(r.selected_source(self.repo, "N-r2", full=True)["cache_key"],
                             r.selected_source(self.repo, "N-r2")["cache_key"])
 

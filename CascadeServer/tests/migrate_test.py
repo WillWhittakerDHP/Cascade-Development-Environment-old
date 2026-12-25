@@ -59,7 +59,7 @@ async def main():
 
     M.SY.examine = examine
     result = await M.run("w", "assess", b=lead)
-    ok("assess.py remove" in result["note"] and "external citations" in result["note"], "assessment explains limits and removal")
+    ok("Removed: NAME" in result["note"] and "external citations" in result["note"], "assessment explains limits and removal")
     SAYS[:] = [10, "VERDICT actionable (exit 10)"]             # what a plan that would change something exits with
     r, c = await call("consolidate", targets=["Cascade.Pan"])
     ok(c == "consolidate.py plan Cascade.Pan -j 3" and not r["changed_files"] and "apply=true" in r["next"], "without apply it is a plan", (r, c))

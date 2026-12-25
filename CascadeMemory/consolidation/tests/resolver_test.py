@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The shared resolver: a synthetic table for each kind of answer, then the retained evidence itself.
+"""The shared resolver: a citation is answered from the present declarations alone.
 
     python3 CascadeMemory/consolidation/tests/resolver_test.py        (no Lean)
 """
@@ -15,90 +15,76 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import resolver as R  # noqa: E402
 
-ROW = lambda m, n: [m, m.replace(".", "/") + ".lean", f"s-{n}", f"c-{n}", None]
-TABLE = {
-    "schema": R.SCHEMA, "source": {}, "reused": ["New.taken"],
-    "present": {"New.kept": [ROW("New.M", "kept")], "New.general": [ROW("New.M", "general")],
-                "New.taken": [ROW("New.M", "taken")], "New.other": [ROW("New.N", "other")],
-                "New.stays": [ROW("New.M", "stays")]},
-    "old": {"Old.a": [["Old.M", "New.kept", "New.M", "identity", ["1", "2"]]],
-            "Old.copy": [["Old.C", "New.kept", "New.M", "identity", ["1"]]],
-            "Old.special": [["Old.M", "New.general", "New.M", "correspondence", ["1"]]],
-            "Old.two": [["Old.M", "New.kept", "New.M", "identity", ["1"]],
-                        ["Old.N", "New.other", "New.N", "identity", ["1"]]],
-            "New.taken": [["Old.M", "New.other", "New.N", "identity", ["2"]]],
-            "Old.gone": [["Old.M", None, None, "unresolved", ["2"], "removed (scratch)", []]]}}
+ROW = lambda m, n: [m, m.replace(".", "/") + ".lean", f"s-{n}", f"c-{n}", None]  # noqa: E731
+TABLE = {"schema": R.SCHEMA, "present": {
+    "A.kept": [ROW("A.M", "kept")], "A.other": [ROW("A.N", "other")],
+    "A.copy": [ROW("A.M", "twin")], "A.twin": [ROW("A.M", "twin")],
+    "A.two": [ROW("A.M", "two"), ROW("A.N", "too")]}}
 
 
 class TableTest(unittest.TestCase):
     def setUp(self):
         self.r = R.Resolver(TABLE)
 
-    def test_identity_follows_moves_and_compares_the_cited_digest(self):
-        got = self.r.resolve("Old.a", digests="s-kept")
-        self.assertEqual((got["status"], got["now"]["name"], got["now"]["statement"]), ("identity", "New.kept", "same"))
-        self.assertEqual(self.r.resolve("Old.a", digests="earlier")["now"]["statement"], "changed")
-        self.assertEqual(self.r.resolve("Old.a")["now"]["statement"], "unknown")
-        self.assertEqual(self.r.resolve("New.stays")["status"], "identity")
+    def test_a_name_is_its_present_declaration_and_the_cited_digest_is_compared(self):
+        got = self.r.resolve("A.kept", digests="s-kept")
+        self.assertEqual((got["status"], got["now"]["name"], got["now"]["statement"]), ("identity", "A.kept", "same"))
+        self.assertEqual(self.r.resolve("A.kept", digests="x")["now"]["statement"], "changed")
+        self.assertEqual(self.r.resolve("A.kept")["now"]["statement"], "unknown")
 
-    def test_a_survivor_that_is_not_the_same_statement_is_a_correspondence(self):
-        got = self.r.resolve("Old.special")
-        self.assertEqual((got["status"], got["now"]["name"]), ("correspondence", "New.general"))
-
-    def test_an_ambiguous_name_needs_its_module_or_digest(self):
-        got = self.r.resolve("Old.two")
-        self.assertEqual((got["status"], got["candidates"]), ("unresolved", ["New.kept", "New.other"]))
-        self.assertEqual(self.r.resolve("Old.two", module="Old.N")["now"]["name"], "New.other")
-        self.assertEqual(self.r.resolve("Old.two", file="CascadeMemory/Successor/Old/N.lean")["now"]["name"], "New.other")
-        self.assertEqual(self.r.resolve("Old.two", digests="s-kept")["now"]["name"], "New.kept")
-
-    def test_a_reused_name_is_not_assumed_to_be_its_present_holder(self):
-        self.assertIn("reused", self.r.resolve("New.taken")["why"])
-        self.assertEqual(self.r.resolve("New.taken", digests="s-taken")["now"]["name"], "New.taken")
-        self.assertEqual(self.r.resolve("New.taken", module="Old.M")["now"]["name"], "New.other")
-        self.assertEqual(self.r.resolve("New.taken", module="New.M")["now"]["name"], "New.taken")
-
-    def test_what_cannot_be_followed_says_why(self):
-        self.assertEqual(self.r.resolve("Old.gone")["why"], "removed (scratch)")
-        for name in ("Old.{a,b}", "Old.*", "", "one or two"):
+    def test_a_name_that_is_gone_is_found_by_its_closure_digest_and_nothing_else(self):
+        # the constants its statement names have other names too, so its statement digest is no longer there
+        got = self.r.resolve("B.moved", digests=["s-then", "c-kept"])
+        self.assertEqual((got["status"], got["now"]["name"], got["now"]["statement"]), ("identity", "A.kept", "same"))
+        self.assertEqual(self.r.resolve("B.moved", digests="s-kept")["status"], "unresolved")
+        self.assertEqual(self.r.resolve("B.moved", digests="c-twin")["candidates"], ["A.copy", "A.twin"])
+        self.assertEqual(self.r.resolve("B.moved")["status"], "unresolved")
+        self.assertEqual(self.r.resolve("B.moved", digests="x")["status"], "unresolved")
+        for name in ("A.{a,b}", "A.*", "", "one or two"):
             self.assertEqual(self.r.resolve(name)["status"], "unresolved", name)
-        self.assertIn("no migration records one", self.r.resolve("Never.was")["why"])
+
+    def test_the_closure_digest_wins_over_the_name(self):
+        """The name was given to something else, and what was cited has another one now."""
+        got = self.r.resolve("A.other", digests=["s-kept", "c-kept"])
+        self.assertEqual((got["now"]["name"], got["now"]["statement"]), ("A.kept", "same"))
+        self.assertEqual(self.r.resolve("A.other", digests=["s", "c-twin"])["status"], "unresolved")
+        self.assertEqual(self.r.resolve("A.twin", digests=["s-twin", "c-twin"])["now"]["name"], "A.twin")
+        got = self.r.resolve("A.kept", digests=["s-kept", "c-then"])         # a definition under it changed
+        self.assertEqual((got["now"]["name"], got["now"]["statement"]), ("A.kept", "changed"))
+
+    def test_a_citation_names_one_declaration(self):
+        self.assertEqual(self.r.cite("A.kept"), "A.kept@s-kept")
+        self.assertIsNone(self.r.known("A.kept", ["x"]))
+        self.assertIsNone(self.r.known("B.moved", ["s-then", "c-kept"]))
+        for f, a in ((self.r.cite, ("A.two",)), (self.r.cite, ("B.moved",)), (self.r.known, ("B.moved",)),
+                     (self.r.known, ("B.moved", ["s-kept"])), (self.r.known, ("B.moved", ["c-twin"]))):
+            with self.assertRaises(ValueError):
+                f(*a)
 
     def test_same_is_settled_or_says_it_is_not(self):
-        self.assertIs(self.r.same("Old.a", "Old.copy"), True)          # one survivor, two commissions
-        self.assertIs(self.r.same("Old.a", "New.other"), False)
-        self.assertIs(self.r.same("Old.two", "New.kept"), None)        # ambiguous: the caller fails closed
-        self.assertIs(self.r.same("Old.gone", "New.kept"), None)
-        self.assertIs(self.r.same({"name": "Old.two", "module": "Old.N"}, "New.kept"), False)
+        cited = lambda n, d: {"name": n, "digests": [d]}  # noqa: E731
+        self.assertIs(self.r.same("A.kept", cited("B.moved", "c-kept")), True)
+        self.assertIs(self.r.same("A.kept", "A.other"), False)
+        self.assertIs(self.r.same(cited("A.kept", "s-kept"), cited("A.other", "s-other")), False)
+        self.assertIs(self.r.same(cited("A.kept", "x"), cited("A.kept", "s-kept")), True)
+        # the caller fails closed: a name that said something else then, and one that cannot be followed
+        self.assertIs(self.r.same(cited("A.kept", "x"), cited("A.other", "s-other")), None)
+        self.assertIs(self.r.same("B.moved", "A.kept"), None)
+        self.assertIs(self.r.same("B.moved", "B.moved"), True)
 
-
-class EvidenceTest(unittest.TestCase):
-    """The retained ledgers, with a small set of present declarations."""
-
-    def test_the_ledgers_compose_and_the_table_can_be_made_again(self):
-        names = {"Cascade.Settling.FreeAccess.settlesAt_full_cell": "CascadeMemory.Settling.Strategies.FreeAccess",
-                 "Cascade.Relational.comp": "Cascade.Relational"}
+    def test_the_table_is_made_from_the_facts(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = pathlib.Path(tmp)
-            (tmp / "facts.jsonl").write_text("".join(json.dumps(
-                {"name": n, "module": m, "file": m.replace(".", "/") + ".lean",
-                 "digests": {"statement": "s", "closure": "c", "gloss": None}}) + "\n" for n, m in names.items()))
-            for out in ("one.json", "two.json"):
-                with contextlib.redirect_stdout(io.StringIO()):
-                    R.build(tmp, tmp / out)
-            self.assertEqual((tmp / "one.json").read_bytes(), (tmp / "two.json").read_bytes())
-            r = R.Resolver(tmp / "one.json")
-        got = r.resolve("A009.FreeAccess.settlesAt_full_cell")
-        self.assertEqual((got["status"], got["now"]["name"]),
-                         ("identity", "Cascade.Settling.FreeAccess.settlesAt_full_cell"))
-        self.assertTrue(got["via"])
-
-    def test_a_directory_that_is_not_an_identifier_is_quoted_as_the_ledger_quotes_it(self):
-        self.assertEqual(R.module_of("CascadeMemory/Successor/COMMISSIONS/B3-A08/x/Critic.lean"),
-                         "COMMISSIONS.«B3-A08».x.Critic")
-        import compare
-        self.assertEqual(compare._module_of_file("CascadeMemory/Successor/COMMISSIONS/B3-A08/x/Critic.lean"),
-                         "COMMISSIONS.«B3-A08».x.Critic")
+            (tmp / "facts.jsonl").write_text(json.dumps({"name": "A.kept", "module": "A.M", "file": "A/M.lean", "digests": {
+                "statement": "s-kept", "closure": "c-kept", "gloss": None}}) + "\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                R.build(tmp, tmp / "table.json")
+            self.assertEqual(json.loads((tmp / "table.json").read_text()),
+                             {"schema": R.SCHEMA, "present": {"A.kept": TABLE["present"]["A.kept"]}})
+            served = R.Served(tmp / "table.json")
+            self.assertEqual(served.get().cite("A.kept"), "A.kept@s-kept")
+            (tmp / "table.json").write_text('{"schema": "other"}')
+            self.assertIsNone(served.get())
 
 
 if __name__ == "__main__":

@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """What an Architect or a Lexicographer might look at first, read off the corpus mechanically.
 
-    leads.py build [--index DIR] [--facts DIR] [--resolver FILE] [--dump DIR] [--out FILE]
+    leads.py build [--index DIR] [--facts DIR] [--dump DIR] [--out FILE]
 
 Each row is one thing somebody could examine, with the declarations and files it concerns, so that the server can give
 a specialist the few that touch its scope (gateway `leads.py`, which adds the sweep's own candidates: generalizations,
 unused hypotheses, repeated constructions).  A row is a lead, never a finding, and says only what was computed:
 
   Architect
-    family          one construction or statement under several names, not consolidated; those nobody has compared first
-    awaiting        the same, where the merge waits on a foundation that is not adopted
+    family          one construction or statement under several names
     not_compiled    a file that does not compile, with its first error or what blocks it
     import          a local import none of the module's declarations refer to, or reach only through its other imports
     only_mathlib    a proved theorem whose statement names nothing of Cascade's: Mathlib may have it
@@ -18,7 +17,8 @@ unused hypotheses, repeated constructions).  A row is a lead, never a finding, a
     label           a module path or namespace carrying a commission label, or beginning with a role's name
     version         a name that calls itself old, new or a numbered version
     convention      a type named in lower case, a theorem named like a type, or a name outside `Cascade`
-    retired         a name the corpus no longer has, still written in a file of it (a comment or docstring)
+    dangling        a name in one of the corpus's namespaces that nothing declares, written in a file of it (a comment
+                    or docstring)
 
 `key` changes when what the row rests on changes, which is how a reader who has seen it is not told again.  Material
 kept as history (`integrity.json` `historical_dirs`) is left out."""
@@ -31,15 +31,12 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import account  # noqa: E402
 import integrity  # noqa: E402
 import tree  # noqa: E402
 
 SCHEMA = "CASCADE-LEADS-1"
-SETTLED = ("pinned history", "foundation")
-AWAITING = ("merged on the foundation candidate", "needs-foundation")
-ROLES = {"architect": ("not_compiled", "family", "import", "only_mathlib", "awaiting"),
-         "lexicographer": ("label", "names", "version", "retired", "convention")}
+ROLES = {"architect": ("not_compiled", "family", "import", "only_mathlib"),
+         "lexicographer": ("label", "names", "version", "dangling", "convention")}
 TYPES = ("structure", "inductive")
 VERSION = re.compile(r"(?:[a-z0-9](?:Old|New|V\d+)|_(?:old|new|v\d+))$")
 DOTTED = re.compile(r"[^\W\d][\w'!?₀-₉]*(?:\.[\w'!?₀-₉]+)+")
@@ -63,26 +60,21 @@ def row(kind, names, files, text, rests, score=1.0):
 
 
 def families(index, historical):
-    """Families not consolidated, those the ledgers already compared after the others, and those whose merge waits on
-    the foundation."""
-    compared = {i for i, d in account.load_ledgers()[1].items() if d["decision"] == "justified-difference"}
+    """Families with a member this corpus could still merge."""
     for path in sorted(pathlib.Path(index).glob("families.*.json")):
         for f in json.loads(path.read_text(encoding="utf-8")).values():
-            st = (f.get("standing") or {}).get("status") or "not consolidated"
             live = [m for m in f["members"] if not historical(m["file"])]
-            if st in SETTLED or len({m["name"] for m in live}) < 2:
+            if f["standing"]["status"] == "foundation" or len({m["name"] for m in live}) < 2:
                 continue
             names, files = {m["name"] for m in live}, {m["file"] for m in live}
             users = sum(m.get("users") or 0 for m in live)
-            kind = "awaiting" if st in AWAITING else "family"
             shown = sorted(names)[:4]
-            score = len(names) + min(users, 50) / 10 - (1000 if f["id"] in compared else 0)
-            apart = f"; separated by {f['separated_by']}" if f.get("separated_by") else ""
+            score = len(names) + min(users, 50) / 10
             text = (f"{f['class'].replace('_', ' ')}: " + ", ".join(shown) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
-                    + f" ({users} uses{apart}{'; ' + st if kind == 'awaiting' else ''})")
-            yield row(kind, names, files, text, [f["digest"], st, f.get("separated_by")], score)
-            if len({last(n) for n in names}) > 1 and kind == "family":
-                yield row("names", names, files, text, [f["digest"], st, f.get("separated_by")], score)
+                    + f" ({users} uses)")
+            yield row("family", names, files, text, f["digest"], score)
+            if len({last(n) for n in names}) > 1:
+                yield row("names", names, files, text, f["digest"], score)
 
 
 def not_compiled(dump, historical):
@@ -174,34 +166,44 @@ def from_facts(rows, historical, labels, cfg):
         yield row("label", [], at, f"`{comp}`, in {len(at)} file(s), begins with a role's name", comp, 1)
 
 
-def retired(rows, resolver, historical):
-    """Names the corpus had and has no more, where its own files still write them."""
+def dangling(rows, dump, historical):
+    """Names that comments of the corpus write in full in one of its namespaces, and that nothing declares."""
+    dump = pathlib.Path(dump)
     have = {r["name"] for r in rows}
-    doc = json.loads(pathlib.Path(resolver).read_text(encoding="utf-8"))
-    old = doc["old"]
-    mods = {r["module"] for r in rows}
+    for u in tree.read_json(dump / "INDEX.json")["units"].values():
+        if u.get("dump"):
+            with open(dump / u["dump"], encoding="utf-8") as f:
+                have.update(json.loads(line)["name"] for line in f)
+    spaces = {".".join(parts[:k]) for parts in (n.split(".") for n in have) for k in range(1, len(parts))}
+    known = have | spaces | {r["module"] for r in rows}
+    ends = collections.defaultdict(list)
+    for n in known:
+        ends[last(n)].append(n)
     seen = collections.defaultdict(dict)
     for file in sorted({r["file"] for r in rows if r["tier"] == "research" and not historical(r["file"])}):
-        for i, line in enumerate((tree.REPO / file).read_text(encoding="utf-8").split("\n"), 1):
-            for name in DOTTED.findall(line):
-                if name in old and name not in have and name not in mods:
+        text = (tree.REPO / file).read_text(encoding="utf-8")
+        for i, (line, code) in enumerate(zip(text.split("\n"), tree.clean(text).split("\n")), 1):
+            for m in DOTTED.finditer(line):
+                name = m.group().rstrip("'") if line[:m.start()].endswith("'") else m.group()   # quoted, as Lean's messages do
+                space = name.rpartition(".")[0]
+                if code[m.start():m.end()].strip() or space not in spaces or space in have or last(name) in ("lean", "md", "json"):
+                    continue
+                if name not in known and not any(n.endswith("." + name) for n in ends[last(name)]):
                     seen[name].setdefault(file, i)
     for name, at in sorted(seen.items()):
-        now = sorted({e[1] for e in old[name] if e[1]})
         first = next(iter(at.items()))
-        yield row("retired", now, at, f"{first[0]}:{first[1]} still writes {name}, "
-                  + (f"now {', '.join(now[:2])}" if now else "which has no recorded successor")
-                  + (f" (and {len(at) - 1} more files)" if len(at) > 1 else ""), sorted(at), len(at) + bool(now))
+        yield row("dangling", [], at, f"{first[0]}:{first[1]} writes {name}, which nothing declares"
+                  + (f" (and {len(at) - 1} more files)" if len(at) > 1 else ""), [name, sorted(at)], len(at))
 
 
-def build(index, facts, resolver, dump):
+def build(index, facts, dump):
     cfg = integrity.settings()
     historical = lambda f: integrity.historical(f, cfg)  # noqa: E731
     rows = [json.loads(line) for line in open(pathlib.Path(facts) / "facts.jsonl", encoding="utf-8")]
     files = sorted({r["file"] for r in rows if r["tier"] == "research"})
     labels, _, why = integrity.load_labels(tree.REPO, cfg, files, accept_stale=True)
     out = [*families(index, historical), *not_compiled(dump, historical), *imports(dump, historical),
-           *from_facts(rows, historical, labels, cfg), *retired(rows, resolver, historical)]
+           *from_facts(rows, historical, labels, cfg), *dangling(rows, dump, historical)]
     out.sort(key=lambda r: (r["kind"], -r["score"], r["text"]))
     return {"schema": SCHEMA, "roles": ROLES, "counts": dict(sorted(collections.Counter(r["kind"] for r in out).items())),
             **({"labels_not_read": why} if labels is None else {}), "leads": out}
@@ -212,11 +214,10 @@ def main(argv=None):
     b = ap.add_subparsers(dest="cmd", required=True).add_parser("build")
     b.add_argument("--index", default=tree.INDEX)
     b.add_argument("--facts", default=tree.DATA / "facts")
-    b.add_argument("--resolver", default=tree.DATA / "resolver" / "resolver.json")
     b.add_argument("--dump", default=tree.DATA / "dump")
     b.add_argument("--out", default=tree.DATA / "leads" / "leads.json")
     a = ap.parse_args(argv)
-    doc = build(a.index, a.facts, a.resolver, a.dump)
+    doc = build(a.index, a.facts, a.dump)
     pathlib.Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     tree.write_json(pathlib.Path(a.out), doc)
     print(json.dumps(doc["counts"]))

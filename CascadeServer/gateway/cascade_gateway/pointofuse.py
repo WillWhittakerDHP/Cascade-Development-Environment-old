@@ -2,7 +2,7 @@
 
 A check that accepts files also looks their new and changed declarations up in the served edition (sandbox/elab.py,
 from the modules it just compiled). This module turns that into a short notice: what is already there under another
-name, what nearly is, what is the same once abbreviations are written out, what was consolidated before, and sweep leads on the declarations touched. The best few are
+name, what nearly is, what is the same once abbreviations are written out, and sweep leads on the declarations touched. The best few are
 shown and the rest counted; `existing(workspace=…, files=…)` gives everything.
 
 A recipient (the participant of a commission, or a connection outside one) is told each thing once, whichever of the
@@ -21,7 +21,7 @@ from . import candidates as CA, core as C, edition as ED
 SHOWN = 5
 ROOT = C.STATE / "point-of-use"
 KEPT = 4000                                   # notices remembered for one recipient
-RANK = ("same", "consolidated", "nearly", "unfolded", "sweep")
+RANK = ("same", "nearly", "unfolded", "sweep")
 
 
 def _file(kind, name):
@@ -54,7 +54,7 @@ def edition():
 def _items(rows, changed):
     out = []
     for r in rows:
-        for kind in ("same", "consolidated", "nearly", "unfolded"):
+        for kind in ("same", "nearly", "unfolded"):
             if r.get(kind):
                 out.append((kind, r["name"], [r["digest"], r[kind]], r))
     for c in CA.for_names(changed, limit=20):
@@ -70,8 +70,6 @@ def _line(kind, r):
     names = lambda pairs: ", ".join(n for n, _ in pairs[:3]) + (f" and {len(pairs) - 3} more" if len(pairs) > 3 else "")  # noqa: E731
     if kind == "same":
         return f"{at} is already in the corpus as {names(r['same'])}"
-    if kind == "consolidated":
-        return f"{at} was consolidated before into " + ", ".join(sorted({str(s) for _, s in r["consolidated"]})[:3])
     if kind == "unfolded":
         return f"{at} is the same as {names(r['unfolded'])} once abbreviations are written out"
     return f"{at} is nearly {names(r['nearly'])} (equal up to binders or argument order)"

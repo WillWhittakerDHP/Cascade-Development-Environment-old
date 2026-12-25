@@ -4,7 +4,7 @@ belongs to and where it stands, and the coverage of the search.  Read-only: noth
 
     existing.py name DECLARATION [--callers]   every declaration of that name: its copies (equal canonical
                                                digest), the families it belongs to with their standing,
-                                               survivor and callers; a deleted name answers with its survivor
+                                               survivor and callers
     existing.py file PATH.lean [...] [--all] [--summary]
                                                elaborate those files (and the files they import from the
                                                workspace), and report every declaration of theirs that the
@@ -13,8 +13,7 @@ belongs to and where it stands, and the coverage of the search.  Read-only: noth
     existing.py family ID                      one family in full (an id, or the start of one)
     existing.py residuals [--class C] [--standing S] [--limit N] [--offset N]
                                                the families the finder still reports, by class and standing
-    existing.py coverage                       what the index covers and leaves out, its provenance, and the
-                                               before/after compression
+    existing.py coverage                       what the index covers and leaves out, and its provenance
     existing.py organization [PREFIX] [--depth N] [--name DECL] [--limit N]
                                                the prospective organization of all of Cascade: every indexed
                                                module and declaration under its planned final name (the corpus
@@ -64,7 +63,7 @@ import index as IX  # noqa: E402
 import tree  # noqa: E402
 
 PRIVATE = IX.PRIVATE
-OUTSIDE = ("pinned history", "foundation")      # standings no change to the corpus consolidates
+OUTSIDE = ("foundation",)                       # standings no change to the corpus consolidates
 ROUTINE = ".claude/specialists/EXISTING_MATHEMATICS.md#changing-mathematics-is-separate"
 
 
@@ -88,7 +87,7 @@ class Index:
     def __init__(self, path=None):
         self.path = pathlib.Path(path).resolve() if path else tree.INDEX
         self.meta = IX.load_meta(self.path)
-        self._decls = self._fams = self._by_digest = self._by_loose = self._by_unfolded = self._fam_of = self._survivors = self._gone = None
+        self._decls = self._fams = self._by_digest = self._by_loose = self._by_unfolded = self._fam_of = None
         self.units = IX.read_json(self.path / "units.json")["units"]
 
     def _files(self, prefix):
@@ -118,14 +117,6 @@ class Index:
         self.families
         return self._fam_of.get((name, file), [])
 
-    @property
-    def survivors(self):
-        if self._survivors is None:
-            self._survivors = {}
-            for r in IX.read_json(self.path / "survivors.json", []):
-                self._survivors.setdefault(r["old"], []).append(r)
-        return self._survivors
-
     def by_digest(self, digest, loose=False):
         if self._by_digest is None:
             self._by_digest, self._by_loose = {}, {}
@@ -146,19 +137,6 @@ class Index:
                     if row[6]:
                         self._by_unfolded.setdefault(unfolded_digest(row), []).append((name, row))
         return self._by_unfolded.get(digest, [])
-
-    def consolidated(self, digest, loose=False):
-        """Deleted declarations whose last digest was this one, with their survivors."""
-        if self._gone is None:
-            self._gone = ({}, {})
-            for rows in self.survivors.values():
-                for r in rows:
-                    for dig, lo in r.get("old_digests", []):
-                        self._gone[0].setdefault(dig, []).append(r)
-                        if lo:
-                            self._gone[1].setdefault(lo, []).append(r)
-        return [{k: r.get(k) for k in ("old", "survivor", "survivor_file", "ledger", "family") if r.get(k)}
-                for r in self._gone[1 if loose else 0].get(digest, [])]
 
     def where(self, name, row):
         unit = self.units[row[0]]
@@ -189,8 +167,7 @@ class Index:
 
 def brief_family(f, callers=False):
     out = {"id": f["id"], "class": f["class"], "rank": "lead" if f.get("rank") == "lead" else "family",
-           "standing": {"status": (f.get("standing") or {}).get("status") or "not consolidated"},
-           "separated_by": f.get("separated_by"),
+           "standing": f["standing"],
            "survivor": ({k: f["survivor"][k] for k in ("name", "file", "rule")} if f.get("survivor") else None),
            "scope": f.get("scope"),
            "members": [{k: m.get(k) for k in ("name", "tier", "file", "lines", "kind", "users", "user_files")
@@ -220,7 +197,7 @@ def answer_for(ix, name, row, callers=False):
 
 
 def reuse_hint(families):
-    if any(f.get("rank") != "lead" and (f.get("standing") or {}).get("status") not in OUTSIDE
+    if any(f.get("rank") != "lead" and f["standing"]["status"] not in OUTSIDE
            and any(m.get("tier") == "research" for m in f["members"]) for f in families):
         return {"reuse": REUSE}
     return {}
@@ -250,14 +227,7 @@ def cmd_name(a, ix):
         out["reuse"] = REUSE
     if len(written) > a.limit:
         out["more"] = len(written) - a.limit
-    gone = ix.survivors.get(want)
-    if not gone:                    # a deleted name asked for by its last components
-        gone = [r for n, rs in sorted(ix.survivors.items()) if n.endswith("." + want) for r in rs][:a.limit]
-    if gone:
-        out["deleted"] = [{k: v for k, v in (("name", r.get("old")), ("was_in", r.get("file")),
-                                             ("survivor", r.get("survivor")), ("survivor_file", r.get("survivor_file")),
-                                             ("family", r.get("family")), ("ledger", r.get("ledger"))) if v is not None} for r in gone]
-    if not rows and not gone:
+    if not rows:
         out["note"] = ("not in the index: a name of Mathlib or Lean, a declaration of a unit that did not compile, or "
                        "Lean written after the indexed revision. `existing.py file PATH` reads a file directly.")
         out["not_searched"] = {
@@ -276,7 +246,7 @@ def cmd_family(a, ix):
         print(json.dumps({"index": ix.header(), "asked": a.id, "found": len(hits),
                           "ids": [f["id"] for f in hits[:20]]}, indent=1))
         return 4
-    print(json.dumps({"index": ix.header(), "family": dict(hits[0], standing=brief_family(hits[0])["standing"]), **reuse_hint(hits)}, indent=1, ensure_ascii=False))
+    print(json.dumps({"index": ix.header(), "family": hits[0], **reuse_hint(hits)}, indent=1, ensure_ascii=False))
     return 0
 
 
@@ -284,7 +254,7 @@ def cmd_residuals(a, ix):
     fams = list(ix.families.values())
     table = ix.meta["counts"]["families_by_class_and_standing"]
     pick = [f for f in fams if (not a.cls or f["class"] == a.cls)
-            and (not a.standing or ((f.get("standing") or {}).get("status") or "not consolidated") == a.standing)]
+            and (not a.standing or f["standing"]["status"] == a.standing)]
     pick.sort(key=lambda f: (f["class"], f["id"]))
     page = pick[a.offset:a.offset + a.limit]
     print(json.dumps({"index": ix.header(), "by_class_and_standing": table, "selected": len(pick), "offset": a.offset, **reuse_hint(page),
@@ -297,7 +267,7 @@ def cmd_residuals(a, ix):
 def cmd_coverage(a, ix):
     m = ix.meta
     print(json.dumps({"index": ix.header(), "source": m["source"], "counts": m["counts"], "left_out": m["left_out"],
-                      "compression": m["compression"], "limits": m["limits"],
+                      "limits": m["limits"],
                       "report": str((ix.path / "REPORT.md").relative_to(tree.REPO)) if ix.path.is_relative_to(tree.REPO)
                       else str(ix.path / "REPORT.md"),
                       "index_problems": ix.stale()}, indent=1, ensure_ascii=False))
@@ -394,12 +364,9 @@ def look_up(ix, units, env, exe, tool_key, foundation, dump, show_all=False):
         loose = []
         if not exact and d["kind"] in IX.DEF_KINDS:
             loose = [ix.where(n, r) for n, r in ix.by_digest(canon.loose(d), loose=True)]
-        gone = [] if exact else ix.consolidated(dig)
-        if not exact and not gone and d["kind"] in IX.DEF_KINDS:
-            gone = ix.consolidated(canon.loose(d), loose=True)
         # a lead: the same once Cascade's abbreviations are written out, where nothing nearer was found
-        unfolded = [] if exact or loose or gone else [ix.where(n, r) for n, r in ix.by_unfolded(written_out.dig[d["i"]])]
-        if not exact and not loose and not gone and not unfolded and not show_all:
+        unfolded = [] if exact or loose else [ix.where(n, r) for n, r in ix.by_unfolded(written_out.dig[d["i"]])]
+        if not exact and not loose and not unfolded and not show_all:
             quiet += 1
             continue
         r = d.get("range")
@@ -409,8 +376,6 @@ def look_up(ix, units, env, exe, tool_key, foundation, dump, show_all=False):
             row["loose_copies"] = loose
         if unfolded:
             row["same_after_unfolding"] = unfolded
-        if gone:        # this was declared once and consolidated: its survivor is what to write
-            row["was_consolidated_into"] = gone
         fams = {}
         for n, r in ix.by_digest(dig):
             for i in ix.families_of(n, ix.units[r[0]]["file"]):
@@ -478,21 +443,18 @@ def cmd_file(a, ix):
                   "with_an_existing_copy": sum(1 for r in found if r["already_exists_as"]),
                   "with_a_loose_copy_only": sum(1 for r in found if not r["already_exists_as"] and r.get("loose_copies")),
                   "same_after_unfolding_only": sum(1 for r in found if r.get("same_after_unfolding")),
-                  "restating_a_consolidated_declaration": sum(1 for r in found if r.get("was_consolidated_into")),
                   "without_a_match": quiet if not a.all else sum(1 for r in found if not r["already_exists_as"]
                                                                  and not r.get("loose_copies")
                                                                  and not r.get("same_after_unfolding"))}
         if a.summary:               # one line per declaration: what it is a copy of, and where
             def line(r):
                 copies = r["already_exists_as"] or r.get("loose_copies") or r.get("same_after_unfolding") or []
-                gone = r.get("was_consolidated_into") or []
                 return (f"{r['name']} ({r['file']}:{(r['lines'] or ['?'])[0]}): "
                         + ("same digest as " if r["already_exists_as"] else "loose copy of " if r.get("loose_copies")
                            else "with abbreviations written out, the same as " if copies else "")
                         + ", ".join(f"{c['name']} in {c['file']}" for c in copies[:2])
                         + (f" and {len(copies) - 2} more" if len(copies) > 2 else "")
-                        + ("; consolidated before into " + ", ".join(str(g.get("survivor")) for g in gone[:2]) if gone else "")
-                        + ("" if copies or gone else "no match"))
+                        + ("" if copies else "no match"))
             declarations = [line(r) for r in found[:a.limit]]
             if len(found) > a.limit:
                 declarations.append(f"... and {len(found) - a.limit} more (--limit N, or without --summary for all)")
@@ -545,14 +507,12 @@ def cmd_compiled(a, ix):
         changed.append(r["name"])
         copies = r["already_exists_as"]
         loose = [c for c in r.get("loose_copies") or [] if c["name"] != r["name"]]
-        gone = [g for g in r.get("was_consolidated_into") or [] if g.get("survivor") != r["name"]]
         unfolded = [c for c in r.get("same_after_unfolding") or [] if c["name"] != r["name"]]
-        if copies or loose or gone or unfolded:
+        if copies or loose or unfolded:
             rows.append({"name": r["name"], "kind": r["kind"], "file": r["file"], "line": (r["lines"] or [None])[0],
                          "digest": r["digest"], "same": [[c["name"], c["file"]] for c in copies],
                          "nearly": [[c["name"], c["file"]] for c in loose],
-                         "unfolded": [[c["name"], c["file"]] for c in unfolded],
-                         "consolidated": [[g.get("old"), g.get("survivor")] for g in gone]})
+                         "unfolded": [[c["name"], c["file"]] for c in unfolded]})
     print(json.dumps({"revision": ix.header()["revision"], "read": read, "changed": changed, "rows": rows}, ensure_ascii=False))
     return 0
 

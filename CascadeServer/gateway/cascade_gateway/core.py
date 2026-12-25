@@ -600,7 +600,7 @@ def at_work(ws):
     """Whether a job of this workspace runs or waits, as this process or the last gateway to serve knows it."""
     if any(t.ws == ws for t in (*ADMISSION.running.values(), *ADMISSION.waiting)):
         return True
-    jobs = ADMISSION.before if ADMISSION.publishing else ADMISSION.published()          # another process: deploy step 76
+    jobs = ADMISSION.before if ADMISSION.publishing else ADMISSION.published()          # another process: present_stores.py
     return any(subprocess.run([*UNIT_ACTIVE, f"cascade-job-{j['job']}.service"], capture_output=True).returncode == 0
                for j in jobs if j.get("workspace") == ws)
 
@@ -678,26 +678,13 @@ def cut(ws):
     return True
 
 
-def extracted(ws):
-    """What an earlier Lab made in a workspace's home: whole copies of the foundation, books included, and its indexes of them."""
-    work = WS_ROOT.resolve() / ws / "home/.cascade/lab-work"
-    if work.resolve() != work:
-        return []
-    return [p for p in (work / "foundations", work / "N", *(c.parent for c in work.glob("directory/*/citations.jsonl"))) if p.is_dir()]
-
-
-def drop_extracted(ws):
-    for p in extracted(ws):
-        shutil.rmtree(p)
-
-
 def cut_if_owed(ws):
     """The next chance of a workspace whose store was to be cut and could not be: after a job, when it is taken up again, and
     when the gateway starts. It never fails the caller."""
     try:
         with _CUTTING.setdefault(ws, threading.Lock()):
-            if json.loads(ws_meta_path(ws).read_text()).get("cut_owed") and cut(ws):
-                drop_extracted(ws)
+            if json.loads(ws_meta_path(ws).read_text()).get("cut_owed"):
+                cut(ws)
     except Exception as e:  # noqa: BLE001 — still owed
         print(f"{ws}: its store is not cut yet ({type(e).__name__})", flush=True)
 
@@ -740,7 +727,6 @@ def mend(ws):
         return False
     hold_commits(ws)
     git(ws, "repack", "-adq")                              # without what the fetch brought and nothing refers to
-    drop_extracted(ws)
     return True
 
 
@@ -1219,7 +1205,7 @@ JOBS: dict[str, asyncio.subprocess.Process] = {}
 # commission). Admission uses it to order work (research before engineering before tests) and to attribute it.
 CALL: contextvars.ContextVar[tuple | None] = contextvars.ContextVar("cascade_call", default=None)
 # The calling participant (beside CALL's commission): jobs are attributed to the caller, not only to the workspace's
-# creator (CE-23 #423.6).
+# creator.
 CALL_PARTICIPANT: contextvars.ContextVar[str | None] = contextvars.ContextVar("cascade_call_participant", default=None)
 CLASS_RANK = {"research": 0, "engineering": 1, "test": 2}
 
@@ -1264,14 +1250,14 @@ _UNSET = object()
 
 
 class Admission:
-    """One admission limit for every compute job the gateway starts (CE-16): checks, verifies, snippets, inspection,
+    """One admission limit for every compute job the gateway starts: checks, verifies, snippets, inspection,
     Lab, Python, lake, release checks (all through run_job) and each Beam call. A job over the limit waits in a queue
     instead of being refused. Order: research, then engineering, then test work; within a class, the workspace with
     the fewest running jobs first, then arrival. A running job is never preempted, and a waiting job rises one class
     for every AGE seconds it has waited, so lower-priority work always finishes. A slot is released however the job
     ends (completion, timeout, cancellation or client disconnect, process death).
 
-    An admission hold (CE-21 L0; `admission-hold.json`, written by a heavy ops job such as deploy step 47) keeps
+    An admission hold (`admission-hold.json`, written by a heavy ops job such as deploy step 47) keeps
     `reserve` slots idle (all of them by default) for as long as it is valid (hold.validity): running jobs finish,
     new ones wait in the queue. Every admission decision reads the hold file afresh (never a cached absence), and
     the snapshot it publishes carries the id of the hold that decision enforced, which is the acknowledgment the
@@ -1768,7 +1754,7 @@ class BeamSession:
 
     async def call(self, tool, arguments, timeout=900):
         # The Beam server stays up between calls (warm workers), but it computes only while a call runs: each call
-        # takes one admission slot for its duration (CE-16), after this workspace's earlier Beam call.
+        # takes one admission slot for its duration, after this workspace's earlier Beam call.
         async with self.lock:
             t = ADMISSION.ticket(self.ws, "beam")
             await ADMISSION.acquire(t)

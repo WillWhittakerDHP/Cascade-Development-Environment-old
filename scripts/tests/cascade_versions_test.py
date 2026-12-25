@@ -1,4 +1,4 @@
-"""The ordinary build is named, never inferred from status or order (notes T-1).
+"""The ordinary build is named, never inferred from status or order.
 
     python3 -I -B scripts/tests/cascade_versions_test.py
 """

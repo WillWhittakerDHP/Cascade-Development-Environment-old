@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Facts, version 2, on a synthetic population (CE-38): who owns each declaration, the attributes that change a
+"""Facts, version 2, on a synthetic population: who owns each declaration, the attributes that change a
 consumer's proofs, axioms, computability, complete binders, and the rows of the constants outside the population.
 
 Tiny Lean files are compiled in a temporary directory and read with the real dump tool.  Two namespaces each hold

@@ -25,12 +25,11 @@ APP = REPO / "CascadeServer" / "gateway" / "cascade_gateway" / "app.py"
 RESOLVER = REPO / "CascadeMemory" / "consolidation" / "resolver.py"
 
 
-def table(path, at="New.name"):
-    """A small resolver table: Old.name was renamed to New.name, whose digest is d…"""
-    row = ["New", "CascadeMemory/New.lean", "d" * 32, "c" * 32, "f" * 32]
+def table(path, at="New.name", statement="d"):
+    """A small resolver table: one declaration, whose statement digest is d… and closure digest c…"""
+    row = ["New", "CascadeMemory/New.lean", statement * 32, "c" * 32, "f" * 32]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "present": {at: [row]},
-                                "old": {"Old.name": [["Old", at, "New", "identity", ["r1"]]]}}))
+    path.write_text(json.dumps({"schema": "CASCADE-RESOLVER-2", "present": {at: [row]}}))
 
 
 def load_service(root):
@@ -64,11 +63,11 @@ class Service(unittest.TestCase):
         table(self.root / "table" / "resolver.json")
         S.resolver()
         ref = "New.name@" + "d" * 32
-        self.assertEqual((S.claim_ref("New.name"), S.claim_ref("Old.name"), S.claim_ref("abcd2345")), (ref, ref, "abcd2345"))
+        self.assertEqual((S.claim_ref("New.name"), S.claim_ref(ref), S.claim_ref("abcd2345")), (ref, ref, "abcd2345"))
         self.refused(S.claim_ref, "Nobody.knows", "claim_record")
         self.refused(S.claim_ref, "a list, of names", "claim_record")
         base = {"families": 2, "participant_id": "lead"}
-        one = S.draw({**base, "request_id": "decl-draw-1", "commission": "C1", "claim_record": "Old.name@" + "d" * 32})
+        one = S.draw({**base, "request_id": "decl-draw-1", "commission": "C1", "claim_record": ref})
         S.close({"batch": "decl-draw-1", "outcome": "completed", "participant_id": "lead"})
         self.assertEqual(S.provenance({"batch": "decl-draw-1", "viewer": "engineering"})["claim_now"]["now"]["name"], "New.name")
         seal = S.seal({"request_id": "decl-seal-1", "commission": "C2", "sealed_by": "lead", "claim": "secret",
@@ -97,7 +96,10 @@ class Service(unittest.TestCase):
         self.assertTrue(set(one["provenance"]["families"]) <= set(p["rule"]["evaluation"]["usage_review"]["excluded_families"]))
         table(self.root / "table" / "resolver.json", at="Newer.name")          # a new edition is read without a restart
         S.resolver()
-        self.assertEqual(S.CL.now("Old.name@" + "d" * 32)["now"]["name"], "Newer.name")
+        self.assertEqual(S.CL.now("Newer.name@" + "d" * 32)["now"]["name"], "Newer.name")
+        # a statement digest alone does not say which declaration it was, so nothing is settled to differ from it
+        self.assertEqual(S.CL.now(ref)["status"], "unresolved")
+        self.assertTrue(S.CL.may_be_same(ref, "Newer.name@" + "d" * 32))
 
     def test_a_card_is_one_claim_before_and_after_its_key(self):
         S = self.S
@@ -118,13 +120,45 @@ class Service(unittest.TestCase):
         r = S.apply_(body)
         self.assertEqual((r["outstanding"], S.apply_(body)["replayed"]), (1, True))
         self.refused(S.apply_, {**body, "request_id": "apply-0002", "declarations": [{"premises": []}]}, "declaration")
-        q = {"declaration": "Old.name", "commission": "C2", "participant_id": "critic"}
+        q = {"declaration": "New.name@" + "d" * 32, "commission": "C2", "participant_id": "critic"}
         a = S.applications(q)["applications"][0]["declarations"][0]
         self.assertEqual((a["declaration"], a["standing"]), ("New.name@" + "d" * 32, "current"))
         self.assertEqual(S.applications({**q, "count_only": True})["applications"], 1)
-        names = S.cites()                                  # names and applications' ids, nothing of the case
-        self.assertEqual((list(names), names["applications"]), (["names", "applications"], [r["application_id"]]))
-        self.assertTrue(names["names"] and all("@" not in n for n in names["names"]))
+        # what is cited, and applications' ids; nothing of the case
+        self.assertEqual(S.cites(), {"citations": [{"name": "New.name", "closure": "c" * 32}], "applications": [r["application_id"]]})
+
+    def test_an_application_is_followed_by_the_closure_digest_it_recorded(self):
+        """The declaration and a constant of its statement both have other names: the statement digest is another one."""
+        S, at = self.S, self.root / "table" / "resolver.json"
+        table(at)
+        S.resolver()
+        case = json.loads(S.W._coll(S.WD).read_text())["cases"][0]
+        S.open_({"request_id": "open-app-01", "case_id": case["id"], "participant_id": "lead", "reason": "examination", "commission": "C1"})
+        r = S.apply_({"request_id": "apply-0001", "case_id": case["id"], "commission": "C1", "participant_id": "lead",
+                      "declarations": [{"declaration": "New.name", "premises": []}]})
+        table(at, at="Newer.name", statement="b")
+        S.resolver()
+        now = "Newer.name@" + "b" * 32
+        a = S.applications({"declaration": now, "commission": "C1", "participant_id": "lead"})["applications"][0]["declarations"][0]
+        self.assertEqual((a["now"]["now"]["name"], a["standing"]), ("Newer.name", "current"))
+        c = S.application({"application_id": r["application_id"], "commission": "C1", "participant_id": "lead"})["declarations"][0]
+        self.assertEqual(c["now"]["now"]["name"], "Newer.name")
+        # and wherever else that reference stands: the case is spent for it, and not for another declaration
+        s = S.W.state(S.W._ledger(S.WD))
+        self.assertIn(case["family"], S.W.authored_for(s, now, "critic", "C9"))
+        doc = json.loads(at.read_text())
+        doc["present"]["Other.name"] = [["New", "x", "1" * 32, "2" * 32, None]]
+        at.write_text(json.dumps(doc))
+        S.resolver()
+        self.assertNotIn(case["family"], S.W.authored_for(s, "Other.name@" + "1" * 32, "critic", "C9"))
+        # a definition beneath it changed: it is found by its name, and what was assessed is not what stands
+        table(at)
+        doc = json.loads(at.read_text())
+        doc["present"]["New.name"][0][3] = "9" * 32
+        at.write_text(json.dumps(doc))
+        S.resolver()
+        a = S.applications({"declaration": "New.name", "commission": "C1", "participant_id": "lead"})["applications"][0]["declarations"][0]
+        self.assertIn("a definition it rests on", a["standing"])
 
     def refused(self, fn, body, field):
         with self.assertRaises((self.S.Bad, SystemExit)) as cm:
