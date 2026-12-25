@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Loogle's Mathlib index (CE-17 L5). HELD: does nothing unless config/loogle.json `index_build_for` names the current
+# Loogle's Mathlib index. HELD: does nothing unless config/loogle.json `index_build_for` names the current
 # Mathlib shelf key (lean<ver>--<mathlib rev>) of the active release's ordinary build, so an ordinary deploy never
 # starts this heavy job and a pin change never rebuilds by itself (it needs a new, explicit request).
 # When requested it is an ops job, not a research job: preflight requires MemAvailable >= index_min_available_gib, a
 # staged binary (step 46) built with the shelf's toolchain and a Lake trace for Mathlib (Loogle keys the index to
-# Mathlib's depHash and refuses a stale one). It then holds gateway admission for the whole build (CE-21 L0; see
+# Mathlib's depHash and refuses a stale one). It then holds gateway admission for the whole build (see
 # admission_hold.py): new compute jobs wait in the gateway's queue, running ones finish, and the build starts only
 # once the serving gateway has acknowledged this hold by id and runs nothing, and systemd runs no cascade-job unit
 # either (up to index_drain_secs, else the build

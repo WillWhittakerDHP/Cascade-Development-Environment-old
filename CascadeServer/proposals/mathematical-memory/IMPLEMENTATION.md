@@ -1,19 +1,19 @@
 # Engineering plan: CE-41 and what follows
 
-The one operative plan for the remaining engineering. [DECISIONS.md](DECISIONS.md) records what Will settled, by number, and is cited here for reasons. How the corpus tools work is in the [consolidation README](../../../CascadeMemory/consolidation/README.md), how the server runs them in [OPERATIONS.md](../../OPERATIONS.md), and how releases are made in the [runbook](../../../.claude/specialists/MIGRATION_RUNBOOK.md).
+The one operative plan for the remaining engineering. How the corpus tools work is in the [consolidation README](../../../CascadeMemory/consolidation/README.md), how the server runs them in [OPERATIONS.md](../../OPERATIONS.md), and how releases are made in the [runbook](../../../.claude/specialists/MIGRATION_RUNBOOK.md).
 
 | Commission | Outcome | Can start when |
 |---|---|---|
 | [CE-41](#ce-41--edition-machinery) | One mathematical package in `Cascade` and whole-corpus discovery and consolidation in every edition | See its start condition. Not issued |
-| Phase C | Judges the first post-conversion edition | CE-40 complete, CE-41 machinery. Not issued |
+| Phase C | Judges the unifying edition | CE-41 machinery. Not issued |
 
 ## Rules for every commission
 
 These are stated once here. Each commission section assumes them.
 
-- **Authority.** [ENGINEERING.md §5](../../../ENGINEERING.md#5-standing-authority). Approving a commission authorizes its implementation, verified merges and deployment. Will keeps what §5 lists and what [DECISIONS](DECISIONS.md#what-will-keeps) names: what Cascade asserts, consequential losses, edition adoption and exceptions, activating the edition arrangements, and new financial commitments. Nothing else waits for him.
-- **Proportion.** [ENGINEERING.md §2](../../../ENGINEERING.md#2-how-to-work-here): the cost of a precaution matches the realistic risk. Use fixtures and negative controls for each mechanism, and let the real work exercise it. No harness, controlled study or repeated demonstration. Reuse builds and evidence. No model calls in infrastructure that organizes, examines or exposes the mathematics (decision 22).
-- **Results** (decision 72). Every operation's result keeps apart whether it ran, what it established and what action is warranted under whose authority. Record inputs, revisions, tool digests, coverage and exclusions with the evidence. Bind plans to their inputs and refuse stale applications. A plan grants no authority. Retry only recoverable execution failures. A completed check that finds incompatibility has succeeded.
+- **Authority.** [ENGINEERING.md §5](../../../ENGINEERING.md#5-standing-authority). Approving a commission authorizes its implementation, verified merges and deployment. Will keeps what §5 lists: what Cascade asserts, consequential losses, edition adoption and exceptions, activating the edition arrangements, and new financial commitments. Nothing else waits for him.
+- **Proportion.** [ENGINEERING.md §2](../../../ENGINEERING.md#2-how-to-work-here): the cost of a precaution matches the realistic risk. Use fixtures and negative controls for each mechanism, and let the real work exercise it. No harness, controlled study or repeated demonstration. Reuse builds and evidence. No model calls in infrastructure that organizes, examines or exposes the mathematics.
+- **Results**. Every operation's result keeps apart whether it ran, what it established and what action is warranted under whose authority. Record inputs, revisions, tool digests, coverage and exclusions with the evidence. Bind plans to their inputs and refuse stale applications. A plan grants no authority. Retry only recoverable execution failures. A completed check that finds incompatibility has succeeded.
 
   | Release rule 1 | Meaning |
   |---|---|
@@ -22,7 +22,7 @@ These are stated once here. Each commission section assumes them.
   | Fail | The expected result was not established. A required check that could not run, timed out or ran out of resources is a failure, with its reason kept. |
   | Owner exception | Only Will may authorize adoption despite an outstanding failure. The failure stays recorded. |
 
-- **No historical thinking** (decisions 97–102). Nothing built or maintained here keeps, produces, serves or advertises earlier mathematical thinking, under any name. A change that adds a durable write, a tool, an index, a route or a population that investigators can reach accounts for it in the [structural checks](#what-ce-41-builds-on), or CI refuses it. Engineering evidence stays out of what investigators read.
+- **No historical thinking**. Nothing built or maintained here keeps, produces, serves or advertises earlier mathematical thinking, under any name. A change that adds a durable write, a tool, an index, a route or a population that investigators can reach accounts for it in the [structural checks](#what-ce-41-builds-on), or CI refuses it. Engineering evidence stays out of what investigators read.
 - **Obsolete procedures.** A PR that replaces a procedure removes the old one, its instructions and its tests. Nothing is reported separately about it.
 - **Public by default.** Protect only credentials, third-party rights, and blinded evaluations while they need it (ENGINEERING.md §2).
 
@@ -30,14 +30,13 @@ These are stated once here. Each commission section assumes them.
 
 | What exists | Where |
 |---|---|
-| The comparison engine, its classes, ledger and recovery witnesses | [`compare.py`](../../../CascadeMemory/consolidation/README.md#the-comparison-engine) |
+| The comparison engine, its classes and recovery witnesses | [`compare.py`](../../../CascadeMemory/consolidation/README.md#the-comparison-engine) |
 | Certified rename and relocation, and the consolidation routine | [`relocate.py`](../../../CascadeMemory/consolidation/README.md#rename-and-relocation-relocatepy-migratepy-renamemove), [`consolidate.py`](../../../CascadeMemory/consolidation/README.md#the-consolidation-routine) |
 | The integration check on every pull request into `main`, with the transition gate | [`assess.py`](../../../CascadeMemory/consolidation/README.md#before-a-change-joins-main-assesspy) |
 | The foundation's planned final organization, as a mapping σ checked against 1.0.1 without editing it | `CascadeMemory/consolidation/foundation-plan.json` |
-| The accounting of 1.0.1 against the prospective whole body, with what it leaves unsettled | [evidence](../../../CascadeMemory/consolidation/evidence/ce40-accounting/README.md) |
 | The served edition, its comparison with the last adopted one, residual questions and synchronization | [OPERATIONS.md](../../OPERATIONS.md) |
 
-**Structural checks against historical thinking** (decision 102). They run in ordinary CI, hold no historical material and ask nothing of Will. Everything CE-41 builds passes them.
+**Structural checks against historical thinking.** They run in ordinary CI, hold no historical material and ask nothing of Will. Everything CE-41 builds passes them.
 
 | Check | Holds |
 |---|---|
@@ -47,21 +46,21 @@ These are stated once here. Each commission section assumes them.
 | `CascadeMemory/consolidation/configuration.py` | Every configured path exists, and an exemption ends with the material it covers |
 | `CascadeMemory/consolidation/integrity.py` | The corpus carries no commission label in a module path or namespace and no docstring on a theorem |
 
-A route none of them can close is reported as remaining exposure (decision 101), not covered by a broader check that cannot run.
+A route none of them can close is reported as remaining exposure, not covered by a broader check that cannot run.
 
 ## CE-41 · Edition machinery
 
 **Outcome.**
 
 - One Lake package of mathematics in `Cascade`, with the corpus moved in, and the prefix substitution and the foundation's σ plan applied as verified migrations.
-- Engineering components separated into versioned components that run against an edition (decision 48).
-- No `BOOK/` prose in the unifying edition. Generated documentation is reference views of the Lean, with no historical summary (decision 97).
+- Engineering components separated into versioned components that run against an edition.
+- No `BOOK/` prose in the unifying edition. Generated documentation is reference views of the Lean, with no historical summary.
 - Edition production: the manifest and its closure check, a generated release table, the runtime bundle and kernel checks through existing workflows, and the Migration Assistant invoked by the machinery to prepare and check a candidate, build the migration package and compute the number. Every release check runs as a server job or CI workflow, including the protected-bank receipt, so no release step needs SSH.
 - A migration package and a release table that carry names, digests, classes and witnesses, and no account of why anything changed.
 - Workspaces as `Cascade` checkouts, keeping the present provisioning (the current tree only), and provisioned from the server's refreshed build of `main` so that no workspace rebuilds the mathematics.
 - The activation step that ends the transition gate.
 
-**Starts when** CE-40 is complete, or earlier if Will says so. What it needs is [already there](#what-ce-41-builds-on), and the structural checks listed there apply to everything it builds.
+**Starts when** Will issues it. What it needs is [already there](#what-ce-41-builds-on), and the structural checks listed there apply to everything it builds.
 
 ### Discovery and consolidation for every edition
 
@@ -74,13 +73,13 @@ CE-41 builds this into the ordinary preparation of **every candidate**, includin
 
 **Acceptance.** Exercise the normal preparation path twice, including a later edition with an unchanged duplicate pair, a new cross-module equivalent, a genuine distinction and a plausible but unproved generalization. Demonstrate discovery, caller migration, preservation and correct retention. Show that skipping the pass or changing a relevant input invalidates readiness, and that an unchanged rerun introduces no further edits. Verify the checks on the full candidate before Phase C.
 
-**Foundation-dependent families ([#516](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/516)).** Carry the checked `foundation-plan.json` mapping through the edition machinery. Keep the 114 families recorded there visible in residuals until Will opens a suitable foundation candidate. Recompute on that candidate, verify any consolidations and dependent migrations through the ledger, and account for remaining distinctions. Keep [#481](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/pull/481) separate pending that review. No change to adopted mathematics follows from scheduling this work.
+**Foundation-dependent families ([#516](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/516)).** Carry the checked `foundation-plan.json` mapping through the edition machinery. Keep the 114 families recorded there visible in residuals until Will opens a suitable foundation candidate. Recompute on that candidate, verify any consolidations and dependent migrations with the comparison, and account for remaining distinctions. Keep [#481](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/pull/481) separate pending that review. No change to adopted mathematics follows from scheduling this work.
 
-**Three distinct acts** (decisions 49, 66, 91):
+**Three distinct acts**:
 
 - **Implementation** is CE-41's work and needs no further decision.
 - **Activation** of the edition arrangements is Will's explicit decision. It ends the transition gate. Until then the gate and the existing Owner authority boundary stay in force. Once he activates, the ordinary execution that follows is authorized.
-- **Adoption** of an edition is Will's. The first post-conversion edition needs CE-40's conversion and verification complete. Phase C judges the candidate and its calculated number, and folds in or withdraws pending candidates such as `1.0.2-rc.1`.
+- **Adoption** of an edition is Will's. Phase C judges the candidate and its calculated number, and folds in or withdraws pending candidates such as `1.0.2-rc.1`.
 
 ## Editions, comparison and automatic migration
 
@@ -88,7 +87,7 @@ What CE-41's machinery must satisfy. One mechanical capability determines the re
 
 ### What an edition is
 
-- **Immutable and reproducible.** An edition is a tag of the mathematics, the runtime bundle it was built and checked with, and its entry in the version registry. Editions 1.0.0 and 1.0.1 remain reproducible exactly as they are.
+- **Immutable and reproducible.** An edition is a tag of the mathematics, the runtime bundle it was built and checked with, and its entry in the version registry. Edition 1.0.1 remains reproducible exactly as it is.
 - **The whole of `main`.** An ordinary edition is all of `main` at the selected revision. An exceptional exclusion is permissible where it is mathematically justified: a module whose formulation Phase C judges unsettled can be left out, provided nothing included imports it. The edition manifest lists the edition's library roots, and Lake checks the dependency closure by building those roots alone. The manifest is the only authored release artifact, and it records a decision, not an account of the mathematics.
 - **Mathematics only.** The Audit, executables, benchmarks, controls, clients and tests are engineering components. They have their own versions and run against an edition. Changing them never produces an edition.
 - **Adoption is Will's alone.** Once Will activates the edition arrangements (CE-41), changes to mathematics that appears in earlier editions become ordinary changes to the current mathematics, under the ordinary integration arrangements. Until activation, the whole of the existing Owner authority boundary stays in force. The integration gate below enforces that boundary mechanically. It does not replace it.
@@ -132,21 +131,20 @@ The [engine](../../../CascadeMemory/consolidation/README.md#the-comparison-engin
 
 **The endpoints decide.** The class comes only from comparing the two endpoint revisions. Intermediate history supplies evidence for relating the endpoints (σ, recovery chains), never a class. A definition that is changed and later restored between two editions comes out as M0.
 
-**A matching digest is a lead.** Suppose a declaration disappears with no ledger entry and exactly one new declaration has its structural digest. That proposes a mapping. The proposal is verified like an intentional rename before it counts, and until it passes the declaration stays unresolved. Structural identity alone cannot establish intended succession.
+**A matching digest is a lead.** Suppose a declaration disappears and exactly one new declaration has its structural digest. That proposes a mapping. The proposal is verified like an intentional rename before it counts, and until it passes the declaration stays unresolved. Structural identity alone cannot establish intended succession.
 
 ### Migration evidence and its composition
 
-Every integration writes a ledger entry. It records the base and head revisions, the kind of change (rename, move, merge, split, restate, remove, reintroduce), the mapping, and the evidence. That evidence is structural digests and, for M2, the checked recovery witness pinned at its revision. The pin matters because consolidation deletes connecting theorems from `main` afterwards. Entries compose along the history of `main` between two editions.
+The mapping σ is computed from the two endpoint revisions: from structural digests and, for M2, a checked recovery witness that elaborates against both. Nothing is recorded per integration. What the endpoints leave ambiguous is unresolved, and is settled by a checked witness when the edition is prepared.
 
-| Case | Resolved mechanically? |
+| Between the endpoints | Resolved mechanically? |
 | --- | --- |
-| A declaration renamed twice | Yes: σ₂ ∘ σ₁ |
+| A declaration renamed twice | Yes, as one rename |
 | Two declarations merged into one survivor | Yes, for references: σ is many-to-one. M1 where the digests were equal, M2 where the merge rested on checked recovery at each original scope. |
 | A renamed declaration later restated materially | σ, yes. The class comes from the endpoints: M3 unless checked recovery connects them or required evidence remains unresolved. |
-| A chain recovering A from B, then B from C | Compose in that direction only, checking intermediate scopes and M0/M1 alignment at the joins. Recheck the endpoint witness. A broken join is unresolved. |
 | A module split and its declarations distributed | Yes. Moves are per declaration, and an import of the old module maps to the set of new modules. |
-| A name reused with a different meaning | Deliberate reuse is permitted. The composed map marks the name as **reused**. A reference to it is never migrated automatically across an incompatible reuse, and it is always reported. |
-| A workspace spanning several changes | Yes, for its references to `main`: σ is composed from the workspace's pin. Its own new names are checked against names introduced since. Conflicting edits are reported, never merged automatically. |
+| A name reused with a different meaning | Deliberate reuse is permitted. The map marks the name as **reused**. A reference to it is never migrated automatically across an incompatible reuse, and it is always reported. |
+| A workspace spanning several changes | Yes, for its references to `main`: σ is computed from the workspace's pin. Its own new names are checked against names introduced since. Conflicting edits are reported, never merged automatically. |
 
 **What an edition promises to a consumer of its migration map.** Every name of the previous edition falls into exactly one of these:
 
@@ -182,7 +180,7 @@ Changes to the mathematics are assessed whatever kind of commission made them, b
   - a Lean or Mathlib change;
   - a change to a generator, extractor or configuration.
 
-  This catches direct pushes, merges in the other repository until the unifying edition, and changes that alter elaboration with no change to mathematical source. It refreshes the comparison against the last edition and publishes the composed migration evidence to workspaces and dependent facilities.
+  This catches direct pushes, merges in the other repository until the unifying edition, and changes that alter elaboration with no change to mathematical source. It refreshes the comparison against the last edition and publishes the migration evidence to workspaces and dependent facilities.
 
 Publishing a workspace to `lab/*` is not integration. Such work is examined at synchronization and on request. An addition, or an M0 or M1 change whose migration is complete inside `main`, produces a comparison record and nothing else.
 
@@ -190,7 +188,7 @@ Publishing a workspace to `lab/*` is not integration. Such work is examined at s
 
 - the existing corpus checks: build, transitive `sorry`, non-standard axioms, duplicate homes, commission labels, final-name disjointness;
 - a caller in `main` that no longer elaborates;
-- a declaration cited by external evidence (bank, review, receipt) that disappears or changes name with no ledger entry and no recorded removal;
+- a declaration cited by external evidence (bank, review, receipt) that disappears or changes name and is neither found by the comparison nor stated in a commit message as moved or removed;
 - a comparison that is unresolved for the change itself;
 - until activation, any M2 or M3 change to a declaration of the adopted release outside a candidate.
 
@@ -205,7 +203,7 @@ Publishing a workspace to `lab/*` is not integration. Such work is examined at s
 
 **Residual questions.** What the engine cannot settle becomes a residual question, keyed by the declarations involved and the digest of its evidence. Recomputing a comparison on the same inputs returns the stored record. A push that leaves the evidence unchanged inherits the question's state, and one that changes it supersedes the question. An interrupted job leaves the earlier record in place, marked stale. A settled question is never raised again on unchanged evidence, and a specialist's own revision passes the same check as any other.
 
-An eligible question goes to a fresh specialist suited to its kind (decisions 61, 68–70, 78, 93):
+An eligible question goes to a fresh specialist suited to its kind:
 
 | Unresolved question | Specialist |
 | --- | --- |
@@ -223,13 +221,13 @@ The Architect's route stays dormant until a producer can identify that question.
 
 ### Synchronization
 
-A workspace stays pinned to its revision until its investigator synchronizes or rebases. Synchronization composes σ from the pin to the target and presents a plan before changing anything. The plan shows what σ rewrites, and what it cannot rewrite: edits to declarations that `main` also changed, names the workspace introduced that `main` has since taken, and references to reused names. Applying the plan is a verified operation by the same engine. Active work is never rewritten silently.
+A workspace stays pinned to its revision until its investigator synchronizes or rebases. Synchronization computes σ from the pin to the target and presents a plan before changing anything. The plan shows what σ rewrites, and what it cannot rewrite: edits to declarations that `main` also changed, names the workspace introduced that `main` has since taken, and references to reused names. Applying the plan is a verified operation by the same engine. Active work is never rewritten silently.
 
 ### Toolchain changes
 
 A Lean or Mathlib change is a change of build input with the mathematical source held fixed. The same events apply.
 
-**Where the defining context stops (decisions 64 and 76).** Follow Cascade-owned definitions transitively across modules and repositories. Stop at the first external constant from Mathlib or Lean (including Init and Std). Record its qualified name and structural type digest at each pinned dependency revision, including instance arguments. Use the pin to reproduce the observation. A pin change alone changes no Cascade class. Check proposed upstream renames under σ before treating them as compatible.
+**Where the defining context stops.** Follow Cascade-owned definitions transitively across modules and repositories. Stop at the first external constant from Mathlib or Lean (including Init and Std). Record its qualified name and structural type digest at each pinned dependency revision, including instance arguments. Use the pin to reproduce the observation. A pin change alone changes no Cascade class. Check proposed upstream renames under σ before treating them as compatible.
 
 **What the trial checks.** Hold Cascade source fixed, build against both pins and compare the facts. All M0 is the expectation to test. The same name and type can conceal a changed operation. Keep upstream implementation and proof changes out of Cascade’s structural digest. Report each relevant upstream change once per trial, with affected declarations, scope and exclusions available on demand. Include indirect effects through an unchanged external wrapper where observable. Proof-only churn is a toolchain observation. Preserve the separate axiom and attribute checks.
 
@@ -274,15 +272,15 @@ No engineering is planned. Each item below is taken up only if real work shows a
 
 <a name="workspace-reassessment"></a><a name="the-operations-commission"></a>
 
-- **Operations** (decision 71). Callable operations for reconciliation, deploy planning, upstream and pin checks, and assembling candidate evidence. Adopt one only for recurring work that still costs effort. It binds its plan to input digests, refuses a stale application, and checks authority separately at execution.
+- **Operations**. Callable operations for reconciliation, deploy planning, upstream and pin checks, and assembling candidate evidence. Adopt one only for recurring work that still costs effort. It binds its plan to input digests, refuses a stale application, and checks authority separately at execution.
 
 <a name="coordinated-environment-renaming-after-ce-41"></a>
 
-- **Environment names** (decision 51). Rename surviving components where a change is actually warranted. Generate the affected-callers list at the time, from the served surface and the rename itself, and keep no inventory of old and new names by hand. Verify that callers, workspaces and citations still resolve. This may precede the first post-conversion edition.
+- **Environment names**. Rename surviving components where a change is actually warranted. Generate the affected-callers list at the time, from the served surface and the rename itself, and keep no inventory of old and new names by hand. Verify that callers, workspaces and citations still resolve. This may precede the unifying edition.
 
 <a name="deferred-specialist-review"></a>
 
-- **Specialists** (decision 86). A later change of roles follows from a need met in actual work. No comparison of past answers is made, and none are kept for one.
+- **Specialists**. A later change of roles follows from a need met in actual work. No comparison of past answers is made, and none are kept for one.
 
 <a name="phase-d-readiness"></a>
 

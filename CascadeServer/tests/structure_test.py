@@ -82,7 +82,7 @@ st_in = ST.Stmt("I", ["A", "d", "Nat", ["@", "Not", A("Nat", app("Eq", "Nat", 0,
 check(not any(ST.match(ST.freeze(app("Eq", "Nat", ["x", 0], ["x", 1])), u, {}, {0, 1})
               for u in ST.subterms(st_in.concl)), "a pattern variable never captures an inner bound variable")
 
-# ...but a written pattern searched anywhere reaches inside binders, as Loogle does (CE-38): ?x = ?y finds k = n
+# ...but a written pattern searched anywhere reaches inside binders, as Loogle does: ?x = ?y finds k = n
 ix_in = ST.StructIndex([("I", st_in.tree if hasattr(st_in, "tree") else ["A", "d", "Nat", ["@", "Not",
                         A("Nat", app("Eq", "Nat", 0, 1))]], {})])
 check([w for _, w in ix_in.pattern(app("Eq", "Nat", ["x", 0], ["x", 1]), 2)] == ["subterm"],

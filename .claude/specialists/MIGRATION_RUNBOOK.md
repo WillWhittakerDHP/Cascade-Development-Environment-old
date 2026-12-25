@@ -24,7 +24,7 @@ For [`cascade-migration-assistant`](../agents/cascade-migration-assistant.md), a
 
 - **Deploys** go through `ops_deploy` and cover commits merged to `main` only, one at a time, followed by e2e. Read `ops_deploy_log` first, because other agents deploy too.
 
-## Release rule 1: when a check passes (Owner, CE-02)
+## Release rule 1: when a check passes
 
 A release, toolchain or migration check passes only when every applicable required test passes.
 
@@ -62,16 +62,13 @@ Steps, and what triggers each:
 | 67 | lessons | `Lessons/`, `CascadeServer/lessons`; also after an adoption, since lessons are checked against the active release |
 | 70 | backups | `sbin/cascade-backup`, backup units, schedule, layout or `70-backups.sh` |
 | 73 | corpus refresh | `73-corpus-refresh.sh`, `sbin/cascade-corpus-refresh`, its units |
-| 76 | free text out of the live stores, once | After 60 and 66. Later runs find nothing to do. |
-| 77 | the stores before the registry, deleted once | After 65 and 70. Later runs find nothing to do. |
-| 78 | the Library's records other than sources, deleted once | First, before 60 and 65; it runs 66 itself. Later runs find nothing to do. |
 
 Check the full merged diff from the last verified revision of each affected component and read the step scripts. Table order is not execution order. Run 65 before 60 when the gateway depends on a new memory endpoint.
 
 ## Routine 1: Lean or Mathlib publishes a release
 
 1. **Find the pair.** Lean tag and commit; Mathlib's matching tag (`v4.N.0`) and commit. Read Lean's release notes for compiler, elaborator and `noncomputable` changes, and for the checking tools (`lake check`, `--json`).
-2. **Trial a build (no `.lean` change).** Open a registry PR on `migrate/lean<ver>`: add the `toolchains` entry (elan selector, Lean commit, release-tarball digest, bundled tools) and a build `<release>+lean<ver>` with status `candidate` (notes T-2). List it *after* the ordinary build, never before (T-1). Once it is merged, deploy steps 40 45 50 52. Step 50 builds it and publishes `incompatible` with failed modules, or `verified-build`.
+2. **Trial a build (no `.lean` change).** Open a registry PR on `migrate/lean<ver>`: add the `toolchains` entry (elan selector, Lean commit, release-tarball digest, bundled tools) and a build `<release>+lean<ver>` with status `candidate`. List it *after* the ordinary build, never before. Once it is merged, deploy steps 40 45 50 52. Step 50 builds it and publishes `incompatible` with failed modules, or `verified-build`.
 3. **If it compiles unchanged:** report it, keep it `candidate`, and propose to the Owner that it become the ordinary build. Then go to **Toolchain readiness** below before anyone adopts it.
 4. **If it fails:** record the failed modules in the registry (`incompatible`, with evidence) and in a `CascadeServer/MIGRATION_<ver>.md` giving each failed module, its first error and the repair. Then do Routine 2 for a patch candidate. Remember that modules importing a failed one were never attempted, so the list is a lower bound.
 5. **Toolchain readiness** (before adoption, whatever the outcome):
@@ -84,7 +81,7 @@ Check the full merged diff from the last verified revision of each affected comp
 
 ## Routine 2: a Cascade candidate (port, repair or carry-forward)
 
-**A consolidation candidate.** A consolidation that changes the foundation (a duplicate definition removed, a name retired, results restated against the surviving construction) is a release candidate. It is never a build and never mixed into a toolchain port. The research lead supplies the change, made in a probe, with the generated [migration record](EXISTING_MATHEMATICS.md#the-migration-record). Carry exactly that change onto the candidate branch. The record is its manifest: every declaration removed, renamed or restated appears there, no alias or forwarding wrapper remains, and a difference the record does not account for goes to `cascade-critic`. A removed or renamed name breaks callers outside the foundation, so list the corpus and workspace Lean that uses it and bring the version to the Owner. The candidate adopts nothing: each change to what Cascade says is listed for the Owner with the record’s evidence.
+**A consolidation candidate.** A consolidation that changes the foundation (a duplicate definition removed, a name retired, results restated against the surviving construction) is a release candidate. It is never a build and never mixed into a toolchain port. The research lead supplies the change, made in a probe, with [what `migrate` reported](EXISTING_MATHEMATICS.md#what-a-migration-reports). Carry exactly that change onto the candidate branch. The comparison against the release (`assess`) must show exactly it: every declaration removed, renamed or restated appears there, no alias or forwarding wrapper remains, and a difference the change does not account for goes to `cascade-critic`. A removed or renamed name breaks callers outside the foundation, so list the corpus and workspace Lean that uses it and bring the version to the Owner. The candidate adopts nothing: each change to what Cascade says is listed for the Owner with the comparison’s evidence.
 
 1. **Branch.** `release_workspace_create(workspace="<short>", branch="candidate/<version>-rc.<n>", base=<tag or branch>)`. Use `port/<name>` for exploratory work that is not yet a candidate. Use the base the task names. A repair of an adopted release starts from its tag (`v1.0.0`), not from `main` if `main` has moved.
 2. **Toolchain edit.** Set `NATIVE/LEAN/lean-toolchain` and the lakefile's Mathlib `rev`. The manifest must pin exactly the server shelf's revisions; if the shelf lacks them, do Routine 1 step 2 first.
@@ -107,13 +104,13 @@ Check the full merged diff from the last verified revision of each affected comp
 
 Only with a ruling quoted from the Owner. Then:
 
-0. **Nothing to bring across.** New workspaces start from `main` (since 9 December 2026), so they carry the current CascadeLab, runtime and registry. Check by creating a workspace on the new build (default base) and running `lab status` (it must accept the new Lean) before the pointer PR is merged.
+0. **Nothing to bring across.** New workspaces start from `main`, so they carry the current CascadeLab, runtime and registry. Check by creating a workspace on the new build (default base) and running `lab status` (it must accept the new Lean) before the pointer PR is merged.
 1. **Pointer PR.** One branch, `adopt/<version>`, holding the `active_release` line and the release's `ordinary_build` (or only `ordinary_build`, for a build adoption), the release's `status: adopted`, the previous release's `status: superseded` with `superseded_by: <version>`, a `cascade.transition` block (`from`, `to`, `opened`, `deployer`, `commission`, and `open`: each kind of thing still on the old release, e.g. the corpus, pinned workspaces, generated documentation, lessons). `deployer` names the one session or connection that deploys while the move is open; no one else deploys until the block is deleted, unless the Owner changes the field. `commission` is the one engineering commission (`CE-nn`) opened for the move. Every sweep write that needs a commission goes under it, and it is stopped when the block is deleted. Quote the Owner's ruling in the PR. Run `scripts/foundation.py check --all` and `scripts/cascade_versions.py` and paste both outputs. Under the quoted ruling, merge it once CI passes and tag Cascade: the ruling authorizes both (ENGINEERING.md §5).
 2. **Deploy** the merged commit with steps 50 52 55 60 67 (and 40/45 if the toolchain is new), then e2e. Confirm with `get_active_foundation` and `lab_status` that the server reports the new release and build as ordinary. **e2e `deps` fixtures:** its known-answer fixtures (`CascadeServer/tests/deps_check.py`) name declarations of the adopted releases. Before this e2e, confirm each fixture's declarations still exist with the same meaning in the new release (`search_theorems`, `inspect_definition`), and rename or replace them in a PR if they don't. Step 55 builds the new build's reference index, and `deps` compares it with the probe on every verified build.
 3. **Follow-through.** Prepare each item and report it. Don't adjudicate any of them:
    - **Corpus port.** Do this first, so specialists rarely meet stale files. Build the corpus on the new ordinary build in a workspace named `sweep-<version>-<n>` and compare it with the old build's using the engine. Workspaces receive the composed σ as a synchronization plan, which their investigators apply. If every module compiles and no digest changed, the port is a build change and nothing further is owed. Otherwise sort each module into one of four groups:
      - **compiles unchanged** — nothing to do;
-     - **mechanical port** — renamed or moved lemmas, names a consolidation retired (ported to the surviving name its migration record gives), elaboration or tactic changes, or `noncomputable` where the release itself made that change. Port these to the repair standards: genuine, minimal, all at once, no aliases, statement digests unchanged, shown by comparison;
+     - **mechanical port** — renamed or moved lemmas (ported to the name `compare.py` finds the same declaration under), elaboration or tactic changes, or `noncomputable` where the release itself made that change. Port these to the repair standards: genuine, minimal, all at once, no aliases, statement digests unchanged, shown by comparison;
      - **meaning question** — the new release changed a definition or statement the module uses, so a digest changes and the result may now mean something else. Don't port these. List each with the declarations involved and the reviews now outrun, for the lead or the Owner to treat as research;
      - **failed before** — already failing on the old build. Don't fix these; list them.
 
@@ -166,7 +163,7 @@ Report what disagrees, with the smallest change that would bring the pieces back
 
 ## Routine 8: a residual question packet
 
-An investigator's session, or an engineering session, dispatches you when the engine finds a question of your kind that it can't settle (`residual_questions`): why something no longer compiles or executes, whether it can be carried into the next edition, or a required operational repair. A change in computability alone is a finding. Questions about names and successors, equivalence, preservation or dependent reasoning belong with the Lexicographer, Formalizer, Critic or Architect. Refer any that reach you. You arrive with a packet: the comparison record, the declarations involved, the ledger entries, the consumers the dispatcher can read, the question's kind and your bounded assignment. Work under the dispatcher's commission with your own issued participant ID, and only in its workspace. Being dispatched confers no engineering authority. Name deploys, registry changes and publishing as warranted actions; don't perform them.
+An investigator's session, or an engineering session, dispatches you when the engine finds a question of your kind that it can't settle (`residual_questions`): why something no longer compiles or executes, whether it can be carried into the next edition, or a required operational repair. A change in computability alone is a finding. Questions about names and successors, equivalence, preservation or dependent reasoning belong with the Lexicographer, Formalizer, Critic or Architect. Refer any that reach you. You arrive with a packet: the comparison, the declarations involved, the consumers the dispatcher can read, the question's kind and your bounded assignment. Work under the dispatcher's commission with your own issued participant ID, and only in its workspace. Being dispatched confers no engineering authority. Name deploys, registry changes and publishing as warranted actions; don't perform them.
 
 1. **Diagnose** the operational obstruction. Cite the engine’s class, context, direction and coverage. Test a proposed mapping with the comparison engine over the full source population under σ. A pure relocation requires complete M0/M1 verification. Standalone `migrate.py verify` cannot certify it. An M2 claim needs its recovery proved in Lean at the pinned digests. Refer mathematical judgments and leave unverified joins unresolved.
 2. **Propose the migration** where it is mechanical once classified: a σ for the dispatcher's workspace, run through `migrate` and verified. Don't apply it to `main` yourself. Your revision goes through the same integration check as anyone's.
@@ -181,6 +178,6 @@ When Phase C recommends an edition and Will has authorized preparation, the edit
 
 1. Branch the candidate from `main` at the selected revision, with the edition manifest. Lake builds its roots alone to check closure, including any exceptional exclusion Phase C recommended.
 2. Build and check it as Routine 2 steps 3–8 describe: release check, kernels, runtime bundle and registration.
-3. Produce the comparison against the last edition, the migration package (σ composed from the ledgers, with the classes) and the calculated number. Refuse to number while anything is unresolved.
+3. Produce the comparison against the last edition, the migration package (σ as the comparison computes it, with the classes) and the calculated number. Refuse to number while anything is unresolved.
 4. Bring the candidate, its evidence and the number to Phase C and Will. Will adopts. Routine 3 follows adoption.
 

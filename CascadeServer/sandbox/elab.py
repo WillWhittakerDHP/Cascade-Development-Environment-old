@@ -81,7 +81,7 @@ def receipt_path(target):
     return WORK / "RECEIPTS" / "verify" / (target.removesuffix(".lean").replace("/", "__") + ".json")
 
 
-# lean_verify's axiom rule (Owner, CE-18, 10 Dec 2026): a verified proof may depend on these and nothing else.
+# lean_verify's axiom rule: a verified proof may depend on these and nothing else.
 # The admission audit's collectAxioms is transitive, so axioms reached through imported helpers (local or foundation)
 # count. sorryAx was already refused by the audit; Lean.ofReduceBool / Lean.trustCompiler (native_decide) and any
 # user-declared axiom are refused here. `check` and `build` only report axioms, as before.

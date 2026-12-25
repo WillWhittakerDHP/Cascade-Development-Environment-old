@@ -1,4 +1,4 @@
-"""Lab usage (CE-15): every tool call recorded where it enters the gateway, and a read-only report over the record.
+"""Lab usage: every tool call recorded where it enters the gateway, and a read-only report over the record.
 
 Every MCP call (MCPServer.call_tool) and every REST call (/api/v1/<op>) appends one line to
 state/usage/<UTC date>.jsonl:
@@ -154,7 +154,7 @@ def last_calls(hours=24, commission=None, since=None, until=None):
     return out
 
 
-# CE-19: structural instruments, the argument that sets each one's mode, and that argument's default. The defaults
+# Structural instruments, the argument that sets each one's mode, and that argument's default. The defaults
 # are those of every signature since the recorder began (search_theorems: match="name" since CE-15; compare_unfolded:
 # depth=2 since it was added), so a call that supplied none ran with it; the report still labels it as not given.
 MODE_ARG = {"search_theorems": ("match", "name"), "compare_unfolded": ("depth", 2)}
@@ -280,7 +280,7 @@ def report(since=None, until=None, days=7, failures=20, repo=None, commission=No
             d["stopped"] += 1
         d["by_class"][cls] += 1
         d["workspaces"].add(ws)
-        # The caller's commission when the job recorded it (CE-23 #423.6); the workspace's own commission otherwise
+        # The caller's commission when the job recorded it; the workspace's own commission otherwise
         # (jobs logged before callers were recorded). The workspace's origin stays in workspace_creators.
         if j.get("commission") or m.get("commission"):
             d["commissions"].add(j.get("commission") or m["commission"])

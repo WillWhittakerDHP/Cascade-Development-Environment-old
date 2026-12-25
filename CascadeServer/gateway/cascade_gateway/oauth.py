@@ -82,7 +82,7 @@ def _txn():
 
 
 def _prune(d):
-    """Drop what can no longer be used. `codes` and `refresh` previously grew without limit."""
+    """Drop what can no longer be used."""
     now = time.time()
     d["codes"] = {k: v for k, v in d["codes"].items() if v["expires_at"] > now}
     d["refresh"] = {k: v for k, v in d["refresh"].items()

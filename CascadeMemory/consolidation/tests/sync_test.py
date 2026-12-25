@@ -46,14 +46,13 @@ namespace Cascade.Stove
 def around (n : Nat) : Nat := Cascade.Pan.rim n
 end Cascade.Stove
 """
-READ = """import json, gzip, pathlib, sys
+READ = """import pathlib, sys
 sys.path.insert(0, sys.argv[1])
-import assess, compare, relocate, tree
+import compare, relocate, tree
 state = relocate.TreeState(dump=tree.DATA / "whole")
 relocate.build_and_dump(state)
 out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True)
 compare.pack(tree.DATA / "whole", out / "reading.json.gz", {"revision": sys.argv[3]})
-json.dump(assess.ledger(pathlib.Path(sys.argv[1]) / "ledger"), gzip.open(out / "ledger.json.gz", "wt"))
 """
 
 
@@ -65,8 +64,7 @@ class Sync(unittest.TestCase):
         t = cls.t = pathlib.Path(cls.tmp.name).resolve()
         cls.repo, cls.readings = t / "repo", t / "readings"
         cls.tools = cls.repo / "CascadeMemory/consolidation"
-        shutil.copytree(HERE, cls.tools, ignore=shutil.ignore_patterns("ledger", "tests", "__pycache__", "*.md"))
-        (cls.tools / "ledger").mkdir()
+        shutil.copytree(HERE, cls.tools, ignore=shutil.ignore_patterns("tests", "__pycache__", "*.md"))
         (cls.repo / ".gitignore").write_text(".work\n__pycache__\n")
         shutil.copyfile(HERE.parents[1] / "VERSIONS.json", cls.repo / "VERSIONS.json")
         body = "CascadeLab/cascadelab/directory/DeclTrace.body.lean"
@@ -81,13 +79,6 @@ class Sync(unittest.TestCase):
         cls.pin = cls.commit("pin")
         cls.read(cls.pin)
         cls.write("CascadeMemory/Pan/Basic.lean", MAIN)
-        with open(cls.tools / "ledger/relocations.jsonl", "w") as f:
-            sys.path.insert(0, str(HERE))
-            import compare
-            for kind, old, new in (("rename", "lid", "closure"), ("rename", "lid_pos", "closure_pos"), ("rename", "rim", "edge"),
-                                   ("merge", "cover'", "cover")):
-                e = compare.ledger_entry(kind, None, None, {"declarations": {"Cascade.Pan." + old: "Cascade.Pan." + new}})
-                f.write(json.dumps(e) + "\n")
         cls.main = cls.commit("main")
         cls.read(cls.main)
         cls.git("checkout", "-q", "-b", "lab/x", cls.pin)
@@ -137,7 +128,7 @@ class Sync(unittest.TestCase):
                          {"Cascade.Pan.lid": "Cascade.Pan.closure", "Cascade.Pan.lid_pos": "Cascade.Pan.closure_pos",
                           "Cascade.Pan.cover'": "Cascade.Pan.cover"}, plan)
         self.assertEqual([(c["in"], c["reference"]) for c in plan["cannot_rewrite"]], [("Cascade.Stove.around", "Cascade.Pan.rim")], plan)
-        self.assertIn("reused", plan["cannot_rewrite"][0]["why"])
+        self.assertIn("changed or removed in main", plan["cannot_rewrite"][0]["why"])
         self.assertEqual(self.git("status", "--porcelain"), "", "a plan changes nothing")
         # searching the workspace by name reads these files alone (gateway named.py)
         self.write("CascadeMemory/Stove/Bad.lean", "theorem no : False := by decide\n")

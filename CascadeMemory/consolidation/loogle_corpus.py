@@ -16,7 +16,7 @@ DIR then holds:
                             left out and why, timings and sizes
 
 A query reads the index with LEAN_PATH = DIR/lib, then the foundation's own build and packages, then Lean's library.
-Since CE-38 the corpus declares each name once, so every compiled module imports into one environment; a module
+The corpus declares each name once, so every compiled module imports into one environment; a module
 that still collides is left out and named in index.json, never silently dropped.
 
 The corpus refresh (CascadeServer/sbin/cascade-corpus-refresh) runs `build` on the server at the corpus head, against

@@ -8,7 +8,7 @@ import copy
 import json
 
 from synthetic_lab import A, N, ROWS, call, ok, origin, root, run
-from cascade_gateway import cited as CI, library as L, reviews as RV, stated as ST
+from cascade_gateway import library as L, reviews as RV
 
 PLACE = "SRC-0001, Theorem 1, p. 3"
 OWNER = {"principal": "admin:o", "scopes": ["admin"], "owner": True}
@@ -116,19 +116,16 @@ async def main():
     ok((await seen(f))["read_on_foundation"] == "old-build", "one made on another foundation build says which")
 
     # ---- the name and the statement
-    keep, old, early = copy.deepcopy(ROWS), ST.old, CI.earlier
-    ST.old = lambda: {"T.main": [["T", "T.now", "T"]]}
-    CI.earlier = lambda: {"T.now": ["T.main"]}
+    keep = copy.deepcopy(ROWS)
     ROWS["T.now"] = dict(ROWS.pop("T.main"), name="T.now")
     v = await seen(a, "T.now")
     ok(v["state"] == "current" and v["declarations"] == [{"name": "T.now", "state": "current", "read_as": "T.main"}], "a rename leaves the review standing, at the new name", v)
     ROWS["T.now"] = dict(ROWS["T.now"], digests={k: "f" * 32 for k in ("statement", "closure", "gloss")})
     v = await seen(b, "T.now")
-    ok(v and v["state"] == "outrun" and v["declarations"][0]["name"] == "T.now" and v["declarations"][0]["read_as"] == "T.main" and v["claim_source"] == PLACE, "renamed and changed, the review is shown there as outrun", v)
+    ok(v is None, "renamed and changed, it is another declaration, and the review is not shown there", v)
     ROWS["T.main"] = copy.deepcopy(keep["T.main"])
     ok(await seen(b, "T.now") is None and (await seen(b))["state"] == "current", "unless its own name still has the statement it judged")
     ROWS.clear(); ROWS.update(keep)
-    ST.old, CI.earlier = old, early
     ROWS["T.main"]["digests"] = {k: "f" * 32 for k in ("statement", "closure", "gloss")}
     ok((await seen(a))["state"] == "outrun", "a changed statement under the same name outruns it too")
     ROWS.update(keep)

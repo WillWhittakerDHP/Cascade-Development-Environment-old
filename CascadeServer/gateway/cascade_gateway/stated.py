@@ -1,7 +1,7 @@
 """Whether a text names something there is: the one rule for a hypothesis, a name or a reference that somebody files
 and somebody else reads (reviews, first readings, the case bank).
 
-    declaration   a declaration of the served corpus, under its present name or one recorded for it earlier
+    declaration   a declaration of the served corpus
     reference     a declaration, a commission number, a full commit, or a path of the repository's main branch
     hypothesis    a declaration, or text that stands in a statement being judged: a binder's name, its type, or any
                   other whole piece of the statement as Lean prints it, or of the definitions it is stated with
@@ -17,34 +17,14 @@ import hashlib
 import json
 import re
 
-from . import core as C, edition as ED, research as R
+from . import core as C, research as R
 
 COMMIT = re.compile(r"[0-9a-f]{40}")
 WORD = r"[\w.'!?✝]"                                       # what a Lean name is made of
-_OLD: dict = {}
-
-
-def old():
-    """The served edition's record of earlier names: {name: [[module, present name, …], …]}."""
-    d, _ = ED.served()
-    if d is None:
-        return {}
-    if _OLD.get("edition") != d.name:
-        _OLD.update(edition=d.name, names=json.loads((d / "resolver/resolver.json").read_text(encoding="utf-8"))["old"])
-    return _OLD["names"]
 
 
 def declaration(v, f):
-    try:
-        return isinstance(v, str) and (f.get(v) is not None or v in old())
-    except OSError:                                        # an edition whose record of earlier names cannot be read
-        return False
-
-
-def citation(v, f):
-    """A declaration, or Name@statement digest."""
-    name, at, digest = v.partition("@") if isinstance(v, str) else ("", "", "")
-    return declaration(name, f) and (not at or bool(re.fullmatch(r"[0-9a-f]{32}", digest)))
+    return isinstance(v, str) and f.get(v) is not None
 
 
 def mark(*filed):

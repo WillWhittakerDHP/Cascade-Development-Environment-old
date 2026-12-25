@@ -63,7 +63,7 @@ print(','.join(m for m in d if os.path.exists(L+'/.lake/build/lib/lean/'+m.repla
   ulimit -s unlimited 2>/dev/null || ulimit -s 1048576 2>/dev/null || true
   step kernel_check_export "$RT" verify --project "$PROJ" --export-check "$CASCADELAB_WORK/kernel-export"
   step kernel_replay_leanchecker_advisory "$RT" verify --project "$PROJ" --replay "$mods" --replay-batch 40 --replay-advisory
-  # nchecks (the foundation README's checks and controls) is required here (Owner ruling, CE-02): it runs inside
+  # nchecks (the foundation README's checks and controls) is required here (Owner ruling): it runs inside
   # lab_selftest_lean below as NChecksRelease, so its outcome is recorded in the receipt.
   export CASCADE_VERIFY_TIER=release
 else

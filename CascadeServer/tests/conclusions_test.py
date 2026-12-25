@@ -40,7 +40,7 @@ def corpus(**over):
     for n, c in (("T.main", "a"), ("T.other", "b")):
         d = {"statement": c * 32, "closure": (c + "1") * 16, "gloss": (c + "2") * 16}
         ROWS[n] = {"name": n, "sig": f"theorem {n} (h : oneSource g) (h1 : readOnce g) : calibrated g", "digests": dict(d, **(over if n == "T.main" else {}))}
-    TABLE.write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "old": {}, "present": {
+    TABLE.write_text(json.dumps({"schema": "CASCADE-RESOLVER-2", "present": {
         n: [["T", "T.lean", *(r["digests"][k] for k in ("statement", "closure", "gloss"))]] for n, r in ROWS.items()}}))
 
 

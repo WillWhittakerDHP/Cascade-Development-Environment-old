@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Host preflight for the Mathlib index's admission hold (CE-21 L1), run by hand as root BEFORE the first real index
+# Host preflight for the Mathlib index's admission hold, run by hand as root BEFORE the first real index
 # build is requested:   sudo bash /opt/cascade/src/CascadeServer/deploy/loogle_preflight.sh
 # Not a deploy step (apply.sh runs only NN-*.sh). It is harmless: it never touches the real admission-hold.json (its
 # holds are in a scratch directory the gateway does not read), starts no research work, never stops the gateway, and

@@ -1,4 +1,4 @@
-"""Receipts for workspace Lean checks (CE-16). Receipts live on this gateway for 15 minutes.
+"""Receipts for workspace Lean checks. Receipts live on this gateway for 15 minutes.
 
 An accepted check gets a stable check_id at once and waits for an admission slot (core.ADMISSION) instead of being
 refused: its reply says `queued` with a position, then `running`, then `complete` with the report. Each call waits

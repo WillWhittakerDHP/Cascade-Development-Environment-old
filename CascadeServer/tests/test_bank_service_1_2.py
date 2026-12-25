@@ -26,11 +26,10 @@ RESOLVER = REPO / "CascadeMemory" / "consolidation" / "resolver.py"
 
 
 def table(path, at="New.name"):
-    """A small resolver table: Old.name was renamed to New.name, whose digest is d…"""
+    """A small resolver table: New.name, whose digest is d…"""
     row = ["New", "CascadeMemory/New.lean", "d" * 32, "c" * 32, "f" * 32]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "present": {at: [row]},
-                                "old": {"Old.name": [["Old", at, "New", "identity", ["r1"]]]}}))
+    path.write_text(json.dumps({"schema": "CASCADE-RESOLVER-2", "present": {at: [row]}}))
 
 
 def load_service(root):
@@ -64,7 +63,7 @@ class Service(unittest.TestCase):
         table(self.root / "table" / "resolver.json")
         S.resolver()
         ref = "New.name@" + "d" * 32
-        self.assertEqual((S.claim_ref("New.name"), S.claim_ref("Old.name"), S.claim_ref("abcd2345")), (ref, ref, "abcd2345"))
+        self.assertEqual((S.claim_ref("New.name"), S.claim_ref(ref), S.claim_ref("abcd2345")), (ref, ref, "abcd2345"))
         self.refused(S.claim_ref, "Nobody.knows", "claim_record")
         self.refused(S.claim_ref, "a list, of names", "claim_record")
         base = {"families": 2, "participant_id": "lead"}
@@ -118,7 +117,7 @@ class Service(unittest.TestCase):
         r = S.apply_(body)
         self.assertEqual((r["outstanding"], S.apply_(body)["replayed"]), (1, True))
         self.refused(S.apply_, {**body, "request_id": "apply-0002", "declarations": [{"premises": []}]}, "declaration")
-        q = {"declaration": "Old.name", "commission": "C2", "participant_id": "critic"}
+        q = {"declaration": "Old.name@" + "d" * 32, "commission": "C2", "participant_id": "critic"}
         a = S.applications(q)["applications"][0]["declarations"][0]
         self.assertEqual((a["declaration"], a["standing"]), ("New.name@" + "d" * 32, "current"))
         self.assertEqual(S.applications({**q, "count_only": True})["applications"], 1)

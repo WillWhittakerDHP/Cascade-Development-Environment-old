@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The comparison engine (compare.py): its classes, composition and recovery, the external boundary, and
-Release rule 1 under decision 72.  Test names say what each establishes.
+Release rule 1.  Test names say what each establishes.
 
 The classification and composition tests use hand-written fact rows in the shape `Dump.lean` (facts, version 2)
 writes, so they run in a second without Lean.  `RecoveryLeanTest` and `DumpedPairLeanTest` compile tiny files and
@@ -168,7 +168,7 @@ class ComparisonTest(unittest.TestCase):
         self.assertEqual(cls(res, "thm"), "M3")
 
     def test_the_unfolded_reading_decides_nothing(self):
-        """Control (CE-40): a row's `unfolded` is for leads.  Two definitions equal only after unfolding are as
+        """Control: a row's `unfolded` is for leads.  Two definitions equal only after unfolding are as
         different as before, and no verdict moves when the field is there, absent or wrong."""
         u = lambda d: {"by": ["Abbr"], "type": {"d": d, "c": []}, "value": {"d": d, "c": []}}  # noqa: E731
         old, new = base_rows(), base_rows()
@@ -521,33 +521,19 @@ class ComparisonTest(unittest.TestCase):
         self.assertFalse(res["certified"])
         self.assertEqual(res["check"]["outcome"], "fail")
         self.assertEqual(res["check"]["failure"], "could_not_run")
-        entry = C.ledger_entry("rename", a.identity, b.identity, {"declarations": {"f": "f2"}},
+        entry = C.entry("rename", a.identity, b.identity, {"declarations": {"f": "f2"}},
                                authority={"commission": "CE-38", "participant": "engine"})
-        self.assertEqual(entry["schema"], C.LEDGER_SCHEMA)
+        self.assertEqual(entry["schema"], C.ENTRY_SCHEMA)
         self.assertIn("compare", entry["tools"])
 
-    def test_legacy_ledgers_compose_with_new_entries(self):
-        tmp = pathlib.Path(tempfile.mkdtemp(prefix="compare-legacy-"))
-        try:
-            (tmp / "ledger").mkdir()
-            (tmp / "ledger" / "m1.json").write_text(json.dumps({
-                "schema": "CASCADE-CONSOLIDATION-LEDGER-HAND-1", "entries": [
-                    {"decision": "merged", "survivor": {"name": "f", "file": "CascadeMemory/Successor/M.lean"},
-                     "deleted": [{"name": "f_old", "file": "CascadeMemory/Successor/M.lean"}]},
-                    {"decision": "merged", "survivor": [{"name": "x"}, {"name": "y"}], "deleted": ["z"]}]}))
-            (tmp / "mapping.json").write_text(json.dumps([{"old": "q", "file": None, "survivor": "A.*"}]))
-            legacy = C.read_legacy(tmp)
-            self.assertEqual(legacy[0]["mapping"]["declarations"][0]["old"], "f_old")
-            self.assertEqual(legacy[0]["mapping"]["declarations"][0]["old_module"], "M")
-            self.assertEqual(len(legacy[0]["unresolved_correspondences"]), 1)        # several survivors: open
-            self.assertEqual(legacy[1]["unresolved_correspondences"][0]["survivor"], "A.*")
-            rows = base_rows() + [row("f_old", "definition", ("D1", ["Nat"]), ("V1", ["Nat"]))]
-            sigma = C.Sigma(legacy + [{"kind": "rename", "mapping": {"declarations": {"f": "f2"}}}])
-            self.assertEqual(sigma.map("f_old", "M")["name"], "f2")                   # σ₂ ∘ σ₁ across formats
-            res = C.compare(facts(rows), facts(rename(base_rows(), {"f": "f2"})), sigma)
-            self.assertEqual(cls(res, "f_old"), "M1")
-        finally:
-            shutil.rmtree(tmp)
+    def test_a_copy_merged_into_a_standing_declaration_is_found_from_the_two(self):
+        rows = base_rows() + [row("M.f", "definition", ("D1", ["Nat"]), ("V1", ["Nat"])),
+                              row("user", "theorem", ("S", ["Eq", "M.f"]), ("P", ["rfl"]))]
+        after = [dict(r, type={"d": "S", "c": ["Eq", "f"]}) if r["name"] == "user" else r for r in rows if r["name"] != "M.f"]
+        res = C.compare(facts(rows), facts(after))
+        self.assertEqual((cls(res, "M.f"), cls(res, "user")), ("M1", "M1"))
+        got = next(r for r in res["records"] if r["name"] == "M.f")
+        self.assertEqual((got["target"]["name"], bool(got["proposed"])), ("f", True))
 
     def test_declaration_replaced_by_expression_needs_checked_recovery(self):
         """`descB` became the expression `flip connects`."""
@@ -727,7 +713,7 @@ class ComparisonTest(unittest.TestCase):
 
 
 class ReleaseRuleOneTest(unittest.TestCase):
-    """Release rule 1 under decision 72."""
+    """Release rule 1."""
 
     def test_rule1_pass(self):
         res = C.compare(facts(base_rows()), facts(base_rows()), None)
@@ -773,7 +759,7 @@ class ReleaseRuleOneTest(unittest.TestCase):
     def test_rule1_owner_exception_recorded_separately_failure_preserved(self):
         chk = C.check_record("computability", execution={"status": "completed"},
                              finding={"established": False, "observed": "Question.field noncomputable"},
-                             owner_exception={"authority": "Owner", "reference": "DECISIONS.md, 1.0.1",
+                             owner_exception={"authority": "Owner", "reference": "the ruling, 1.0.1",
                                               "scope": "Question.field"})
         self.assertEqual(chk["outcome"], "fail")
         self.assertFalse(chk["owner_exception"]["granted_by_this_tool"])

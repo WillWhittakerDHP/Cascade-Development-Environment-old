@@ -1,4 +1,4 @@
-"""Statement shapes (CE-16 Tier 1): declarations whose pretty-printed statements have the same form once names are
+"""Statement shapes: declarations whose pretty-printed statements have the same form once names are
 abstracted.
 
 A statement's *shape* is its pretty-printed type (as the served reference index holds it) with every bound-variable

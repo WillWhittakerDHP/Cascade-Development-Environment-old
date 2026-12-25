@@ -31,7 +31,7 @@ def command(action, targets, names, namespaces, modules, apply, b, label, ws=Non
         if not apply:
             return "consolidate.py", ["plan", *targets, "-j", "3"]
         if not label:
-            raise C.GatewayError("give the run a label: it names its ledger and lets an interrupted run be continued")
+            raise C.GatewayError("give the run a label: it names its checkpoint and lets an interrupted run be continued")
         return "consolidate.py", ["apply", *targets, "-j", "3", "--label", label, "--workspace", ws, "--source-revision", head, *who]
     given = [x for flag, p in pairs for old, new in (p or {}).items() for x in (flag, old, new)]
     if targets or not given or action == "rename" and modules or action == "move" and (names or namespaces):
@@ -55,7 +55,8 @@ async def run(ws, action, targets=None, names=None, namespaces=None, modules=Non
         if result.get("changed") != 0:
             result["note"] = ("Compared edited modules with the pinned corpus. Integration separately checks "
                               "downstream builds and external citations. For intentional removal without a successor, "
-                              "preserve independent results and record the loss with assess.py remove NAME --reason KIND --by OTHER.")
+                              "preserve independent results; where something outside the corpus cites the name, the "
+                              "integrating commit's message says so on a line of its own: Removed: NAME")
         return result
     head = C.git(ws, "rev-parse", "HEAD").strip() if apply else None
     script, args = command(action, targets, names, namespaces, modules, apply, b or {}, label, ws, head)

@@ -1,4 +1,4 @@
-"""Lab usage (CE-15): call records keep attribution and safe values only; stopped jobs are logged; the report counts
+"""Lab usage: call records keep attribution and safe values only; stopped jobs are logged; the report counts
 instruments, attributes by participant only when supplied, and lists advertised instruments with no run.
     python3 CascadeServer/tests/usage_test.py"""
 import asyncio, json, os, sys, tempfile

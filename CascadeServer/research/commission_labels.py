@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The registered commission labels, as a public generated input for CE-38's corpus check (CE-37).
+"""The registered commission labels, as a public generated input for the corpus check.
 
     commission_status("list") output | commission_labels.py write [--out ci/commission-labels.json]
     commission_labels.py check [--file ci/commission-labels.json]
@@ -11,8 +11,8 @@ directory (top level or inside the corpus), keeps every label the file already h
 the two fixed names (`COMMISSIONS`, `RECOVERIES`). `check` verifies shape and that nothing is lost.
 
 Currency: a label registered after the file was generated is not in it. The file says when it was generated and how
-many labels it holds; regenerate it (the command above) whenever a commission opens, and CE-38's check should refuse a
-file older than the newest commission it can see. CE-38 owns the check, the spellings it compares and the refusal text.
+many labels it holds; regenerate it (the command above) whenever a commission opens, and the check should refuse a
+file older than the newest commission it can see.
 """
 import argparse, datetime as dt, json, re, sys
 from pathlib import Path

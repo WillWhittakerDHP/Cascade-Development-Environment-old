@@ -28,7 +28,7 @@ for f in ("bank/cascade_bank_service.py", "library/cascade_library_service.py"):
     shutil.copy(REPO / "CascadeServer" / f, root / "code")
 shutil.copy(REPO / "CascadeMemory/consolidation/resolver.py", root / "code/cascade_resolver.py")
 ROWS = {n: {"name": n, "kind": "theorem", "sig": f"theorem {n} (g : Gauge) (h : oneSource g) (h1 : readOnce g) : calibrated g → settles g", "file": "T.lean", "line": 1, "digests": {k: (c + str(i)) * 16 for i, k in enumerate(("statement", "closure", "gloss"))}} for n, c in (("T.main", "a"), ("T.other", "b"))}
-(root / "resolver.json").write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "old": {}, "present": {
+(root / "resolver.json").write_text(json.dumps({"schema": "CASCADE-RESOLVER-2", "present": {
     n: [["T", "T.lean", *(r["digests"][k] for k in ("statement", "closure", "gloss"))]] for n, r in ROWS.items()}}))
 (root / "VERSIONS.json").write_text(json.dumps({"cascade": {"active_release": "1.0.0", "releases": {"1.0.0": {"source": "N-r2"}}}}))
 ENV = dict(CASCADE_BANK_ROOT=str(root / "bank"), CASCADE_BANK_SOCKET=str(root / "bank.sock"), CASCADE_BANK_LAB=str(REPO / "CascadeLab"),

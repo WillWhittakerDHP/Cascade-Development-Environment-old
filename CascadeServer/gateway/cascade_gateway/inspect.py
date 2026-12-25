@@ -424,7 +424,7 @@ class RefIndex:
 
     @property
     def shapes(self):
-        """Statement shapes (CE-16; shapes.py) of this build's own theorems and definitions, generated lemmas
+        """Statement shapes (shapes.py) of this build's own theorems and definitions, generated lemmas
         excluded: {"of": name -> (shape, tokens), "by": shape -> [names], "secs": build time}. Built on first use and
         kept with the index."""
         if self._shapes is None:
@@ -1148,7 +1148,7 @@ def allowed_experimental_file(rel):
         where = len(parts) >= 3 and bool(COMMISSION_DIR.fullmatch(parts[1]))
     else:
         where = bool(EXP_ROOT_DIRS.fullmatch(parts[0]))
-    # SQL experiments (CE-12): a published experiment's JSON (spec, situations, results) and SQL are readable
+    # SQL experiments: a published experiment's JSON (spec, situations, results) and SQL are readable
     sql_experiment = len(parts) >= 4 and parts[0] == "Research" and parts[1] == "SQL" and rel.endswith((".json", ".sql"))
     return (where and
             all(p and not p.startswith(".") and p.upper() not in {"INPUTS", "CASE_BANK", "CASEBANK", "LEDGER"} for p in parts) and
@@ -1365,7 +1365,7 @@ def _long_poll_entry(key, make):
         if entry["task"].done() and now - entry["last_used"] > 900:
             del _INSPECTIONS[old_key]
     if key not in _INSPECTIONS:
-        # Never refused for load (CE-16): the job waits for an admission slot in core.run_job.
+        # Never refused for load: the job waits for an admission slot in core.run_job.
         done = [k for k, v in _INSPECTIONS.items() if v["task"].done()]
         if len(_INSPECTIONS) >= 64 and done:
             del _INSPECTIONS[min(done, key=lambda k: _INSPECTIONS[k]["last_used"])]
@@ -1442,7 +1442,7 @@ async def inspect_experimental(workspace, path, source, name):
 
 
 
-# ------------------------------------------------------------------------- pairwise unfolding (CE-16 Tier 2)
+# ------------------------------------------------------------------------- pairwise unfolding
 
 # Bounded unfolding: each round delta-expands, once, every
 # application headed by an owned definition that is not recursive, an instance, a projection or irreducible; rounds
@@ -1593,7 +1593,7 @@ run_cmd liftTermElabM do
 UNFOLD_ROOTS = sorted(LIBRARY_ROOTS | {"CascadeResearch"})
 MAX_DEPTH = 4
 COMPARE_NOTE = (
-    "Bounded unfolding (CE-16 Tier 2): each round delta-expands, once, every application of a Cascade-owned definition "
+    "Bounded unfolding: each round delta-expands, once, every application of a Cascade-owned definition "
     "(roots listed in `owned`, plus the pinned experimental modules) that is not recursive, an instance, a projection "
     "or irreducible; Mathlib and core constants are kept. `same_shape_unfolded` compares the unfolded statements as "
     "Lean prints them, with bound-variable and constant names abstracted (search_theorems match=\"shape\" rules; "
@@ -1716,7 +1716,7 @@ async def poll_compare(principal, a, b, depth=2, build=None, release=None, works
 
 
 
-# ------------------------------------------------------------------------------------------------ Loogle (CE-17)
+# ------------------------------------------------------------------------------------------------ Loogle
 # Pattern search over Mathlib with Loogle (https://github.com/nomeata/loogle): unification-style queries such as
 # `(?a + ?b = ?b + ?a)`, `Real.sqrt, Real.pi` or `|- _ < _ → _`. Deploy step 46 stages the pinned binary; step 47
 # builds the Mathlib index only when requested in config/loogle.json. Until both exist and config enables pattern

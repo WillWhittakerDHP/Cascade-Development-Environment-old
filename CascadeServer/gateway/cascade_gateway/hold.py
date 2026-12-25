@@ -1,4 +1,4 @@
-"""Admission holds (CE-21 L0): the rule both the gateway (core.Admission) and deploy/admission_hold.py use to decide
+"""Admission holds: the rule both the gateway (core.Admission) and deploy/admission_hold.py use to decide
 whether a hold in `state/gateway/admission-hold.json` is in force. Standard library only, so deploy steps can import
 it without the gateway's dependencies.
 

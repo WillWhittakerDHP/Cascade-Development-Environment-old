@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """POST /status/cited: which declarations the server's records cite, for a pull request's check.
-Stores and edition are stand-ins. python3 -B CascadeServer/tests/cited_test.py"""
+The stores are stand-ins. python3 -B CascadeServer/tests/cited_test.py"""
 import asyncio
 import json
 import os
@@ -27,12 +27,7 @@ def check(cond, name, extra=""):
     print("PASS" if cond else "FAIL", name, "" if cond else extra)
 
 
-edition = tmp / "ed"
-(edition / "resolver").mkdir(parents=True)
-(edition / "resolver/resolver.json").write_text(json.dumps({"old": {
-    "Old.fact": [["Old", "New.fact", "New", "identity", ["r1"]]], "Gone.x": [["G", None, None, "unresolved", [], "removed"]]}}))
-CI.ED.served = lambda: (edition, {})
-stores = {"reviews": ["Reviewed.r"], "bank": ["Applied.a", "Old.fact"]}
+stores = {"reviews": ["Reviewed.r"], "bank": ["Applied.a"]}
 asked = []
 
 
@@ -48,9 +43,9 @@ CI.R._request, CI.C.bank_request = store("reviews"), store("bank")
 _real_monotonic = CI.time.monotonic
 CI.time.monotonic = lambda: 30.0
 api = TestClient(APP.Auth(Starlette(routes=[Route("/status/cited", CI.route, methods=["POST"]), Route("/status/citedx", CI.route, methods=["POST"])])))
-r = api.post("/status/cited", json={"names": ["Reviewed.r", "Applied.a", "New.fact", "Nobody.n"]})
-check(r.status_code == 200 and r.json() == {"ok": True, "cited": ["Applied.a", "New.fact", "Reviewed.r"]},
-      "each store's citations are found, one of them under an earlier name, and nothing says what cites them", r.text)
+r = api.post("/status/cited", json={"names": ["Reviewed.r", "Applied.a", "Nobody.n"]})
+check(r.status_code == 200 and r.json() == {"ok": True, "cited": ["Applied.a", "Reviewed.r"]},
+      "each store's citations are found, and nothing says what cites them", r.text)
 check(asked == [("reviews", "/decl/cites"), ("bank", "/cites")], "each store is asked its own route", asked)
 api.post("/status/cited", json={"names": ["A.b"]})
 check(len(asked) == 2, "the stores are read at most once a minute")

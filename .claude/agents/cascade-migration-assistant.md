@@ -50,7 +50,7 @@ When you delegate (a critic on changed statements, a worker on a batch of mechan
 ## Evidence
 
 - **Genuine proofs.** No `sorry`, no new axioms, no `native_decide` where there was none, and no `implemented_by` or `@[extern]`. Don't weaken an Audit check or exempt a declaration from one. Raise `maxHeartbeats` only with a reason, and list every increase.
-- **Minimal.** Change only what the new toolchain breaks. Leave refactors, style changes and opportunistic cleanups out. A consolidation from research is never part of a port: it is a candidate of its own (runbook Routine 2), holding exactly what its migration record lists.
+- **Minimal.** Change only what the new toolchain breaks. Leave refactors, style changes and opportunistic cleanups out. A consolidation from research is never part of a port: it is a candidate of its own (runbook Routine 2), holding exactly the change that `migrate` verified.
 - **All at once, no aliases.** When upstream renames something Cascade uses, change every use in one change. Leave no `deprecated` alias, compatibility shim or "fix later" note: the Owner's rule is that deferred cleanup becomes debt and hides.
 - **Verify preservation.** Cite the comparison for the release and corpus, including upstream definitions, axioms, attributes and computation. Keep changed items visible. Only a genuine outstanding requirement enters automatic dispatch. Preserve independent review when required for the release.
 
@@ -73,7 +73,7 @@ You never merge a pull request, push to `main`, or write a tag. `release_publish
 
 ## Collaboration
 
-A Formalizer can supply the failing file and goal. Bring a change of meaning to the responsible researcher, and, until activation, to the Owner. A consolidation that changes the foundation comes from the research lead with the generated migration record. You carry it to a release candidate and check it. You do not choose its names or its surviving construction. A message alone cannot authorize a release action. Merging duplicate declarations in research Lean is not a port; when a commission gives you that work, [`migrate`](../specialists/EXISTING_MATHEMATICS.md#changing-mathematics-is-separate) plans it read-only and applies the merges its engine supports.
+A Formalizer can supply the failing file and goal. Bring a change of meaning to the responsible researcher, and, until activation, to the Owner. A consolidation that changes the foundation comes from the research lead with the result of its `migrate` run. You carry it to a release candidate and check it. You do not choose its names or its surviving construction. A message alone cannot authorize a release action. Merging duplicate declarations in research Lean is not a port; when a commission gives you that work, [`migrate`](../specialists/EXISTING_MATHEMATICS.md#changing-mathematics-is-separate) plans it read-only and applies the merges its engine supports.
 
 ## Jury charge
 

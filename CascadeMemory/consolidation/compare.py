@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """The comparison engine: what is the relationship between two revisions of the mathematics?
 
-    compare.py run --a FACTS --b FACTS [--evidence LEDGER ...] [--legacy DIR] [--config FILE] [--out DIR] [--json]
+    compare.py run --a FACTS --b FACTS [--evidence FILE ...] [--config FILE] [--out DIR] [--json]
     compare.py verify-relocation --a FACTS --b FACTS --sigma FILE [--out DIR] [--json]
-    compare.py synchronize --pin FACTS --workspace FACTS --target FACTS [--evidence LEDGER ...] [--json]
-    compare.py compose LEDGER ... [--legacy DIR] [--json]        the composed migration map, without facts
+    compare.py synchronize --pin FACTS --workspace FACTS --target FACTS [--evidence FILE ...] [--json]
     compare.py recover --requests FILE [--out FILE]              checked directional recovery (Lean; Recover.lean)
     compare.py selftest                                          a few seconds, no Lean: the engine on a tiny pair
 
-One function, `compare(a, b, evidence, config)`: the facts of revision A, the facts of revision B and the migration
-evidence between them give a class (M0 identical, M1 verified migration, M2 checked restatement or strengthening,
+One function, `compare(a, b, evidence, config)`: the facts of revision A, the facts of revision B and whatever the
+change itself says of its renames give a class (M0 identical, M1 verified migration, M2 checked restatement or strengthening,
 M3 changed or removed) or an unresolved status with its reason for every declaration of A, the declarations
 added, the composed migration map σ, migration completeness and a coverage statement.  `verify_relocation` is the
 same function restricted to M0 and M1.  No model is called.  The function is pure: facts in, result out; reading
@@ -20,9 +19,9 @@ optionally `observations.jsonl` and `IDENTITY.json`) or a `.json`/`.jsonl` file 
 name under σ, never by digest alone: the skeleton digests of the two sides must be equal and the ordered constant
 list of B's declaration must be σ applied to A's, position by position.
 
-Results have the shape of decision 72 (`CASCADE-COMPARISON-1`): `execution` (did it run), `inputs`, `coverage`,
+Results have the shape `CASCADE-COMPARISON-1`: `execution` (did it run), `inputs`, `coverage`,
 `finding` (what it established), `records` (one per declaration of A), `action` (what is warranted, under whose
-authority).  Migration evidence is `CASCADE-MIGRATION-LEDGER-1`.  See README.md, "The comparison engine".
+authority).  A renaming that the evidence does not say is computed from the two structures (`_Engine.leads`).  See README.md, "The comparison engine".
 """
 import argparse
 import gzip
@@ -37,7 +36,7 @@ import time
 HERE = pathlib.Path(__file__).resolve().parent
 
 SCHEMA = "CASCADE-COMPARISON-1"
-LEDGER_SCHEMA = "CASCADE-MIGRATION-LEDGER-1"
+ENTRY_SCHEMA = "CASCADE-MIGRATION-ENTRY-1"
 PLAN_SCHEMA = "CASCADE-MIGRATION-PLAN-1"
 WITNESS_SCHEMA = "CASCADE-RECOVERY-WITNESS-1"
 SYNC_SCHEMA = "CASCADE-SYNCHRONIZATION-PLAN-1"
@@ -49,7 +48,7 @@ ENTRY_KINDS = ("rename", "move", "merge", "split", "restate", "remove", "reintro
 REASONS = {
     "extraction_failed": ("The facts of this declaration could not be read.", "Migration Assistant"),
     "build_failed": ("The module that should hold this declaration does not build.", "Migration Assistant"),
-    "migration_evidence_missing": ("No ledger entry says what became of this declaration, and structure alone "
+    "migration_evidence_missing": ("Nothing says what became of this declaration, and structure alone "
                                    "does not decide it.", "Lexicographer"),
     "sigma_ambiguous": ("The migration map gives this declaration more than one possible successor.", "Lexicographer"),
     "dependency_unavailable": ("Something this declaration is stated with could not be compared.", "Migration Assistant"),
@@ -371,7 +370,7 @@ def as_facts(x):
     return x if isinstance(x, Facts) else load_facts(x)
 
 
-# ---------------------------------------------------------------------------------------- σ and the ledger
+# ---------------------------------------------------------------------------------------- σ and its evidence
 
 def _pairs(decls):
     """`declarations` as (old, new, old_module, new_module): a dict old -> new, or a list of objects."""
@@ -386,7 +385,7 @@ def _pairs(decls):
 
 
 class Step:
-    """One ledger entry's mapping: declarations, namespaces, modules, externals, removals, names introduced."""
+    """One entry's mapping: declarations, namespaces, modules, externals, removals, names introduced."""
 
     def __init__(self, entry, index=0):
         self.entry = entry
@@ -443,8 +442,8 @@ class Step:
 
 
 class Sigma:
-    """The composed migration map: the steps of the ledger entries between two revisions, applied in order.
-    History supplies σ and recovery witnesses only; the endpoints decide every class."""
+    """The migration map: the steps of the entries between two revisions, applied in order.
+    They supply σ and recovery witnesses only; the endpoints decide every class."""
 
     def __init__(self, entries=()):
         self.entries = [normalize_entry(e) for e in entries]
@@ -557,7 +556,7 @@ class Sigma:
                 "modules": sum(len(s.modules) for s in self.steps),
                 "externals": sum(len(s.externals) for s in self.steps),
                 "removals": sum(len(s.removed) + len(s.removed_qual) for s in self.steps),
-                "witnesses": len(self.witnesses), "reused_by_history": sorted(self.reused)}
+                "witnesses": len(self.witnesses), "reused": sorted(self.reused)}
 
     def digest(self):
         return digest_obj([{k: v for k, v in e.items() if not k.startswith("_")} for e in self.entries])
@@ -571,7 +570,7 @@ def _count(items):
 
 
 def normalize_entry(e):
-    """A ledger entry.  A bare mapping (`declarations`, `modules`, …) is accepted as an entry with that mapping."""
+    """An entry of evidence.  A bare mapping (`declarations`, `modules`, …) is accepted as an entry with that mapping."""
     if "mapping" in e or "removals" in e or "witnesses" in e or "kind" in e:
         return e
     keys = ("declarations", "namespaces", "modules", "externals")
@@ -583,17 +582,14 @@ def normalize_entry(e):
 
 
 def entries_of(evidence):
-    """Ledger entries, in order, from whatever was handed in: a Sigma, a ledger document, one entry, a bare
+    """Entries of evidence, in order, from whatever was handed in: a Sigma, a document of `entries`, one entry, a bare
     mapping, a plan, a path to any of these, or a list of them."""
     if evidence is None:
         return []
     if isinstance(evidence, Sigma):
         return list(evidence.entries)
     if isinstance(evidence, (str, pathlib.Path)):
-        doc = json.loads(pathlib.Path(evidence).read_text(encoding="utf-8"))
-        if isinstance(doc, dict) and str(doc.get("schema", "")).startswith("CASCADE-CONSOLIDATION-LEDGER"):
-            return legacy_entries([(pathlib.Path(evidence).stem, doc)])
-        return entries_of(doc)
+        return entries_of(json.loads(pathlib.Path(evidence).read_text(encoding="utf-8")))
     if isinstance(evidence, (list, tuple)):
         out = []
         for x in evidence:
@@ -606,13 +602,13 @@ def entries_of(evidence):
     raise Refusal("unusable_evidence", f"cannot read migration evidence of type {type(evidence).__name__}")
 
 
-def ledger_entry(kind, base, head, mapping=None, removals=(), witnesses=(), authority=None, evidence=None,
+def entry(kind, base, head, mapping=None, removals=(), witnesses=(), authority=None, evidence=None,
                  tools=None, **more):
-    """A `CASCADE-MIGRATION-LEDGER-1` entry: one integration.  `base` and `head` identify the revisions
+    """One change as evidence for a comparison.  `base` and `head` identify the revisions
     (repository, commit, tree digest, build; a Facts identity will do)."""
     if kind not in ENTRY_KINDS:
         raise ValueError(f"kind must be one of {ENTRY_KINDS}")
-    e = {"schema": LEDGER_SCHEMA, "kind": kind, "base": base, "head": head, "mapping": mapping or {},
+    e = {"schema": ENTRY_SCHEMA, "kind": kind, "base": base, "head": head, "mapping": mapping or {},
          "removals": list(removals), "witnesses": list(witnesses), "evidence": evidence or {},
          "authority": authority or {}, "tools": tools or tool_digests()}
     e.update(more)
@@ -652,115 +648,6 @@ def check_bound(doc, a, b=None):
     if stale:
         raise Refusal("stale_plan", {"plan": doc.get("id"), "differs": stale,
                                     "remedy": "make the plan again on the present inputs"})
-
-
-def legacy_entries(ledgers, mapping_rows=(), module_of=None):
-    """CE-36's ledgers (`CASCADE-CONSOLIDATION-LEDGER-1`/`-2` engine runs, `-HAND-1` engineers' entries) and
-    `mapping.json` as composable σ evidence: each deleted declaration maps to its family's survivor.  A survivor
-    given as a pattern, an annotated name or nothing is an unresolved correspondence, never a mapping.  `relation`
-    says what each mapping establishes: `identity` when the two had one canonical digest (every engine merge, and a
-    hand merge of a family of copies), otherwise `correspondence`: the ledger's reason relates them, and the
-    arguments that recover the original are not recorded.
-    `module_of(file)` turns a ledger's file path into a module name (default: the path under the tree root)."""
-    module_of = module_of or _module_of_file
-    ident = re.compile(r"^[^\s()*{},]+$")             # a pattern or a list of names is not a name
-    out = []
-
-    def entry(label, pairs, unresolved, schema):
-        decls, seen = [], set()
-        for old, of, new, nf, relation in pairs:
-            key = (old, of)
-            if key in seen or (old == new and of == nf):
-                continue
-            seen.add(key)
-            decls.append({"old": old, "new": new, "old_module": module_of(of) if of else None,
-                          "new_module": module_of(nf) if nf else None, "relation": relation})
-        if not decls and not unresolved:
-            return
-        e = {"schema": LEDGER_SCHEMA, "kind": "merge", "label": label, "source_schema": schema,
-             "base": {}, "head": {}, "mapping": {"declarations": decls},
-             "unresolved_correspondences": unresolved, "authority": {"commission": "CE-36"}}
-        e["id"] = "legacy-" + label
-        out.append(e)
-    covered = set()
-    for label, doc in ledgers:
-        schema = str(doc.get("schema"))
-        pairs, unresolved = [], []
-        if "families" in doc:                                           # an engine run
-            for f in doc.get("families", ()):
-                s = f.get("survivor") or {}
-                for d in f.get("deleted", ()):
-                    pairs.append((d["name"], d.get("file"), s.get("name"), s.get("file"), "identity"))
-        for e in doc.get("entries", ()) if isinstance(doc.get("entries"), list) else ():   # an engineer's entries
-            if e.get("decision") != "merged":
-                continue
-            s = e.get("survivor")
-            if isinstance(s, list):                 # several survivors: which one a deleted name became is open
-                s = s[0] if len(s) == 1 else {"name": None, "several": [x.get("name") if isinstance(x, dict) else x
-                                                                        for x in s]}
-            s = {"name": s} if isinstance(s, str) else (s or {})
-            for d in e.get("deleted", ()):
-                name = d.get("name") if isinstance(d, dict) else d
-                if not name or not ident.match(name) or not s.get("name") or not ident.match(s["name"]):
-                    unresolved.append({"old": name, "survivor": s.get("name") or s.get("several"),
-                                       "family": e.get("family")})
-                    continue
-                pairs.append((name, d.get("file") if isinstance(d, dict) else None, s["name"], s.get("file"),
-                              "identity" if e.get("class") in EQUAL else "correspondence"))
-        covered |= {(o, of) for o, of, *_ in pairs}
-        entry(label, pairs, unresolved, schema)
-    pairs, unresolved = [], []
-    for r in mapping_rows:
-        if (r.get("old"), r.get("file")) in covered:
-            continue
-        if not isinstance(r.get("survivor"), str) or not ident.match(r["survivor"]) \
-                or not ident.match(r.get("old") or " "):
-            unresolved.append({"old": r.get("old"), "survivor": r.get("survivor"), "family": r.get("family")})
-            continue
-        pairs.append((r["old"], r.get("file"), r["survivor"], r.get("survivor_file"), "correspondence"))
-    entry("mapping.json", pairs, unresolved, "mapping.json")
-    return out
-
-
-IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_'!?]*$")
-EQUAL = ("definitional_copy", "duplicate_statement", "research_copy")   # a hand merge of one digest with another
-
-
-def _module_of_file(file):
-    if not file:
-        return None
-    p = file[:-5] if file.endswith(".lean") else file
-    for prefix in ("CascadeMemory/Successor/", "Cascade:NATIVE/LEAN/", "NATIVE/LEAN/"):
-        if p.startswith(prefix):
-            p = p[len(prefix):]
-            break
-    # a component that is not an identifier is quoted, as Lean writes it and as the relocation ledger records it
-    return ".".join(c if IDENT.match(c) else f"«{c}»" for c in p.split("/"))
-
-
-def _legacy_phase(path):
-    """CE-36's ledgers in the order their work was done (σ composes in order): the engine's research runs, the
-    first hand rounds, the second phase (`p2-`), the third (`s2-`).  File names carry no dates; this is the order
-    of CE-36's phases as its README records them."""
-    n = pathlib.Path(path).stem
-    phase = 0 if n.startswith("research-copies") else 3 if n.startswith("p2-") else 4 if n.startswith("s2-") else \
-        1 if "-engine-" in n else 2
-    return phase, n
-
-
-def read_legacy(directory, module_of=None):
-    """Every CE-36 ledger under `directory/ledger/*.json`, and `directory/mapping.json`, as entries."""
-    directory = pathlib.Path(directory)
-    ledgers = []
-    for p in sorted((directory / "ledger").glob("*.json"), key=_legacy_phase):
-        doc = json.loads(p.read_text(encoding="utf-8"))
-        if isinstance(doc, dict) and (str(doc.get("schema", "")).startswith("CASCADE-CONSOLIDATION-LEDGER")
-                                      or isinstance(doc.get("entries"), list)):
-            ledgers.append((p.stem, doc))
-    rows = []
-    if (directory / "mapping.json").is_file():
-        rows = json.loads((directory / "mapping.json").read_text(encoding="utf-8"))
-    return legacy_entries(ledgers, rows, module_of)
 
 
 # ------------------------------------------------------------------------------------------------ the engine
@@ -1249,45 +1136,55 @@ class _Engine:
                 tuple(c[1] for c in d.get("ctors", ())), len(d.get("tc", ())))
 
     def leads(self, order):
-        """Declarations of A with no successor and no ledger entry, against the unmatched declarations of B with
-        the same structure.  Exactly one candidate that verifies under σ proposes a mapping."""
+        """Declarations of A whose name is gone and of which the evidence says nothing, against the declarations of B
+        with the same structure: the unmatched ones first (a rename), then those that stand already (a merge).  One
+        candidate that verifies under σ, or the only one of several that keeps the last part of the name, proposes a
+        mapping."""
         A, B = self.A, self.B
         taken = set(t for t in self.tgt if t is not UNSET and t >= 0)
         pool = {}
         for j, d in enumerate(B.decls):
-            if j not in taken and d["own"] != "generated" and not d.get("failed"):
+            if d["own"] != "generated" and not d.get("failed"):
                 pool.setdefault(self.coarse(d), []).append(j)
         proposals, ambiguous = {}, {}
         for i in order:
             if self.tgt[i] != GONE or A.decls[i]["own"] == "generated" or A.decls[i].get("failed"):
                 continue
-            cands = [j for j in pool.get(self.coarse(A.decls[i]), ()) if j not in taken]
-            ok = []
-            for j in cands[:50]:
-                self.journal = []
-                saved = (self.tgt[i], self.info[i])
-                self.tgt[i], self.info[i] = j, {"how": "proposed"}
-                st, _ = self.local(i, j)
-                if st == SAME:
-                    ok.append(j)
-                self.ns_cache.clear()
-                for kind, key in self.journal:
-                    if kind == "t":
-                        self.tgt[key], self.info[key] = UNSET, None
-                    else:
-                        self.cmap.pop(key, None)
-                self.journal = None
-                self.tgt[i], self.info[i] = saved
+            here = pool.get(self.coarse(A.decls[i]), ())
+            for basis, cands in (("no other new declaration of B has this structure", [j for j in here if j not in taken]),
+                                 ("this declaration of B says the same", [j for j in here if j in taken])):
+                ok = [j for j in cands[:50] if self._fits(i, j)]
+                last = A.decls[i]["name"].rsplit(".", 1)[-1]
+                alike = [j for j in ok if B.decls[j]["name"].rsplit(".", 1)[-1] == last]
+                if len(ok) > 1 and len(alike) == 1:
+                    ok, basis = alike, "of the declarations of B with this structure, the only one with its last name"
+                if ok:
+                    break
             if len(ok) == 1:
                 j = ok[0]
                 taken.add(j)
                 proposals[i] = j
                 self.tgt[i] = j
-                self.info[i] = {"how": "proposed", "basis": "the only unmatched declaration of B with this structure"}
+                self.info[i] = {"how": "proposed", "basis": basis}
                 self._forget(i)
-            elif len(ok) > 1:
+            elif ok:
                 ambiguous[i] = ok
         return proposals, ambiguous
+
+    def _fits(self, i, j):
+        """Is B's `j` A's `i` under σ, if σ sent the one to the other?  Nothing concluded on the way is kept."""
+        self.journal, saved = [], (self.tgt[i], self.info[i])
+        self.tgt[i], self.info[i] = j, {"how": "proposed"}
+        st, _ = self.local(i, j)
+        self.ns_cache.clear()
+        for kind, key in self.journal:
+            if kind == "t":
+                self.tgt[key], self.info[key] = UNSET, None
+            else:
+                self.cmap.pop(key, None)
+        self.journal = None
+        self.tgt[i], self.info[i] = saved
+        return st == SAME
 
     def _forget(self, i):
         """Drop what was concluded about references to `i` and its children before its target was set."""
@@ -1623,7 +1520,7 @@ def _run(A, B, sigma, cfg, result):
             if i in ambiguous:
                 unresolve(rec, "migration_evidence_missing",
                           {"candidates": [eng._where(DB[j]) for j in ambiguous[i][:8]],
-                           "why": "several new declarations have this structure and no ledger entry chooses"})
+                           "why": "several declarations have this structure and nothing chooses between them"})
                 rec["accounting"] = "unresolved"
             elif art:
                 rec.update({"accounting": "artifact_not_regenerated"})
@@ -2042,8 +1939,8 @@ def _action(finding, coverage, unresolved):
                    + "; ".join(f"{who}: {', '.join(v)}" for who, v in sorted(by.items()))
                    + ". Nothing is settled because nobody looked.")
     if finding["gaps"]["count"]:
-        out.append(f"{finding['gaps']['count']} declarations of A have no successor and no recorded removal: record "
-                   "the removal with its reason, or the mapping, in the ledger entry of the change that made it.")
+        out.append(f"{finding['gaps']['count']} declarations of A have no successor and no removal given: give "
+                   "the removal with its reason, or the mapping, in an entry (--evidence).")
     if finding["classes"]["M2"] or finding["classes"]["M3"]:
         out.append("M2 and M3 changes to adopted mathematics outside a candidate are refused at integration until "
                    "the edition arrangements are activated; adoption is the Owner's alone.")
@@ -2426,7 +2323,7 @@ def verify_relocation(a, b, sigma, config=None):
     """The engine restricted to M0 and M1 (preservation under the intended renaming).  Certified only
     when B's declarations are exactly σ of A's (authored, private and generated alike), every type, value,
     constructor and field is equal under σ by name, attributes are equal under σ and axioms are unchanged.
-    Anything else is a refusal naming the declarations.  `sigma` is a mapping, a plan or ledger entries; no
+    Anything else is a refusal naming the declarations.  `sigma` is a mapping, a plan or entries; no
     mapping is proposed from structure here."""
     cfg = dict(config or {})
     cfg["proposals"], cfg["records"] = "off", "all"
@@ -2480,7 +2377,7 @@ def verify_relocation(a, b, sigma, config=None):
                                 finding={"established": certified,
                                          "expected": "B is exactly σ of A, structure, attributes and axioms equal under σ",
                                          "observed": "as expected" if certified else sorted(refusals)})
-    res["action"] = {"warranted": ["Record the relocation in the ledger with this result's key."] if certified else
+    res["action"] = {"warranted": ["None: the relocation is certified."] if certified else
                      ["The relocation is not certified. Correct the mapping or the sources and verify again; a "
                       "repeat of the same inputs will find the same."],
                      "authority": res["action"]["authority"]}
@@ -2565,13 +2462,13 @@ def check_sync_bound(plan, pin, workspace, target):
             raise Refusal("stale_plan", {"plan": plan.get("id"), "differs": key})
 
 
-# ------------------------------------------------------------------- Release rule 1 under decision 72
+# ------------------------------------------------------------------- Release rule 1
 
 UNAVAILABLE = ("could_not_run", "timeout", "resources_exhausted", "unavailable", "error", "interrupted", "not_run")
 
 
 def check_record(name, required=True, applicability=None, execution=None, finding=None, owner_exception=None):
-    """One check under Release rule 1, with the three questions of decision 72 kept apart.
+    """One check under Release rule 1, with the three questions kept apart.
 
     pass   the check ran and established the expected result;
     skip   the applicability assessment gives independent, documented grounds for excluding the check (an
@@ -2757,13 +2654,8 @@ def report(result):
     return "\n".join(lines)
 
 
-def _evidence(paths, legacy):
-    out = []
-    for p in paths or ():
-        out.append(json.loads(pathlib.Path(p).read_text(encoding="utf-8")))
-    if legacy:
-        out = read_legacy(legacy) + out
-    return out
+def _evidence(paths):
+    return [json.loads(pathlib.Path(p).read_text(encoding="utf-8")) for p in paths or ()]
 
 
 def selftest():
@@ -2795,7 +2687,6 @@ def main(argv=None):
     p.add_argument("--a", required=True)
     p.add_argument("--b", required=True)
     p.add_argument("--evidence", action="append", default=[])
-    p.add_argument("--legacy", help="a directory holding CE-36's ledger/ and mapping.json")
     p.add_argument("--config")
     p.add_argument("--out")
     p.add_argument("--json", action="store_true")
@@ -2810,10 +2701,6 @@ def main(argv=None):
     p.add_argument("--workspace", required=True)
     p.add_argument("--target", required=True)
     p.add_argument("--evidence", action="append", default=[])
-    p.add_argument("--json", action="store_true")
-    p = sub.add_parser("compose", help="the composed migration map, without facts")
-    p.add_argument("ledgers", nargs="*")
-    p.add_argument("--legacy")
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("recover", help="checked directional recovery (Lean)")
     p.add_argument("--a", required=True)
@@ -2851,7 +2738,7 @@ def main(argv=None):
             print(f"observe: execution {got['execution']['status']}; {len(got['rows'])} rows, "
                   f"{sum(1 for r in got['rows'] if r['value'] is None)} without a value")
             return 0 if got["execution"]["status"] == "completed" else 2
-        got = recover(reqs, args.a, args.b, _evidence(args.evidence, None), args.imports, env=env)
+        got = recover(reqs, args.a, args.b, _evidence(args.evidence), args.imports, env=env)
         if args.out:
             pathlib.Path(args.out).write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         if args.json:
@@ -2861,15 +2748,8 @@ def main(argv=None):
         print(f"VERDICT: execution {got['execution']['status']}; {len(got['witnesses'])} witnesses, "
               f"{len(got['rejected'])} rejected")
         return 0 if got["execution"]["status"] == "completed" else 2
-    if args.cmd == "compose":
-        sigma = Sigma(_evidence(args.ledgers, args.legacy))
-        doc = dict(sigma.summary(), digest=sigma.digest())
-        print(json.dumps(doc, indent=1, ensure_ascii=False) if args.json else
-              f"VERDICT: {doc['entries']} entries composed; {doc['declarations']} declaration mappings; "
-              f"{len(doc['reused_by_history'])} names reused by history; digest {doc['digest'][:16]}")
-        return 0
     if args.cmd == "synchronize":
-        plan = synchronization_plan(args.pin, args.workspace, args.target, _evidence(args.evidence, None))
+        plan = synchronization_plan(args.pin, args.workspace, args.target, _evidence(args.evidence))
         if args.json:
             print(json.dumps(plan, indent=1, ensure_ascii=False))
         else:
@@ -2882,7 +2762,7 @@ def main(argv=None):
         res = verify_relocation(args.a, args.b, json.loads(pathlib.Path(args.sigma).read_text(encoding="utf-8")))
     else:
         cfg = json.loads(pathlib.Path(args.config).read_text(encoding="utf-8")) if args.config else None
-        res = compare(args.a, args.b, _evidence(args.evidence, args.legacy), cfg)
+        res = compare(args.a, args.b, _evidence(args.evidence), cfg)
     if args.out:
         write_out(res, args.out)
     if args.json:

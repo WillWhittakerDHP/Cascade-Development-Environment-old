@@ -132,7 +132,7 @@ def lab(op, body, timeout=60):
     return (d.get("result"), None) if d.get("ok") else (None, str(d.get("error"))[:300])
 
 
-# ---- Engineering: saving unfinished work at the stop (CE-29) ------------------------------------------------------
+# ---- Engineering: saving unfinished work at the stop ------------------------------------------------------
 WIP_TRAILER = "Cascade-WIP"
 WIP_MAX_BYTES = 1_000_000                  # a larger new or changed file is listed as skipped, not saved
 WIP_MAX_FILES = 400
@@ -149,7 +149,7 @@ WIP_SECRET = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{30
                         rb"|github_pat_[A-Za-z0-9_]{30,}|sk-ant-[A-Za-z0-9_-]{20,}|xox[abposr]-[A-Za-z0-9-]{10,}"
                         rb"|AKIA[0-9A-Z]{16}")
 WIP_DEFAULT_BRANCHES = ("main", "master")
-# Other checkouts (CE-33). Claude Code keeps worktrees in <repo>/.claude/worktrees/: a subagent's is agent-<id>, the
+# Other checkouts. Claude Code keeps worktrees in <repo>/.claude/worktrees/: a subagent's is agent-<id>, the
 # session's own (EnterWorktree) has another name. A checkout inside the one being saved is never added to it: git
 # would record it as a gitlink (mode 160000) that no .gitmodules names, and the branch then fails to check out in CI.
 WIP_LEFT = "left alone"                    # state of an agent's worktree the hook was started in: not saved, not pushed
@@ -532,7 +532,7 @@ def precompact(inp):
            "failed": {}}
     m.write_text(json.dumps(rec, indent=1))
     if not inp.get("agent_id") and phase(cid) == "E":
-        # First, while the container is sure to be alive: the session's unfinished repository work (CE-29).
+        # First, while the container is sure to be alive: the session's unfinished repository work.
         rec["wip"] = save_wip(inp, cid)
         m.write_text(json.dumps(rec, indent=1))
     elif inp.get("agent_id") and phase(cid) == "E":
@@ -668,7 +668,7 @@ def first_prompt(inp):
 
 # In a Phase C session, the Cascade Lab tools that read or write commission-scoped state must name the session's own
 # commission: the gateway answers such a call from the commission's corpus revision, while a call naming none would
-# reach production (CE-23). Tools without a commission parameter are not listed.
+# reach production. Tools without a commission parameter are not listed.
 C_SCOPED = re.compile(r"__(?:sweep_\w+|bank_(?!status$)\w+|workspace_(?:create|publish|retire|sync)"
                       r"|file_(?:write|edit)|commission_(?:open|status|stop|amend)|participant_issue|question_answer"
                       r"|release_workspace_create|landscape|development|opening_leads|residual_questions|existing|migrate"

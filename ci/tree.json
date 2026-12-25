@@ -11,9 +11,7 @@
   "CascadeLab/tests/fixtures/m9/malformed.json",
   "CascadeLab/trials/counts-under-deletion/README.md",
   "CascadeMemory/consolidation/README.md",
-  "CascadeMemory/consolidation/evidence/ce40-accounting/README.md", "CascadeMemory/consolidation/evidence/ce40-accounting/records.tsv.gz",
   "CascadeMemory/consolidation/evidence/recomputed/README.md",
-  "CascadeMemory/consolidation/ledger/relocations.jsonl",
   "CascadeMemory/consolidation/index/REPORT.md",
   "CascadeRuntime/LICENSES/Cli-LICENSE", "CascadeRuntime/LICENSES/Lean-LICENSE", "CascadeRuntime/LICENSES/Lean-third-party",
   "CascadeRuntime/LICENSES/LeanSearchClient-LICENSE", "CascadeRuntime/LICENSES/Qq-LICENSE", "CascadeRuntime/LICENSES/aesop-LICENSE",
@@ -32,8 +30,7 @@
   "CascadeServer/deploy/files/sudoers-cascade-gw",
   "CascadeServer/deploy/files/Caddyfile.tmpl", "CascadeServer/deploy/files/lessons.caddy.tmpl",
   "CascadeServer/gateway/requirements.txt",
-  "CascadeServer/proposals/mathematical-memory/DECISIONS.md", "CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md",
-  "CascadeServer/proposals/release-workspaces/DESIGN.md",
+  "CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md",
   "CascadeServer/sandbox/gitconfig",
   "CascadeServer/sbin/cascade-admin", "CascadeServer/sbin/cascade-backup", "CascadeServer/sbin/cascade-capacity",
   "CascadeServer/sbin/cascade-corpus-refresh", "CascadeServer/sbin/cascade-job", "CascadeServer/sbin/cascade-lessons",
@@ -95,9 +92,8 @@
   {"path": "CascadeMemory/README.md", "class": "guidance", "readers": ["GUIDANCE/README.md"], "holds": "how to work in the corpus"},
   {"path": "CascadeMemory/Controls/", "class": "test fixture", "readers": ["CascadeMemory/consolidation/negative_controls.json"], "holds": "Lean files that must fail, each with its recorded error"},
   {"path": "CascadeMemory/consolidation/", "class": "engineering", "readers": [".github/workflows/memory.yml"], "holds": "the tools that read, compare, merge and index the corpus", "files_only": true},
-  {"path": "CascadeMemory/consolidation/evidence/", "class": "evidence", "readers": ["CascadeMemory/consolidation/README.md"], "holds": "the accounting against the release, and small computations that print their figures"},
+  {"path": "CascadeMemory/consolidation/evidence/", "class": "evidence", "readers": ["CascadeMemory/consolidation/README.md"], "holds": "small computations that print their figures"},
   {"path": "CascadeMemory/consolidation/index/", "class": "evidence", "readers": ["CascadeMemory/consolidation/existing.py", ".github/workflows/memory.yml"], "holds": "the stored index of declarations and families"},
-  {"path": "CascadeMemory/consolidation/ledger/", "class": "evidence", "readers": ["CascadeMemory/consolidation/resolver.py", "CascadeMemory/consolidation/compare.py"], "holds": "renames, moves and merges: names, digests, witnesses"},
   {"path": "CascadeMemory/consolidation/tests/", "class": "engineering", "readers": [".github/workflows/memory.yml"], "holds": "their tests"},
   {"path": "CascadeServer/", "class": "engineering", "readers": ["ENGINEERING.md"], "holds": "manuals of the server", "files_only": true},
   {"path": "CascadeServer/bank/", "class": "engineering", "readers": ["CascadeServer/deploy/60-services.sh"], "holds": "the case bank service"},
@@ -111,7 +107,6 @@
   {"path": "CascadeServer/sandbox/", "class": "engineering", "readers": ["CascadeServer/deploy/60-services.sh"], "holds": "what a sandboxed job runs"},
   {"path": "CascadeServer/sbin/", "class": "engineering", "readers": ["CascadeServer/deploy/60-services.sh"], "holds": "commands installed on the server"},
   {"path": "CascadeServer/tests/", "class": "engineering", "readers": [".github/workflows/gateway-retrieval.yml"], "holds": "its tests"},
-  {"path": "CascadeServer/proposals/mathematical-memory/", "class": "engineering", "readers": ["ENGINEERING.md"], "holds": "the decisions on the corpus and its tools, and the plan of what remains"},
-  {"path": "CascadeServer/proposals/release-workspaces/", "class": "engineering", "readers": ["CascadeServer/gateway/cascade_gateway/release.py"], "holds": "the design of release workspaces"}
+  {"path": "CascadeServer/proposals/mathematical-memory/", "class": "engineering", "readers": ["ENGINEERING.md"], "holds": "the plan of what remains"}
  ]
 }

@@ -5,8 +5,7 @@ stands on it.  `POST /status/cited {"names": […]}` answers for at most 500 nam
 and with nothing about what cites them: not the store, the record, a case or how many.  It needs no token, because a
 pull request's check has none.  A sealed claim is not reported at all, even here.
 
-A record may cite the declaration under an earlier name, so each name is asked for with every name the served
-edition's resolver has it come from.  When a store cannot be read there is no answer (503): the check then says that
+When a store cannot be read there is no answer (503): the check then says that
 it does not know, and never that nothing is cited.
 """
 from __future__ import annotations
@@ -18,12 +17,11 @@ import time
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import core as C, edition as ED, research as R, stated as ST
+from . import core as C, research as R
 
 MOST, KEEP = 500, 60
 BODY = 400_000
 _CITES: dict = {}
-_EARLIER: dict = {}
 _LOCK = asyncio.Lock()
 
 
@@ -42,25 +40,9 @@ async def _stores():
         return out
 
 
-def earlier():
-    """{present name: the earlier names recorded for it}, from the served edition's resolver."""
-    d, _ = ED.served()
-    if d is None:
-        return {}
-    if _EARLIER.get("edition") != d.name:
-        out: dict = {}
-        for name, rows in ST.old().items():
-            for r in rows:
-                if r[1] and r[1] != name:
-                    out.setdefault(r[1], []).append(name)
-        _EARLIER.update(edition=d.name, names=out)
-    return _EARLIER["names"]
-
-
 async def among(names):
-    """Those of `names` that a record cites, under this name or an earlier one."""
-    cites, before = await _stores(), await asyncio.to_thread(earlier)
-    return sorted(n for n in set(names) if n in cites or any(o in cites for o in before.get(n, ())))
+    """Those of `names` that a record cites."""
+    return sorted(set(names) & await _stores())
 
 
 async def route(request: Request):

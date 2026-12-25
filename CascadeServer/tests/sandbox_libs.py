@@ -1,5 +1,5 @@
 """e2e `probe` step: the python_script sandbox's libraries (deploy step 20), run as a research job would.
-numpy, sympy and networkx (CE-02 step 8); hypothesis and z3 (CE-18 item 5): one shrinking property test and one
+numpy, sympy and networkx; hypothesis and z3: one shrinking property test and one
 finite solver query. Prints one JSON line."""
 import json, numpy, sympy, networkx, hypothesis, z3
 from hypothesis import find, given, settings, strategies as st

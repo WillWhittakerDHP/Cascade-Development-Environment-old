@@ -59,7 +59,7 @@ check(rec["schema"] == "CASCADE-LEAN-VERIFY-1" and rec["modules"][0]["sha256"] =
       and "4.36.0" in rec["lean"], "the receipt names files, build, Lean, kernels and head", rec)
 check(not old.exists(), "a failing verify removes that entry point's older receipt")
 
-# The axiom rule (CE-18): only propext, Classical.choice and Quot.sound; every other axiom is named, and a refused
+# The axiom rule: only propext, Classical.choice and Quot.sound; every other axiom is named, and a refused
 # entry point loses its older passing receipt. The first case is CE-17's eng/VerifyBadAxiom.lean, which got a passing
 # receipt (RECEIPTS/verify/eng__VerifyBadAxiom.json) before the rule.
 def mod(ep, axs, path=None):

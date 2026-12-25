@@ -3,15 +3,12 @@
 
     python3 CascadeMemory/consolidation/tests/assess_test.py
 """
-import contextlib
 import copy
-import io
 import json
 import pathlib
 import sys
 import tempfile
 import unittest
-import unittest.mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
@@ -58,16 +55,18 @@ class Assess(unittest.TestCase):
         self.assertEqual(d["verdict"], "refused")
         self.assertEqual(d["refused"][0]["cited_by"], {"h": ["a record of the server"]})
         self.assertIn("not known", why(judged(ROWS, b, unknown="no answer"))[0])
-        recorded = C.ledger_entry("remove", None, None, removals=[{"name": "h", "reason": "never used"}])
-        d = judged(ROWS, b, [recorded], cites={"h": ["x"]}, unknown="nor asked")
-        self.assertEqual((d["verdict"], d["shown"][0]["what"]), ("may be integrated", "removed, as the ledger records"))
+        d = judged(ROWS, b, A.said("Drop h\n\nRemoved: h\n"), cites={"h": ["x"]}, unknown="nor asked")
+        self.assertEqual((d["verdict"], d["shown"][0]["what"]), ("may be integrated", "removed, as the change says"))
 
-    def test_a_cited_rename_needs_its_entry(self):
+    def test_a_cited_rename_is_followed_and_an_instruments_is_refused(self):
         b = [dict(r, name="theorem_h") if r["name"] == "h" else r for r in ROWS]
-        entry = {"kind": "rename", "mapping": {"declarations": {"h": "theorem_h"}}}
-        self.assertEqual(judged(ROWS, b)["verdict"], "may be integrated")
-        self.assertIn("cited outside", why(judged(ROWS, b, cites={"h": ["x"]}))[0])
-        self.assertEqual(judged(ROWS, b, [entry], cites={"h": ["x"]})["verdict"], "may be integrated")
+        d = judged(ROWS, b, cites={"h": ["a record of the server"]})
+        self.assertEqual((d["verdict"], d["shown"][0]["what"], d["shown"][0]["names"]),
+                         ("may be integrated", "renamed or merged, the same declaration", ["h"]))
+        self.assertEqual(judged(ROWS, b, unknown="no answer")["verdict"], "may be integrated")
+        d = judged(ROWS, b, cites={"h": [A.INSTRUMENT]})
+        self.assertIn("a Laboratory instrument names it", why(d)[0])
+        self.assertIn("registry.py", d["refused"][0]["remedy"])
 
     def test_a_caller_that_no_longer_compiles(self):
         b = [r for r in ROWS if r["name"] != "thm"] + [row("other", module="N")]
@@ -113,48 +112,17 @@ class Assess(unittest.TestCase):
         d, _ = A.judge(side(ROWS), side(ROWS), [{"bound_to": {"a": {"facts_digest": "other"}}, "kind": "rename"}])
         self.assertEqual(d["verdict"], "could not run")
 
-    def test_a_declaration_moved_by_hand_is_recorded(self):
-        b = [dict(r, name="A.h2") if r["name"] == "h" else r for r in ROWS]
-        with tempfile.TemporaryDirectory() as t:
-            path = pathlib.Path(t, "relocations.jsonl")
-            A.moved(["h=A.h2"], "CE-39", path)
-            recorded = A.evidence_between(None, t)
-            self.assertEqual(judged(ROWS, b, recorded, cites={"h": ["x"]})["verdict"], "may be integrated")
-            other = [dict(r, value={"d": "V10", "c": ["Nat"]}) if r["name"] == "A.h2" else r for r in b]
-            self.assertIn("(M3)", json.dumps(judged(ROWS, other, recorded, cites={"h": ["x"]})))      # the entry vouches for nothing
-            with self.assertRaises(SystemExit):
-                A.moved(["h"], None, path)
-
-    def test_a_removal_gives_a_kind_and_declarations(self):
-        self.assertEqual(A.because("refuted", ["A.counter"]), {"kind": "refuted", "by": ["A.counter"]})
-        self.assertEqual(A.because("unused", []), {"kind": "unused", "by": []})
-        for kind, by in (("replaced", []), ("unused", ["it never led anywhere"]), ("dead end", [])):
-            with self.assertRaises(SystemExit):
-                A.because(kind, by)
-        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
-            A.main(["remove", "h", "--reason", "it never led anywhere"])
-
-    def test_the_ledger_keeps_the_kind_and_the_names(self):
-        with tempfile.TemporaryDirectory() as t:
-            pathlib.Path(t, "ledger").mkdir()
-            with unittest.mock.patch.object(A, "HERE", pathlib.Path(t)), contextlib.redirect_stdout(io.StringIO()):
-                A.main(["remove", "h", "--reason", "refuted", "--by", "A.counter"])
-            kept = json.loads(pathlib.Path(t, "ledger", A.REMOVALS).read_text())["removals"]
-            self.assertEqual(kept, [{"names": ["h"], "kind": "refuted", "by": ["A.counter"]}])
-            (entry,) = A.evidence_between(None, pathlib.Path(t, "ledger"))
-            self.assertEqual(entry["removals"], [{"name": "h", "reason": "refuted: A.counter"}])
-
-    def test_the_ledger_between_two_revisions(self):
-        with tempfile.TemporaryDirectory() as t:
-            a, b = pathlib.Path(t, "a"), pathlib.Path(t, "b")
-            one = {"id": "1", "kind": "rename", "mapping": {"declarations": {"x": "y"}}}
-            for d, entries in ((a, [one]), (b, [one, dict(one, id="2")])):
-                d.mkdir()
-                (d / "relocations.jsonl").write_text("".join(json.dumps(e) + "\n" for e in entries))
-            self.assertEqual([e["id"] for e in A.evidence_between(a, b)], ["2"])
-            (b / A.REMOVALS).write_text(json.dumps({"removals": [{"names": ["h"]}]}))
-            got = A.evidence_between(a, b)
-            self.assertEqual(judged(ROWS, without(ROWS, "h"), got[1:])["shown"][0]["what"], "removed, as the ledger records")
+    def test_what_a_commit_message_says(self):
+        """It settles which of two a declaration became, and the comparison still decides whether it is the same."""
+        b = without(ROWS, "h") + [dict(ROWS[3], name="h1"), dict(ROWS[3], name="h2")]
+        d = judged(ROWS, b)
+        self.assertIn("Moved: OLD=NEW", d["refused"][0]["remedy"])
+        told = A.said("Rename h\n\nMoved: h=h1\nMoved: nonsense\nWe Removed: thm\n")
+        self.assertEqual([(e["kind"], e["mapping"]) for e in told], [("move", {"declarations": [{"old": "h", "new": "h1"}], "modules": {}})])
+        self.assertEqual(judged(ROWS, b, told)["verdict"], "may be integrated")
+        other = [dict(r, value={"d": "V10", "c": ["Nat"]}) if r["name"] == "h1" else r for r in b]
+        self.assertIn("(M3)", json.dumps(judged(ROWS, other, told)))
+        self.assertEqual(A.said("nothing about any declaration"), [])
 
     def test_a_packed_file_is_the_dump(self):
         with tempfile.TemporaryDirectory() as t:

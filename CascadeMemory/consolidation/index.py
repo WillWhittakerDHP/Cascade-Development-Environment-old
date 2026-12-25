@@ -2,12 +2,10 @@
 """The stored index of the consolidated population: what an ordinary inquiry reads instead of rebuilding it.
 
     index.py build --source-revision SHA [--out DIR] [--include-unpublished] [--withhold FILE ...]
-                   [--revision-note TEXT] [--routine-result FILE]
-                                    from the workspace's current dump, families and account (`finder.py dump`,
-                                    `finder.py families`, `account.py report`,
-                                    `account.py residuals`): every declaration's canonical digest, the families
-                                    with where each stands, deleted names with their survivors, coverage and
-                                    compression, and META.json with the provenance of all of it
+                   [--revision-note TEXT]
+                                    from the workspace's current dump and families (`finder.py dump`,
+                                    `finder.py families`): every declaration's canonical digest, the families
+                                    with where each stands, coverage, and META.json with the provenance of all of it
     index.py check [--index DIR] [--index-only]
                                     the index is whole (every file at its recorded digest), was made by these
                                     tools, belongs to this workspace's foundation build and, when the workspace
@@ -22,7 +20,7 @@ has it; every file stays under the Lab's 2 MB read limit.  `existing.py` is its 
 Unpublished sources.  Files that reached the tree only from an unpublished Lab workspace (the entries
 of a list given with --withhold, or of `withheld.json` beside this file) are left
 out by default: no name, path, digest or statement of a declaration whose only source is such a file is written,
-families and survivor records that would name one are dropped or reduced, and META.json counts what was left
+families that would name one are dropped or reduced, and META.json counts what was left
 out.  `--include-unpublished` writes everything.
 """
 import argparse
@@ -71,33 +69,6 @@ def tool_hashes():
 
 def dumps(value):
     return json.dumps(value, indent=None, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-
-
-def earlier_digests(index, source, tools):
-    """The digests the index at `index` (the one a build replaces) holds for written research declarations, and
-    the old digests it had itself carried for deleted names: {name: [[digest, loose_digest], ...]}. Empty when that
-    index's digests are not comparable with the ones this build computes (another foundation, Lean or digest tool)."""
-    meta = read_json(index / "META.json")
-    if not meta or meta.get("schema") != SCHEMA or meta.get("tools") != tools:
-        return {}
-    if any(meta.get("source", {}).get(k) != source.get(k) for k in ("foundation", "lean", "reader")):
-        return {}
-    units = (read_json(index / "units.json") or {}).get("units", [])
-    out = {}
-    for name in sorted(meta.get("files", {})):
-        if name.startswith("declarations."):
-            for decl, rows in (read_json(index / name) or {}).items():
-                for row in rows:
-                    unit = units[row[0]] if row[0] < len(units) else None
-                    if row[6] and unit and unit["tier"] != "foundation":
-                        pair = [row[4], row[5]]
-                        if pair not in out.setdefault(decl, []):
-                            out[decl].append(pair)
-    for r in read_json(index / "survivors.json", []):
-        for pair in r.get("old_digests", []):
-            if pair not in out.setdefault(r["old"], []):
-                out[r["old"]].append(pair)
-    return out
 
 
 def read_json(path, default=None):
@@ -151,11 +122,9 @@ def shard(rows, prefix, out, wrap):
     return names
 
 
-def for_readers(row, declared):
-    """What the index says of a family from its row of the account: where it stands and, where a declaration of the
-    population separates its members, that declaration's name."""
-    by = row.get("separated_by")
-    return {"standing": {"status": row.get("status")}, **({"separated_by": by} if by in declared else {})}
+def standing(members):
+    """Where a family stands: wholly inside the foundation, or with a member this corpus could still merge."""
+    return "foundation" if {m["tier"] for m in members} == {"foundation"} else "not consolidated"
 
 
 def build(a):
@@ -210,7 +179,6 @@ def build(a):
         return not ((path_pat and path_pat.search(text)) or (names_pat and names_pat.search(text)))
 
     # families, with where each stands
-    standing = {r["id"]: r for r in read_json(data / "account" / "residuals.json", [])}
     fams, left_out, reduced = [], 0, 0
     for f in fam_doc["families"]:
         f = dict(f)
@@ -232,14 +200,12 @@ def build(a):
             f[key] = [p for p in f.get(key, []) if p not in held_files]
         for key in ("cluster", "delete_cluster", "users"):
             f.pop(key, None)
-        s = standing.get(f["id"])
-        if s:
-            f.update(for_readers(s, table))
+        f["standing"] = {"status": standing(f["members"])}
         if not clean(dumps(f)):
             ev = f.get("evidence")
             f["evidence"] = {"kind": ev.get("kind")} if isinstance(ev, dict) else None
             for key in [k for k in f if k not in ("id", "class", "digest", "tiers", "members", "member_count", "names",
-                                                  "evidence", "survivor", "standing", "separated_by", "rank", "what", "scope",
+                                                  "evidence", "survivor", "standing", "rank", "what", "scope",
                                                   "members_not_shown", "touch_files", "delete_files", "depth", "size",
                                                   "experimental_copy_of_adopted")]:
                 f.pop(key)
@@ -253,27 +219,6 @@ def build(a):
         for m in f["members"]:
             fam_of.setdefault(m["name"], []).append(f["id"])
 
-    # deleted names and their survivors
-    mapping_all = read_json(data / "account" / "mapping.json", [])
-    mapping = []
-    for r in mapping_all:
-        if r.get("file") in held_files or r.get("survivor_file") in held_files:
-            continue
-        r = {k: v for k, v in r.items() if k != "why"}          # which became which; the ledger holds the rest
-        if not clean(dumps(r)):
-            continue
-        mapping.append(r)
-
-    # what each deleted declaration last was: carried from the index this build replaces, so that a file which
-    # writes a consolidated declaration out again is answered with its survivor
-    earlier = earlier_digests(tree.INDEX, {"foundation": pop.index["foundation"], "lean": pop.index["lean"],
-                                           "reader": pop.index["tool"]}, tool_hashes())
-    carried = 0
-    for r in mapping:
-        if r["old"] not in table and r["old"] in earlier and r["old"] not in held_only:
-            r["old_digests"] = earlier[r["old"]]
-            carried += 1
-
     out = pathlib.Path(a.out).resolve() if a.out else tree.INDEX
     out.mkdir(parents=True, exist_ok=True)
     for old in out.iterdir():
@@ -286,17 +231,14 @@ def build(a):
     files.append("units.json")
     files += shard(sorted(table.items()), "declarations", out, lambda c: "{" + ",\n".join(c) + "}")
     files += shard([(f["id"], f) for f in fams], "families", out, lambda c: "{" + ",\n".join(c) + "}")
-    (out / "survivors.json").write_text("[" + ",\n".join(dumps(r) for r in mapping) + "]\n", encoding="utf-8")
-    files.append("survivors.json")
 
-    account = read_json(data / "account" / "account.json") or {}
     unit_states = {}
     for u, r in pop.index["units"].items():
         key = r["tier"] + ":" + r["state"]
         unit_states[key] = unit_states.get(key, 0) + 1
     by_status = {}
     for f in fams:
-        key = (f.get("standing") or {}).get("status") or "not consolidated"
+        key = f["standing"]["status"]
         by_status.setdefault(f["class"], {})
         by_status[f["class"]][key] = by_status[f["class"]].get(key, 0) + 1
     build_receipt = data / "build" / "BUILD.json"
@@ -315,9 +257,6 @@ def build(a):
             "maintained_sources": pop.index.get("maintained_sources"),
             "dump_digest": dump_digest, "reader": pop.index["tool"],
             "families_sha256": sha_file(data / "families" / "families.json"),
-            "residuals_sha256": sha_file(data / "account" / "residuals.json") if standing else None,
-            "survivors_sha256": sha_file(data / "account" / "mapping.json") if mapping_all else None,
-            "account_sha256": sha_file(data / "account" / "account.json") if account else None,
         },
         "tools": tool_hashes(),
         "not_compiled": sorted(r["file"] for r in pop.index["units"].values()
@@ -326,7 +265,6 @@ def build(a):
             "units": unit_states, "units_indexed": sum(1 for u in units if u),
             "declarations": counts["declarations"], "written_declarations": counts["written"],
             "families": len(fams), "families_by_class_and_standing": by_status,
-            "deleted_names_with_survivor": len(mapping), "deleted_names_with_their_last_digest": carried,
         },
         "left_out": {
             "applied": not a.include_unpublished,
@@ -337,12 +275,8 @@ def build(a):
             "listed_units_in_the_dump": len(tool_units),
             "declarations": counts["withheld_declarations"], "written_declarations": counts["withheld_written"],
             "families_dropped": left_out, "families_reduced": reduced,
-            "survivor_records_dropped": len(mapping_all) - len(mapping),
             "to_include": "index.py build --include-unpublished (same inputs)",
         },
-        "compression": {k: account.get(k) for k in ("base", "files", "lines", "declarations", "build", "names",
-                                                     "digests_shared_by_several_declarations", "ledgers") if k in account},
-        "routine": routine_result(a.routine_result),
         "limits": [
             "Equal canonical digest means the same construction or statement up to the names of Cascade constants; "
             "it is established by structure, not by a proof search. Proved equivalences, converses and special "
@@ -368,31 +302,13 @@ def build(a):
     print(json.dumps({"index": str(out), "files": len(files) + 1, "bytes": sum(m["bytes"] for m in meta["files"].values()),
                       "counts": {k: v for k, v in meta["counts"].items() if not isinstance(v, dict)},
                       "left_out": {k: meta["left_out"][k] for k in ("units", "declarations", "families_dropped",
-                                                                   "families_reduced", "survivor_records_dropped")}}))
-
-
-ROUTINE_KEYS = ("routine", "label", "commission", "verdict", "rounds", "declarations_deleted", "coverage",
-                "negative_controls", "excluded_history", "supported_merges_remaining", "families_blocked", "foundation",
-                "finished_at")
-
-
-def routine_result(path):
-    """The last result of the consolidation routine (`consolidate.py apply`), as it hands it over: counts and a
-    verdict only, never a path or a name, so that the report can carry it whatever the tree holds."""
-    doc = read_json(path) if path else None
-    if not isinstance(doc, dict):
-        return None
-    out = {k: doc[k] for k in ROUTINE_KEYS if k in doc}
-    if any(not isinstance(v, (str, int, type(None), dict)) for v in out.values()) or \
-            any(not isinstance(n, (int, str, type(None))) for v in out.values() if isinstance(v, dict) for n in v.values()):
-        raise SystemExit(f"{path} is not a routine result: values must be counts or short text")
-    return out or None
+                                                                   "families_reduced")}}))
 
 
 def report(meta, fams):
-    """REPORT.md: provenance, coverage, compression and what the finder still reports, for a reader with no tools."""
+    """REPORT.md: provenance, coverage and what the finder still reports, for a reader with no tools."""
     s, c, lo = meta["source"], meta["counts"], meta["left_out"]
-    L = ["# The consolidated population: coverage, compression and what remains", "",
+    L = ["# The consolidated population: coverage and what remains", "",
          "Generated by `CascadeMemory/consolidation/index.py build`; do not edit. The same figures, and every family "
          "behind them, are read with `CascadeMemory/consolidation/existing.py coverage`, `residuals` and `family ID`.", "",
          "## What this describes", "",
@@ -401,54 +317,18 @@ def report(meta, fams):
          f"- Units read: " + ", ".join(f"{k} {v}" for k, v in sorted(c["units"].items())) + ".",
          f"- Declarations indexed: {c['declarations']} ({c['written_declarations']} written by someone; the rest are "
          "generated constants of the foundation, kept so that a new file's digests can be computed).",
-         f"- Families: {c['families']}. Deleted names with a named survivor: {c['deleted_names_with_survivor']}.",
+         f"- Families: {c['families']}.",
          f"- Files that do not compile, so nothing they declare is indexed: "
          + (", ".join(f"`{f}`" for f in meta["not_compiled"]) or "none") + "."]
     if lo["applied"]:
         L.append(f"- Left out: {lo['units']} units ({lo['declarations']} declarations, {lo['written_declarations']} "
                  f"written) that reached the tree only from unpublished Lab workspaces; {lo['families_dropped']} "
-                 f"families dropped and {lo['families_reduced']} reduced, {lo['survivor_records_dropped']} survivor "
-                 "records dropped. A copy of a declaration held only there is not reported.")
-    comp = meta.get("compression") or {}
-    if comp:
-        L += ["", "## Before and after", "", "| | before | now |", "|---|---:|---:|"]
-        for label, key in (("Lean files in the tree", "files"), ("lines", "lines"), ("written declarations", "declarations")):
-            row = comp.get(key) or {}
-            if "before" in row:
-                L.append(f"| {label} | {row['before']} | {row['after']} |")
-        dg = comp.get("digests_shared_by_several_declarations")
-        if dg:
-            L.append(f"| digests carried by several declarations | {dg['before']} | {dg['after']} |")
-        b = comp.get("build") or {}
-        if b:
-            L.append(f"| files that compile | {b.get('before_ok')} of {b.get('before_files')} | "
-                     f"{(b.get('after') or {}).get('ok')} of {b.get('after_files')} |")
-        nm = comp.get("names") or {}
-        if nm:
-            L += ["", f"Names declared before and nowhere now: {nm.get('declared_before_and_nowhere_now')}; declared in "
-                  f"fewer files now: {nm.get('declared_in_fewer_files_now')}; new: {nm.get('new')}."]
+                 f"families dropped and {lo['families_reduced']} reduced. A copy of a declaration held only there is not reported.")
     statuses = sorted({k for row in c["families_by_class_and_standing"].values() for k in row})
     L += ["", "## What the finder still reports, by class and standing", "",
           "| class | " + " | ".join(statuses) + " | all |", "|---|" + "---:|" * (len(statuses) + 1)]
     for cls, row in sorted(c["families_by_class_and_standing"].items()):
         L.append(f"| {cls} | " + " | ".join(str(row.get(k, 0)) for k in statuses) + f" | {sum(row.values())} |")
-    r = meta.get("routine")
-    if r:
-        cov = ", ".join(f"{k} {v}" for k, v in sorted((r.get("coverage") or {}).items())) or "not recorded"
-        nc = r.get("negative_controls") or {}
-        L += ["", "## The consolidation routine's last result", "",
-              f"`consolidate.py apply`, label `{r.get('label')}`, commission `{r.get('commission')}`, finished "
-              f"{r.get('finished_at')}: **{r.get('verdict')}** before this index was written and checked.", "",
-              f"- Rounds that changed the tree: {r.get('rounds')}; declarations deleted: {r.get('declarations_deleted')}.",
-              f"- Files of the tree: {cov}. Negative controls: {nc.get('failed_as_expected', 0)} fail as expected, "
-              f"{nc.get('compiled', 0)} compile (a compiling control is a failed check)."
-              + (f" Excluded as declared history and not compared: {r['excluded_history']} file(s) (`excluded` above)."
-                 if r.get("excluded_history") else ""),
-              f"- Supported merges remaining: {r.get('supported_merges_remaining')}; families it could not carry out "
-              f"or that wait on the foundation: {r.get('families_blocked')}.",
-              "- Only `clean` is a pass. `incomplete` means files that do not compile or were not read, `blocked` "
-              "means families the engine cannot merge; "
-              "`CascadeMemory/consolidation/consolidate.py status` in the workspace gives the detail."]
     L += ["", "## Limits", ""] + [f"- {x}" for x in meta["limits"]]
     return "\n".join(L) + "\n"
 
@@ -517,18 +397,13 @@ def problems(index, index_only=False, data=None):
         fam = data / "families" / "families.json"
         if (data / "dump" / "INDEX.json").is_file() and fam.is_file():
             import families
-            compared.append(f"the dump, families and account under {data}")
+            compared.append(f"the dump and families under {data}")
             dump_index = read_json(data / "dump" / "INDEX.json")
             keys = [r["key"] for u, r in sorted(dump_index["units"].items()) if r["state"] == "ok"]
             if families.h(*keys) != meta["source"]["dump_digest"]:
                 bad.append(f"the dump under {data} is not the one the index was built from: rerun index.py build")
             elif sha_file(fam) != meta["source"]["families_sha256"]:
                 bad.append(f"families.json under {data} is not the one the index was built from: rerun index.py build")
-            for key, rel in (("residuals_sha256", "account/residuals.json"), ("survivors_sha256", "account/mapping.json"),
-                             ("account_sha256", "account/account.json")):
-                p = data / rel
-                if p.is_file() and meta["source"].get(key) and sha_file(p) != meta["source"][key]:
-                    bad.append(f"{rel} under {data} changed since the index was built: rerun index.py build")
     meta["_compared"] = compared
     return meta, bad
 
@@ -560,13 +435,11 @@ def main(argv=None):
     bp = sub.add_parser("build")
     bp.add_argument("--source-revision", required=True, help="the full commit of the tree that was built and read")
     bp.add_argument("--workspace", help="the Lab workspace the dump was made in, for the record")
-    bp.add_argument("--data", help="the directory holding dump/, families/ and account/ (default: the data directory)")
+    bp.add_argument("--data", help="the directory holding dump/ and families/ (default: the data directory)")
     bp.add_argument("--out", help="where to write (default: the index directory of the checkout)")
     bp.add_argument("--include-unpublished", action="store_true")
     bp.add_argument("--revision-note", help="what --source-revision names when the tree is not exactly that commit "
                     "(for example a working revision with edits not yet committed); recorded in META.json")
-    bp.add_argument("--routine-result", help="the consolidation routine's last result (written by consolidate.py), "
-                    "summarized in META.json and REPORT.md")
     bp.add_argument("--withhold", action="append", type=pathlib.Path,
                     help="a list of tree paths to leave out (default: `withheld.json` beside this file)")
     for name in ("check", "show"):

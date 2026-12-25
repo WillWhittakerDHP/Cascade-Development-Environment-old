@@ -329,65 +329,6 @@ sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
 f=$(ls -1t "$R"/commissions/*.age | head -1)
 check "the kind \`commissions\` holds the registry and its journal alone" \
   "[ \"\$(age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -t | grep -v '/\$' | sort | tr '\\n' ' ')\" = './HEAD ./records.bundle ./refs ./requests.tar ' ]"
-# The stores before the renewed registry are deleted, here and off-server, and nothing else (deploy step 77).
-sed -e "s#/srv/cascade-#$T/srv/cascade-#g" -e "s#/var/lib/cascade-backup#$T/var/lib/cascade-backup#g" -e "s#/usr/local/sbin/cascade-backup#$T/cascade-backup#g" \
-    -e 's#^\. "$(dirname "$0")/lib.sh"; need_root#. '"$T"'/lib.sh#' "$HERE/../deploy/77-one-registry.sh" > "$T/77.sh"
-cat > "$T/lib.sh" <<E
-set -euo pipefail; CASCADE_COMMISSIONS_ROOT=$CS; CASCADE_MEMORY_ROOT=$T/srv/cascade-research
-log() { echo "[step] \$*"; }; die() { log "ERROR: \$*"; exit 1; }
-commissions_status() { python3 -I -c 'import json,sys; r = json.load(open("$T/status.json")); exec(sys.argv[1])' "\$1"; }
-E
-said() { echo '{"valid": '"$1"', "errors": [], "commissions": {"count": 1, "by_state": {}, "head": "0123456789abcdef", "paused": '"$2"'}}' > "$T/status.json"; }
-OLDP="$T/srv/cascade-recovery $T/srv/cascade-research-editions $T/srv/cascade-research/repo $T/srv/cascade-research/atlas $CS/repo.old"
-for d in $OLDP; do mkdir -p "$d/x"; echo old > "$d/x/f"; done; touch "$T/srv/cascade-research/cards-frozen"
-for k in inherited inherited-records research; do mkdir "$R/$k"; cp "$(ls -1t "$R"/library/*.age | head -1)" "$R/$k/20261223T000000Z.tar.zst.age"; done
-sleep 1; "$T/cascade-backup" run > /dev/null 2>&1;
-stands() { find "$T/srv" "$R" -type f | sort | xargs sha256sum | sha256sum; }
-kinds() { git -C "$T/remote.git" ls-tree --name-only main | tr '\n' ' '; }
-was=$(stands); wk=$(kinds)
-said false false; bash "$T/77.sh" > "$T/s1.log" 2>&1; r1=$?; said true true; bash "$T/77.sh" > "$T/s2.log" 2>&1; r2=$?
-mv "$R/commissions" "$T/coms-arch"; said true false; bash "$T/77.sh" > "$T/s3.log" 2>&1; r3=$?; mv "$T/coms-arch" "$R/commissions"
-mv "$CS/repo/REGISTRY.json" "$T/reg"; bash "$T/77.sh" > "$T/s4.log" 2>&1; r4=$?; mv "$T/reg" "$CS/repo/REGISTRY.json"
-check "over a registry that is not valid, is paused, has no archive or is not renewed, nothing is deleted" \
-  "[ $r1 = 1 ] && [ $r2 = 1 ] && [ $r3 = 1 ] && [ $r4 = 0 ] && grep -q 'no renewed registry' $T/s4.log && [ '$was' = \"\$(stands)\" ] && [ '$wk' = \"\$(kinds)\" ]"
-mv "$T/remote.git" "$T/remote-away"; bash "$T/77.sh" > "$T/s5.log" 2>&1; rc=$?; mv "$T/remote-away" "$T/remote.git"
-check "with the backup repository unreachable the step fails, and says to run it again" "[ $rc = 1 ] && grep -q 'run this step again' $T/s5.log && [ '$wk' = \"\$(kinds)\" ]"
-keep=$(ls "$R/lab" "$R/library" | wc -l); sleep 1; bash "$T/77.sh" > "$T/s6.log" 2>&1; rc=$?
-check "run again it finishes: the old stores and their kinds are gone, here and off-server" \
-  "[ $rc = 0 ] && ! ls -d $OLDP $T/srv/cascade-research/cards-frozen $R/inherited $R/inherited-records $R/research 2>/dev/null | has . && ! kinds | has -E 'inherited|research'"
-check "every other kind stands, here and off-server ($(kinds))" \
-  "[ \$(ls $R/lab $R/library | wc -l) -ge $keep ] && (for k in commissions lab lessons library retired; do kinds | has -w \$k || exit 1; done)"
-check "and so do the registry and its journal" "[ -s $CS/repo/REGISTRY.json ] && [ -s $T/srv/cascade-research/requests/r1.json ]"
-c=$(git -C "$T/remote.git" rev-parse main); bash "$T/77.sh" > /dev/null 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
-check "a further run does nothing, and the drill passes" "[ $rc = 0 ] && [ $rd = 0 ] && [ \$(git -C $T/remote.git rev-parse main) = $c ]"
-
-# Step 70's one deletion: the kind before-present and the set-aside clones, here and off-server, and nothing else.
-{ echo ". $T/lib.sh"; sed -n '/^reads_back() {/,/^}/p' "$HERE/../deploy/lib.sh"; sed -n '/^# Once, and irreversible/,$p' "$HERE/../deploy/70-backups.sh"; } \
-  | sed -e "s#/var/lib/cascade-backup#$T/var/lib/cascade-backup#g" -e "s#/usr/local/sbin/cascade-backup#$T/cascade-backup#g" -e "s#/usr/local/bin/age#age#g" -e "s#/etc/cascade/secrets#$T/etc/cascade/secrets#g" > "$T/70.sh"
-VB=$T/var/lib/cascade-backup; c=$(git -C "$T/remote.git" rev-parse main); bash "$T/70.sh" > "$T/p0.log" 2>&1; rc=$?
-check "step 70 with neither there does nothing" "[ $rc = 0 ] && [ ! -s $T/p0.log ] && [ \$(git -C $T/remote.git rev-parse main) = $c ]"
-mkdir -p "$R/before-present" "$VB/repo.git.pre-238-20261206T000000Z/objects" "$VB/repo-local-test-1" "$R/before-present-other"
-for k in before-present before-present-other; do cp "$(ls -1t "$R"/library/*.age | head -1)" "$R/$k/20261223T000000Z.tar.zst.age"; done
-echo x > "$VB/repo.git.pre-238-20261206T000000Z/objects/x"; echo x > "$VB/repo-local-test-1/x"
-sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; was=$(find "$T/srv" "$VB/repo" "$VB"/repo* -type f | sort | sha256sum); wk=$(kinds); bad=""
-for k in lab library commissions; do
-  f=$(ls -1t "$R/$k"/*.age | head -1); touch -d '31 hours ago' "$R/$k"/*.age; touch -d '30 hours ago 5 minutes ago' "$f"
-  bash "$T/70.sh" > "$T/p1.log" 2>&1 && bad="$bad $k-old"; grep -q "newest $k archive .* nothing was deleted" "$T/p1.log" || bad="$bad $k-old-unnamed"
-  cp -p "$f" "$T/keep.age"; echo x > "$f"; bash "$T/70.sh" > "$T/p1.log" 2>&1 && bad="$bad $k-broken"
-  grep -q "newest $k archive .* nothing was deleted" "$T/p1.log" || bad="$bad $k-broken-unnamed"; cp "$T/keep.age" "$f"
-done
-check "without a current lab, library and commissions archive that reads back, step 70 deletes nothing$bad" \
-  "[ -z '$bad' ] && [ '$was' = \"\$(find $T/srv $VB/repo $VB/repo* -type f | sort | sha256sum)\" ] && [ '$wk' = \"\$(kinds)\" ] && kinds | has -w before-present"
-mv "$T/remote.git" "$T/remote-away"; bash "$T/70.sh" > "$T/p2.log" 2>&1; rc=$?; mv "$T/remote-away" "$T/remote.git"
-check "with the backup repository unreachable it says to run it again" "[ $rc = 1 ] && grep -q 'run this step again' $T/p2.log && kinds | has -w before-present"
-check "it says what it deletes, with the size" "grep -q 'deleting $R/before-present (.*[0-9]' $T/p2.log && grep -q 'deleting $VB/repo.git.pre-238-20261206T000000Z (.*[0-9]' $T/p2.log && [ \$(grep -c deleting $T/p2.log) = 2 ]"
-sleep 1; bash "$T/70.sh" > "$T/p3.log" 2>&1; rc=$?; ks=" $(kinds)"
-check "run again it finishes: both are gone, here and off-server, and every other kind stands ($ks)" \
-  "[ $rc = 0 ] && [ ! -e $R/before-present ] && ! ls -d $VB/repo.git.pre-238-* 2>/dev/null | has . && [ -s $VB/repo-local-test-1/x ] && ! [[ '$ks' = *' before-present '* ]] && (for k in before-present-other commissions lab lessons library retired; do [[ '$ks' = *\" \$k \"* ]] || exit 1; done)"
-c=$(git -C "$T/remote.git" rev-parse main); bash "$T/70.sh" > /dev/null 2>&1; rc=$?
-check "a further run does nothing" "[ $rc = 0 ] && [ \$(git -C $T/remote.git rev-parse main) = $c ]"
-rm -rf "$R/before-present-other" "$VB/repo-local-test-1"; sleep 1; CASCADE_BACKUP_DROP_KINDS=before-present-other "$T/cascade-backup" run > /dev/null 2>&1
-
 $GM rm -q legacy/former-ids.json; $GM commit -qm unmapped
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
 check "a registry without the map of former ids fails the drill, in a sentence" "[ $rd = 1 ] && cj commissions 0 'without legacy/former-ids.json'"

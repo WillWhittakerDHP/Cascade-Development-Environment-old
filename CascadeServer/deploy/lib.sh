@@ -22,14 +22,14 @@ CASCADE_ENV=/etc/cascade/server.env
 : "${CASCADE_JOB_CPU:=400%}"
 : "${CASCADE_JOB_TASKS:=512}"
 : "${CASCADE_JOB_SECS:=3600}"
-: "${CASCADE_JOB_SLOTS:=4}"                  # compute jobs at once (gateway admission, CE-16)
+: "${CASCADE_JOB_SLOTS:=4}"                  # compute jobs at once (gateway admission)
 
 DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVER_DIR="$(dirname "$DEPLOY_DIR")"
 REPO_DIR="$(dirname "$SERVER_DIR")"
 
 log() { printf '[cascade-deploy %s] %s\n' "$(basename "$0")" "$*"; }
-# What a gateway restart interrupts (CE-16): the gateway's record of running and queued compute jobs, logged before
+# What a gateway restart interrupts: the gateway's record of running and queued compute jobs, logged before
 # every restart so the deploy log says what was dropped.
 gateway_jobs_note() {
   python3 -I -c 'import json,sys
@@ -54,17 +54,6 @@ while (c := s.recv(65536)): d += c
 r = json.loads(d.split(b"\r\n\r\n", 1)[1]); exec(sys.argv[1])' "$1"
 }
 die() { log "ERROR: $*"; exit 1; }
-reads_back() {  # reads_back KIND DIR: the newest archive is under 30 hours old, decrypts, and holds what a restore needs
-  local d=$2/$1 f; f=$(ls -1t "${CASCADE_BACKUP_ROOT:-/var/lib/cascade-backup}/repo/$1"/*.age 2>/dev/null | head -1)
-  [ -n "$f" ] && [ -n "$(find "$f" -mmin -1800)" ] && mkdir "$d" \
-    && /usr/local/bin/age -d -i /etc/cascade/secrets/backup-age-key "$f" | zstd -dq | tar -C "$d" -xf - || return 1
-  case $1 in
-    lab) tar -tf "$d/gateway-state.tar" gateway >/dev/null && tar -tf "$d/etc-cascade.tar" cascade >/dev/null ;;
-    library) tar -tf "$d/library.tar" --wildcards './records/*.json' >/dev/null ;;
-    commissions) git init -q --bare "$d/r.git" && git -C "$d/r.git" fetch -q "$d/records.bundle" '+refs/*:refs/*' \
-      && git -C "$d/r.git" cat-file -e "$(cat "$d/HEAD")^{commit}" ;;
-  esac
-}
 need_root() { [ "$(id -u)" = 0 ] || die "run as root (sudo)"; }
 
 # install SRC DEST MODE [OWNER] — copy only when content differs; prints CHANGED when it did.

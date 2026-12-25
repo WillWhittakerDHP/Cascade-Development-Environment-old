@@ -49,7 +49,7 @@ def _where(ws):
         raise C.GatewayError(f"{ws} is a {m['kind']} workspace; only a research workspace is brought up to the corpus")
     if not (C.WS_ROOT / ws / "repo" / SCRIPT).is_file():
         raise C.GatewayError("this workspace began before a corpus could be compared with its own start, so no plan can be made for it. "
-                             "Open a new workspace, bring your files over, and look up a name that is gone with existing(name=…)")
+                             "Open a new workspace, bring your files over")
     d, doc = ED.served()
     target = doc.get("revision") if d else None
     if not target or not (_readings() / target / "READING.json").is_file():
@@ -72,7 +72,7 @@ def _where(ws):
         next((r["revision"] for r in kept if r.get("lean") == lean), None)
     if at is None:
         raise C.GatewayError(f"no reading is kept of the corpus this workspace started from ({pin[:12]}); open a new workspace and bring "
-                             "your files over. existing(name=…) says what became of a name")
+                             "your files over")
     return {"head": head, "pin": pin, "pin_reading": at, "target": target}
 
 
@@ -194,7 +194,7 @@ def _trim(ws):
         print(f"{ws}: its store is not cut after a merge ({type(e).__name__})", flush=True)
         try:
             C._mark(ws, cut_owed=True)
-        except Exception as again:  # noqa: BLE001 — a full disk, say: the next merge or step 76 cuts it
+        except Exception as again:  # noqa: BLE001 — a full disk, say: the next merge or the next start cuts it
             print(f"{ws}: nor is that recorded ({type(again).__name__})", flush=True)
 
 

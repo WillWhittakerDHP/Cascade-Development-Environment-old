@@ -64,7 +64,7 @@ CASEBOOK_RE = re.compile(r"^[a-z][a-z0-9-]{1,47}$")
 LOCK = threading.Lock()
 
 
-# A research card's id: its key (CE-09), or the dated id a card had before the rekey migration (kept in the ledger
+# A research card's id: its key, or the dated id a card had before the rekey migration (kept in the ledger
 # as written; the research service reads it through its key map).
 CLAIM_RECORD_RE = re.compile(r"[a-hjkmnp-tv-z][2-9a-hjkmnp-tv-z]{7}|\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,79}")
 
@@ -114,13 +114,13 @@ def claim_ref(v, field="claim_record", declaration=False):
     try:
         if r is None:
             raise ValueError("the bank has no resolver table")
-        if CL.parse(v):
-            r.known(v.rsplit("@", 1)[0])
+        if cited := CL.parse(v):
+            r.known(cited["name"], cited["digests"])
             return v
         return r.cite(v)
     except ValueError as e:
         raise Bad(f"{field}: {v} does not name one declaration of the served corpus ({e}); give "
-                  "Name@statement digest of one it has or had") from None
+                  "Name, or Name@statement digest") from None
 
 
 def now():

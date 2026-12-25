@@ -143,7 +143,7 @@ ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
 ok("skill" not in ctx and "engineering" in ctx, "CE commission: no phase skill named", ctx)
 rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "fp2", "prompt": "Fix the deploy script."})
 ok(o is None, "a prompt without a commission line: nothing")
-# 8. Phase C (CE-23): live C001 and trials CT-01, from the environment and from the first message; lead and specialist
+# 8. Phase C: live C001 and trials CT-01, from the environment and from the first message; lead and specialist
 # stops; a fresh session goes on; A, B and CE unchanged (above).
 for cid, canon in (("C001", "C001"), ("CT-01", "CT-01"), ("CT07", "CT-07")):
     rc, o, err = hook({"hook_event_name": "UserPromptSubmit", "session_id": f"fp-{cid}", "prompt": f"Commission: {cid}\n\nGo."})
@@ -183,7 +183,7 @@ rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "clead-fresh", "
 ok(o is None, "a fresh C session is not stopped")
 rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "fp-c-text", "prompt": "Compare C001-style numbering with A001."})
 ok(o is None, "C001 in prose without a commission line: nothing")
-# 9. In a Phase C session, commission-scoped Cascade Lab calls must name the session's own commission (CE-23).
+# 9. In a Phase C session, commission-scoped Cascade Lab calls must name the session's own commission.
 g_lead = transcript("g-lead.jsonl", "Commission: CT-05\n\nReconstruct.")
 for tool, ti, want in (("mcp__Cascade_Lab__sweep_candidates", {"kind": "duplicate"}, "deny"),
                        ("mcp__Cascade_Lab__sweep_candidates", {"kind": "duplicate", "commission": "CT-05"}, None),
@@ -263,7 +263,7 @@ rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "startup", "sessio
 ok("State: stopped" in said(o) and "Its lead does not reopen it" in said(o) and 'participant_id="lead"' not in said(o), "a mathematical one: its lead does not", said(o))
 asking.shutdown()
 ok(hook(dict(pub, session_id="ask4"), env=ENV)[1] is None, "no lab: a publish is not disturbed")
-# 9. An engineering lead's unfinished work is saved at the stop (CE-29) and recovered from a fresh clone.
+# 9. An engineering lead's unfinished work is saved at the stop and recovered from a fresh clone.
 GENV = dict(ENV, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@x", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@x",
             GIT_CONFIG_GLOBAL=str(T / "gitconfig"), GIT_CONFIG_NOSYSTEM="1")
 (T / "gitconfig").write_text("[init]\n\tdefaultBranch = main\n")
@@ -347,7 +347,7 @@ rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "elead2", "trans
                  "tool_name": "Bash", "tool_input": {"command": retry}}, env=WENV)
 ok(decision(o) == "deny", "after a successful save the retry command is refused like any other shell command")
 
-# 11. Agent worktrees and other nested checkouts are left alone (CE-33). The stopped CE-32 lead's checkout held three
+# 11. Agent worktrees and other nested checkouts are left alone. The stopped CE-32 lead's checkout held three
 # `.claude/worktrees/agent-…` worktrees; the save recorded each as a gitlink (mode 160000, no .gitmodules entry) and the
 # branch could no longer be checked out in CI. The save keeps the lead's own work and names what it left.
 (T / "gitconfig").write_text("[init]\n\tdefaultBranch = main\n[protocol \"file\"]\n\tallow = always\n")  # 11e: a local submodule
