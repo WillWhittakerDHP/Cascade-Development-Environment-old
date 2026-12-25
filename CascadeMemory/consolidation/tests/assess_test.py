@@ -36,9 +36,8 @@ def dump(rows, d):
 
 def closures(rows):
     """name -> the closure digest the facts would give it."""
-    import families
     with tempfile.TemporaryDirectory() as t:
-        return {n: c for (_, n), c in families.closures(dump(rows, pathlib.Path(t))).items()}
+        return {n: c for (_, n), c in C.closures(dump(rows, pathlib.Path(t))).items()}
 
 
 def side(rows, failures=(), adopted=True):

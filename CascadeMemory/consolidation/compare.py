@@ -338,14 +338,20 @@ COMPARED = ("name", "module", "kind", "failed", "own", "auxiliary", "parent", "p
             "struct_fields", "induct", "cidx", "fields")
 
 
+def closures(directory):
+    """(unit, name) -> the closure digest of each written declaration of a dump, as the facts give it (facts.py)."""
+    import families
+    an = families.Analysis(directory)
+    return {(an.pop.unit_ids[d["unit"]], d["name"]): an.B.dig[d["i"]] for d in an.pop.decls if an.top(d)}
+
+
 def pack(directory, out, identity=None):
     """A dump as one compressed file holding only what is compared, with the dump's own facts digest: a comparison
     with it is the comparison with the dump.  Each declaration carries its closure digest, by which assess.py follows
     what cites it."""
-    import families
     directory, got = pathlib.Path(directory), load_facts(directory, identity)
     index = json.loads((directory / "INDEX.json").read_text(encoding="utf-8"))
-    rows, closure = [], families.closures(directory)
+    rows, closure = [], closures(directory)
     for uid, u in sorted(index["units"].items()):
         if u.get("state") != "ok" or not u.get("dump"):
             continue

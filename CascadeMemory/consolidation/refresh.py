@@ -57,7 +57,7 @@ STAGES = {
     "views": (["views.py"], ["views.json"], ["facts"]),
     "leads": (["leads.py", "integrity.py", "/CascadeServer/research/commission_labels.py"],
               ["integrity.json", "/ci/commission-labels.json"], ["dump", "index", "facts"]),
-    "comparison": (["assess.py", "compare.py"], ["integrity.json", "settings.json"], ["dump"]),
+    "comparison": (["assess.py", "compare.py", "resolver.py", "families.py"], ["integrity.json", "settings.json"], ["dump"]),
 }
 
 

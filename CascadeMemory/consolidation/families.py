@@ -297,36 +297,24 @@ class Unfolded(Canon):
         return super()._one(d, place)
 
 
-def content_edges(pop):
-    """What each declaration's canonical digest depends on."""
-    edges = []
-    for d in pop.decls:
-        es = set()
-        for lst in content_consts(d):
-            for c in lst:
-                i = pop.resolve(c, d["unit"])
-                if i is not None:
-                    es.add(i)
-        if d["kind"] in ("structure", "inductive"):
-            es.discard(d["i"])
-        edges.append(sorted(es))
-    return edges
-
-
-def closures(dump):
-    """(unit, name) -> the closure digest of each declaration of a dump, as the facts give it (facts.py `digests`)."""
-    pop = Population(dump)
-    edges = content_edges(pop)
-    dig = Canon(pop, lambda tier: True, sccs(len(pop.decls), edges), edges).dig
-    return {(pop.unit_ids[d["unit"]], d["name"]): dig[d["i"]] for d in pop.decls}
-
-
 class Analysis:
     def __init__(self, dump=None):
         pop = self.pop = Population(dump)
         D = pop.decls
         n = len(D)
-        edges = self.edges = content_edges(pop)
+        # dependency edges of the canonical digest
+        edges = []
+        for d in D:
+            es = set()
+            for lst in content_consts(d):
+                for c in lst:
+                    i = pop.resolve(c, d["unit"])
+                    if i is not None:
+                        es.add(i)
+            if d["kind"] in ("structure", "inductive"):
+                es.discard(d["i"])
+            edges.append(sorted(es))
+        self.edges = edges
         order = sccs(n, edges)
         self.B = Canon(pop, lambda tier: True, order, edges)                       # families are built on this
         self.A = Canon(pop, lambda tier: tier != "foundation", order, edges)       # adopted declarations as names
