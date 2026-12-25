@@ -355,6 +355,12 @@ async def main():
     q = await call("residual_questions", **eng)
     ok([ka in str(q), kb in str(q), kc in str(q), "Q-" + "e" * 16 in str(q)] == [False, True, False, True],
        "a settled one is not raised again on the same evidence; other evidence supersedes", q)
+    here = {"detail": {"candidates": [{"name": "Cascade.Pan.holds"}, {"name": "Cascade.Pan.full"}]}}
+    gone = {"detail": {"proposed": {"name": "Cascade.Pan.vanished"}}}
+    kept = [{"kind": "migration_evidence_missing", "count": 1, "declarations": [n], "evidence": x}
+            for n, x in (("Cascade.Pan.holds", here), ("Cascade.Pan.vanished", gone), ("Cascade.Pan.holds", gone))]
+    corpus = A.Q.F.load()[0]
+    ok([A.Q._stands(x, corpus) for x in kept] == [True, False, False], "a declaration that is still there is no question; one that is not, or has another successor, is", kept)
     lex2 = (await issue_q("lexicographer", "Q-" + "d" * 16))["participant_id"]
     await back(lex2, "Q-" + "d" * 16, "deterministic remedy", "settled")
     r = await call("residual_questions", report=True, **eng)

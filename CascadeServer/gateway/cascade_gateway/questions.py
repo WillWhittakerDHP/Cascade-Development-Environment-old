@@ -136,6 +136,14 @@ def awaiting(q):
     return q["state"] == "open" or q["state"] == "dispatched" and _age(q["sent"][-1]["time"]) > LOST
 
 
+def _stands(q, corpus):
+    """What became of a declaration is no question while it is in the served corpus and is its own successor."""
+    detail = q["evidence"].get("detail") or {}
+    own = {x.get("name") for x in (*(detail.get("candidates") or ()), detail.get("proposed")) if isinstance(x, dict)}
+    return q["kind"] == "migration_evidence_missing" and q["count"] == len(q["declarations"]) \
+        and all(n in own and corpus.get(n) for n in q["declarations"])
+
+
 def _unsettled(q):
     return q["state"] != "superseded" and q.get("disposition") not in ("settled", "inapplicable")
 
@@ -159,7 +167,8 @@ def _rows(commission):
     else:
         absorb()
         rows = [q for q in _all() if _mine(q, commission) and _unsettled(q)]
-    return sorted(rows, key=lambda q: (not awaiting(q), q["raised_at"]))
+    corpus = F.load()[0] if rows else None
+    return sorted((q for q in rows if not (corpus and _stands(q, corpus))), key=lambda q: (not awaiting(q), q["raised_at"]))
 
 
 def listed(commission):
